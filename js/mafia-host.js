@@ -204,7 +204,7 @@ export function createMafia(ctx) {
       const st = mm.phase === 'deal' ? (mm.ready[id] ? 'ok' : '') : mm.phase === 'vote' ? (mm.votes[id] ? 'ok' : '') : '';
       return `<div class="mp ${out ? 'out' : ''} ${st}" ${r ? `style="--rc:${r.color}"` : ''}><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span>${r ? `<span class="rtag">${r.icon} ${r.name}</span>` : ''}</div>`;
     }).join('');
-    const night = mm.phase === 'night' || mm.phase === 'deal';
+    const night = mm.phase === 'night' || mm.phase === 'deal' || (mm.phase === 'end' && mm.end?.winner === 'mafia');
     let main = '', ctrls = '';
     const clock = `<div class="mclock" id="mclock">${fmtT(leftMs())}</div>`;
     if (mm.phase === 'deal') {
@@ -261,7 +261,7 @@ export function createMafia(ctx) {
     const mm = M(), el = $('#mstat');
     if (mm.phase === 'night' && el) el.textContent = `${Object.keys(mm.acts).length} of ${alive().length} have made their choice`;
     else if (mm.phase === 'vote' && el) { el.textContent = `${Object.keys(mm.votes).length} of ${alive().length} have voted`; }
-    if (mm.phase === 'deal' || mm.phase === 'vote') render();
+    if (mm.phase === 'deal' || mm.phase === 'vote') ctx.render();
   }
   return { setupHTML, wireSetup, start, onMsg, pub: () => ({ ...pub(), leftMs: leftMs() }), pushPrivate, render, speak };
 }

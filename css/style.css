@@ -520,3 +520,8 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:800;margin-bottom:8px}
 .allroles .gone{opacity:.5;text-decoration:line-through}
 .mline-p{font-style:italic;opacity:.85;text-align:center}
 @media (max-width:900px){.mafia{grid-template-columns:1fr;padding:16px}}
+.mafia.mday .kicker,.mafp.mday .kicker{color:#fff;opacity:.9}
+.mafia.mday .mclock,.mafp.mday .pclock{color:#fff;text-shadow:0 3px 0 #0003}
+.mafopts select,#mvname{color:#1a1446;background:#fff;border:0}
+.rmini{background:var(--rc);color:#1a1446;border-radius:999px;padding:2px 10px;font-size:14px}
+.moon{margin-bottom:18px}
