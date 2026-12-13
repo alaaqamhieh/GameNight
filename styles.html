@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pick a look · Midnight Rounds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Playfair+Display:wght@700;800&family=Nunito:wght@700;800;900&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{font-family:Inter,system-ui,sans-serif;transition:background .5s,color .5s;overflow-x:hidden}
+canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.pick{position:sticky;top:0;z-index:3;display:flex;gap:8px;justify-content:center;padding:14px 12px;backdrop-filter:blur(8px)}
+.pick button{flex:1;max-width:150px;border:0;border-radius:99px;padding:12px 10px;font:700 15px Inter;cursor:pointer}
+main{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:10px 20px 40px;display:grid;gap:26px}
+@media(min-width:820px){main{grid-template-columns:340px 1fr;align-items:start;padding-top:30px}}
+.brand{font-size:30px;line-height:1.1}
+.code{display:flex;gap:10px;margin-top:18px}
+.code b{flex:1;max-width:72px;aspect-ratio:.82;display:grid;place-items:center;font-size:44px}
+.lbl{font-size:13px;letter-spacing:.16em;text-transform:uppercase;opacity:.6;margin:16px 0 10px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mode{border-radius:22px;padding:20px;min-height:140px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:transform .2s}
+.mode:active{transform:scale(.97)}
+.mode .ic{font-size:44px;line-height:1}.mode b{font-size:24px}
+.ppl{display:flex;flex-wrap:wrap;gap:10px}.ppl span{padding:9px 16px;border-radius:99px;font-size:17px;animation:pop .5s backwards}
+.ppl span:nth-child(2){animation-delay:.1s}.ppl span:nth-child(3){animation-delay:.2s}.ppl span:nth-child(4){animation-delay:.3s}.ppl span:nth-child(5){animation-delay:.4s}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+.go{margin-top:22px;width:100%;height:70px;border:0;border-radius:20px;font-size:26px;cursor:pointer}
+.note{text-align:center;font-size:14px;opacity:.55;position:relative;z-index:1;padding-bottom:30px}
+/* A paper */
+body.A{background:#f4efe5;color:#1d1b18}
+.A .pick{background:#f4efe5cc}.A .pick button{background:#fff;color:#1d1b18;border:1.5px solid #d9d1c2}.A .pick button.on{background:#1d1b18;color:#fff}
+.A .brand{font-family:Fraunces;font-weight:800}
+.A .code b{font-family:Fraunces;font-weight:800;background:#fff;border:2px solid #1d1b18;border-radius:14px}
+.A .mode{background:#fff;border:2px solid #e2dccf}.A .mode.on{border-color:#1d1b18;box-shadow:5px 5px 0 #1d1b18}.A .mode b{font-family:Fraunces}
+.A .ppl span{background:#fff;border:1.5px solid #e2dccf}.A .go{background:#e4572e;color:#fff;font-weight:700}
+/* B gold */
+body.B{background:#0d0c10;color:#f3ead7}
+.B .pick{background:#0d0c10cc}.B .pick button{background:#1a1813;color:#f3ead7;border:1px solid #3a3122}.B .pick button.on{background:linear-gradient(#f6dd9b,#d4a84b);color:#111}
+.B .brand{font-family:'Playfair Display';font-weight:800;color:#e9c46a}
+.B .code b{font-family:'Playfair Display';font-weight:800;color:#111;background:linear-gradient(#f6dd9b,#d4a84b);border-radius:12px}
+.B .mode{background:#1a1813cc;border:1px solid #3a3122}.B .mode.on{border-color:#e9c46a;box-shadow:0 0 0 1px #e9c46a,0 0 40px #e9c46a33}.B .mode b{font-family:'Playfair Display'}
+.B .ppl span{background:#1d1a14cc;border:1px solid #3a3122}.B .go{background:linear-gradient(#f6dd9b,#d4a84b);color:#111;font-weight:700}
+/* C pop */
+body.C{background:#fff4ec;color:#2b2540;font-family:Nunito,system-ui,sans-serif}
+.C .pick{background:#fff4eccc}.C .pick button{background:#fff;color:#2b2540;font-family:Nunito;font-weight:800;box-shadow:0 3px 12px #0001}.C .pick button.on{background:#7c6cf2;color:#fff}
+.C .brand{font-weight:900}
+.C .code b{font-weight:900;color:#fff;border-radius:18px}
+.C .code b:nth-child(1){background:#ff7a59}.C .code b:nth-child(2){background:#7c6cf2}.C .code b:nth-child(3){background:#2ec4b6}.C .code b:nth-child(4){background:#ffb400}
+.C .mode{background:#fff;box-shadow:0 6px 24px #0001}.C .mode.on{background:#7c6cf2;color:#fff}.C .mode b{font-weight:900}
+.C .ppl span{background:#fff;box-shadow:0 3px 12px #0001;font-weight:800}.C .go{background:#ff7a59;color:#fff;font-weight:900;font-family:Nunito;box-shadow:0 6px 0 #d8583a}
+</style></head>
+<body class="B">
+<canvas id="bg"></canvas>
+<nav class="pick"><button data-s="A">A · Paper</button><button data-s="B" class="on">B · Gold</button><button data-s="C">C · Pop</button></nav>
+<main>
+  <section><div class="brand">Midnight Rounds</div><div class="code"><b>U</b><b>X</b><b>Y</b><b>D</b></div><div class="lbl">Scan or enter code</div></section>
+  <section>
+    <div class="modes"><div class="mode on"><span class="ic">🎉</span><b>Game night</b></div><div class="mode"><span class="ic">🎩</span><b>Mafia</b></div></div>
+    <div class="lbl">5 players</div>
+    <div class="ppl"><span>🦊 Alaa</span><span>🌙 Baysan</span><span>🐢 Omar</span><span>🎈 Lina</span><span>⭐ Sami</span></div>
+    <button class="go">Start ▶</button>
+  </section>
+</main>
+<p class="note">Preview only. Pick A, B or C.</p>
+<script>
+const cv = document.getElementById('bg'), cx = cv.getContext('2d'); let W, H, parts = [], style = 'B';
+const rnd = (a, b) => a + Math.random() * (b - a);
+function size() { const d = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); seed(); }
+function seed() {
+  const n = style === 'A' ? 34 : style === 'B' ? 90 : 14;
+  parts = Array.from({ length: n }, () => ({ x: rnd(0, W), y: rnd(0, H), r: style === 'C' ? rnd(40, 110) : style === 'B' ? rnd(.6, 2.2) : rnd(3, 7),
+    vx: rnd(-.15, .15), vy: style === 'A' ? rnd(.15, .45) : style === 'B' ? rnd(-.25, -.05) : rnd(-.2, .2), a: rnd(0, 6.28), s: rnd(.005, .02),
+    c: style === 'A' ? ['#e4572e', '#1d1b18', '#2a9d8f', '#e9c46a'][Math.floor(rnd(0, 4))] : ['#ff7a59', '#7c6cf2', '#2ec4b6', '#ffb400'][Math.floor(rnd(0, 4))] }));
+}
+function frame() {
+  cx.clearRect(0, 0, W, H);
+  for (const p of parts) {
+    p.x += p.vx; p.y += p.vy; p.a += p.s;
+    if (p.y > H + 120) p.y = -120; if (p.y < -120) p.y = H + 120; if (p.x > W + 120) p.x = -120; if (p.x < -120) p.x = W + 120;
+    if (style === 'A') { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.globalAlpha = .18; cx.fillStyle = p.c; cx.fillRect(-p.r, -p.r / 2.5, p.r * 2, p.r / 1.2); cx.restore(); }
+    else if (style === 'B') { const tw = .35 + .65 * Math.abs(Math.sin(p.a * 2)); cx.globalAlpha = tw; cx.fillStyle = '#f6dd9b'; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill(); if (p.r > 1.8) { cx.globalAlpha = tw * .15; cx.beginPath(); cx.arc(p.x, p.y, p.r * 6, 0, 7); cx.fill(); } }
+    else { cx.globalAlpha = .13; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x + Math.sin(p.a) * 20, p.y + Math.cos(p.a) * 20, p.r, 0, 7); cx.fill(); }
+  }
+  cx.globalAlpha = 1; requestAnimationFrame(frame);
+}
+document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { style = b.dataset.s; document.body.className = style; document.querySelectorAll('.pick button').forEach(x => x.classList.toggle('on', x === b)); seed(); });
+document.querySelectorAll('.mode').forEach(m => m.onclick = () => document.querySelectorAll('.mode').forEach(x => x.classList.toggle('on', x === m)));
+const q = new URLSearchParams(location.search).get('s'); if (q && 'ABC'.includes(q.toUpperCase())) document.querySelector(`[data-s="${q.toUpperCase()}"]`).click();
+addEventListener('resize', size); size(); frame();
+</script>
+</body></html>
