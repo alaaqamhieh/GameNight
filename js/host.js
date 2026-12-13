@@ -507,7 +507,7 @@ function setStage(n) {
 function stageHTML() {
   const q = S.q;
   if (q.type === 'song') return `<div class="clips">${SONG_CLIPS.map((c, i) => `<span class="${i < q.stage ? 'past' : i === q.stage ? 'now' : ''}"><b>${c}s</b><small>${STAGE_PTS[i]}</small></span>`).join('')}</div>`;
-  return `<ol class="hints">${q.shown.map((h, i) => `<li class="${i === q.shown.length - 1 ? 'new' : ''}"><span>${i + 1}</span>${esc(h)}</li>`).join('')}${Array.from({ length: q.stages - q.shown.length }, () => '<li class="locked"><span></span>Next hint soon</li>').join('')}</ol>`;
+  return `<ol class="hints">${q.shown.map((h, i) => `<li class="${i === q.shown.length - 1 ? 'new' : ''}"><span>${i + 1}</span>${esc(h)}</li>`).join('')}${Array.from({ length: q.stages - q.shown.length }, () => '<li class="locked"><span></span>…</li>').join('')}</ol>`;
 }
 function statusHTML() { return `<div class="status" id="status"></div>`; }
 function renderStatus() {

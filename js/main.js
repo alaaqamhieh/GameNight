@@ -1,3 +1,4 @@
+import './fx.js';
 import { $ } from './shared.js';
 const qs = new URLSearchParams(location.search);
 if (qs.has('host')) {

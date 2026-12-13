@@ -11,7 +11,7 @@ export const unhide = s => JSON.parse(decodeURIComponent(escape(atob(s.split('')
 export const decodeHTML = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
 
 export const AVATARS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐧', '🐯', '🐨', '🐵', '🦉', '🐳', '🦖', '🐢', '🦩', '🐝', '🐞', '🦔', '🐲', '🐰', '🐶', '🐱', '🦋', '🐬'];
-export const TEAM_COLORS = ['#ff5a4e', '#ffc93c', '#2ec4b6', '#b388ff', '#ff8fd1', '#7bd389'];
+export const TEAM_COLORS = ['#e07a5f', '#e9c46a', '#7fb8a4', '#b7a3e0', '#e7a6b8', '#9cc98a'];
 export const TEAM_NAMES = ['Fireworks', 'Confetti', 'Sparklers', 'Glitter', 'Party Hats', 'Noisemakers'];
 
 export const ROUNDS = {
@@ -38,21 +38,21 @@ export const EARLY = [1, .85, .7, .6, .5];
 // Small drawn badge per round (no emoji)
 export function badge(type, size = 64) {
   const s = {
-    trivia: '<rect x="10" y="12" width="44" height="40" rx="8" fill="#ffc93c"/><text x="32" y="44" font-size="30" text-anchor="middle" font-family="Dela Gothic One" fill="#1a1464">?</text>',
-    hilo: '<path d="M18 40 L28 18 L38 40Z" fill="#2ec4b6"/><path d="M30 26 L40 48 L50 26Z" fill="#ff5a4e"/>',
-    ballpark: '<circle cx="32" cy="34" r="20" fill="none" stroke="#ffc93c" stroke-width="6"/><circle cx="32" cy="34" r="8" fill="#ff5a4e"/>',
-    pin: '<path d="M32 54 C20 38 16 32 16 24 a16 16 0 0 1 32 0 c0 8 -4 14 -16 30Z" fill="#ff5a4e"/><circle cx="32" cy="24" r="6" fill="#fff"/>',
-    emoji: '<circle cx="32" cy="32" r="20" fill="#ffc93c"/><circle cx="25" cy="28" r="3" fill="#1a1464"/><circle cx="39" cy="28" r="3" fill="#1a1464"/><path d="M23 37 q9 9 18 0" stroke="#1a1464" stroke-width="3" fill="none" stroke-linecap="round"/>',
-    gibberish: '<path d="M12 18h40v24H30l-10 9v-9h-8z" fill="#b388ff"/><path d="M20 28h6M30 28h4M38 28h6M22 34h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
-    lock: '<rect x="8" y="22" width="14" height="14" rx="3" fill="#ff5a4e"/><rect x="25" y="22" width="14" height="14" rx="3" fill="#ffc93c"/><rect x="42" y="22" width="14" height="14" rx="3" fill="#ffffff55"/>',
-    groups: '<rect x="12" y="12" width="18" height="18" rx="4" fill="#ffc93c"/><rect x="34" y="12" width="18" height="18" rx="4" fill="#2ec4b6"/><rect x="12" y="34" width="18" height="18" rx="4" fill="#ff5a4e"/><rect x="34" y="34" width="18" height="18" rx="4" fill="#b388ff"/>',
-    wheel: '<polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="none" stroke="#ffc93c" stroke-width="5"/><circle cx="32" cy="32" r="9" fill="#ff5a4e"/>',
-    whos: '<circle cx="24" cy="26" r="9" fill="#2ec4b6"/><circle cx="42" cy="26" r="9" fill="#ff8fd1"/><path d="M10 52c2-10 26-10 28 0M28 52c2-10 26-10 28 0" fill="#ffffff44"/>',
-    song: '<path d="M24 14v26a7 7 0 1 1-4-6V18l24-6v22a7 7 0 1 1-4-6V8z" fill="#ff8fd1"/>',
-    clues: '<rect x="14" y="44" width="36" height="8" rx="3" fill="#ffc93c"/><rect x="18" y="32" width="28" height="8" rx="3" fill="#2ec4b6"/><rect x="22" y="20" width="20" height="8" rx="3" fill="#ff5a4e"/><rect x="26" y="8" width="12" height="8" rx="3" fill="#fff"/>',
-    street: '<rect x="8" y="14" width="48" height="36" rx="6" fill="#2ec4b6"/><path d="M8 44 L26 28 L36 38 L44 32 L56 42 V50 H8Z" fill="#1a1464aa"/><circle cx="44" cy="22" r="5" fill="#ffc93c"/>',
-    culture: '<circle cx="32" cy="32" r="22" fill="#2ec4b6"/><path d="M14 28c8 2 10-6 18-4s6 10 14 8M16 42c6-2 12 2 18 0s10-6 14-4" stroke="#1a1464" stroke-width="4" fill="none" stroke-linecap="round"/>',
-    buzz: '<ellipse cx="32" cy="44" rx="22" ry="8" fill="#1a146499"/><path d="M14 40 a18 14 0 0 1 36 0z" fill="#ff5a4e"/>'
+    trivia: '<rect x="10" y="12" width="44" height="40" rx="8" fill="#e9c46a"/><text x="32" y="44" font-size="30" text-anchor="middle" font-family="Playfair Display" fill="#16130d">?</text>',
+    hilo: '<path d="M18 40 L28 18 L38 40Z" fill="#f3ead7"/><path d="M30 26 L40 48 L50 26Z" fill="#c99a3e"/>',
+    ballpark: '<circle cx="32" cy="34" r="20" fill="none" stroke="#e9c46a" stroke-width="6"/><circle cx="32" cy="34" r="8" fill="#c99a3e"/>',
+    pin: '<path d="M32 54 C20 38 16 32 16 24 a16 16 0 0 1 32 0 c0 8 -4 14 -16 30Z" fill="#c99a3e"/><circle cx="32" cy="24" r="6" fill="#fff"/>',
+    emoji: '<circle cx="32" cy="32" r="20" fill="#e9c46a"/><circle cx="25" cy="28" r="3" fill="#16130d"/><circle cx="39" cy="28" r="3" fill="#16130d"/><path d="M23 37 q9 9 18 0" stroke="#16130d" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    gibberish: '<path d="M12 18h40v24H30l-10 9v-9h-8z" fill="#d4a84b"/><path d="M20 28h6M30 28h4M38 28h6M22 34h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    lock: '<rect x="8" y="22" width="14" height="14" rx="3" fill="#c99a3e"/><rect x="25" y="22" width="14" height="14" rx="3" fill="#e9c46a"/><rect x="42" y="22" width="14" height="14" rx="3" fill="#ffffff55"/>',
+    groups: '<rect x="12" y="12" width="18" height="18" rx="4" fill="#e9c46a"/><rect x="34" y="12" width="18" height="18" rx="4" fill="#f3ead7"/><rect x="12" y="34" width="18" height="18" rx="4" fill="#c99a3e"/><rect x="34" y="34" width="18" height="18" rx="4" fill="#d4a84b"/>',
+    wheel: '<polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="none" stroke="#e9c46a" stroke-width="5"/><circle cx="32" cy="32" r="9" fill="#c99a3e"/>',
+    whos: '<circle cx="24" cy="26" r="9" fill="#f3ead7"/><circle cx="42" cy="26" r="9" fill="#f6dd9b"/><path d="M10 52c2-10 26-10 28 0M28 52c2-10 26-10 28 0" fill="#ffffff44"/>',
+    song: '<path d="M24 14v26a7 7 0 1 1-4-6V18l24-6v22a7 7 0 1 1-4-6V8z" fill="#f6dd9b"/>',
+    clues: '<rect x="14" y="44" width="36" height="8" rx="3" fill="#e9c46a"/><rect x="18" y="32" width="28" height="8" rx="3" fill="#f3ead7"/><rect x="22" y="20" width="20" height="8" rx="3" fill="#c99a3e"/><rect x="26" y="8" width="12" height="8" rx="3" fill="#fff"/>',
+    street: '<rect x="8" y="14" width="48" height="36" rx="6" fill="#f3ead7"/><path d="M8 44 L26 28 L36 38 L44 32 L56 42 V50 H8Z" fill="#16130daa"/><circle cx="44" cy="22" r="5" fill="#e9c46a"/>',
+    culture: '<circle cx="32" cy="32" r="22" fill="#f3ead7"/><path d="M14 28c8 2 10-6 18-4s6 10 14 8M16 42c6-2 12 2 18 0s10-6 14-4" stroke="#16130d" stroke-width="4" fill="none" stroke-linecap="round"/>',
+    buzz: '<ellipse cx="32" cy="44" rx="22" ry="8" fill="#16130d99"/><path d="M14 40 a18 14 0 0 1 36 0z" fill="#c99a3e"/>'
   }[type] || '';
   return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;
 }

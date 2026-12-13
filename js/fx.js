@@ -23,7 +23,7 @@ const SOUNDS = {
 };
 
 let canvas, parts = [], raf = 0, until = 0;
-const COLORS = ['#ff5a4e', '#ffc93c', '#2ec4b6', '#ffffff', '#b388ff', '#ff8fd1'];
+const COLORS = ['#f6dd9b', '#e9c46a', '#d4a84b', '#f3ead7', '#fff4d6', '#c99a3e'];
 function ensure() {
   if (canvas) return;
   canvas = document.createElement('canvas'); canvas.className = 'confetti';
@@ -74,3 +74,18 @@ export const fx = {
   confetti(ms = 4000) { if (reduce) return; ensure(); until = Date.now() + ms; go(); },
   burst() { if (reduce) return; ensure(); spawn(120, true); go(); }
 };
+
+// Gold theme: gentle twinkling sparkles behind every screen.
+(function sparkles() {
+  if (typeof document === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'); cv.className = 'sparkles'; cv.setAttribute('aria-hidden', 'true');
+  const start = () => document.body.prepend(cv); document.body ? start() : addEventListener('DOMContentLoaded', start);
+  const g = cv.getContext('2d'); let W, H, P = [];
+  const fit = () => { const d = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); P = Array.from({ length: Math.round(W * H / 14000) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .5, vy: -(Math.random() * .2 + .04), a: Math.random() * 6.3, s: Math.random() * .015 + .005 })); };
+  fit(); addEventListener('resize', fit);
+  (function loop() { g.clearRect(0, 0, W, H); g.fillStyle = '#f6dd9b';
+    for (const p of P) { p.y += p.vy; p.a += p.s; if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+      const t = .25 + .75 * Math.abs(Math.sin(p.a)); g.globalAlpha = t * .9; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1; requestAnimationFrame(loop); })();
+})();
