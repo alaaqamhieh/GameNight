@@ -165,18 +165,21 @@ const OK_PHOTO = /skyline|cityscape|panorama|canal|corniche|promenade|quarter|ne
 const BAD_PHOTO = /people|person|portrait|selfie|wedding|meeting|conference|\bman\b|woman|\bmen\b|women|child|family|team|player|singer|actor|president|minister|\bmap\b|\bplan\b|logo|flag|coat.of.arms|diagram|interior|museum|painting|statue|\bsign\b|ticket|document|poster|stamp|coin|banknote|drawing|sculpture|grave|tomb|inscription|ship|boat|vessel|ferry|cruise|yacht|aerial|aircraft|airplane|locomotive|detail|plaque|menu|food|dish|night sky|\.svg|\.tif|\.png|\.gif/i;
 function photoScore(t) { return BAD_PHOTO.test(t) ? 0 : STRONG_PHOTO.test(t) ? 2 : OK_PHOTO.test(t) ? 1 : 0; }
 async function streetFor([name, lat, lon]) {
-  const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=4000&ggslimit=250&ggsnamespace=6&prop=imageinfo|coordinates&iiprop=url|size|mime|extmetadata&iiurlwidth=1600`;
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+  const q = encodeURIComponent(`street OR road OR alley OR avenue OR market OR bazaar OR square filetype:bitmap nearcoord:4km,${lat},${lon}`);
+  const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=50&gsrsearch=${q}&prop=imageinfo|coordinates&iiprop=url|size|mime|extmetadata&iiurlwidth=1600`;
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
   try {
     const j = await (await fetch(u, { signal: ctl.signal })).json();
     const pages = Object.values(j.query?.pages || {}).filter(p => {
-      const ii = p.imageinfo?.[0]; return ii && p.coordinates?.[0] && ii.mime === 'image/jpeg' && ii.width >= 1200 && ii.width >= ii.height * 1.2 && photoScore(p.title) > 0;
+      const ii = p.imageinfo?.[0]; return ii && ii.mime === 'image/jpeg' && ii.width >= 1200 && ii.width >= ii.height * 1.2 && !BAD_PHOTO.test(p.title) && !/church|mosque|cathedral|temple|palace|tower|night/i.test(p.title);
     });
     if (!pages.length) return null;
-    const best = Math.max(...pages.map(p => photoScore(p.title)));
-    const p = pick(pages.filter(x => photoScore(x.title) === best)), ii = p.imageinfo[0], md = ii.extmetadata || {};
+    const sc = p => photoScore(p.title) + 1;
+    const best = Math.max(...pages.map(sc));
+    const p = pick(pages.filter(x => sc(x) === best)), ii = p.imageinfo[0], md = ii.extmetadata || {};
+    const c = p.coordinates?.[0] || { lat, lon };
     const strip = h => decodeHTML(String(h || '').replace(/<[^>]+>/g, '')).trim().slice(0, 60);
-    return { score: best, img: ii.thumburl || ii.url, page: ii.descriptionurl, credit: `${strip(md.Artist?.value) || 'Unknown'} · ${strip(md.LicenseShortName?.value) || 'see file page'} · Wikimedia Commons`, name, lat: p.coordinates[0].lat, lon: p.coordinates[0].lon };
+    return { score: best, img: ii.thumburl || ii.url, page: ii.descriptionurl, credit: `${strip(md.Artist?.value) || 'Unknown'} · ${strip(md.LicenseShortName?.value) || 'see file page'} · Wikimedia Commons`, name, lat: c.lat, lon: c.lon };
   } catch { return null; } finally { clearTimeout(t); }
 }
 async function fetchStreets(n) {
