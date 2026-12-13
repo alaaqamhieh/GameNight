@@ -572,3 +572,35 @@ select,.teamctl select{background:var(--card);color:var(--cream);border:1px soli
 .result.good .rbig{color:var(--gold)}.result.bad .rbig{color:var(--cream);opacity:.8}
 .buzzer{background:var(--goldg);color:var(--ink)}
 .mpick{background:var(--cream)}
+/* ===== Line icons (Lucide) in gold ===== */
+.ic{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;display:inline-block}
+.ic.big{width:1.8em;height:1.8em}
+.btn,.wbtn,.peekbtn{display:inline-flex;align-items:center;justify-content:center;gap:.5em}
+.btn.ghost .ic,.peekbtn .ic,.lede .ic,.kicker .ic{color:var(--gold)}
+.av{color:var(--gold);display:inline-grid;place-items:center}
+.av .avi{width:62%;height:62%}
+.av.huge{width:1.4em;height:1.4em;border:1px solid var(--line);border-radius:50%;background:#1b1914}
+.av.huge .ic{width:55%;height:55%}
+.pchip .av,.mp .av,.mpick .av{background:#221e15;border:1px solid var(--line);color:var(--gold)}
+.res .av,.pname .av,.pbar .av,.bar .av{width:1.6em;height:1.6em;border-radius:50%;background:#221e15;color:var(--gold)}
+.res .av .avi,.pname .av .avi,.pbar .av .avi,.bar .av .avi{width:65%;height:65%}
+.avpick{background:#1b1914;border:1px solid var(--line);color:var(--cream);display:grid;place-items:center}
+.avpick .avi{width:46%;height:46%}
+.avpick.on{background:#221e15;color:var(--gold);border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 24px #e9c46a33;transform:scale(1.04)}
+.gamepick button{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px}
+.gamepick button .ic{color:var(--gold)}
+.rchip{background:transparent;border:1px solid var(--line);color:var(--cream);display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.rchip .ic{color:var(--rc)}
+.rbig .ic,.rmini .ic,.mp .rtag .ic{width:1em;height:1em}
+.rcard .rback{background:radial-gradient(circle at 50% 30%,#2a2418,#121116);border:1px solid var(--gold);color:var(--gold)}
+.rcard .rback b{color:var(--cream)}
+.rfront .ricon{color:var(--ink)}.rfront .ricon .ic{width:72px;height:72px}
+.rfront h2{font-family:var(--disp)}
+.mafopts label{display:inline-flex;align-items:center;gap:8px}.mafopts .ic{color:var(--gold)}
+.wtab{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.icon .ic{width:20px;height:20px}
+.res .ic{width:18px;height:18px}
+.buzz-wait .lede .ic{width:72px;height:72px}
+.bar small,.board small{display:inline-flex;gap:4px;color:var(--gold)}.bar small .avi,.board small .avi{width:1.1em;height:1.1em}
+details.credits summary{font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.rbadge{display:inline-grid;place-items:center;color:var(--gold);flex:none}.rbadge .ic{width:78%;height:78%}

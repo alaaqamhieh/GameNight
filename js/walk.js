@@ -1,3 +1,4 @@
+import { ic } from './icons.js';
 // Street Walk viewer: walk along a real street-level photo sequence from Panoramax (open data, CC BY-SA).
 // 360° photos use Pannellum; flat photos use a drag-to-pan view. Forward/back follow the photo sequence.
 const API = 'https://api.panoramax.xyz/api';
@@ -29,7 +30,7 @@ function preload(url) { if (url) { const i = new Image(); i.crossOrigin = 'anony
 export function mountWalk(box, start, opts = {}) {
   box.classList.add('walk');
   box.innerHTML = `<div class="wview"></div>
-    ${opts.controls ? `<div class="wbar"><button class="wbtn" data-w="prev" aria-label="Walk back">◀<small>Back</small></button><button class="wbtn ghost" data-w="home" aria-label="Back to start">⟲<small>Start</small></button><button class="wbtn" data-w="next" aria-label="Walk forward"><small>Forward</small>▶</button></div>` : ''}
+    ${opts.controls ? `<div class="wbar"><button class="wbtn" data-w="prev" aria-label="Walk back">${ic('chevron-left')}<small>Back</small></button><button class="wbtn ghost" data-w="home" aria-label="Back to start">${ic('rotate-ccw')}<small>Start</small></button><button class="wbtn" data-w="next" aria-label="Walk forward"><small>Forward</small>${ic('chevron-right')}</button></div>` : ''}
     <div class="wmsg" hidden></div>`;
   const view = box.querySelector('.wview'), msg = box.querySelector('.wmsg');
   let cur = null, viewer = null, yaw = 0, busy = false, dead = false, steps = 0;

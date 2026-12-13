@@ -2,12 +2,13 @@
 // night actions in silence, morning news, discussion timer, town vote. The TV is the narrator.
 import { $, $$, esc, shuffle, hide } from './shared.js';
 import { fx } from './fx.js';
+import { ic, avi } from './icons.js';
 
 export const ROLES = {
-  mafia: { name: 'Mafia', icon: '🎩', color: '#ff5a4e', team: 'mafia', blurb: 'Each night, agree with your partners on someone to remove. By day, blend in.' },
-  doctor: { name: 'Doctor', icon: '🩺', color: '#2ec4b6', team: 'town', blurb: 'Each night, pick one person to protect. You can pick yourself.' },
-  detective: { name: 'Detective', icon: '🔍', color: '#b388ff', team: 'town', blurb: 'Each night, look into one person and learn if they are Mafia.' },
-  citizen: { name: 'Citizen', icon: '🏠', color: '#ffc93c', team: 'town', blurb: 'Find the Mafia by talking, watching and voting.' }
+  mafia: { name: 'Mafia', icon: ic('venetian-mask'), color: '#ff5a4e', team: 'mafia', blurb: 'Each night, agree with your partners on someone to remove. By day, blend in.' },
+  doctor: { name: 'Doctor', icon: ic('stethoscope'), color: '#2ec4b6', team: 'town', blurb: 'Each night, pick one person to protect. You can pick yourself.' },
+  detective: { name: 'Detective', icon: ic('search'), color: '#b388ff', team: 'town', blurb: 'Each night, look into one person and learn if they are Mafia.' },
+  citizen: { name: 'Citizen', icon: ic('house'), color: '#ffc93c', team: 'town', blurb: 'Find the Mafia by talking, watching and voting.' }
 };
 
 // Narrator lines. Fixed lines (no names) so they can later be swapped for recorded audio files.
@@ -81,10 +82,10 @@ export function createMafia(ctx) {
       <label class="rolerow tick"><input type="checkbox" id="mdet" ${c.detective ? 'checked' : ''}><span class="rchip" style="--rc:${ROLES.detective.color}">${ROLES.detective.icon} Detective</span></label>
       <div class="rolerow"><span class="rchip" style="--rc:${ROLES.citizen.color}">${ROLES.citizen.icon} Citizens</span><b>${town}</b></div>
       <div class="mafopts">
-        <label>⏱️ <select id="mtalk">${[60, 120, 180, 240, 300, 420].map(s => `<option value="${s}" ${s === c.talk ? 'selected' : ''}>${s / 60} min</option>`).join('')}</select></label>
+        <label>${ic('timer')} <select id="mtalk">${[60, 120, 180, 240, 300, 420].map(s => `<option value="${s}" ${s === c.talk ? 'selected' : ''}>${s / 60} min</option>`).join('')}</select></label>
         <label class="tick"><input type="checkbox" id="mrev" ${c.reveal ? 'checked' : ''}>Reveal roles</label>
-        <label class="tick"><input type="checkbox" id="mvoice" ${c.voice ? 'checked' : ''}>🔊 Narrator</label>
-        <div class="row gap"><select id="mvname" aria-label="Narrator voice"><option value="">Recorded voice</option>${voices().map(v => `<option ${v.name === c.voiceName ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select><button class="btn small ghost" id="mtest">▶ Test voice</button></div>
+        <label class="tick"><input type="checkbox" id="mvoice" ${c.voice ? 'checked' : ''}>${ic('volume-2')} Narrator</label>
+        <div class="row gap"><select id="mvname" aria-label="Narrator voice"><option value="">Recorded voice</option>${voices().map(v => `<option ${v.name === c.voiceName ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select><button class="btn small ghost" id="mtest">${ic('play')}Test voice</button></div>
       </div></div>`;
   }
   function wireSetup(rerender) {
@@ -215,44 +216,44 @@ export function createMafia(ctx) {
   function render() {
     const S = ctx.S(), mm = M(), ps = players();
     const ring = Object.keys(mm.roles).map(id => {
-      const p = ps[id] || { name: '?', av: '❔' }, out = !mm.alive[id], r = (mm.phase === 'end' || (out && mm.cfg.reveal)) ? ROLES[mm.roles[id]] : null;
+      const p = ps[id] || { name: '?', av: '' }, out = !mm.alive[id], r = (mm.phase === 'end' || (out && mm.cfg.reveal)) ? ROLES[mm.roles[id]] : null;
       const st = mm.phase === 'deal' ? (mm.ready[id] ? 'ok' : '') : mm.phase === 'vote' ? (mm.votes[id] ? 'ok' : '') : '';
-      return `<div class="mp ${out ? 'out' : ''} ${st}" ${r ? `style="--rc:${r.color}"` : ''}><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span>${r ? `<span class="rtag">${r.icon} ${r.name}</span>` : ''}</div>`;
+      return `<div class="mp ${out ? 'out' : ''} ${st}" ${r ? `style="--rc:${r.color}"` : ''}><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${r ? `<span class="rtag">${r.icon} ${r.name}</span>` : ''}</div>`;
     }).join('');
     const night = mm.phase === 'night' || mm.phase === 'deal' || (mm.phase === 'end' && mm.end?.winner === 'mafia');
     let main = '', ctrls = '';
     const clock = `<div class="mclock" id="mclock">${fmtT(leftMs())}</div>`;
     if (mm.phase === 'deal') {
-      main = `<p class="kicker">Midnight Hollow</p><h1 class="mtitle">Check your phone</h1><p class="mline">${esc(mm.line)}</p><p class="muted">${Object.keys(mm.ready).length}/${Object.keys(mm.roles).length} ✓</p>`;
+      main = `<p class="kicker">Midnight Hollow</p><h1 class="mtitle">Check your phone</h1><p class="mline">${esc(mm.line)}</p><p class="muted">${Object.keys(mm.ready).length}/${Object.keys(mm.roles).length} ready</p>`;
       ctrls = `<button class="btn big" data-next id="mnext">Start night 1</button>`;
     } else if (mm.phase === 'night') {
-      main = `<div class="moon"></div><p class="kicker">Night ${mm.day}</p><h1 class="mtitle">The town sleeps</h1><p class="mline">${esc(mm.line)}</p>${clock}<p class="muted" id="mstat">${Object.keys(mm.acts).length}/${alive().length} ✓</p>`;
+      main = `<div class="moon"></div><p class="kicker">Night ${mm.day}</p><h1 class="mtitle">The town sleeps</h1><p class="mline">${esc(mm.line)}</p>${clock}<p class="muted" id="mstat">${Object.keys(mm.acts).length}/${alive().length} ready</p>`;
       ctrls = `<button class="btn ghost" id="mpause">${mm.paused ? 'Resume' : 'Pause'}</button><button class="btn big" data-next id="mnext">Wake the town</button>`;
     } else if (mm.phase === 'morning') {
       const L = mm.last, v = L.victim && ps[L.victim], r = L.role && ROLES[L.role];
-      main = `<div class="sun"></div><p class="kicker">Morning, day ${mm.day}</p>${v ? `<div class="victim"><span class="av huge">${esc(v.av)}</span><h1 class="mtitle">${esc(v.name)} is out</h1>${r ? `<p class="rbig" style="--rc:${r.color}">${r.icon} ${r.name}</p>` : ''}</div>` : `<h1 class="mtitle">${L.saved ? 'Saved by the Doctor!' : 'Everyone made it'}</h1>`}<p class="mline">${esc(mm.line)}</p>`;
+      main = `<div class="sun"></div><p class="kicker">Morning, day ${mm.day}</p>${v ? `<div class="victim"><span class="av huge">${avi(v.av)}</span><h1 class="mtitle">${esc(v.name)} is out</h1>${r ? `<p class="rbig" style="--rc:${r.color}">${r.icon} ${r.name}</p>` : ''}</div>` : `<h1 class="mtitle">${L.saved ? 'Saved by the Doctor!' : 'Everyone made it'}</h1>`}<p class="mline">${esc(mm.line)}</p>`;
       ctrls = `<button class="btn big" data-next id="mnext">Start talking</button>`;
     } else if (mm.phase === 'day') {
       main = `<div class="sun"></div><p class="kicker">Day ${mm.day}</p><h1 class="mtitle">Who's lying?</h1><p class="mline">${esc(mm.line)}</p>${clock}`;
       ctrls = `<button class="btn ghost" id="mpause">${mm.paused ? 'Resume' : 'Pause'}</button><button class="btn ghost" id="mplus">+1 min</button><button class="btn big" data-next id="mnext">Vote now</button>`;
     } else if (mm.phase === 'vote') {
-      main = `<p class="kicker">Day ${mm.day}</p><h1 class="mtitle">Vote on your phones</h1><p class="mline">${esc(mm.line)}</p>${clock}<p class="muted" id="mstat">${Object.keys(mm.votes).length}/${alive().length} 🗳️</p>`;
+      main = `<p class="kicker">Day ${mm.day}</p><h1 class="mtitle">Vote on your phones</h1><p class="mline">${esc(mm.line)}</p>${clock}<p class="muted" id="mstat">${Object.keys(mm.votes).length}/${alive().length} voted</p>`;
       ctrls = `<button class="btn big" data-next id="mnext">Count the votes</button>`;
     } else if (mm.phase === 'verdict' || mm.phase === 'end') {
       const L = mm.last;
       let news = '';
       if (L?.kind === 'vote') {
         const o = L.out && ps[L.out], r = L.role && ROLES[L.role];
-        const tally = {}; Object.entries(L.votes || {}).forEach(([by, t]) => (tally[t] ||= []).push(ps[by]?.av || '❔'));
-        news = `${o ? `<div class="victim"><span class="av huge">${esc(o.av)}</span><h1 class="mtitle">${esc(o.name)} leaves town</h1>${r ? `<p class="rbig" style="--rc:${r.color}">${r.icon} ${r.name}</p>` : ''}</div>` : `<h1 class="mtitle">Nobody leaves today</h1>`}
-          <div class="tally">${Object.entries(tally).sort((a, b) => b[1].length - a[1].length).map(([t, avs]) => `<div><b>${esc(t === 'skip' ? 'Skipped' : ps[t]?.name || '?')}</b><span>${avs.map(esc).join(' ')}</span></div>`).join('')}</div>`;
+        const tally = {}; Object.entries(L.votes || {}).forEach(([by, t]) => (tally[t] ||= []).push(ps[by]?.av || ''));
+        news = `${o ? `<div class="victim"><span class="av huge">${avi(o.av)}</span><h1 class="mtitle">${esc(o.name)} leaves town</h1>${r ? `<p class="rbig" style="--rc:${r.color}">${r.icon} ${r.name}</p>` : ''}</div>` : `<h1 class="mtitle">Nobody leaves today</h1>`}
+          <div class="tally">${Object.entries(tally).sort((a, b) => b[1].length - a[1].length).map(([t, avs]) => `<div><b>${esc(t === 'skip' ? 'Skipped' : ps[t]?.name || '?')}</b><span>${avs.map(avi).join('')}</span></div>`).join('')}</div>`;
       } else if (L?.kind === 'night') {
         const v = L.victim && ps[L.victim], r = L.role && ROLES[L.role];
-        news = v ? `<div class="victim"><span class="av huge">${esc(v.av)}</span><h1 class="mtitle small">${esc(v.name)} was taken in the night</h1>${r ? `<p class="rbig" style="--rc:${r.color}">${r.icon} ${r.name}</p>` : ''}</div>` : '';
+        news = v ? `<div class="victim"><span class="av huge">${avi(v.av)}</span><h1 class="mtitle small">${esc(v.name)} was taken in the night</h1>${r ? `<p class="rbig" style="--rc:${r.color}">${r.icon} ${r.name}</p>` : ''}</div>` : '';
       }
       if (mm.phase === 'end') {
         const w = mm.end.winner === 'mafia';
-        main = `<p class="kicker">Game over</p><h1 class="mtitle win ${w ? 'mafwin' : 'townwin'}">${w ? '🎩 The Mafia wins' : '🏠 The town wins'}</h1><p class="mline">${esc(mm.line)}</p>${news}`;
+        main = `<p class="kicker">Game over</p><h1 class="mtitle win ${w ? 'mafwin' : 'townwin'}">${w ? 'The Mafia wins' : 'The town wins'}</h1><p class="mline">${esc(mm.line)}</p>${news}`;
         ctrls = `<button class="btn ghost" id="mlobby">Back to lobby</button><button class="btn big" data-next id="mnext">Deal again</button>`;
       } else {
         main = `<p class="kicker">Day ${mm.day}</p>${news}<p class="mline">${esc(mm.line)}</p>`;
@@ -262,7 +263,7 @@ export function createMafia(ctx) {
     ctx.app().innerHTML = ctx.shell(`<main class="mafia ${night ? 'mnight' : 'mday'} ph-${mm.phase}">
       <section class="mstage">${main}</section>
       <section class="mring">${ring}</section>
-      <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="mrepeat">🔁 Repeat</button><button class="btn ghost" id="mroles">🎭 Roles</button></div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-mafia');
+      <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="mrepeat">${ic('rotate-ccw')}Repeat</button><button class="btn ghost" id="mroles">${ic('drama')}Roles</button></div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-mafia');
     const next = { deal: startNight, night: resolveNight, morning: startTalk, day: startVote, vote: resolveVote, verdict: startNight, end: start }[mm.phase];
     $('#mnext') && ($('#mnext').onclick = () => next());
     $('#mpause') && ($('#mpause').onclick = () => { if (mm.paused) { mm.deadline += Date.now() - mm.paused; mm.paused = 0; } else mm.paused = Date.now(); ctx.changed(); render(); });
@@ -274,8 +275,8 @@ export function createMafia(ctx) {
   }
   function renderStatusOnly() {
     const mm = M(), el = $('#mstat');
-    if (mm.phase === 'night' && el) el.textContent = `${Object.keys(mm.acts).length}/${alive().length} ✓`;
-    else if (mm.phase === 'vote' && el) { el.textContent = `${Object.keys(mm.votes).length}/${alive().length} 🗳️`; }
+    if (mm.phase === 'night' && el) el.textContent = `${Object.keys(mm.acts).length}/${alive().length} ready`;
+    else if (mm.phase === 'vote' && el) { el.textContent = `${Object.keys(mm.votes).length}/${alive().length} voted`; }
     if (mm.phase === 'deal' || mm.phase === 'vote') ctx.render();
   }
   return { setupHTML, wireSetup, start, onMsg, pub: () => ({ ...pub(), leftMs: leftMs() }), pushPrivate, render, speak };

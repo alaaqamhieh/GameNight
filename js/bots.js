@@ -19,7 +19,7 @@ function bot(code, i) {
     setTimeout(() => act(q), 1500 + Math.random() * 4000);
   }, ok => ok && join(), { fresh: true });
   const send = (t, x) => net.send({ t, pid, qi: S?.q?.i, ...x });
-  function join() { net.send({ t: 'join', pid, name: NAMES[i], av: ['🤖', '👾', '🛸', '🎲', '🧩', '🎯'][i] }); setTimeout(() => net.send({ t: 'fact', pid, fact: `I am test bot number ${i + 1}` }), 500); }
+  function join() { net.send({ t: 'join', pid, name: NAMES[i], av: ['bot', 'zap', 'rocket', 'gem', 'leaf', 'anchor'][i] }); setTimeout(() => net.send({ t: 'fact', pid, fact: `I am test bot number ${i + 1}` }), 500); }
   function act(q) {
     const r = Math.random(), t = q.type;
     if (t === 'trivia' || t === 'hilo') send('ans', { a: Math.floor(r * (t === 'hilo' ? 2 : 4)) });

@@ -4,6 +4,7 @@ import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
+import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
 import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
 
@@ -27,8 +28,8 @@ function renderJoin(code, auto) {
     <form id="jf" class="joinform" autocomplete="off">
       <label>Room<input id="jcode" maxlength="4" inputmode="text" autocapitalize="characters" value="${esc(code)}" placeholder="ABCD" required></label>
       <label>Name<input id="jname" maxlength="16" value="${esc(me.name || '')}" placeholder="Your name" required></label>
-      <fieldset><legend class="sr">Face</legend><div class="avgrid">${AVATARS.map(a => `<button type="button" class="avpick ${a === av ? 'on' : ''}" data-av="${a}" aria-label="Avatar ${a}">${a}</button>`).join('')}</div></fieldset>
-      <button class="btn big full" type="submit">Join ▶</button>
+      <fieldset><legend class="sr">Face</legend><div class="avgrid">${AVATARS.map(a => `<button type="button" class="avpick ${a === av ? 'on' : ''}" data-av="${a}" aria-label="Avatar ${a}">${avi(a)}</button>`).join('')}</div></fieldset>
+      <button class="btn big full" type="submit">Join</button>
       <p class="muted small" id="jmsg"></p>
     </form></main>`;
   let chosen = av;
@@ -89,7 +90,7 @@ function render() {
 }
 function frame(inner, cls = '') {
   const p = myState(), team = S.teams.find(t => t.id === p.team);
-  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}<span class="sc">${fmt(p.score || 0)}</span></header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
+  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}<span class="sc">${fmt(p.score || 0)}</span></header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
 }
 function runBar() {
   const el = $('#tbar'); if (!el || !localEnd) return;
@@ -133,18 +134,18 @@ function vQ() {
   if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
   if (t === 'whos') {
     if (q.author === me.pid) body = `<div class="center"><h2>This one's yours!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
-    else body = `<p class="pq">“${esc(q.fact)}”</p><div class="plist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="pname" data-a="${esc(p.id)}" data-shown="${esc(p.name)}"><span class="av">${esc(p.av)}</span>${esc(p.name)}</button>`).join('')}</div>`;
+    else body = `<p class="pq">“${esc(q.fact)}”</p><div class="plist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="pname" data-a="${esc(p.id)}" data-shown="${esc(p.name)}"><span class="av">${avi(p.av)}</span>${esc(p.name)}</button>`).join('')}</div>`;
   }
   if (t === 'buzz') {
     const out = (S.buzz?.out || []).includes(me.pid), w = S.buzz?.winner && S.players.find(p => p.id === S.buzz.winner);
-    body = w ? `<div class="center"><span class="av huge">${esc(w.av)}</span><h2>${w.id === me.pid ? 'You buzzed! Answer out loud.' : esc(w.name) + ' buzzed'}</h2></div>`
+    body = w ? `<div class="center"><span class="av huge">${avi(w.av)}</span><h2>${w.id === me.pid ? 'You buzzed! Answer out loud.' : esc(w.name) + ' buzzed'}</h2></div>`
       : out ? `<div class="center"><h2>You're out for this one</h2><p class="muted">Wait for the next prompt.</p></div>`
       : `<p class="pq center">${esc(q.prompt)}</p><button class="buzzer" id="buzzer" aria-label="Buzz">BUZZ</button>`;
   }
   if (t === 'clues' || t === 'song') body = `${t === 'song' ? `<p class="kicker center">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div><p class="muted center small">Listen to the TV. Guess as many times as you like.</p>` : '<p class="kicker">What am I?</p><ol class="phints" id="phints"></ol>'}
     <form id="gf" class="numform"><input id="guess" autocomplete="off" autocapitalize="off" placeholder="${t === 'song' ? 'Song title' : 'Your guess'}" maxlength="60" aria-label="Your guess"><p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
   if (t === 'culture') body = `<ol class="phints" id="phints"></ol><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
-  if (t === 'street') body = `<div class="wtabs" role="tablist"><button class="wtab on" data-tab="look">👀 Look around</button><button class="wtab" data-tab="map">📍 Guess on map</button></div>
+  if (t === 'street') body = `<div class="wtabs" role="tablist"><button class="wtab on" data-tab="look">${ic('eye')}Look around</button><button class="wtab" data-tab="map">${ic('map-pin')}Guess on map</button></div>
     <div class="wpane" id="wlook"><div id="pwalk" class="pwalk"></div><p class="muted small center">Drag to look around. Walk forward and back along the street.</p></div>
     <div class="wpane" id="wmap" hidden><div class="lmap" id="lmap"></div><button class="btn full big" id="lockpin" disabled>Lock in pin</button><p class="muted small center" id="pinhelp">Pinch to zoom, tap to drop your pin. Tap again to move it.</p></div>`;
   if (t === 'lock') body = lockUI();
@@ -231,7 +232,7 @@ function lockUI() {
   const used = {}; L.rows.forEach((r, i) => [...r].forEach((ch, j) => { const m = L.pats[i][j]; if (used[ch] !== 'c') used[ch] = m === 'c' ? 'c' : (used[ch] === 'p' || m === 'p' ? 'p' : 'x'); }));
   const kb = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'].map(r => `<div class="krow">${[...r].map(k => k === '+' ? '<button class="key wide" data-k="enter">Enter</button>' : k === '-' ? '<button class="key wide" data-k="del" aria-label="Delete">⌫</button>' : `<button class="key ${used[k] ? 'm-' + used[k] : ''}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}</div>`).join('');
   const msg = L.done ? (L.solved ? `Solved in ${L.rows.length}!` : `The word was ${L.word.toUpperCase()}`) : '';
-  return `<div class="lockgrid" id="lockgrid">${rows.join('')}</div><p class="lmsg" id="lmsg">${esc(msg)}</p>${L.done ? '<p class="muted center small">Done! 📺</p>' : `<div class="keyboard">${kb}</div>`}`;
+  return `<div class="lockgrid" id="lockgrid">${rows.join('')}</div><p class="lmsg" id="lmsg">${esc(msg)}</p>${L.done ? `<p class="muted center small">${ic('check')} Done</p>` : `<div class="keyboard">${kb}</div>`}`;
 }
 function lockWire() {
   const L = local.lock;
