@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><title>songs</title><body style="font:14px sans-serif"><pre id=o>…</pre>
+<script type=module>
+import { SONGS } from '../js/content.js';
+const itunes = term => new Promise(res => { const cb = 'it' + Math.random().toString(36).slice(2), sc = document.createElement('script'); const done = v => { delete window[cb]; sc.remove(); res(v); }; window[cb] = j => done(j?.results?.[0] || null); sc.onerror = () => done(null); sc.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=1&callback=${cb}`; document.head.append(sc); setTimeout(() => done(null), 7000); });
+const out = await Promise.all(SONGS.map(async ([t, a]) => { const r = await itunes(`${t} ${a.replace(/\(.*?\)|\bft\..*$/gi, '')}`); return `${t} / ${a} -> ${r ? r.trackName + ' / ' + r.artistName + (r.previewUrl ? ' [preview]' : ' [no preview]') : 'NONE'}`; }));
+document.getElementById('o').textContent = out.join('\n');
+</script>
