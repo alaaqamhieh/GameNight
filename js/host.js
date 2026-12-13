@@ -160,27 +160,33 @@ async function buildRound(r) {
   return [];
 }
 function ytId(u) { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
-const GOOD_PHOTO = /street|road|avenue|square|plaza|piazza|platz|rue |calle|via |strasse|straße|market|souk|bazaar|alley|boulevard|lane|skyline|cityscape|panorama|downtown|old town|harbou?r|waterfront|canal|bridge|view of|view from|corniche|promenade|quarter|neighbou?rhood|medina|sokak|cadde|avenida|rua |gate|traffic|tram/i;
-const BAD_PHOTO = /people|person|portrait|selfie|wedding|meeting|conference|man |woman|men |women|child|family|team|player|singer|actor|president|minister|map|plan|logo|flag|coat.of.arms|diagram|interior|museum|painting|portrait|statue|sign|ticket|document|poster|stamp|coin|banknote|drawing|sculpture|grave|tomb|inscription|\.svg|\.tif|\.png|\.gif/i;
+const STRONG_PHOTO = /street|road|avenue|square|plaza|piazza|platz|\brue\b|calle|\bvia\b|strasse|straße|market|souk|bazaar|alley|boulevard|\blane\b|downtown|old town|medina|sokak|cadde|avenida|\brua\b|traffic|tram|crossing|intersection|high street|main street|pedestrian/i;
+const OK_PHOTO = /skyline|cityscape|panorama|canal|corniche|promenade|quarter|neighbou?rhood|gate|city centre|city center|historic cent/i;
+const BAD_PHOTO = /people|person|portrait|selfie|wedding|meeting|conference|\bman\b|woman|\bmen\b|women|child|family|team|player|singer|actor|president|minister|\bmap\b|\bplan\b|logo|flag|coat.of.arms|diagram|interior|museum|painting|statue|\bsign\b|ticket|document|poster|stamp|coin|banknote|drawing|sculpture|grave|tomb|inscription|ship|boat|vessel|ferry|cruise|yacht|aerial|aircraft|airplane|locomotive|detail|plaque|menu|food|dish|night sky|\.svg|\.tif|\.png|\.gif/i;
+function photoScore(t) { return BAD_PHOTO.test(t) ? 0 : STRONG_PHOTO.test(t) ? 2 : OK_PHOTO.test(t) ? 1 : 0; }
+async function streetFor([name, lat, lon]) {
+  const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=4000&ggslimit=250&ggsnamespace=6&prop=imageinfo|coordinates&iiprop=url|size|mime|extmetadata&iiurlwidth=1600`;
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const j = await (await fetch(u, { signal: ctl.signal })).json();
+    const pages = Object.values(j.query?.pages || {}).filter(p => {
+      const ii = p.imageinfo?.[0]; return ii && p.coordinates?.[0] && ii.mime === 'image/jpeg' && ii.width >= 1200 && ii.width >= ii.height * 1.2 && photoScore(p.title) > 0;
+    });
+    if (!pages.length) return null;
+    const best = Math.max(...pages.map(p => photoScore(p.title)));
+    const p = pick(pages.filter(x => photoScore(x.title) === best)), ii = p.imageinfo[0], md = ii.extmetadata || {};
+    const strip = h => decodeHTML(String(h || '').replace(/<[^>]+>/g, '')).trim().slice(0, 60);
+    return { score: best, img: ii.thumburl || ii.url, page: ii.descriptionurl, credit: `${strip(md.Artist?.value) || 'Unknown'} · ${strip(md.LicenseShortName?.value) || 'see file page'} · Wikimedia Commons`, name, lat: p.coordinates[0].lat, lon: p.coordinates[0].lon };
+  } catch { return null; } finally { clearTimeout(t); }
+}
 async function fetchStreets(n) {
-  const out = [], places = shuffle(STREETS.map((x, i) => [x, i]).filter(([, i]) => !used.street.has(i)));
-  for (const [[name, lat, lon], idx] of places) {
-    if (out.length >= n) break;
-    try {
-      const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=5000&ggslimit=200&ggsnamespace=6&prop=imageinfo|coordinates&iiprop=url|size|mime|extmetadata&iiurlwidth=1600`;
-      const j = await (await fetch(u)).json();
-      const pages = Object.values(j.query?.pages || {}).filter(p => {
-        const ii = p.imageinfo?.[0]; return ii && p.coordinates?.[0] && ii.mime === 'image/jpeg' && ii.width >= 1200 && ii.width >= ii.height * 1.2 && GOOD_PHOTO.test(p.title) && !BAD_PHOTO.test(p.title);
-      });
-      if (!pages.length) continue;
-      const p = pick(pages), ii = p.imageinfo[0], md = ii.extmetadata || {};
-      const strip = h => decodeHTML(String(h || '').replace(/<[^>]+>/g, '')).trim().slice(0, 60);
-      used.street.add(idx);
-      out.push({ img: ii.thumburl || ii.url, page: ii.descriptionurl, credit: `${strip(md.Artist?.value) || 'Unknown'} · ${strip(md.LicenseShortName?.value) || 'see file page'} · Wikimedia Commons`, name, lat: p.coordinates[0].lat, lon: p.coordinates[0].lon });
-    } catch {}
-  }
-  if (out.length < n) used.street.clear();
-  return out;
+  let places = shuffle(STREETS.map((x, i) => [x, i]).filter(([, i]) => !used.street.has(i)));
+  if (places.length < n * 2) { used.street.clear(); places = shuffle(STREETS.map((x, i) => [x, i])); }
+  const tries = places.slice(0, Math.min(places.length, n * 3));
+  const got = await Promise.all(tries.map(async ([pl, idx]) => { const r = await streetFor(pl); return r && { ...r, idx }; }));
+  const ok = got.filter(Boolean).sort((a, b) => b.score - a.score).slice(0, n);
+  ok.forEach(r => used.street.add(r.idx));
+  return shuffle(ok).map(({ score, idx, ...r }) => r);
 }
 function mixChoices(arr) { const correctText = arr[0]; const choices = shuffle(arr); return { choices, correct: choices.indexOf(correctText) }; }
 async function fetchOnline(r, n, lvl) {
