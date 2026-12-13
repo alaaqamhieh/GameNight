@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf-8><title>scan</title><body style="font:14px sans-serif"><pre id=o>scanning…</pre>
+<script type=module>
+import { STREETS } from '../js/content.js';
+const o = document.getElementById('o'); const rows = [];
+async function one([name, lat, lon]) {
+  const d = 0.04, u = `https://api.panoramax.xyz/api/search?bbox=${lon-d},${lat-d},${lon+d},${lat+d}&limit=100`;
+  try {
+    const j = await (await fetch(u)).json(); const f = j.features || [];
+    const p = f.filter(x => x.properties?.['pers:interior_orientation']?.field_of_view === 360);
+    let cors = '-';
+    if (p[0]) cors = await new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r('ok'); i.onerror = () => r('FAIL'); i.src = p[0].assets.sd.href; });
+    return `${name}: ${f.length} pics, ${p.length} 360, cors ${cors}`;
+  } catch (e) { return `${name}: ERR ${e.message}`; }
+}
+const res = await Promise.all(STREETS.map(one)); o.textContent = res.join('\n');
+</script>
