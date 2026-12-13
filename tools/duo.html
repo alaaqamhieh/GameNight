@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><title>duo test</title>
 <style>body{margin:0;display:flex;gap:8px;background:#111;height:100vh}#h{flex:1;border:0}#p{width:400px;border:0}</style>
-<iframe id=h src="../?host&local=1&bots=2"></iframe><iframe id=p></iframe>
+<iframe id=h src="../?host&local=1&bots=4"></iframe><iframe id=p></iframe>
 <script>
 const h = document.getElementById('h'), p = document.getElementById('p');
-const t = setInterval(() => { const c = h.contentWindow.__code; if (c) { clearInterval(t); p.src = `../?r=${c}&local=1&p=duo`; } }, 500);
+const t = setInterval(() => { const f = h.contentWindow.__code, c = typeof f === "function" ? f() : f; if (c) { clearInterval(t); p.src = `../?r=${c}&local=1&p=duo`; } }, 500);
 </script>
