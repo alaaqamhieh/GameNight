@@ -5,13 +5,14 @@ import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
 import { mountWalk } from './walk.js';
+import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
 
 const app = $('#app');
 const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get('p') || '') : '');
 let me = (() => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch { return {}; } })();
 if (!me.pid) me.pid = uid(10);
 const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch {} };
-let pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
+let mp = null, mpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
 const valid5 = new Set(VALID5.split(' '));
 
 export function startPlayer(code) {
@@ -57,6 +58,7 @@ function onMsg(m) {
   if (!m) return;
   if (m.t === 'who' && m.pid === me.pid) return sendJoin();
   if (m.t === 'midnight') return midnightPhone(m.at);
+  if (m.t === 'mpriv') { if (m.to !== me.pid || m.d === mpRaw) return; mpRaw = m.d; try { mp = unhide(m.d); } catch { mp = null; } if (S?.phase === 'mafia') render(); return; }
   if (m.t !== 'state' || !m.s) return;
   const s = m.s;
   if (S && s.v < S.v && s.code === S.code) return;
@@ -65,6 +67,7 @@ function onMsg(m) {
   if (!mine) { sendJoin(); return; }
   joined = true;
   if (LOCAL) window.__player = { S, unhide };
+  if (S.phase === 'mafia') mafiaClock(S.maf); else if (mp && S.phase === 'lobby') { mp = null; mpRaw = ''; }
   if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; } }
   render();
 }
@@ -76,10 +79,11 @@ function rankOf() {
 }
 function render() {
   const answered = S.answered.includes(me.pid);
-  const key = [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
+  const key = S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null;
   cancelAnimationFrame(barRAF);
+  if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
