@@ -27,7 +27,8 @@ const LINES = {
   winTown: ['The last of the Mafia is gone. Midnight Hollow is safe again. The town wins!'],
   winMafia: ['The Mafia now runs Midnight Hollow. The Mafia wins!']
 };
-const pickLine = k => { const a = LINES[k]; return a[Math.floor(Math.random() * a.length)]; };
+const pickIdx = k => Math.floor(Math.random() * LINES[k].length);
+const pickLine = k => LINES[k][pickIdx(k)];
 
 export function mafiaDefaults() {
   return { cfg: { mafia: 0, doctor: true, detective: true, talk: 180, night: 60, vote: 60, reveal: true, voice: true, voiceName: '' }, phase: 'setup', day: 0, roles: {}, alive: {}, ready: {}, acts: {}, votes: {}, inv: {}, last: null, end: null, line: '', deadline: 0, paused: 0 };
@@ -52,7 +53,22 @@ export function createMafia(ctx) {
     if (!M().cfg.voice || !window.speechSynthesis || !text) return;
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = bestVoice(); if (v) u.voice = v; u.rate = 0.92; u.pitch = 1; speechSynthesis.speak(u); } catch {}
   }
-  function say(key, extra = '') { const t = pickLine(key) + (extra ? ' ' + extra : ''); M().line = t; speak(t); }
+  // Recorded narrator (Kokoro-82M, Apache-2.0, voice af_heart): one clip per line; device voice is the fallback.
+  let clipQ = [], clipEl = null;
+  function stopClips() { clipQ = []; if (clipEl) { clipEl.pause(); clipEl = null; } try { speechSynthesis.cancel(); } catch {} }
+  function playClips(files, text) {
+    stopClips(); if (!M().cfg.voice) return;
+    if (M().cfg.voiceName) return speak(text);
+    clipQ = files.slice();
+    const next = () => { const f = clipQ.shift(); if (!f) return; clipEl = new Audio(`audio/narrator/${f}.mp3`); clipEl.onended = next; clipEl.play().catch(() => { clipQ = []; speak(text); }); clipEl.onerror = () => { clipQ = []; speak(text); }; };
+    next();
+  }
+  function say(key, extraKey = '') {
+    const i = pickIdx(key), files = [`${key}-${i}`]; let t = LINES[key][i];
+    if (extraKey) { const j = pickIdx(extraKey); t += ' ' + LINES[extraKey][j]; files.push(`${extraKey}-${j}`); }
+    M().line = t; M().clips = files; playClips(files, t);
+  }
+  function repeat() { const mm = M(); if (mm.clips) playClips(mm.clips, mm.line); else speak(mm.line); }
 
   // ---------- lobby panel ----------
   function setupHTML() {
@@ -69,7 +85,7 @@ export function createMafia(ctx) {
         <label>Talk time <select id="mtalk">${[60, 120, 180, 240, 300, 420].map(s => `<option value="${s}" ${s === c.talk ? 'selected' : ''}>${s / 60} min</option>`).join('')}</select></label>
         <label class="tick"><input type="checkbox" id="mrev" ${c.reveal ? 'checked' : ''}>Show a player's role when they are out</label>
         <label class="tick"><input type="checkbox" id="mvoice" ${c.voice ? 'checked' : ''}>Narrator reads out loud</label>
-        <div class="row gap"><select id="mvname" aria-label="Narrator voice"><option value="">Best voice on this device</option>${voices().map(v => `<option ${v.name === c.voiceName ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select><button class="btn small ghost" id="mtest">Test voice</button></div>
+        <div class="row gap"><select id="mvname" aria-label="Narrator voice"><option value="">Recorded narrator (natural voice)</option>${voices().map(v => `<option ${v.name === c.voiceName ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select><button class="btn small ghost" id="mtest">Test voice</button></div>
       </div></div>`;
   }
   function wireSetup(rerender) {
@@ -81,7 +97,7 @@ export function createMafia(ctx) {
     $('#mrev').onchange = e => { c.reveal = e.target.checked; ctx.changed(); };
     $('#mvoice').onchange = e => { c.voice = e.target.checked; ctx.changed(); };
     $('#mvname').onchange = e => { c.voiceName = e.target.value; ctx.changed(); };
-    $('#mtest').onclick = () => { const v = c.voice; c.voice = true; speak(LINES.intro[0]); c.voice = v; };
+    $('#mtest').onclick = () => { const v = c.voice; c.voice = true; playClips(['intro-0'], LINES.intro[0]); c.voice = v; };
     if (window.speechSynthesis && !voices().length) speechSynthesis.onvoiceschanged = () => { speechSynthesis.onvoiceschanged = null; rerender(); };
   }
 
@@ -128,7 +144,7 @@ export function createMafia(ctx) {
     if (out) mm.alive[out] = false;
     mm.last = { kind: 'vote', out, role: out && mm.cfg.reveal ? mm.roles[out] : null, wasMafia: out ? mm.roles[out] === 'mafia' : null, votes: { ...mm.votes } };
     mm.phase = 'verdict'; mm.deadline = 0;
-    if (out) say('out', mm.cfg.reveal ? pickLine(mm.roles[out] === 'mafia' ? 'wasMafia' : 'wasTown') : ''); else say('tie');
+    if (out) say('out', mm.cfg.reveal ? (mm.roles[out] === 'mafia' ? 'wasMafia' : 'wasTown') : ''); else say('tie');
     fx.sound('reveal');
     if (!checkWin()) { ctx.changed(); ctx.render(); }
   }
@@ -253,7 +269,7 @@ export function createMafia(ctx) {
     $('#mpause') && ($('#mpause').onclick = () => { if (mm.paused) { mm.deadline += Date.now() - mm.paused; mm.paused = 0; } else mm.paused = Date.now(); ctx.changed(); render(); });
     $('#mplus') && ($('#mplus').onclick = () => { mm.deadline += 60000; ctx.changed(); });
     $('#mlobby') && ($('#mlobby').onclick = () => { S.phase = 'lobby'; mm.phase = 'setup'; ctx.changed(); ctx.render(); });
-    $('#mrepeat').onclick = () => speak(mm.line);
+    $('#mrepeat').onclick = repeat;
     $('#mroles').onclick = () => { const c = counts(); ctx.openDialog('Roles in play', `<div class="rolelist">${Object.entries(ROLES).filter(([k]) => c[k]).map(([k, r]) => `<p><b style="color:${r.color}">${r.icon} ${r.name} × ${c[k]}</b><br><span class="muted">${r.blurb}</span></p>`).join('')}</div>`); };
     loop();
   }
