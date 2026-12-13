@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>walk test</title>
+<link rel=stylesheet href="../css/style.css"><base href="../">
+<body style="padding:12px"><main class="phone qv"><section class="pbody"><div class="wtabs"><button class="wtab on">👀 Look around</button><button class="wtab">📍 Guess on map</button></div><div id="pwalk" class="pwalk"></div><p id=info class="muted small center"></p></section></main>
+<script type=module>
+import { mountWalk } from './js/walk.js';
+const q = new URLSearchParams(location.search), lat = +(q.get('lat') || 43.6532), lon = +(q.get('lon') || -79.3832), d = .05;
+const j = await (await fetch(`https://api.panoramax.xyz/api/search?bbox=${lon-d},${lat-d},${lon+d},${lat+d}&limit=100`)).json();
+const f = j.features.filter(x => x.links.some(l => l.rel === 'next')); const pano = f.filter(x => x.properties['pers:interior_orientation']?.field_of_view === 360);
+const x = (q.get('flat') ? f.filter(y => !pano.includes(y)) : pano.length ? pano : f)[0];
+document.getElementById('info').textContent = `${f.length} walkable, ${pano.length} 360 · using ${x.properties['pers:interior_orientation']?.field_of_view}°`;
+window.W = mountWalk(document.getElementById('pwalk'), { id: x.id, col: x.collection, sd: x.assets.sd.href, pano: !!pano.length && !q.get('flat') }, { controls: true });
+</script>
