@@ -333,25 +333,26 @@ function render() {
 function renderLobby() {
   app.innerHTML = shell(`<main class="lobby">
     <section class="joinbox">
-      <h1>Grab your phone.<br>Join the party.<span class="yr">Hello, ${new Date(Date.now() + 864e5 * 20).getFullYear()}</span></h1>
+      <h1>Join the party<span class="yr">${new Date(Date.now() + 864e5 * 20).getFullYear()}</span></h1>
       <div class="qrwrap"><div id="qr"></div></div>
-      <p class="joinurl">Scan, or go to <b>${esc(location.host)}</b></p>
+      <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
-      <div class="lobby-actions"><button class="btn big" id="start" data-next>Start the show</button><button class="btn ghost" id="mid">Midnight countdown</button><button class="btn ghost" id="remote">Host remote</button></div>
+      <div class="lobby-actions"><button class="btn big" id="start" data-next>Start ▶</button><button class="btn ghost" id="mid" title="Midnight countdown">🕛 Countdown</button><button class="btn ghost" id="remote" title="Host remote">📱 Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">🤖 Test players</button></div>
     </section>
     <section class="crowd">
-      <div class="gamepick" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game !== 'mafia' ? 'on' : ''}">🎉 Game night<small>rounds, teams, scores</small></button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">🎩 Mafia<small>secret roles, find the liars</small></button></div>
+      <div class="gamepick" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game !== 'mafia' ? 'on' : ''}">🎉 Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">🎩 Mafia</button></div>
       <div class="crowd-head"><h2><span id="pcount">0</span> players</h2>
         <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
       <div id="teamctl" class="teamctl"></div>
       <div id="players" class="players"></div>
-      ${S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : `<div class="lineup-head"><h3>Tonight's lineup</h3><div class="row gap"><button class="btn small ghost" id="editLineup">Edit lineup</button><button class="btn small ghost" id="editOwn">Your own questions</button></div></div>
+      ${S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : `<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">✏️ Edit</button><button class="btn small ghost" id="editOwn">➕ My questions</button></div></div>
       <div id="lineup" class="lineup"></div>`}
     </section></main>`);
   drawQR();
   $('#start').onclick = startGame;
   $('#mid').onclick = midnight;
   $('#remote').onclick = remoteQR;
+  $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
   $$('[data-game]').forEach(b => b.onclick = () => { S.game = b.dataset.game; if (S.game === 'mafia' && S.mode === 'teams') setMode('solo'); changed(); renderLobby(); });
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
@@ -391,7 +392,7 @@ function renderPlayers() {
     $$('.tname').forEach(i => i.onchange = () => { const t = S.teams.find(t => t.id === i.dataset.team); t.name = i.value.slice(0, 18) || t.name; changed(); });
   } else {
     $('#teamctl').innerHTML = '';
-    box.innerHTML = ps.length ? ps.map(chip).join('') : '<p class="muted waiting">Players appear here as they join.</p>';
+    box.innerHTML = ps.length ? ps.map(chip).join('') : '<p class="muted waiting">Waiting for players…</p>';
   }
   $$('[data-kick]').forEach(b => b.onclick = () => { delete S.players[b.dataset.kick]; changed(); renderPlayers(); });
 }
@@ -531,11 +532,11 @@ function renderQ() {
   const head = `<div class="qhead"><span class="qnum">${t === 'lock' || t === 'groups' || t === 'wheel' ? 'Puzzle' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
   if (t === 'trivia') body = `<h1 class="qtext">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i}"><span class="shape s${i}"></span>${esc(c)}</div>`).join('')}</div>`;
   if (t === 'hilo') body = `<h1 class="qtext">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0">${esc(q.a)}</div><div class="vs">or</div><div class="vs-card c1">${esc(q.b)}</div></div>`;
-  if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1><p class="lede">Type a number on your phone${q.unit ? ` (${esc(q.unit)})` : ''}.</p>`;
+  if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1>${q.unit ? `<p class="lede">${esc(q.unit)}</p>` : ''}`;
   if (t === 'pin') body = `<h1 class="qtext">${esc(q.clue)}</h1><div class="mapbox">${mapSVG()}</div>`;
-  if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div><p class="lede">${q.hint ? `It's a <b>${esc(q.hint.toLowerCase())}</b>. ` : ''}Type your answer on your phone.</p>`;
-  if (t === 'gibberish') body = `<p class="kicker">Say it out loud</p><h1 class="gib">${esc(q.gib)}</h1><p class="lede">What real phrase does it sound like?</p>`;
-  if (t === 'lock') body = `<h1 class="qtext">Crack the secret 5-letter word</h1><p class="lede">Everyone plays the same word on their own phone.</p>`;
+  if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div>${q.hint ? `<p class="lede">${esc(q.hint)}</p>` : ''}`;
+  if (t === 'gibberish') body = `<p class="kicker">Say it out loud</p><h1 class="gib">${esc(q.gib)}</h1>`;
+  if (t === 'lock') body = `<h1 class="qtext">Secret 5-letter word</h1>`;
   if (t === 'groups') body = `<h1 class="qtext">Find the four groups</h1><div class="wordwall">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
   if (t === 'wheel') body = `<h1 class="qtext">Make words with these letters</h1>${hexHTML(q.l, q.c)}`;
   if (t === 'whos') body = `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
@@ -551,7 +552,7 @@ function renderQ() {
   if (t === 'buzz') {
     const w = S.buzz?.winner && S.players[S.buzz.winner];
     body = `<h1 class="qtext">${esc(q.prompt)}</h1>${w ? `<div class="buzzed"><span class="av huge">${esc(w.av)}</span><h2>${esc(w.name)} buzzed!</h2><div class="row gap center"><button class="btn big good" id="bOk">Correct</button><button class="btn big bad" id="bNo">Wrong</button></div></div>`
-      : `<div class="buzz-wait"><div class="buzz-ring"></div><p class="lede">Phones are live. First to buzz answers out loud.</p>${S.buzz?.out?.length ? `<p class="muted">Out this time: ${S.buzz.out.map(id => esc(S.players[id]?.name)).join(', ')}</p>` : ''}</div>`}`;
+      : `<div class="buzz-wait"><div class="buzz-ring"></div><p class="lede">Buzz! 🔔</p>${S.buzz?.out?.length ? `<p class="muted">Out this time: ${S.buzz.out.map(id => esc(S.players[id]?.name)).join(', ')}</p>` : ''}</div>`}`;
   }
   const ctrls = t === 'buzz' ? `<button class="btn ghost" id="skip">Skip</button>` : `<button class="btn ghost" id="revealNow" data-next>Reveal now</button>`;
   app.innerHTML = shell(`<main class="qstage">${head}<div class="qbody">${body}</div><footer class="qfoot">${t === 'buzz' ? '<div></div>' : statusHTML()}${timerHTML(q.dur)}<div class="ctrls">${ctrls}</div></footer></main>`, 'tint-' + t);
@@ -625,7 +626,7 @@ function renderBoard() {
   $('#adj').onclick = adjust;
 }
 function adjust() {
-  const dlg = openDialog('Adjust points', `<p class="muted">For players without a phone, or to settle a debate.</p><div class="adjlist">${Object.values(S.players).map(p => `<div class="adjrow"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span><b data-sc="${esc(p.id)}">${fmt(p.score)}</b><button class="btn small ghost" data-adj="${esc(p.id)}:-100">−100</button><button class="btn small ghost" data-adj="${esc(p.id)}:100">+100</button><button class="btn small ghost" data-adj="${esc(p.id)}:500">+500</button></div>`).join('')}</div>
+  const dlg = openDialog('Adjust points', `<div class="adjlist">${Object.values(S.players).map(p => `<div class="adjrow"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span><b data-sc="${esc(p.id)}">${fmt(p.score)}</b><button class="btn small ghost" data-adj="${esc(p.id)}:-100">−100</button><button class="btn small ghost" data-adj="${esc(p.id)}:100">+100</button><button class="btn small ghost" data-adj="${esc(p.id)}:500">+500</button></div>`).join('')}</div>
     <div class="addrow"><input id="manName" placeholder="Add a player without a phone" maxlength="16"><button class="btn small" id="manAdd">Add</button></div>`);
   $$('[data-adj]', dlg).forEach(b => b.onclick = () => { const [id, d] = b.dataset.adj.split(':'); const p = S.players[id]; p.score += +d;
     if (S.mode === 'teams' && p.team) S.teamPts[p.team] = (S.teamPts[p.team] || 0) + Math.round(+d / (Object.values(S.players).filter(x => x.team === p.team).length || 1));

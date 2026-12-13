@@ -25,10 +25,10 @@ function renderJoin(code, auto) {
   app.innerHTML = `<main class="phone join">
     <div class="phone-brand"><span class="mark"></span>Midnight Rounds</div>
     <form id="jf" class="joinform" autocomplete="off">
-      <label>Room code<input id="jcode" maxlength="4" inputmode="text" autocapitalize="characters" value="${esc(code)}" placeholder="ABCD" required></label>
-      <label>Your name<input id="jname" maxlength="16" value="${esc(me.name || '')}" placeholder="Your name" required></label>
-      <fieldset><legend>Pick your face</legend><div class="avgrid">${AVATARS.map(a => `<button type="button" class="avpick ${a === av ? 'on' : ''}" data-av="${a}" aria-label="Avatar ${a}">${a}</button>`).join('')}</div></fieldset>
-      <button class="btn big full" type="submit">Join the game</button>
+      <label>Room<input id="jcode" maxlength="4" inputmode="text" autocapitalize="characters" value="${esc(code)}" placeholder="ABCD" required></label>
+      <label>Name<input id="jname" maxlength="16" value="${esc(me.name || '')}" placeholder="Your name" required></label>
+      <fieldset><legend class="sr">Face</legend><div class="avgrid">${AVATARS.map(a => `<button type="button" class="avpick ${a === av ? 'on' : ''}" data-av="${a}" aria-label="Avatar ${a}">${a}</button>`).join('')}</div></fieldset>
+      <button class="btn big full" type="submit">Join ▶</button>
       <p class="muted small" id="jmsg"></p>
     </form></main>`;
   let chosen = av;
@@ -36,7 +36,7 @@ function renderJoin(code, auto) {
   $('#jf').onsubmit = e => {
     e.preventDefault();
     const c = $('#jcode').value.trim().toUpperCase().replace(/[^A-Z]/g, ''), n = $('#jname').value.trim();
-    if (c.length !== 4 || !n) { $('#jmsg').textContent = 'Enter the 4-letter code on the TV and your name.'; return; }
+    if (c.length !== 4 || !n) { $('#jmsg').textContent = 'Code and name, please.'; return; }
     Object.assign(me, { code: c, name: n.slice(0, 16), av: chosen }); saveMe();
     go(c);
   };
@@ -231,7 +231,7 @@ function lockUI() {
   const used = {}; L.rows.forEach((r, i) => [...r].forEach((ch, j) => { const m = L.pats[i][j]; if (used[ch] !== 'c') used[ch] = m === 'c' ? 'c' : (used[ch] === 'p' || m === 'p' ? 'p' : 'x'); }));
   const kb = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'].map(r => `<div class="krow">${[...r].map(k => k === '+' ? '<button class="key wide" data-k="enter">Enter</button>' : k === '-' ? '<button class="key wide" data-k="del" aria-label="Delete">⌫</button>' : `<button class="key ${used[k] ? 'm-' + used[k] : ''}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}</div>`).join('');
   const msg = L.done ? (L.solved ? `Solved in ${L.rows.length}!` : `The word was ${L.word.toUpperCase()}`) : '';
-  return `<div class="lockgrid" id="lockgrid">${rows.join('')}</div><p class="lmsg" id="lmsg">${esc(msg)}</p>${L.done ? '<p class="muted center small">Watch the TV while others finish.</p>' : `<div class="keyboard">${kb}</div>`}`;
+  return `<div class="lockgrid" id="lockgrid">${rows.join('')}</div><p class="lmsg" id="lmsg">${esc(msg)}</p>${L.done ? '<p class="muted center small">Done! 📺</p>' : `<div class="keyboard">${kb}</div>`}`;
 }
 function lockWire() {
   const L = local.lock;
@@ -260,7 +260,7 @@ function groupsUI() {
   local.g ||= { left: shuffle(S.q.words), sel: [], found: [], mistakes: 0, done: false, key: unhide(S.q.k) };
   const G = local.g;
   const bands = G.found.map(i => `<div class="gband g${i}"><b>Group ${G.found.indexOf(i) + 1}</b><span>${G.key[i].map(esc).join(', ')}</span></div>`).join('');
-  return `<div class="gfound">${bands}</div>${G.done ? `<p class="lmsg">${G.found.length === 4 ? 'All four groups!' : 'Out of tries'}</p><p class="muted center small">Watch the TV while others finish.</p>`
+  return `<div class="gfound">${bands}</div>${G.done ? `<p class="lmsg">${G.found.length === 4 ? 'All four groups!' : 'Out of tries'}</p><p class="muted center small">Done! 📺</p>`
     : `<div class="ggrid">${G.left.map(w => `<button class="gtile ${G.sel.includes(w) ? 'on' : ''}" data-w="${esc(w)}"><span>${esc(w)}</span></button>`).join('')}</div>
     <div class="gmeta"><span>Mistakes left</span>${[0, 1, 2, 3].map(i => `<i class="${i < 4 - G.mistakes ? 'on' : ''}"></i>`).join('')}</div><p class="lmsg" id="gmsg"></p>
     <div class="row gap"><button class="btn ghost" id="gshuf">Shuffle</button><button class="btn ghost" id="gclr">Clear</button><button class="btn full" id="gsub" ${G.sel.length === 4 ? '' : 'disabled'}>Submit</button></div>`}`;

@@ -75,17 +75,16 @@ export function createMafia(ctx) {
     const c = M().cfg, n = Object.keys(players()).length, m = c.mafia || autoMafia(n);
     const town = Math.max(0, n - m - (c.doctor ? 1 : 0) - (c.detective ? 1 : 0));
     return `<div class="mafsetup">
-      <h3>Mafia setup</h3>
-      <p class="muted small">Roles are dealt in secret to each phone. The TV narrates, runs the clock and counts the votes. Best with 5 or more players.</p>
-      <div class="rolerow"><span class="rchip" style="--rc:${ROLES.mafia.color}">${ROLES.mafia.icon} Mafia</span><div class="stepper"><button class="btn small ghost" data-mstep="-1" aria-label="Fewer Mafia">−</button><b id="mcount">${m}</b><button class="btn small ghost" data-mstep="1" aria-label="More Mafia">+</button></div><small class="muted">${c.mafia ? 'set by you' : 'auto: 1 for every 4 players'}</small></div>
-      <label class="rolerow tick"><input type="checkbox" id="mdoc" ${c.doctor ? 'checked' : ''}><span class="rchip" style="--rc:${ROLES.doctor.color}">${ROLES.doctor.icon} Doctor</span><small class="muted">protects one person each night</small></label>
-      <label class="rolerow tick"><input type="checkbox" id="mdet" ${c.detective ? 'checked' : ''}><span class="rchip" style="--rc:${ROLES.detective.color}">${ROLES.detective.icon} Detective</span><small class="muted">checks one person each night</small></label>
-      <div class="rolerow"><span class="rchip" style="--rc:${ROLES.citizen.color}">${ROLES.citizen.icon} Citizens</span><b>${town}</b><small class="muted">everyone else</small></div>
+      <h3>Roles</h3>
+      <div class="rolerow"><span class="rchip" style="--rc:${ROLES.mafia.color}">${ROLES.mafia.icon} Mafia</span><div class="stepper"><button class="btn small ghost" data-mstep="-1" aria-label="Fewer Mafia">−</button><b id="mcount">${m}</b><button class="btn small ghost" data-mstep="1" aria-label="More Mafia">+</button></div></div>
+      <label class="rolerow tick"><input type="checkbox" id="mdoc" ${c.doctor ? 'checked' : ''}><span class="rchip" style="--rc:${ROLES.doctor.color}">${ROLES.doctor.icon} Doctor</span></label>
+      <label class="rolerow tick"><input type="checkbox" id="mdet" ${c.detective ? 'checked' : ''}><span class="rchip" style="--rc:${ROLES.detective.color}">${ROLES.detective.icon} Detective</span></label>
+      <div class="rolerow"><span class="rchip" style="--rc:${ROLES.citizen.color}">${ROLES.citizen.icon} Citizens</span><b>${town}</b></div>
       <div class="mafopts">
-        <label>Talk time <select id="mtalk">${[60, 120, 180, 240, 300, 420].map(s => `<option value="${s}" ${s === c.talk ? 'selected' : ''}>${s / 60} min</option>`).join('')}</select></label>
-        <label class="tick"><input type="checkbox" id="mrev" ${c.reveal ? 'checked' : ''}>Show a player's role when they are out</label>
-        <label class="tick"><input type="checkbox" id="mvoice" ${c.voice ? 'checked' : ''}>Narrator reads out loud</label>
-        <div class="row gap"><select id="mvname" aria-label="Narrator voice"><option value="">Recorded narrator (natural voice)</option>${voices().map(v => `<option ${v.name === c.voiceName ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select><button class="btn small ghost" id="mtest">Test voice</button></div>
+        <label>⏱️ <select id="mtalk">${[60, 120, 180, 240, 300, 420].map(s => `<option value="${s}" ${s === c.talk ? 'selected' : ''}>${s / 60} min</option>`).join('')}</select></label>
+        <label class="tick"><input type="checkbox" id="mrev" ${c.reveal ? 'checked' : ''}>Reveal roles</label>
+        <label class="tick"><input type="checkbox" id="mvoice" ${c.voice ? 'checked' : ''}>🔊 Narrator</label>
+        <div class="row gap"><select id="mvname" aria-label="Narrator voice"><option value="">Recorded voice</option>${voices().map(v => `<option ${v.name === c.voiceName ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select><button class="btn small ghost" id="mtest">▶ Test voice</button></div>
       </div></div>`;
   }
   function wireSetup(rerender) {
@@ -224,10 +223,10 @@ export function createMafia(ctx) {
     let main = '', ctrls = '';
     const clock = `<div class="mclock" id="mclock">${fmtT(leftMs())}</div>`;
     if (mm.phase === 'deal') {
-      main = `<p class="kicker">Midnight Hollow</p><h1 class="mtitle">Check your phone</h1><p class="mline">${esc(mm.line)}</p><p class="muted">${Object.keys(mm.ready).length} of ${Object.keys(mm.roles).length} have seen their role</p>`;
+      main = `<p class="kicker">Midnight Hollow</p><h1 class="mtitle">Check your phone</h1><p class="mline">${esc(mm.line)}</p><p class="muted">${Object.keys(mm.ready).length}/${Object.keys(mm.roles).length} ✓</p>`;
       ctrls = `<button class="btn big" data-next id="mnext">Start night 1</button>`;
     } else if (mm.phase === 'night') {
-      main = `<div class="moon"></div><p class="kicker">Night ${mm.day}</p><h1 class="mtitle">The town sleeps</h1><p class="mline">${esc(mm.line)}</p>${clock}<p class="muted" id="mstat">${Object.keys(mm.acts).length} of ${alive().length} have made their choice</p>`;
+      main = `<div class="moon"></div><p class="kicker">Night ${mm.day}</p><h1 class="mtitle">The town sleeps</h1><p class="mline">${esc(mm.line)}</p>${clock}<p class="muted" id="mstat">${Object.keys(mm.acts).length}/${alive().length} ✓</p>`;
       ctrls = `<button class="btn ghost" id="mpause">${mm.paused ? 'Resume' : 'Pause'}</button><button class="btn big" data-next id="mnext">Wake the town</button>`;
     } else if (mm.phase === 'morning') {
       const L = mm.last, v = L.victim && ps[L.victim], r = L.role && ROLES[L.role];
@@ -237,7 +236,7 @@ export function createMafia(ctx) {
       main = `<div class="sun"></div><p class="kicker">Day ${mm.day}</p><h1 class="mtitle">Who's lying?</h1><p class="mline">${esc(mm.line)}</p>${clock}`;
       ctrls = `<button class="btn ghost" id="mpause">${mm.paused ? 'Resume' : 'Pause'}</button><button class="btn ghost" id="mplus">+1 min</button><button class="btn big" data-next id="mnext">Vote now</button>`;
     } else if (mm.phase === 'vote') {
-      main = `<p class="kicker">Day ${mm.day}</p><h1 class="mtitle">Vote on your phones</h1><p class="mline">${esc(mm.line)}</p>${clock}<p class="muted" id="mstat">${Object.keys(mm.votes).length} of ${alive().length} have voted</p>`;
+      main = `<p class="kicker">Day ${mm.day}</p><h1 class="mtitle">Vote on your phones</h1><p class="mline">${esc(mm.line)}</p>${clock}<p class="muted" id="mstat">${Object.keys(mm.votes).length}/${alive().length} 🗳️</p>`;
       ctrls = `<button class="btn big" data-next id="mnext">Count the votes</button>`;
     } else if (mm.phase === 'verdict' || mm.phase === 'end') {
       const L = mm.last;
@@ -263,7 +262,7 @@ export function createMafia(ctx) {
     ctx.app().innerHTML = ctx.shell(`<main class="mafia ${night ? 'mnight' : 'mday'} ph-${mm.phase}">
       <section class="mstage">${main}</section>
       <section class="mring">${ring}</section>
-      <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="mrepeat">Repeat narrator</button><button class="btn ghost" id="mroles">Roles in play</button></div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-mafia');
+      <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="mrepeat">🔁 Repeat</button><button class="btn ghost" id="mroles">🎭 Roles</button></div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-mafia');
     const next = { deal: startNight, night: resolveNight, morning: startTalk, day: startVote, vote: resolveVote, verdict: startNight, end: start }[mm.phase];
     $('#mnext') && ($('#mnext').onclick = () => next());
     $('#mpause') && ($('#mpause').onclick = () => { if (mm.paused) { mm.deadline += Date.now() - mm.paused; mm.paused = 0; } else mm.paused = Date.now(); ctx.changed(); render(); });
@@ -275,8 +274,8 @@ export function createMafia(ctx) {
   }
   function renderStatusOnly() {
     const mm = M(), el = $('#mstat');
-    if (mm.phase === 'night' && el) el.textContent = `${Object.keys(mm.acts).length} of ${alive().length} have made their choice`;
-    else if (mm.phase === 'vote' && el) { el.textContent = `${Object.keys(mm.votes).length} of ${alive().length} have voted`; }
+    if (mm.phase === 'night' && el) el.textContent = `${Object.keys(mm.acts).length}/${alive().length} ✓`;
+    else if (mm.phase === 'vote' && el) { el.textContent = `${Object.keys(mm.votes).length}/${alive().length} 🗳️`; }
     if (mm.phase === 'deal' || mm.phase === 'vote') ctx.render();
   }
   return { setupHTML, wireSetup, start, onMsg, pub: () => ({ ...pub(), leftMs: leftMs() }), pushPrivate, render, speak };

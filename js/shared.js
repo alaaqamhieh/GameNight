@@ -15,21 +15,21 @@ export const TEAM_COLORS = ['#ff5a4e', '#ffc93c', '#2ec4b6', '#b388ff', '#ff8fd1
 export const TEAM_NAMES = ['Fireworks', 'Confetti', 'Sparklers', 'Glitter', 'Party Hats', 'Noisemakers'];
 
 export const ROUNDS = {
-  trivia: { name: 'Trivia Ladder', blurb: 'Pick the right answer. Faster right answers score more.', dur: 20, n: 8 },
-  hilo: { name: 'Higher or Lower', blurb: 'Two things, one question. Pick the winner.', dur: 12, n: 6 },
-  ballpark: { name: 'Ballpark', blurb: 'Type your best guess. The closer you are, the more you score.', dur: 25, n: 5 },
-  pin: { name: 'Pin Drop', blurb: 'Tap the map where you think it is. Closer pins score more.', dur: 30, n: 5 },
-  emoji: { name: 'Emoji Decode', blurb: 'Type the movie, food, place or saying hiding in the emojis.', dur: 40, n: 6 },
-  gibberish: { name: 'Gibberish', blurb: 'Read it out loud, again and again, until you hear the real phrase.', dur: 45, n: 6 },
-  lock: { name: 'Letter Lock', blurb: 'Crack the secret 5-letter word in 6 tries. Coral = right spot, gold = wrong spot.', dur: 150, n: 1 },
-  groups: { name: 'Four by Four', blurb: 'Sort 16 words into 4 secret groups of 4. Four mistakes and you are out.', dur: 180, n: 1 },
-  wheel: { name: 'Letter Wheel', blurb: 'Make words of 4+ letters. Every word must use the middle letter.', dur: 120, n: 1 },
-  whos: { name: "Who's That?", blurb: 'Guess who wrote each fun fact. Fool people with yours for bonus points.', dur: 25, n: 6 },
-  buzz: { name: 'Buzz In', blurb: 'First to buzz answers out loud. The host decides.', dur: 0, n: 6 },
-  song: { name: 'Song Snippet', blurb: 'Hear a tiny clip and guess the song. The shorter the clip when you get it, the bigger the points.', dur: 0, n: 6 },
-  clues: { name: 'Clue Climb', blurb: 'A new, easier clue appears every few seconds. Guess early for big points. Wrong guesses cost nothing.', dur: 50, n: 5 },
-  street: { name: 'Street Scout', blurb: 'You land on a real street somewhere on Earth. Look around, walk, then pin where you are.', dur: 90, n: 5 },
-  culture: { name: 'Culture Trail', blurb: 'Hints about a country appear one by one. Pin it on the map. Lock in early for a bonus.', dur: 40, n: 5 }
+  trivia: { name: 'Trivia Ladder', blurb: 'Fast and right wins.', dur: 20, n: 8 },
+  hilo: { name: 'Higher or Lower', blurb: 'Pick the winner.', dur: 12, n: 6 },
+  ballpark: { name: 'Ballpark', blurb: 'Closest guess wins.', dur: 25, n: 5 },
+  pin: { name: 'Pin Drop', blurb: 'Pin it on the map.', dur: 30, n: 5 },
+  emoji: { name: 'Emoji Decode', blurb: 'Decode the emojis.', dur: 40, n: 6 },
+  gibberish: { name: 'Gibberish', blurb: 'Say it out loud.', dur: 45, n: 6 },
+  lock: { name: 'Letter Lock', blurb: 'Guess the word in 6 tries.', dur: 150, n: 1 },
+  groups: { name: 'Four by Four', blurb: 'Find the 4 groups.', dur: 180, n: 1 },
+  wheel: { name: 'Letter Wheel', blurb: 'Use the middle letter.', dur: 120, n: 1 },
+  whos: { name: "Who's That?", blurb: 'Whose fun fact?', dur: 25, n: 6 },
+  buzz: { name: 'Buzz In', blurb: 'First to buzz answers.', dur: 0, n: 6 },
+  song: { name: 'Song Snippet', blurb: 'Name that song.', dur: 0, n: 6 },
+  clues: { name: 'Clue Climb', blurb: 'Guess early, score big.', dur: 50, n: 5 },
+  street: { name: 'Street Scout', blurb: 'Walk around. Where are you?', dur: 90, n: 5 },
+  culture: { name: 'Culture Trail', blurb: 'Which country?', dur: 40, n: 5 }
 };
 export const STAGE_PTS = [1000, 800, 600, 450, 300, 200];
 export const SONG_CLIPS = [1, 2, 4, 7, 11, 16];
