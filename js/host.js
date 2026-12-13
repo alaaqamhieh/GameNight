@@ -155,7 +155,7 @@ async function buildRound(r) {
     case 'clues': return take('clues', CLUES).map(c => ({ answers: [c[0], ...c.slice(2)], clues: c[1] }));
     case 'culture': return take('culture', CULTURES).map(c => ({ name: c[0], lat: c[1], lon: c[2], hints: c[3] }));
     case 'song': { const own = C.song || []; const pool = r.ownOnly && own.length ? own : [...own, ...SONGS]; const list = take('song', pool).map(x => ({ title: x[0], artist: x[1] || '', yt: ytId(x[2] || ''), start: +x[3] || 0, answers: [x[0]] }));
-      return Promise.all(list.map(async q => { if (!q.yt) { const r = await itunes(`${q.title} ${q.artist.replace(/\(.*?\)|\bft\..*$/gi, '')}`); if (r?.previewUrl) Object.assign(q, { prev: r.previewUrl, art: (r.artworkUrl100 || '').replace('100x100', '600x600'), link: r.trackViewUrl || '' }); } return q; })); }
+      return Promise.all(list.map(async q => { if (!q.yt) { const r = await itunes(`${q.title} ${q.artist.replace(/\(.*?\)|\bft\..*$/gi, '')}`, q.artist); if (r?.previewUrl) Object.assign(q, { prev: r.previewUrl, art: (r.artworkUrl100 || '').replace('100x100', '600x600'), link: r.trackViewUrl || '' }); } return q; })); }
     case 'street': return fetchStreets(n);
     case 'buzz': { const pool = [...(C.buzz || []), ...BUZZ]; return Array.from({ length: n }, (_, i) => ({ prompt: pool[i % pool.length] })); }
   }
@@ -664,12 +664,13 @@ function toast(msg) { const t = $('#toast'); if (!t) return; t.textContent = msg
 
 // ---------- Song Snippet ----------
 let songPlaying = false, yt = null, ytReady = null, clipTimer = 0, audio = null;
-function itunes(term) {
+function itunes(term, artist = '') {
+  const want = artist.toLowerCase().replace(/\(.*?\)|\bft\..*$|&.*$/g, '').trim().split(/\s+/).sort((a, b) => b.length - a.length)[0] || '';
   return new Promise(res => {
     const cb = 'it' + Math.random().toString(36).slice(2), sc = document.createElement('script');
     const done = v => { clearTimeout(t); delete window[cb]; sc.remove(); res(v); }, t = setTimeout(() => done(null), 7000);
-    window[cb] = j => done(j?.results?.[0] || null); sc.onerror = () => done(null);
-    sc.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=1&callback=${cb}`; document.head.append(sc);
+    window[cb] = j => { const rs = (j?.results || []).filter(x => x.previewUrl); done(rs.find(x => !want || (x.artistName || '').toLowerCase().includes(want)) || null); }; sc.onerror = () => done(null);
+    sc.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=10&callback=${cb}`; document.head.append(sc);
   });
 }
 function playFull() { const Q = S.qs[S.qi]; if (!Q?.prev) return; audio ||= new Audio(); audio.src = Q.prev; audio.currentTime = 0; audio.play().catch(() => {}); }
