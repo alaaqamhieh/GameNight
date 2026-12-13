@@ -50,7 +50,25 @@ function loop() {
 }
 function go() { if (!raf) raf = requestAnimationFrame(loop); }
 
+// Background fireworks for festive screens (lobby, intros, board, final)
+let sky, skyOn = false, rockets = [], sparks = [], skyRAF = 0, nextLaunch = 0;
+function skyLoop(t) {
+  const g = sky.getContext('2d'), d = devicePixelRatio, W = sky.width, H = sky.height;
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  if (skyOn && t > nextLaunch) { nextLaunch = t + 900 + Math.random() * 1600; rockets.push({ x: W * (.1 + Math.random() * .8), y: H, vy: -(H / 70) * (0.8 + Math.random() * .3), ty: H * (.12 + Math.random() * .3), c: COLORS[Math.floor(Math.random() * 5)] }); }
+  rockets = rockets.filter(r => { r.y += r.vy; g.fillStyle = '#fff8'; g.fillRect(r.x, r.y, 2 * d, 6 * d);
+    if (r.y <= r.ty) { for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, v = (1.5 + Math.random() * 2.5) * d; sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: r.c }); } return false; } return true; });
+  sparks = sparks.filter(p => { p.vy += .03 * d; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy; p.life -= .012; g.globalAlpha = Math.max(0, p.life) * .8; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 1.8 * d, 0, 7); g.fill(); return p.life > 0; });
+  g.globalAlpha = 1;
+  if (skyOn || rockets.length || sparks.length) skyRAF = requestAnimationFrame(skyLoop); else { skyRAF = 0; g.clearRect(0, 0, W, H); }
+}
+
 export const fx = {
+  sky(on) {
+    if (reduce) return;
+    if (!sky) { sky = document.createElement('canvas'); sky.className = 'skycanvas'; document.body.prepend(sky); const fit = () => { sky.width = innerWidth * devicePixelRatio; sky.height = innerHeight * devicePixelRatio; }; fit(); addEventListener('resize', fit); }
+    skyOn = on; if (on && !skyRAF) skyRAF = requestAnimationFrame(skyLoop);
+  },
   sound: k => { try { SOUNDS[k]?.(); } catch {} },
   mute: m => muted = m,
   confetti(ms = 4000) { if (reduce) return; ensure(); until = Date.now() + ms; go(); },

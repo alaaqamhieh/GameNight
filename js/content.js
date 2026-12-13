@@ -393,3 +393,68 @@ export const OPENTDB_CATS = [
   [27, "Animals"], [21, "Sports"], [11, "Film"], [12, "Music"], [14, "Television"],
   [32, "Cartoons & animation"], [25, "Art"], [19, "Mathematics"], [28, "Vehicles"], [15, "Video games"]
 ];
+
+// Clue Climb: [answer, hardest clue, ..., easiest clue, ...alt answers after '|']
+export const CLUES = [
+  ["Pizza", ["It was born in Naples", "Its most famous version wears the colours of a flag", "It's baked in a very hot oven", "You can order it by the slice", "Round, cheesy, cut into triangles"]],
+  ["Moon", ["It moves about 3.8 cm farther from us every year", "Twelve people have walked on it", "It controls the tides", "It has phases", "It lights up the night sky"]],
+  ["Penguin", ["The emperor kind can dive more than 500 metres", "Dads balance the egg on their feet", "Its wings are flippers", "It wears a 'tuxedo'", "A bird that can't fly and loves the cold"]],
+  ["Chess", ["A 'Sicilian' is a way to start it", "Its pieces were once called vizier and elephant", "There are 64 squares", "The queen is the strongest piece", "Checkmate!"]],
+  ["Coffee", ["Legend says goats in Ethiopia found it first", "Espresso is one form of it", "Its beans are roasted", "Many people need it in the morning", "A hot drink served in a mug, often with milk"]],
+  ["Volcano", ["Iceland, Indonesia and Hawaii have many", "Its opening is a crater", "It can be dormant", "It erupts", "A mountain that spits lava"]],
+  ["Rainbow", ["It's really a full circle, but we see an arc", "Isaac Newton named its seven parts", "You need sun behind you to see it", "Red is always on the outside", "Colourful arch after the rain"]],
+  ["Camel", ["It can drink over 100 litres in minutes", "Bactrian ones have two", "It's called the ship of the desert", "It stores fat, not water, in its hump", "A desert animal with a hump"]],
+  ["Snowman", ["Some cities hold contests for the tallest one", "Its nose is often a carrot", "Coal makes its eyes", "It melts in spring", "Three snowballs stacked up"]],
+  ["Fireworks", ["They were invented in China over a thousand years ago", "Copper makes them blue", "They go off with a bang", "Big cities light them at midnight", "Colourful explosions in the sky"]],
+  ["Football (soccer)", ["A match has two halves of 45 minutes", "Only one player per team can use hands", "The World Cup is its biggest prize", "Goalkeepers wear gloves", "Kick the ball into the net"], "Soccer", "Football"],
+  ["Honey", ["Archaeologists found jars of it in Egyptian tombs, still edible", "It never really spoils", "Made from flower nectar", "Bears love it", "Sweet, golden and made by bees"]],
+  ["Piano", ["Its full name means 'soft-loud'", "It has 88 keys", "Inside, hammers strike strings", "Black and white keys", "A big instrument you play with both hands"]],
+  ["Passport", ["Its cover colour depends on the country", "It gets stamped", "You need it at the airport", "It has your photo and birthday", "The booklet you need to travel abroad"]],
+  ["Clock", ["Big Ben is the bell inside one", "It can be analog or digital", "It has hands but no fingers", "It ticks", "It tells the time"]]
+];
+
+// Culture Trail: country, lat, lon, hints from hardest to easiest
+export const CULTURES = [
+  ["Japan", 36.2, 138.25, ["People greet each other with 'Konnichiwa'", "Breakfast might be rice, miso soup and grilled fish", "Kabuki theatre uses bold face paint", "Cherry blossom season is a national event", "Mount Fuji and bullet trains"]],
+  ["Brazil", -14.24, -51.93, ["People say 'Olá, tudo bem?'", "Feijoada is the national stew", "Samba and bossa nova come from here", "Rio de Janeiro's carnival is world famous", "Five World Cup titles and the Amazon rainforest"]],
+  ["Morocco", 31.79, -7.09, ["People greet with 'Salam' and speak Darija", "Tagine is cooked in a cone-shaped pot", "Gnawa music uses big metal castanets", "The blue city of Chefchaouen", "Marrakech, the Sahara and mint tea"]],
+  ["India", 20.59, 78.96, ["People say 'Namaste'", "Biryani and dal are everyday favourites", "The sitar is a famous instrument", "Holi is the festival of colours", "The Taj Mahal and Bollywood"]],
+  ["Mexico", 23.63, -102.55, ["People say '¡Hola, qué tal!'", "Mole is a sauce with chocolate and chillies", "Mariachi bands wear wide sombreros", "The Day of the Dead fills streets with marigolds", "Tacos and the pyramids of Chichén Itzá"]],
+  ["Italy", 41.87, 12.57, ["People say 'Ciao'", "Risotto in the north, pizza in the south", "Opera was born here", "Venice has canals instead of streets", "The Colosseum and the Leaning Tower"]],
+  ["Turkey", 38.96, 35.24, ["People say 'Merhaba'", "Breakfast spreads, simit and strong tea", "Whirling dervishes spin to music", "Cappadocia's hot air balloons", "Istanbul and Turkish delight"]],
+  ["Egypt", 26.82, 30.8, ["People greet with 'Ahlan'", "Koshari mixes rice, lentils and pasta", "Umm Kulthum is its most famous singer", "Feluccas sail on its great river", "The pyramids and the Sphinx"]],
+  ["Kenya", -0.02, 37.91, ["People say 'Jambo' in Swahili", "Ugali is the everyday staple", "Its runners win so many marathons", "The Maasai Mara's great migration", "Safari land with Mount Kenya"]],
+  ["Greece", 39.07, 21.82, ["People say 'Yassou'", "Moussaka and Greek salad with feta", "Plates are sometimes smashed at celebrations", "Whitewashed houses with blue domes", "The Acropolis and the first Olympics"]],
+  ["South Korea", 35.91, 127.77, ["People say 'Annyeonghaseyo'", "Every meal comes with kimchi", "Taekwondo comes from here", "K-pop and K-dramas are huge exports", "Seoul and the 2018 Winter Olympics"]],
+  ["Peru", -9.19, -75.02, ["People say 'Buenos días' and some speak Quechua", "Ceviche is the national dish", "Pan flutes play Andean music", "Llamas and alpacas everywhere in the mountains", "Machu Picchu"]],
+  ["Scotland", 56.49, -4.2, ["People say 'Hello' with a strong accent", "Haggis with neeps and tatties", "Bagpipes and kilts", "Hogmanay is its big New Year party", "Loch Ness and Edinburgh Castle"]],
+  ["Thailand", 15.87, 100.99, ["People say 'Sawasdee' with a slight bow", "Pad thai and green curry", "Muay thai is its national sport", "Floating markets and golden temples", "Bangkok and tropical islands like Phuket"]],
+  ["Australia", -25.27, 133.78, ["People say 'G'day mate'", "A barbie with shrimps and sausages", "The didgeridoo is an ancient instrument", "Uluru, a giant red rock in the outback", "Kangaroos and the Sydney Opera House"]],
+  ["Jordan", 30.59, 36.24, ["People greet with 'Marhaba'", "Mansaf is served at big family gatherings", "You can float in the Dead Sea", "Wadi Rum's red desert", "The rose-red city of Petra"]]
+];
+
+// Song Snippet starter list: title, artist. The host plays clips from their own music app or a YouTube link.
+export const SONGS = [
+  ["Happy", "Pharrell Williams"], ["Uptown Funk", "Mark Ronson ft. Bruno Mars"], ["Let It Go", "Idina Menzel (Frozen)"],
+  ["Shape of You", "Ed Sheeran"], ["Waka Waka", "Shakira"], ["Wavin' Flag", "K'naan"], ["Hotline Bling", "Drake"],
+  ["Blinding Lights", "The Weeknd"], ["Counting Stars", "OneRepublic"], ["Shake It Off", "Taylor Swift"],
+  ["Despacito", "Luis Fonsi ft. Daddy Yankee"], ["Bohemian Rhapsody", "Queen"], ["Believer", "Imagine Dragons"],
+  ["Can't Stop the Feeling!", "Justin Timberlake"], ["Hello", "Adele"], ["Dance Monkey", "Tones and I"],
+  ["Tamally Maak", "Amr Diab"], ["Nour El Ain", "Amr Diab"], ["3 Daqat", "Abu ft. Yousra"], ["Ya Lili", "Balti ft. Hamouda"],
+  ["How Far I'll Go", "Auliʻi Cravalho (Moana)"], ["We Don't Talk About Bruno", "Encanto cast"]
+];
+
+// Street Scout: places to look for street photos near (name, lat, lon). Photos come from Wikimedia Commons at game time.
+export const STREETS = [
+  ["Istanbul", 41.0082, 28.9784], ["Marrakech", 31.6258, -7.9892], ["Amman", 31.9539, 35.9106], ["Cairo", 30.0444, 31.2357],
+  ["Toronto", 43.6532, -79.3832], ["Montreal", 45.5019, -73.5674], ["Quebec City", 46.8123, -71.2145], ["Vancouver", 49.2827, -123.1207],
+  ["New York", 40.758, -73.9855], ["Richmond, Virginia", 37.5407, -77.436], ["San Francisco", 37.7749, -122.4194], ["Havana", 23.1136, -82.3666],
+  ["Mexico City", 19.4326, -99.1332], ["Rio de Janeiro", -22.9068, -43.1729], ["Buenos Aires", -34.6037, -58.3816], ["Cusco", -13.5319, -71.9675],
+  ["Lisbon", 38.7223, -9.1393], ["Seville", 37.3891, -5.9845], ["Paris", 48.8566, 2.3522], ["Amsterdam", 52.3676, 4.9041],
+  ["Venice", 45.4408, 12.3155], ["Rome", 41.9028, 12.4964], ["Prague", 50.0755, 14.4378], ["Edinburgh", 55.9533, -3.1883],
+  ["Reykjavik", 64.1466, -21.9426], ["Stockholm", 59.3293, 18.0686], ["Dubrovnik", 42.6507, 18.0944], ["Santorini", 36.4166, 25.4318],
+  ["Dubai", 25.2048, 55.2708], ["Muscat", 23.588, 58.3829], ["Jaipur", 26.9124, 75.7873], ["Kathmandu", 27.7172, 85.324],
+  ["Hanoi", 21.0285, 105.8542], ["Bangkok", 13.7563, 100.5018], ["Kyoto", 35.0116, 135.7681], ["Seoul", 37.5665, 126.978],
+  ["Hong Kong", 22.3193, 114.1694], ["Singapore", 1.2838, 103.8591], ["Sydney", -33.8688, 151.2093], ["Wellington", -41.2865, 174.7762],
+  ["Cape Town", -33.9249, 18.4241], ["Zanzibar", -6.1659, 39.2026], ["Nairobi", -1.2864, 36.8172], ["Tunis", 36.8065, 10.1815]
+];

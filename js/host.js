@@ -1,7 +1,7 @@
 // Host screen: runs the game, owns the state, shows the big screen.
 import { connect, LOCAL } from './net.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, ballparkPts, pinPts, wheelPts } from './shared.js';
-import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS } from './content.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, ballparkPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
+import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, STREETS } from './content.js';
 import { ANSWERS5, WHEELS } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
@@ -14,13 +14,15 @@ const PRESETS = {
     { type: 'trivia', n: 8, cats: [], level: 'ladder', src: 'built' },
     { type: 'hilo', n: 6 }, { type: 'emoji', n: 6 }, { type: 'pin', n: 5, cat: 'Landmarks' },
     { type: 'gibberish', n: 6 }, { type: 'lock', n: 1 }, { type: 'ballpark', n: 5 },
-    { type: 'groups', n: 1 }, { type: 'whos', n: 6 }, { type: 'wheel', n: 1 }
+    { type: 'street', n: 4 }, { type: 'groups', n: 1 }, { type: 'clues', n: 4 }, { type: 'culture', n: 4 },
+    { type: 'song', n: 5 }, { type: 'whos', n: 6 }
   ],
-  quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'emoji', n: 5 }, { type: 'pin', n: 4, cat: 'Landmarks' }, { type: 'gibberish', n: 5 }],
+  quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
+  guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
   words: [{ type: 'lock', n: 1 }, { type: 'groups', n: 1 }, { type: 'wheel', n: 1 }, { type: 'gibberish', n: 6 }, { type: 'emoji', n: 6 }]
 };
 
-let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pin: new Set(), emoji: new Set(), gibberish: new Set(), lock: new Set(), groups: new Set(), wheel: new Set(), buzz: new Set() };
+let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pin: new Set(), emoji: new Set(), gibberish: new Set(), lock: new Set(), groups: new Set(), wheel: new Set(), buzz: new Set(), clues: new Set(), culture: new Set(), song: new Set(), street: new Set() };
 let timerRAF = 0, revealTimer = 0;
 
 function fresh(code) {
@@ -59,7 +61,7 @@ function begin(state) {
     if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); $('[data-next]')?.click(); }
     if (e.key === 'm' || e.key === 'M') midnight();
   });
-  render();
+  render(); tickMidnight();
   if (LOCAL) window.__host = { get S() { return S; }, changed, render };
 }
 
@@ -71,7 +73,7 @@ function pub() {
     answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.plan.some(r => r.type === 'whos') };
 }
 function push() { if (net && S) net.send({ t: 'state', s: pub() }); }
-function changed() { save(); push(); }
+function changed() { save(); push(); pushSecret(); }
 
 function onMsg(m) {
   if (!m || typeof m !== 'object' || !S) return;
@@ -88,6 +90,8 @@ function onMsg(m) {
     changed(); if (S.phase === 'lobby') renderPlayers(); else renderStatus();
     return;
   }
+  if (m.t === 'ctl') { if (m.k === S.rkey) remoteCmd(m.cmd); return; }
+  if (m.t === 'rhello') { if (m.k === S.rkey) pushSecret(); return; }
   const p = S.players[pid];
   if (!p) { net.send({ t: 'who', pid }); return; }
   p.seen = Date.now();
@@ -100,7 +104,7 @@ function onMsg(m) {
   if (m.t === 'buzz' && S.q.type === 'buzz') { onBuzz(pid); return; }
   if (m.t === 'ans' && !S.ans[pid]) {
     if (S.q.type === 'whos' && S.qs[S.qi].author === pid) return;
-    S.ans[pid] = { a: m.a, ms };
+    S.ans[pid] = { a: m.a, ms, stage: S.q.stage || 0 };
     fx.sound('tick2');
     renderStatus(); push();
     const active = activePlayers().filter(x => !(S.q.type === 'whos' && x.id === S.qs[S.qi].author));
@@ -145,9 +149,35 @@ async function buildRound(r) {
     case 'groups': return take('groups', GROUPS).map(g => ({ groups: g, words: shuffle(g.flatMap(x => x.slice(1))) }));
     case 'wheel': return take('wheel', WHEELS.filter(w => w.l !== 'adimnot')).map(w => ({ l: shuffle([...w.l.replace(w.c, '')]).join(''), c: w.c, w: w.w }));
     case 'whos': return shuffle(Object.values(S.players).filter(p => p.fact)).slice(0, n).map(p => ({ fact: p.fact, author: p.id }));
+    case 'clues': return take('clues', CLUES).map(c => ({ answers: [c[0], ...c.slice(2)], clues: c[1] }));
+    case 'culture': return take('culture', CULTURES).map(c => ({ name: c[0], lat: c[1], lon: c[2], hints: c[3] }));
+    case 'song': { const own = C.song || []; const pool = r.ownOnly && own.length ? own : [...own, ...SONGS]; return take('song', pool).map(x => ({ title: x[0], artist: x[1] || '', yt: ytId(x[2] || ''), start: +x[3] || 0, answers: [x[0]] })); }
+    case 'street': return fetchStreets(n);
     case 'buzz': { const pool = [...(C.buzz || []), ...BUZZ]; return Array.from({ length: n }, (_, i) => ({ prompt: pool[i % pool.length] })); }
   }
   return [];
+}
+function ytId(u) { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
+const BAD_PHOTO = /map|plan|logo|flag|coat.of.arms|diagram|interior|museum|painting|portrait|statue|sign|ticket|document|poster|stamp|coin|banknote|drawing|sculpture|grave|tomb|inscription|\.svg|\.tif|\.png|\.gif/i;
+async function fetchStreets(n) {
+  const out = [], places = shuffle(STREETS.map((x, i) => [x, i]).filter(([, i]) => !used.street.has(i)));
+  for (const [[name, lat, lon], idx] of places) {
+    if (out.length >= n) break;
+    try {
+      const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=3000&ggslimit=50&ggsnamespace=6&prop=imageinfo|coordinates&iiprop=url|size|mime|extmetadata&iiurlwidth=1600`;
+      const j = await (await fetch(u)).json();
+      const pages = Object.values(j.query?.pages || {}).filter(p => {
+        const ii = p.imageinfo?.[0]; return ii && p.coordinates?.[0] && ii.mime === 'image/jpeg' && ii.width >= 1200 && ii.width >= ii.height * 1.2 && !BAD_PHOTO.test(p.title);
+      });
+      if (!pages.length) continue;
+      const p = pick(pages), ii = p.imageinfo[0], md = ii.extmetadata || {};
+      const strip = h => decodeHTML(String(h || '').replace(/<[^>]+>/g, '')).trim().slice(0, 60);
+      used.street.add(idx);
+      out.push({ img: ii.thumburl || ii.url, page: ii.descriptionurl, credit: `${strip(md.Artist?.value) || 'Unknown'} · ${strip(md.LicenseShortName?.value) || 'see file page'} · Wikimedia Commons`, name, lat: p.coordinates[0].lat, lon: p.coordinates[0].lon });
+    } catch {}
+  }
+  if (out.length < n) used.street.clear();
+  return out;
 }
 function mixChoices(arr) { const correctText = arr[0]; const choices = shuffle(arr); return { choices, correct: choices.indexOf(correctText) }; }
 async function fetchOnline(r, n, lvl) {
@@ -201,7 +231,11 @@ function nextQ() {
     groups: () => ({ words: Q.words, k: hide(Q.groups.map(g => g.slice(1))) }),
     wheel: () => ({ l: Q.l, c: Q.c, k: hide(Q.w) }),
     whos: () => ({ fact: Q.fact, author: Q.author }),
-    buzz: () => ({ prompt: Q.prompt })
+    buzz: () => ({ prompt: Q.prompt }),
+    clues: () => ({ k: hide(Q.answers), stage: 0, shown: Q.clues.slice(0, 1), stages: 5 }),
+    culture: () => ({ stage: 0, shown: Q.hints.slice(0, 1), stages: 5 }),
+    song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!Q.yt }),
+    street: () => ({ img: Q.img, credit: Q.credit })
   }[type]();
   S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
   S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
@@ -221,6 +255,8 @@ function doReveal() {
     if (type === 'ballpark' && a) { const g = Number(a.a); pts = ballparkPts(g, Q.ans); ok = pts >= 700; txt = fmt(g); }
     if (type === 'pin' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = pinPts(d); ok = d < 500; txt = fmt(Math.round(d)) + ' km away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if ((type === 'emoji' || type === 'gibberish') && a) { ok = matches(a.a, Q.answers); pts = timed(ok, a); txt = String(a.a).slice(0, 60); }
+    if ((type === 'clues' || type === 'song') && a) { ok = true; pts = STAGE_PTS[a.stage] || 150; txt = `${type === 'song' ? 'clip' : 'clue'} ${a.stage + 1}`; }
+    if ((type === 'street' || type === 'culture') && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = Math.round(pinPts(d) * (type === 'culture' ? EARLY[a.stage] : 1)); ok = d < 800; txt = fmt(Math.round(d)) + ' km away' + (type === 'culture' ? ` · hint ${a.stage + 1}` : ''); extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if (type === 'whos' && a) { ok = a.a === Q.author; pts = timed(ok, a); txt = S.players[a.a]?.name || ''; }
     if (type === 'lock') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; pts = ok ? 300 + (7 - g.tries) * 100 + Math.round(200 * Math.max(0, 1 - (a?.ms ?? dur * 1000) / (dur * 1000))) : 0; txt = ok ? `solved in ${g.tries}` : `${g.tries || 0} tries`; } }
     if (type === 'groups') { const g = a?.a || S.prog[p.id]; if (g) { ok = g.found === 4; pts = g.found * 150 + (ok ? 200 + (4 - g.mistakes) * 50 : 0); txt = `${g.found} of 4 groups`; } }
@@ -230,8 +266,9 @@ function doReveal() {
   if (type === 'ballpark') { const best = Object.entries(res).sort((x, y) => y[1].pts - x[1].pts)[0]; if (best && best[1].pts > 0) { best[1].pts += 200; best[1].best = true; } }
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
   text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => Q.unit === 'year' ? String(v) : `${fmt(v)} ${Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
-    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '' })[type]();
-  if (type === 'pin') extra.truth = { lat: Q.lat, lon: Q.lon };
+    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]();
+  if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
+  stopSong();
   if (type === 'hilo') extra.correct = Q.correct;
   if (type === 'trivia') extra.correct = Q.correct;
   if (type === 'groups') extra.groups = Q.groups;
@@ -265,22 +302,23 @@ const joinURL = () => location.origin + location.pathname + '?r=' + S.code + (LO
 function shell(inner, cls = '') {
   return `<div class="host ${cls}"><header class="topbar"><div class="brand"><span class="mark"></span>${esc(S.title)}</div>
     ${S.round && S.phase !== 'lobby' && S.phase !== 'final' ? `<div class="roundchip">${badge(S.round.type, 26)} Round ${S.round.n} of ${S.round.of} · ${esc(S.round.name)}</div>` : '<div></div>'}
-    <div class="joinpill"><span id="netdot" class="dot on"></span>Join at <b>${esc(location.host)}</b> · code <b class="code">${esc(S.code)}</b></div></header>${inner}<div id="toast" class="toast"></div></div>`;
+    <div class="row gap"><span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span>Join at <b>${esc(location.host)}</b> · code <b class="code">${esc(S.code)}</b></div></div></header>${inner}<div id="toast" class="toast"></div></div>`;
 }
 function render() {
   cancelAnimationFrame(timerRAF);
+  fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
   const f = { lobby: renderLobby, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal }[S.phase];
-  f && f();
+  f && f(); tickMidnight();
 }
 
 function renderLobby() {
   app.innerHTML = shell(`<main class="lobby">
     <section class="joinbox">
-      <h1>Grab your phone.<br>Join the party.</h1>
+      <h1>Grab your phone.<br>Join the party.<span class="yr">Hello, ${new Date(Date.now() + 864e5 * 20).getFullYear()}</span></h1>
       <div class="qrwrap"><div id="qr"></div></div>
       <p class="joinurl">Scan, or go to <b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
-      <div class="lobby-actions"><button class="btn big" id="start" data-next>Start the show</button><button class="btn ghost" id="mid">Midnight countdown</button></div>
+      <div class="lobby-actions"><button class="btn big" id="start" data-next>Start the show</button><button class="btn ghost" id="mid">Midnight countdown</button><button class="btn ghost" id="remote">Host remote</button></div>
     </section>
     <section class="crowd">
       <div class="crowd-head"><h2><span id="pcount">0</span> players</h2>
@@ -293,6 +331,7 @@ function renderLobby() {
   drawQR();
   $('#start').onclick = startGame;
   $('#mid').onclick = midnight;
+  $('#remote').onclick = remoteQR;
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
   $('#editLineup').onclick = lineupEditor;
   $('#editOwn').onclick = ownEditor;
@@ -342,13 +381,13 @@ function summary(r) {
   if (r.type === 'trivia') return `${r.n} Qs · ${r.src === 'online' ? 'online' : (r.cats?.length ? r.cats.length + ' categories' : 'all categories')} · ${r.level}`;
   if (r.type === 'pin') return `${r.n} · ${esc(r.cat || 'Anywhere')}`;
   if (['lock', 'groups', 'wheel'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
-  return `${r.n} ${r.type === 'buzz' ? 'prompts' : 'Qs'}`;
+  return `${r.n} ${r.type === 'buzz' ? 'prompts' : r.type === 'song' ? 'songs' : r.type === 'street' ? 'photos' : 'Qs'}`;
 }
 
 // lineup editor (dialog)
 function lineupEditor() {
   const dlg = openDialog('Tonight\'s lineup', `<div class="presets"><span>Start from:</span>
-    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button></div>
+    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="guess">Guessing games</button></div>
     <div id="rows" class="rows"></div>
     <div class="addrow"><label>Add a round <select id="addType"><option value="">Choose…</option>${Object.entries(ROUNDS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label></div>`);
   const draw = () => {
@@ -378,7 +417,7 @@ function roundOpts(r, i) {
     return `<div class="opts">${src}${lv}</div>${cats}`;
   }
   if (r.type === 'pin') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Pin category"><option value="">Anywhere (mix)</option>${Object.keys(PINS).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
-  if (r.type === 'gibberish') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own phrases</label></div>`;
+  if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
 }
 function ownEditor() {
@@ -388,13 +427,14 @@ function ownEditor() {
     <label class="field"><b>Gibberish</b> <small>nonsense | real phrase</small><textarea id="ownG" rows="5" placeholder="Hap Ee Nu Yeer | Happy New Year">${esc(lines(C.gibberish, x => x.join(' | ')))}</textarea></label>
     <label class="field"><b>Trivia</b> <small>question | right answer | wrong | wrong | wrong</small><textarea id="ownT" rows="5" placeholder="Where did we go on our first trip? | Banff | Paris | Rome | Cairo">${esc(lines(C.trivia, x => x.join(' | ')))}</textarea></label>
     <label class="field"><b>Emoji</b> <small>emojis | answer | hint</small><textarea id="ownE" rows="4" placeholder="🍕🍍 | Hawaiian pizza | Food">${esc(lines(C.emoji, x => [x[0], x[1], x[2] || ''].join(' | ')))}</textarea></label>
+    <label class="field"><b>Songs</b> <small>title | artist | YouTube link (optional) | start second (optional)</small><textarea id="ownS" rows="4" placeholder="Tamally Maak | Amr Diab | https://youtu.be/... | 30">${esc(lines(C.song, x => x.filter(Boolean).join(' | ')))}</textarea></label>
     <label class="field"><b>Buzz In prompts</b> <small>one prompt per line</small><textarea id="ownB" rows="3" placeholder="Name this family photo moment">${esc((C.buzz || []).join('\n'))}</textarea></label>
     <div class="row gap"><button class="btn" id="saveOwn">Save</button><button class="btn ghost" id="copyOwn">Copy all as text</button><span id="ownMsg" class="muted"></span></div>`);
   const parse = (id, min) => $(id, dlg).value.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p.length >= min && p.every((s, i) => i >= min || s));
   $('#saveOwn', dlg).onclick = () => {
-    const next = { gibberish: parse('#ownG', 2).map(p => p.slice(0, 2)), trivia: parse('#ownT', 5).map(p => p.slice(0, 5)), emoji: parse('#ownE', 2).map(p => [p[0], p[1], p[2] || '']), buzz: $('#ownB', dlg).value.split('\n').map(s => s.trim()).filter(Boolean) };
+    const next = { gibberish: parse('#ownG', 2).map(p => p.slice(0, 2)), trivia: parse('#ownT', 5).map(p => p.slice(0, 5)), emoji: parse('#ownE', 2).map(p => [p[0], p[1], p[2] || '']), buzz: $('#ownB', dlg).value.split('\n').map(s => s.trim()).filter(Boolean), song: parse('#ownS', 1).map(p => p.slice(0, 4)) };
     localStorage.setItem(CUSTOM_KEY, JSON.stringify(next));
-    $('#ownMsg', dlg).textContent = `Saved ${next.gibberish.length} gibberish, ${next.trivia.length} trivia, ${next.emoji.length} emoji, ${next.buzz.length} prompts.`;
+    $('#ownMsg', dlg).textContent = `Saved ${next.gibberish.length} gibberish, ${next.trivia.length} trivia, ${next.emoji.length} emoji, ${next.song.length} songs, ${next.buzz.length} prompts.`;
   };
   $('#copyOwn', dlg).onclick = async () => { try { await navigator.clipboard.writeText(localStorage.getItem(CUSTOM_KEY) || '{}'); $('#ownMsg', dlg).textContent = 'Copied.'; } catch { $('#ownMsg', dlg).textContent = 'Copy is blocked here.'; } };
 }
@@ -427,10 +467,24 @@ function runTimer() {
     const left = Math.max(0, S.qStart + dur * 1000 - Date.now()), sec = Math.ceil(left / 1000);
     ring.style.strokeDashoffset = C * (1 - left / (dur * 1000));
     if (sec !== lastSec) { num.textContent = sec >= 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec; lastSec = sec; if (sec <= 5 && sec > 0) { fx.sound('tick'); num.parentElement.classList.add('hurry'); } }
+    if (S.q.stages && S.q.type !== 'song') { const st = Math.min(S.q.stages - 1, Math.floor((dur * 1000 - left) / (dur * 1000 / S.q.stages))); if (st > S.q.stage) setStage(st); }
     if (left <= 0) return doReveal();
     timerRAF = requestAnimationFrame(tick);
   };
   tick();
+}
+function setStage(n) {
+  const Q = S.qs[S.qi], t = S.q.type; if (!S.q.stages || n >= S.q.stages || S.phase !== 'q') return;
+  S.q.stage = n;
+  if (t === 'clues') S.q.shown = Q.clues.slice(0, n + 1);
+  if (t === 'culture') S.q.shown = Q.hints.slice(0, n + 1);
+  push(); pushSecret(); fx.sound('tick2');
+  const box = $('#stagebox'); if (box) box.innerHTML = stageHTML();
+}
+function stageHTML() {
+  const q = S.q;
+  if (q.type === 'song') return `<div class="clips">${SONG_CLIPS.map((c, i) => `<span class="${i < q.stage ? 'past' : i === q.stage ? 'now' : ''}"><b>${c}s</b><small>${STAGE_PTS[i]}</small></span>`).join('')}</div>`;
+  return `<ol class="hints">${q.shown.map((h, i) => `<li class="${i === q.shown.length - 1 ? 'new' : ''}"><span>${i + 1}</span>${esc(h)}</li>`).join('')}${Array.from({ length: q.stages - q.shown.length }, () => '<li class="locked"><span></span>Next hint soon</li>').join('')}</ol>`;
 }
 function statusHTML() { return `<div class="status" id="status"></div>`; }
 function renderStatus() {
@@ -446,7 +500,7 @@ function renderStatus() {
     return;
   }
   const n = Object.keys(S.ans).length, of = ps.filter(p => !(t === 'whos' && p.id === S.q.author)).length;
-  box.innerHTML = `<div class="answered"><b>${n}</b> of ${of} answered</div><div class="avrow">${ps.map(p => `<span class="avdot ${S.ans[p.id] ? 'in' : ''}" title="${esc(p.name)}">${esc(p.av)}</span>`).join('')}</div>`;
+  box.innerHTML = `<div class="answered"><b>${n}</b> of ${of} ${t === 'clues' || t === 'song' ? 'got it' : 'answered'}</div><div class="avrow">${ps.map(p => `<span class="avdot ${S.ans[p.id] ? 'in' : ''}" title="${esc(p.name)}">${esc(p.av)}</span>`).join('')}</div>`;
 }
 
 function renderQ() {
@@ -463,6 +517,15 @@ function renderQ() {
   if (t === 'groups') body = `<h1 class="qtext">Find the four groups</h1><div class="wordwall">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
   if (t === 'wheel') body = `<h1 class="qtext">Make words with these letters</h1>${hexHTML(q.l, q.c)}`;
   if (t === 'whos') body = `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
+  if (t === 'clues') body = `<p class="kicker">What am I?</p><div id="stagebox" class="stagebox">${stageHTML()}</div>`;
+  if (t === 'culture') body = `<p class="kicker">Which country is this?</p><div class="twocol"><div id="stagebox" class="stagebox">${stageHTML()}</div><div class="mapbox small">${mapSVG()}</div></div>`;
+  if (t === 'street') body = `<figure class="photo"><img src="${esc(q.img)}" alt="A street somewhere in the world" referrerpolicy="no-referrer"><figcaption>Photo: ${esc(q.credit)}</figcaption></figure>`;
+  if (t === 'song') {
+    const Q = S.qs[S.qi];
+    body = `<div class="vinyl ${songPlaying ? 'spin' : ''}" id="vinyl"><div class="label"></div></div><p class="kicker">Song ${q.i + 1} of ${q.of}</p><div id="stagebox" class="stagebox">${stageHTML()}</div>
+      <div class="row gap center"><button class="btn big" id="playClip">${Q.yt ? `Play ${SONG_CLIPS[q.stage]}s clip` : 'Play it from your phone'}</button><button class="btn ghost" id="nextClip" ${q.stage >= SONG_CLIPS.length - 1 ? 'disabled' : ''}>Longer clip</button><button class="btn ghost" id="peek">Peek (host only)</button></div>
+      ${Q.yt ? '<div id="ytwrap" class="ytwrap"><div id="yt"></div><div class="ytcover">Listening…</div></div>' : `<p class="muted">No link for this song. Use the host remote, or peek, then play ${SONG_CLIPS[q.stage]} seconds from your music app.</p>`}`;
+  }
   if (t === 'buzz') {
     const w = S.buzz?.winner && S.players[S.buzz.winner];
     body = `<h1 class="qtext">${esc(q.prompt)}</h1>${w ? `<div class="buzzed"><span class="av huge">${esc(w.av)}</span><h2>${esc(w.name)} buzzed!</h2><div class="row gap center"><button class="btn big good" id="bOk">Correct</button><button class="btn big bad" id="bNo">Wrong</button></div></div>`
@@ -473,6 +536,7 @@ function renderQ() {
   $('#revealNow') && ($('#revealNow').onclick = doReveal);
   $('#skip') && ($('#skip').onclick = () => { S.reveal = { text: 'Skipped', res: {} }; S.phase = 'reveal'; changed(); render(); });
   $('#bOk') && ($('#bOk').onclick = () => judgeBuzz(true));
+  if (t === 'song') wireSong();
   $('#bNo') && ($('#bNo').onclick = () => judgeBuzz(false));
   renderStatus(); runTimer();
 }
@@ -488,12 +552,13 @@ function renderReveal() {
   let body = '';
   if (t === 'trivia') body = `<h1 class="qtext small">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i} ${i === R.correct ? 'right' : 'dim'}"><span class="shape s${i}"></span>${esc(c)}<span class="cnt">${Object.values(S.ans).filter(a => a.a === i).length || ''}</span></div>`).join('')}</div>`;
   else if (t === 'hilo') body = `<h1 class="qtext small">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${R.correct === 0 ? 'right' : 'dim'}">${esc(q.a)}</div><div class="vs">or</div><div class="vs-card c1 ${R.correct === 1 ? 'right' : 'dim'}">${esc(q.b)}</div></div><p class="answer-line">${esc(R.text)}</p>`;
-  else if (t === 'pin') {
+  else if (t === 'pin' || t === 'street' || t === 'culture') {
     const [tx, ty] = px(R.truth.lat, R.truth.lon);
     const pins = (R.pins || []).map(p => { const [x, y] = px(p.lat, p.lon); const pl = S.players[p.pid]; return `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" class="pinline"/><g class="ppin" transform="translate(${x},${y})"><circle r="9"/><text y="4" text-anchor="middle">${esc(pl?.av || '')}</text></g>`; }).join('');
-    body = `<h1 class="qtext small">${esc(q.clue)}</h1><div class="mapbox">${mapSVG(pins + `<g class="truth" transform="translate(${tx},${ty})"><circle r="14" class="pulse"/><circle r="7"/></g>`)}</div><p class="answer-line">${esc(R.text)}</p>`;
+    body = `${t === 'street' ? `<img class="thumb" src="${esc(q.img)}" alt="" referrerpolicy="no-referrer">` : `<h1 class="qtext small">${esc(q.clue || 'Which country?')}</h1>`}<div class="mapbox">${mapSVG(pins + `<g class="truth" transform="translate(${tx},${ty})"><circle r="14" class="pulse"/><circle r="7"/></g>`)}</div><p class="answer-line">${esc(R.text)}</p>`;
   } else if (t === 'groups') body = `<h1 class="qtext small">The four groups</h1><div class="gsolved">${R.groups.map((g, i) => `<div class="gband g${i}"><b>${esc(g[0])}</b><span>${g.slice(1).map(esc).join(', ')}</span></div>`).join('')}</div>`;
   else if (t === 'wheel') body = `<h1 class="qtext small">Letter Wheel</h1>${hexHTML(q.l, q.c)}<p class="answer-line">Words using every letter: ${R.top.map(w => esc(w.toUpperCase())).join(', ')}</p>`;
+  else if (t === 'clues' || t === 'song') body = `<p class="kicker">${t === 'song' ? 'The song was' : 'The answer was'}</p><p class="answer-big">${esc(R.text)}</p>${t === 'song' && S.qs[S.qi]?.yt ? '<p class="muted">Playing the full chorus is up to you!</p>' : ''}`;
   else if (t === 'emoji') body = `<div class="emoji-big small">${esc(q.emo)}</div><p class="answer-big">${esc(R.text)}</p>`;
   else if (t === 'gibberish') body = `<p class="gib small">${esc(q.gib)}</p><p class="answer-big">${esc(R.text)}</p>`;
   else if (t === 'whos') { const a = S.players[q.author]; body = `<blockquote class="fact small">“${esc(q.fact)}”</blockquote><div class="author"><span class="av huge">${esc(a?.av || '')}</span><p class="answer-big">${esc(R.text)}</p></div>`; }
@@ -580,4 +645,64 @@ function midnight() {
   net.send({ t: 'midnight', at: target.getTime() - Date.now() });
 }
 
+function tickMidnight() {
+  const el = $('#mtill'); if (el) { const t = new Date(); t.setHours(24, 0, 0, 0); const s = Math.floor((t - Date.now()) / 1000); el.innerHTML = `Midnight in <b>${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}</b>`; }
+}
+setInterval(tickMidnight, 15000);
 function toast(msg) { const t = $('#toast'); if (!t) return; t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 4000); }
+
+// ---------- Song Snippet ----------
+let songPlaying = false, yt = null, ytReady = null, clipTimer = 0;
+function loadYT() {
+  if (ytReady) return ytReady;
+  ytReady = new Promise(res => {
+    window.onYouTubeIframeAPIReady = () => res(window.YT);
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => res(null); document.head.append(sc);
+    setTimeout(() => res(window.YT || null), 8000);
+  });
+  return ytReady;
+}
+function wireSong() {
+  const Q = S.qs[S.qi];
+  $('#playClip').onclick = () => Q.yt ? playClip() : peek(true);
+  $('#nextClip').onclick = () => { setStage(S.q.stage + 1); render(); };
+  $('#peek').onclick = () => peek(false);
+}
+async function playClip() {
+  const Q = S.qs[S.qi], secs = SONG_CLIPS[S.q.stage];
+  const YT = await loadYT(); if (!YT) return toast('YouTube did not load. Play the song from your phone instead.');
+  const go = () => { yt.seekTo(Q.start, true); yt.playVideo(); songPlaying = true; $('#vinyl')?.classList.add('spin'); clearTimeout(clipTimer); clipTimer = setTimeout(stopSong, secs * 1000 + 350); };
+  if (yt && yt._vid === Q.yt) return go();
+  try { yt?.destroy(); } catch {}
+  yt = new YT.Player('yt', { width: 200, height: 112, videoId: Q.yt, playerVars: { controls: 0, disablekb: 1, playsinline: 1, start: Q.start }, events: { onReady: go } });
+  yt._vid = Q.yt;
+}
+function stopSong() { clearTimeout(clipTimer); songPlaying = false; try { yt?.pauseVideo(); } catch {} $('#vinyl')?.classList.remove('spin'); }
+function peek(withHelp) {
+  const Q = S.qs[S.qi];
+  const dlg = openDialog('Host only', `<p class="peek-title">${esc(Q.title)}</p><p>${esc(Q.artist)}</p>${withHelp ? `<p class="muted">Play the first ${SONG_CLIPS[S.q.stage]} seconds from your music app, then close this.</p>` : ''}<p class="muted">Tip: open the host remote on your own phone to see songs privately.</p>`);
+  setTimeout(() => dlg.isConnected && $('.close', dlg).click(), 8000);
+}
+
+// ---------- host remote (host's own phone) ----------
+function remoteCmd(cmd) {
+  if (cmd === 'next') $('[data-next]')?.click();
+  if (cmd === 'reveal' && S.phase === 'q') doReveal();
+  if (cmd === 'clip' && S.q?.type === 'song') { if (S.qs[S.qi].yt) playClip(); }
+  if (cmd === 'longer' && S.q?.stages) { setStage(S.q.stage + 1); render(); }
+  if (cmd === 'midnight') midnight();
+  pushSecret();
+}
+function pushSecret() {
+  if (!S.rkey || !net) return;
+  const Q = S.phase === 'q' || S.phase === 'reveal' ? S.qs[S.qi] : null, t = S.q?.type;
+  let secret = '';
+  if (Q) secret = { song: `${Q.title} · ${Q.artist}`, clues: Q.answers?.[0], culture: Q.name, street: Q.name, trivia: Q.choices?.[Q.correct], emoji: Q.answers?.[0], gibberish: Q.answers?.[0], ballpark: `${fmt(Q.ans)} ${Q.unit}`, pin: Q.name, lock: Q.word, whos: S.players[Q.author]?.name }[t] || '';
+  net.send({ t: 'secret', k: S.rkey, phase: S.phase, round: S.round?.name || '', qi: S.qi, of: S.qs?.length || 0, type: t || '', secret, stage: S.q?.stage ?? null, stages: S.q?.stages || 0 });
+}
+export function remoteQR() {
+  if (!S.rkey) { S.rkey = uid(12); changed(); }
+  const url = location.origin + location.pathname + `?remote=${S.code}&k=${S.rkey}` + (LOCAL ? '&local=1' : '');
+  let svg = ''; try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); svg = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); } catch {}
+  openDialog('Host remote', `<p>Scan this with <b>your own phone</b> to see answers privately and control the show from the couch.</p><div class="qrwrap small">${svg}</div><p class="muted small">Keep this code to yourself. Anyone with it can see the answers.</p>`);
+}

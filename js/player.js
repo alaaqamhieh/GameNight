@@ -1,6 +1,6 @@
 // Phone controller
 import { connect, LOCAL } from './net.js';
-import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval } from './shared.js';
+import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS } from './shared.js';
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
@@ -63,6 +63,7 @@ function onMsg(m) {
   const mine = S.players.find(p => p.id === me.pid);
   if (!mine) { sendJoin(); return; }
   joined = true;
+  if (LOCAL) window.__player = { S, unhide };
   if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; } }
   render();
 }
@@ -75,7 +76,7 @@ function rankOf() {
 function render() {
   const answered = S.answered.includes(me.pid);
   const key = [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
-  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); return; }
+  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); return; }
   viewKey = key;
   cancelAnimationFrame(barRAF);
   const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
@@ -135,6 +136,10 @@ function vQ() {
       : out ? `<div class="center"><h2>You're out for this one</h2><p class="muted">Wait for the next prompt.</p></div>`
       : `<p class="pq center">${esc(q.prompt)}</p><button class="buzzer" id="buzzer" aria-label="Buzz">BUZZ</button>`;
   }
+  if (t === 'clues' || t === 'song') body = `${t === 'song' ? `<p class="kicker center">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div><p class="muted center small">Listen to the TV. Guess as many times as you like.</p>` : '<p class="kicker">What am I?</p><ol class="phints" id="phints"></ol>'}
+    <form id="gf" class="numform"><input id="guess" autocomplete="off" autocapitalize="off" placeholder="${t === 'song' ? 'Song title' : 'Your guess'}" maxlength="60" aria-label="Your guess"><p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
+  if (t === 'culture') body = `<ol class="phints" id="phints"></ol><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
+  if (t === 'street') body = `<button class="pphoto" id="pphoto" aria-label="Show the photo bigger"><img src="${esc(q.img)}" alt="The street photo" referrerpolicy="no-referrer"></button><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
   if (t === 'lock') body = lockUI();
   if (t === 'groups') body = groupsUI();
   if (t === 'wheel') body = wheelUI();
@@ -144,11 +149,25 @@ function vQ() {
   $('#nf') && ($('#nf').onsubmit = e => { e.preventDefault(); const v = parseFloat($('#num').value.replace(/[, ]/g, '')); if (!isFinite(v)) return; answer(v, fmt(v) + ' ' + q.unit); });
   $('#tf') && ($('#tf').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v) return; answer(v, v); });
   $('#buzzer') && ($('#buzzer').onpointerdown = () => { send('buzz'); $('#buzzer').classList.add('hit'); if (navigator.vibrate) navigator.vibrate(80); });
-  if (t === 'pin') pinUI(answer);
+  if (t === 'pin' || t === 'culture' || t === 'street') pinUI(answer);
+  if (t === 'clues' || t === 'song') {
+    const ans = unhide(q.k);
+    $('#gf').onsubmit = e => { e.preventDefault(); const g = $('#guess').value.trim(); if (!g) return;
+      if (matches(g, ans)) { answer({ ok: true }, `You got it: ${ans[0]}`); fx.burst(); }
+      else { $('#gmsg2').textContent = 'Not it. Keep guessing!'; $('#guess').value = ''; $('#guess').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); } };
+  }
+  $('#pphoto') && ($('#pphoto').onclick = () => $('#pphoto').classList.toggle('big'));
+  updateStage();
   if (t === 'lock') lockWire();
   if (t === 'groups') groupsWire();
   if (t === 'wheel') wheelWire();
   const inp = $('#num') || $('#txt'); inp && setTimeout(() => inp.focus(), 50);
+}
+
+function updateStage() {
+  const q = S.q; if (!q) return;
+  const h = $('#phints'); if (h && q.shown) h.innerHTML = q.shown.map((x, i) => `<li class="${i === q.shown.length - 1 ? 'new' : ''}">${esc(x)}</li>`).join('');
+  const c = $('#pclip'); if (c && q.type === 'song') c.innerHTML = SONG_CLIPS.map((s, i) => `<span class="${i < q.stage ? 'past' : i === q.stage ? 'now' : ''}">${s}s</span>`).join('');
 }
 
 // ---------- pin ----------

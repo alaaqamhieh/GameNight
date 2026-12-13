@@ -3,6 +3,9 @@ const qs = new URLSearchParams(location.search);
 if (qs.has('host')) {
   document.body.classList.add('is-host');
   import('./host.js').then(m => m.startHost());
+} else if (qs.has('remote')) {
+  document.body.classList.add('is-phone');
+  import('./remote.js').then(m => m.startRemote(qs.get('remote').toUpperCase(), qs.get('k') || ''));
 } else if (qs.has('r')) {
   document.body.classList.add('is-phone');
   import('./player.js').then(m => m.startPlayer(qs.get('r')));

@@ -25,8 +25,15 @@ export const ROUNDS = {
   groups: { name: 'Four by Four', blurb: 'Sort 16 words into 4 secret groups of 4. Four mistakes and you are out.', dur: 180, n: 1 },
   wheel: { name: 'Letter Wheel', blurb: 'Make words of 4+ letters. Every word must use the middle letter.', dur: 120, n: 1 },
   whos: { name: "Who's That?", blurb: 'Guess who wrote each fun fact. Fool people with yours for bonus points.', dur: 25, n: 6 },
-  buzz: { name: 'Buzz In', blurb: 'First to buzz answers out loud. The host decides.', dur: 0, n: 6 }
+  buzz: { name: 'Buzz In', blurb: 'First to buzz answers out loud. The host decides.', dur: 0, n: 6 },
+  song: { name: 'Song Snippet', blurb: 'Hear a tiny clip and guess the song. The shorter the clip when you get it, the bigger the points.', dur: 0, n: 6 },
+  clues: { name: 'Clue Climb', blurb: 'A new, easier clue appears every few seconds. Guess early for big points. Wrong guesses cost nothing.', dur: 50, n: 5 },
+  street: { name: 'Street Scout', blurb: 'One real street photo from somewhere on Earth. Pin where it was taken.', dur: 45, n: 5 },
+  culture: { name: 'Culture Trail', blurb: 'Hints about a country appear one by one. Pin it on the map. Lock in early for a bonus.', dur: 40, n: 5 }
 };
+export const STAGE_PTS = [1000, 800, 600, 450, 300, 200];
+export const SONG_CLIPS = [1, 2, 4, 7, 11, 16];
+export const EARLY = [1, .85, .7, .6, .5];
 
 // Small drawn badge per round (no emoji)
 export function badge(type, size = 64) {
@@ -41,6 +48,10 @@ export function badge(type, size = 64) {
     groups: '<rect x="12" y="12" width="18" height="18" rx="4" fill="#ffc93c"/><rect x="34" y="12" width="18" height="18" rx="4" fill="#2ec4b6"/><rect x="12" y="34" width="18" height="18" rx="4" fill="#ff5a4e"/><rect x="34" y="34" width="18" height="18" rx="4" fill="#b388ff"/>',
     wheel: '<polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="none" stroke="#ffc93c" stroke-width="5"/><circle cx="32" cy="32" r="9" fill="#ff5a4e"/>',
     whos: '<circle cx="24" cy="26" r="9" fill="#2ec4b6"/><circle cx="42" cy="26" r="9" fill="#ff8fd1"/><path d="M10 52c2-10 26-10 28 0M28 52c2-10 26-10 28 0" fill="#ffffff44"/>',
+    song: '<path d="M24 14v26a7 7 0 1 1-4-6V18l24-6v22a7 7 0 1 1-4-6V8z" fill="#ff8fd1"/>',
+    clues: '<rect x="14" y="44" width="36" height="8" rx="3" fill="#ffc93c"/><rect x="18" y="32" width="28" height="8" rx="3" fill="#2ec4b6"/><rect x="22" y="20" width="20" height="8" rx="3" fill="#ff5a4e"/><rect x="26" y="8" width="12" height="8" rx="3" fill="#fff"/>',
+    street: '<rect x="8" y="14" width="48" height="36" rx="6" fill="#2ec4b6"/><path d="M8 44 L26 28 L36 38 L44 32 L56 42 V50 H8Z" fill="#1a1464aa"/><circle cx="44" cy="22" r="5" fill="#ffc93c"/>',
+    culture: '<circle cx="32" cy="32" r="22" fill="#2ec4b6"/><path d="M14 28c8 2 10-6 18-4s6 10 14 8M16 42c6-2 12 2 18 0s10-6 14-4" stroke="#1a1464" stroke-width="4" fill="none" stroke-linecap="round"/>',
     buzz: '<ellipse cx="32" cy="44" rx="22" ry="8" fill="#1a146499"/><path d="M14 40 a18 14 0 0 1 36 0z" fill="#ff5a4e"/>'
   }[type] || '';
   return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;
