@@ -35,7 +35,7 @@ function custom() { try { return JSON.parse(localStorage.getItem(CUSTOM_KEY)) ||
 export function startHost() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LS_KEY)); } catch {}
-  if (saved && Date.now() - saved.savedAt < 6 * 3600e3 && saved.phase !== 'final' && Object.keys(saved.players || {}).length) {
+  if (!new URLSearchParams(location.search).has('bots') && saved && Date.now() - saved.savedAt < 6 * 3600e3 && saved.phase !== 'final' && Object.keys(saved.players || {}).length) {
     resumePrompt(saved);
   } else begin(fresh(newCode()));
 }
@@ -53,6 +53,7 @@ function resumePrompt(saved) {
 function begin(state) {
   S = state;
   window.__code = () => S.code;
+  save();
   net?.close?.();
   net = connect(S.code, onMsg, ok => { const d = $('#netdot'); if (d) d.classList.toggle('on', ok); if (ok) push(); });
   setInterval(push, 2500);
