@@ -452,3 +452,6 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:800;margin-bottom:8px}
 .songreveal{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:8px}
 .songreveal img{width:180px;height:180px;border-radius:18px;box-shadow:0 10px 0 #0004;animation:pop 500ms var(--ease) both}
 .songreveal a{color:#fff;font-weight:700;opacity:.85}
+.lmap{height:min(56vh,480px);border-radius:18px;overflow:hidden;margin-bottom:10px;background:#aad3df}
+.lpin span{display:block;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--coral);border:3px solid #fff;box-shadow:0 3px 8px #0006}
+.leaflet-container{font-family:Figtree,sans-serif}

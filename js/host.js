@@ -179,9 +179,14 @@ async function walkStart([name, lat, lon]) {
 async function fetchStreets(n) {
   let places = shuffle(STREETS.map((x, i) => [x, i]).filter(([, i]) => !used.street.has(i)));
   if (places.length < n * 3) { used.street.clear(); places = shuffle(STREETS.map((x, i) => [x, i])); }
-  const tries = places.slice(0, Math.min(places.length, n * 4));
-  const got = await Promise.all(tries.map(async ([pl, idx]) => { const r = await walkStart(pl); return r && { ...r, idx }; }));
-  const ok = got.filter(Boolean).sort((a, b) => b.score - a.score || Math.random() - .5).slice(0, n);
+  const found = [];
+  // ask a few cities at a time so the open street-photo service never gets flooded
+  for (let k = 0; k < places.length && found.filter(r => r.score === 2).length < n && k < 36; k += 6) {
+    const got = await Promise.all(places.slice(k, k + 6).map(async ([pl, idx]) => { const r = await walkStart(pl); return r && { ...r, idx }; }));
+    found.push(...got.filter(Boolean));
+    if (found.length >= n && k >= 12) break;
+  }
+  const ok = found.sort((a, b) => b.score - a.score || Math.random() - .5).slice(0, n);
   ok.forEach(r => used.street.add(r.idx));
   return shuffle(ok).map(({ score, idx, ...r }) => r);
 }

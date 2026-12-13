@@ -142,7 +142,7 @@ function vQ() {
   if (t === 'culture') body = `<ol class="phints" id="phints"></ol><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
   if (t === 'street') body = `<div class="wtabs" role="tablist"><button class="wtab on" data-tab="look">👀 Look around</button><button class="wtab" data-tab="map">📍 Guess on map</button></div>
     <div class="wpane" id="wlook"><div id="pwalk" class="pwalk"></div><p class="muted small center">Drag to look around. Walk forward and back along the street.</p></div>
-    <div class="wpane" id="wmap" hidden><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p></div>`;
+    <div class="wpane" id="wmap" hidden><div class="lmap" id="lmap"></div><button class="btn full big" id="lockpin" disabled>Lock in pin</button><p class="muted small center" id="pinhelp">Pinch to zoom, tap to drop your pin. Tap again to move it.</p></div>`;
   if (t === 'lock') body = lockUI();
   if (t === 'groups') body = groupsUI();
   if (t === 'wheel') body = wheelUI();
@@ -153,7 +153,8 @@ function vQ() {
   $('#nf') && ($('#nf').onsubmit = e => { e.preventDefault(); const v = parseFloat($('#num').value.replace(/[, ]/g, '')); if (!isFinite(v)) return; answer(v, fmt(v) + ' ' + q.unit); });
   $('#tf') && ($('#tf').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v) return; answer(v, v); });
   $('#buzzer') && ($('#buzzer').onpointerdown = () => { send('buzz'); $('#buzzer').classList.add('hit'); if (navigator.vibrate) navigator.vibrate(80); });
-  if (t === 'pin' || t === 'culture' || t === 'street') pinUI(answer);
+  if (t === 'pin' || t === 'culture') pinUI(answer);
+  if (t === 'street') leafletPin(answer);
   if (t === 'clues' || t === 'song') {
     const ans = unhide(q.k);
     $('#gf').onsubmit = e => { e.preventDefault(); const g = $('#guess').value.trim(); if (!g) return;
@@ -175,6 +176,28 @@ function updateStage() {
   const q = S.q; if (!q) return;
   const h = $('#phints'); if (h && q.shown) h.innerHTML = q.shown.map((x, i) => `<li class="${i === q.shown.length - 1 ? 'new' : ''}">${esc(x)}</li>`).join('');
   const c = $('#pclip'); if (c && q.type === 'song') c.innerHTML = SONG_CLIPS.map((s, i) => `<span class="${i < q.stage ? 'past' : i === q.stage ? 'now' : ''}">${s}s</span>`).join('');
+}
+
+// ---------- real map pin (Leaflet + OpenStreetMap) ----------
+let lfLoad = null, lmap = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  return lfLoad ||= new Promise(res => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/leaflet.css'; document.head.append(l);
+    const sc = document.createElement('script'); sc.src = 'vendor/leaflet.js'; sc.onload = () => res(window.L || null); sc.onerror = () => res(null); document.head.append(sc);
+  });
+}
+async function leafletPin(answer) {
+  const L = await loadLeaflet(), box = $('#lmap'); if (!box) return;
+  if (!L) { box.outerHTML = '<div class="pmap" id="pmap"></div><button class="btn ghost" id="zout">Zoom out</button>'; return pinUI(answer); }
+  try { lmap?.remove(); } catch {}
+  lmap = L.map(box, { worldCopyJump: true, zoomControl: true, attributionControl: true, minZoom: 1 }).setView([25, 10], 1);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap contributors' }).addTo(lmap);
+  let mk = null, pt = null;
+  const icon = L.divIcon({ className: 'lpin', html: '<span></span>', iconSize: [26, 26], iconAnchor: [13, 26] });
+  lmap.on('click', e => { pt = e.latlng.wrap(); if (mk) mk.setLatLng(e.latlng); else mk = L.marker(e.latlng, { icon }).addTo(lmap); $('#lockpin').disabled = false; });
+  $$('.wtab').forEach(x => x.addEventListener('click', () => setTimeout(() => lmap?.invalidateSize(), 60)));
+  $('#lockpin').onclick = () => { if (!pt) return; answer({ lat: +pt.lat.toFixed(4), lon: +pt.lng.toFixed(4) }, 'Pin dropped'); };
 }
 
 // ---------- pin ----------
