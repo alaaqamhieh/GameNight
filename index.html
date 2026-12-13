@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Midnight Rounds</title>
+<meta name="description" content="A live party game night: one big screen, everyone plays on their phone.">
+<meta name="theme-color" content="#2b2fd6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b2fd6'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M32 20v12l8 5' stroke='%23ffc93c' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <main class="landing">
+    <div class="sky" aria-hidden="true"></div>
+    <section class="hero">
+      <div class="phone-brand"><span class="mark"></span>Midnight Rounds</div>
+      <h1>One big screen.<br>Everyone plays on their phone.</h1>
+      <p class="lede">Trivia, map pins, emoji puzzles, gibberish, word games and a midnight countdown, all in one night.</p>
+      <form id="quickjoin" class="quickjoin" autocomplete="off">
+        <input id="qcode" maxlength="4" placeholder="Room code" aria-label="Room code" autocapitalize="characters">
+        <button class="btn big" type="submit">Join</button>
+      </form>
+      <p class="hostline">Running the party? <a href="?host" id="hostlink">Open the host screen</a> on a TV or laptop.</p>
+      <p class="credits">Map shapes from Natural Earth. Word lists from SCOWL. Optional online trivia from Open Trivia DB (CC BY-SA 4.0).</p>
+    </section>
+    <section class="heroart" aria-hidden="true">
+      <svg viewBox="0 0 400 400" class="clockart">
+        <circle cx="200" cy="200" r="150" fill="#1a1464"/>
+        <circle cx="200" cy="200" r="150" fill="none" stroke="#fff" stroke-width="10"/>
+        <g stroke="#fff" stroke-width="8" stroke-linecap="round">
+          <line x1="200" y1="62" x2="200" y2="86"/><line x1="338" y1="200" x2="314" y2="200"/><line x1="200" y1="338" x2="200" y2="314"/><line x1="62" y1="200" x2="86" y2="200"/>
+        </g>
+        <line x1="200" y1="200" x2="200" y2="96" stroke="#ffc93c" stroke-width="14" stroke-linecap="round"/>
+        <line x1="200" y1="200" x2="206" y2="122" stroke="#ff5a4e" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="200" cy="200" r="14" fill="#ffc93c"/>
+        <g class="bits">
+          <rect x="40" y="40" width="22" height="10" rx="3" fill="#ffc93c" transform="rotate(25 51 45)"/>
+          <rect x="330" y="60" width="22" height="10" rx="3" fill="#2ec4b6" transform="rotate(-30 341 65)"/>
+          <circle cx="360" cy="300" r="9" fill="#ff8fd1"/>
+          <rect x="30" y="320" width="22" height="10" rx="3" fill="#ff5a4e" transform="rotate(60 41 325)"/>
+          <circle cx="80" cy="150" r="6" fill="#fff"/>
+          <path d="M320 360 l10 -18 l10 18z" fill="#b388ff"/>
+        </g>
+      </svg>
+    </section>
+  </main>
+</div>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

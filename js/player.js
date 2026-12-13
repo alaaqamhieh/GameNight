@@ -1,0 +1,285 @@
+// Phone controller
+import { connect, LOCAL } from './net.js';
+import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval } from './shared.js';
+import { VALID5 } from './words.js';
+import { MAP } from './world.js';
+import { fx } from './fx.js';
+
+const app = $('#app');
+const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get('p') || '') : '');
+let me = (() => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch { return {}; } })();
+if (!me.pid) me.pid = uid(10);
+const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch {} };
+let net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
+const valid5 = new Set(VALID5.split(' '));
+
+export function startPlayer(code) {
+  code = (code || me.code || '').toUpperCase();
+  renderJoin(code, true);
+}
+
+function renderJoin(code, auto) {
+  const av = me.av || AVATARS[Math.floor(Math.random() * AVATARS.length)];
+  app.innerHTML = `<main class="phone join">
+    <div class="phone-brand"><span class="mark"></span>Midnight Rounds</div>
+    <form id="jf" class="joinform" autocomplete="off">
+      <label>Room code<input id="jcode" maxlength="4" inputmode="text" autocapitalize="characters" value="${esc(code)}" placeholder="ABCD" required></label>
+      <label>Your name<input id="jname" maxlength="16" value="${esc(me.name || '')}" placeholder="Your name" required></label>
+      <fieldset><legend>Pick your face</legend><div class="avgrid">${AVATARS.map(a => `<button type="button" class="avpick ${a === av ? 'on' : ''}" data-av="${a}" aria-label="Avatar ${a}">${a}</button>`).join('')}</div></fieldset>
+      <button class="btn big full" type="submit">Join the game</button>
+      <p class="muted small" id="jmsg"></p>
+    </form></main>`;
+  let chosen = av;
+  $$('.avpick').forEach(b => b.onclick = () => { $$('.avpick').forEach(x => x.classList.remove('on')); b.classList.add('on'); chosen = b.dataset.av; });
+  $('#jf').onsubmit = e => {
+    e.preventDefault();
+    const c = $('#jcode').value.trim().toUpperCase().replace(/[^A-Z]/g, ''), n = $('#jname').value.trim();
+    if (c.length !== 4 || !n) { $('#jmsg').textContent = 'Enter the 4-letter code on the TV and your name.'; return; }
+    Object.assign(me, { code: c, name: n.slice(0, 16), av: chosen }); saveMe();
+    go(c);
+  };
+  if (auto && code && me.name && me.code === code) go(code);
+}
+
+function go(code) {
+  app.innerHTML = `<main class="phone wait"><div class="spinner"></div><p>Connecting to <b>${esc(code)}</b>…</p></main>`;
+  net?.close?.();
+  net = connect(code, onMsg, ok => { if (ok) sendJoin(); });
+  if (!go.hb) go.hb = setInterval(() => net?.send({ t: 'hi', pid: me.pid }), 5000);
+  setTimeout(() => { if (!S) app.innerHTML = `<main class="phone wait"><p>Can't find game <b>${esc(code)}</b> yet.</p><p class="muted">Check the code on the TV. The host screen has to be open.</p><button class="btn" id="back">Change code</button></main>`, $('#back') && ($('#back').onclick = () => renderJoin(code, false)); }, 9000);
+  history.replaceState(null, '', '?r=' + code + (LOCAL ? '&local=1&p=' + (new URLSearchParams(location.search).get('p') || '') : ''));
+}
+function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, team: team ?? me.team }); }
+const send = (t, extra = {}) => net.send({ t, pid: me.pid, qi: S?.q?.i, ...extra });
+
+function onMsg(m) {
+  if (!m) return;
+  if (m.t === 'who' && m.pid === me.pid) return sendJoin();
+  if (m.t === 'midnight') return midnightPhone(m.at);
+  if (m.t !== 'state' || !m.s) return;
+  const s = m.s;
+  if (S && s.v < S.v && s.code === S.code) return;
+  S = s;
+  const mine = S.players.find(p => p.id === me.pid);
+  if (!mine) { sendJoin(); return; }
+  joined = true;
+  if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; } }
+  render();
+}
+
+function myState() { return S.players.find(p => p.id === me.pid) || {}; }
+function rankOf() {
+  if (S.mode === 'teams') { const t = myState().team; const order = S.teams.map(x => ({ id: x.id, s: S.teamPts[x.id] || 0 })).sort((a, b) => b.s - a.s); return { rank: order.findIndex(x => x.id === t) + 1, of: order.length }; }
+  const order = S.players.slice().sort((a, b) => b.score - a.score); return { rank: order.findIndex(p => p.id === me.pid) + 1, of: order.length };
+}
+function render() {
+  const answered = S.answered.includes(me.pid);
+  const key = [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
+  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); return; }
+  viewKey = key;
+  cancelAnimationFrame(barRAF);
+  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
+  v && v();
+}
+function frame(inner, cls = '') {
+  const p = myState(), team = S.teams.find(t => t.id === p.team);
+  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}<span class="sc">${fmt(p.score || 0)}</span></header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
+}
+function runBar() {
+  const el = $('#tbar'); if (!el || !localEnd) return;
+  const dur = S.q.dur * 1000;
+  const f = () => { const left = Math.max(0, localEnd - Date.now()); el.style.transform = `scaleX(${left / dur})`; el.classList.toggle('hurry', left < 5000); if (left > 0 && S.phase === 'q') barRAF = requestAnimationFrame(f); };
+  f();
+}
+
+function vLobby() {
+  const p = myState();
+  app.innerHTML = frame(`<section class="pbody center">
+    <h1 class="ptitle">You're in!</h1><p class="muted">Watch the TV. The game starts soon.</p><p class="muted small" id="lcount"></p>
+    ${S.mode === 'teams' ? `<div class="teampick"><p><b>Pick your team</b></p>${S.teams.map(t => `<button class="tbtn ${p.team === t.id ? 'on' : ''}" style="--tc:${t.color}" data-team="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
+    ${S.wantFacts ? `<form class="factform" id="ff"><label><b>Fun fact about you</b><span class="muted small">Something most people here don't know. Others will guess it's you.</span>
+      <textarea id="fact" maxlength="140" rows="3" placeholder="I once ate 40 dumplings in one sitting">${''}</textarea></label><button class="btn full" type="submit">${p.fact ? 'Update my fact' : 'Send my fact'}</button><p class="muted small" id="fmsg">${p.fact ? 'Your fact is in. You can change it.' : ''}</p></form>` : ''}
+    <button class="linkbtn" id="rename">Change name or face</button></section>`, 'lobbyv');
+  $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#ff') && ($('#ff').onsubmit = e => { e.preventDefault(); const f = $('#fact').value.trim(); if (!f) return; send('fact', { fact: f }); $('#fmsg').textContent = 'Got it! Keep it secret.'; $('#fact').value = ''; });
+  $('#rename').onclick = () => { viewKey = ''; renderJoin(me.code, false); };
+  lobbyCount();
+}
+function lobbyCount() { const el = $('#lcount'); if (el) el.textContent = `${S.players.length} player${S.players.length === 1 ? '' : 's'} here`; }
+function vIntro() {
+  const r = S.round;
+  app.innerHTML = frame(`<section class="pbody center intro-p">${badge(r.type, 96)}<p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="ptitle">${esc(r.name)}</h1><p>${esc(r.blurb)}</p></section>`, 'tint-' + r.type);
+}
+function vLocked() {
+  app.innerHTML = frame(`<section class="pbody center"><div class="lockedin"><div class="check"></div><h2>Locked in</h2>${local.shown ? `<p class="muted">${esc(local.shown)}</p>` : ''}<p class="muted small">Eyes on the TV.</p></div></section>`, 'tint-' + S.q.type);
+  runBar();
+}
+
+function vQ() {
+  const q = S.q, t = q.type;
+  const answer = (a, shown) => { local.shown = shown; send('ans', { a }); viewKey = ''; if (navigator.vibrate) navigator.vibrate(30); };
+  let body = '';
+  if (t === 'trivia') body = `<p class="pq">${esc(q.text)}</p><div class="pchoices">${q.choices.map((c, i) => `<button class="pch c${i}" data-a="${i}"><span class="shape s${i}"></span><span>${esc(c)}</span></button>`).join('')}</div>`;
+  if (t === 'hilo') body = `<p class="pq">${esc(q.prompt)}</p><div class="pvs"><button class="pch c0" data-a="0">${esc(q.a)}</button><span class="vs">or</span><button class="pch c1" data-a="1">${esc(q.b)}</button></div>`;
+  if (t === 'ballpark') body = `<p class="pq">${esc(q.text)}</p><form id="nf" class="numform"><input id="num" inputmode="decimal" autocomplete="off" placeholder="Your guess" aria-label="Your guess"><span class="unit">${esc(q.unit)}</span><button class="btn big full">Lock in</button></form>`;
+  if (t === 'emoji' || t === 'gibberish') body = `${t === 'emoji' ? `<div class="pemoji">${esc(q.emo)}</div>${q.hint ? `<p class="muted center">It's a ${esc(q.hint.toLowerCase())}</p>` : ''}` : `<p class="kicker center">Say it out loud</p><p class="pgib">${esc(q.gib)}</p>`}
+    <form id="tf" class="numform"><input id="txt" autocomplete="off" autocapitalize="off" placeholder="Your answer" maxlength="60" aria-label="Your answer"><button class="btn big full">Lock in</button></form>`;
+  if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
+  if (t === 'whos') {
+    if (q.author === me.pid) body = `<div class="center"><h2>This one's yours!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
+    else body = `<p class="pq">“${esc(q.fact)}”</p><div class="plist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="pname" data-a="${esc(p.id)}" data-shown="${esc(p.name)}"><span class="av">${esc(p.av)}</span>${esc(p.name)}</button>`).join('')}</div>`;
+  }
+  if (t === 'buzz') {
+    const out = (S.buzz?.out || []).includes(me.pid), w = S.buzz?.winner && S.players.find(p => p.id === S.buzz.winner);
+    body = w ? `<div class="center"><span class="av huge">${esc(w.av)}</span><h2>${w.id === me.pid ? 'You buzzed! Answer out loud.' : esc(w.name) + ' buzzed'}</h2></div>`
+      : out ? `<div class="center"><h2>You're out for this one</h2><p class="muted">Wait for the next prompt.</p></div>`
+      : `<p class="pq center">${esc(q.prompt)}</p><button class="buzzer" id="buzzer" aria-label="Buzz">BUZZ</button>`;
+  }
+  if (t === 'lock') body = lockUI();
+  if (t === 'groups') body = groupsUI();
+  if (t === 'wheel') body = wheelUI();
+  app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv');
+  runBar();
+  $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
+  $('#nf') && ($('#nf').onsubmit = e => { e.preventDefault(); const v = parseFloat($('#num').value.replace(/[, ]/g, '')); if (!isFinite(v)) return; answer(v, fmt(v) + ' ' + q.unit); });
+  $('#tf') && ($('#tf').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v) return; answer(v, v); });
+  $('#buzzer') && ($('#buzzer').onpointerdown = () => { send('buzz'); $('#buzzer').classList.add('hit'); if (navigator.vibrate) navigator.vibrate(80); });
+  if (t === 'pin') pinUI(answer);
+  if (t === 'lock') lockWire();
+  if (t === 'groups') groupsWire();
+  if (t === 'wheel') wheelWire();
+  const inp = $('#num') || $('#txt'); inp && setTimeout(() => inp.focus(), 50);
+}
+
+// ---------- pin ----------
+function pinUI(answer) {
+  const box = $('#pmap');
+  box.innerHTML = `<svg viewBox="0 0 ${MAP.W} ${MAP.H}" id="psvg"><rect width="${MAP.W}" height="${MAP.H}" class="sea"/><path d="${MAP.d}" class="land"/><g id="mypin" style="display:none"><circle r="6" class="pinc"/></g></svg>`;
+  const svg = $('#psvg'); let vb = [0, 0, MAP.W, MAP.H], zoomed = false, pt = null;
+  const setVB = () => { svg.setAttribute('viewBox', vb.join(' ')); const s = vb[2] / MAP.W; $('#mypin circle').setAttribute('r', 7 * s); $('#mypin circle').setAttribute('stroke-width', 2.5 * s); };
+  svg.addEventListener('click', e => {
+    const r = svg.getBoundingClientRect(); const x = vb[0] + (e.clientX - r.left) / r.width * vb[2], y = vb[1] + (e.clientY - r.top) / r.height * vb[3];
+    if (!zoomed) { const w = MAP.W / 4, h = MAP.H / 4; vb = [Math.min(Math.max(0, x - w / 2), MAP.W - w), Math.min(Math.max(0, y - h / 2), MAP.H - h), w, h]; zoomed = true; setVB(); $('#pinhelp').textContent = 'Now tap to drop your pin. Tap again to move it.'; return; }
+    pt = { x, y }; const g = $('#mypin'); g.style.display = ''; g.setAttribute('transform', `translate(${x},${y})`); $('#lockpin').disabled = false;
+  });
+  $('#zout').onclick = () => { vb = [0, 0, MAP.W, MAP.H]; zoomed = false; setVB(); $('#pinhelp').textContent = 'Tap to zoom in, then tap to drop your pin.'; };
+  $('#lockpin').onclick = () => { if (!pt) return; const lon = pt.x / MAP.W * 360 - 180, lat = MAP.LAT0 - pt.y / MAP.H * (MAP.LAT0 - MAP.LAT1); answer({ lat: +lat.toFixed(3), lon: +lon.toFixed(3) }, 'Pin dropped'); };
+  setVB();
+}
+
+// ---------- letter lock ----------
+function lockUI() {
+  local.lock ||= { rows: [], pats: [], cur: '', done: false, word: unhide(S.q.k) };
+  const L = local.lock, rows = [];
+  for (let i = 0; i < 6; i++) {
+    const g = L.rows[i] || (i === L.rows.length ? L.cur : ''), p = L.pats[i] || '';
+    rows.push(`<div class="lrow5 ${i === L.rows.length && !L.done ? 'cur' : ''}">${[0, 1, 2, 3, 4].map(j => `<span class="tile ${p ? 'm-' + p[j] : ''} ${g[j] ? 'filled' : ''}" style="--j:${j}">${esc((g[j] || '').toUpperCase())}</span>`).join('')}</div>`);
+  }
+  const used = {}; L.rows.forEach((r, i) => [...r].forEach((ch, j) => { const m = L.pats[i][j]; if (used[ch] !== 'c') used[ch] = m === 'c' ? 'c' : (used[ch] === 'p' || m === 'p' ? 'p' : 'x'); }));
+  const kb = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'].map(r => `<div class="krow">${[...r].map(k => k === '+' ? '<button class="key wide" data-k="enter">Enter</button>' : k === '-' ? '<button class="key wide" data-k="del" aria-label="Delete">⌫</button>' : `<button class="key ${used[k] ? 'm-' + used[k] : ''}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}</div>`).join('');
+  const msg = L.done ? (L.solved ? `Solved in ${L.rows.length}!` : `The word was ${L.word.toUpperCase()}`) : '';
+  return `<div class="lockgrid" id="lockgrid">${rows.join('')}</div><p class="lmsg" id="lmsg">${esc(msg)}</p>${L.done ? '<p class="muted center small">Watch the TV while others finish.</p>' : `<div class="keyboard">${kb}</div>`}`;
+}
+function lockWire() {
+  const L = local.lock;
+  const redraw = () => { $('.pbody').innerHTML = lockUI(); lockWire(); };
+  const press = k => {
+    if (L.done) return;
+    if (k === 'del') L.cur = L.cur.slice(0, -1);
+    else if (k === 'enter') {
+      if (L.cur.length < 5) return flash('Five letters, please');
+      if (!valid5.has(L.cur)) return flash('Not in my word list');
+      const p = lockEval(L.cur, L.word); L.rows.push(L.cur); L.pats.push(p); L.cur = '';
+      L.solved = p === 'ccccc'; L.done = L.solved || L.rows.length >= 6;
+      const prog = { rows: L.pats, tries: L.rows.length, solved: L.solved };
+      send(L.done ? 'ans' : 'prog', L.done ? { a: prog } : { p: prog });
+      if (L.solved) fx.burst();
+    } else if (L.cur.length < 5) L.cur += k;
+    redraw();
+  };
+  const flash = m => { $('#lmsg').textContent = m; $('.lrow5.cur')?.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); };
+  $$('[data-k]').forEach(b => b.onclick = () => press(b.dataset.k));
+  document.onkeydown = e => { if (S?.q?.type !== 'lock') return; if (e.key === 'Enter') press('enter'); else if (e.key === 'Backspace') press('del'); else if (/^[a-z]$/i.test(e.key)) press(e.key.toLowerCase()); };
+}
+
+// ---------- four by four ----------
+function groupsUI() {
+  local.g ||= { left: shuffle(S.q.words), sel: [], found: [], mistakes: 0, done: false, key: unhide(S.q.k) };
+  const G = local.g;
+  const bands = G.found.map(i => `<div class="gband g${i}"><b>Group ${G.found.indexOf(i) + 1}</b><span>${G.key[i].map(esc).join(', ')}</span></div>`).join('');
+  return `<div class="gfound">${bands}</div>${G.done ? `<p class="lmsg">${G.found.length === 4 ? 'All four groups!' : 'Out of tries'}</p><p class="muted center small">Watch the TV while others finish.</p>`
+    : `<div class="ggrid">${G.left.map(w => `<button class="gtile ${G.sel.includes(w) ? 'on' : ''}" data-w="${esc(w)}"><span>${esc(w)}</span></button>`).join('')}</div>
+    <div class="gmeta"><span>Mistakes left</span>${[0, 1, 2, 3].map(i => `<i class="${i < 4 - G.mistakes ? 'on' : ''}"></i>`).join('')}</div><p class="lmsg" id="gmsg"></p>
+    <div class="row gap"><button class="btn ghost" id="gshuf">Shuffle</button><button class="btn ghost" id="gclr">Clear</button><button class="btn full" id="gsub" ${G.sel.length === 4 ? '' : 'disabled'}>Submit</button></div>`}`;
+}
+function groupsWire() {
+  const G = local.g; if (G.done) return;
+  const redraw = msg => { $('.pbody').innerHTML = groupsUI(); groupsWire(); if (msg) $('#gmsg').textContent = msg; };
+  $$('[data-w]').forEach(b => b.onclick = () => { const w = b.dataset.w; if (G.sel.includes(w)) G.sel = G.sel.filter(x => x !== w); else if (G.sel.length < 4) G.sel.push(w); redraw(); });
+  $('#gshuf').onclick = () => { G.left = shuffle(G.left); redraw(); };
+  $('#gclr').onclick = () => { G.sel = []; redraw(); };
+  $('#gsub').onclick = () => {
+    const hit = G.key.findIndex(g => G.sel.every(w => g.includes(w)));
+    let msg = '';
+    if (hit >= 0) { G.found.push(hit); G.left = G.left.filter(w => !G.sel.includes(w)); fx.sound('reveal'); }
+    else { G.mistakes++; msg = G.key.some(g => G.sel.filter(w => g.includes(w)).length === 3) ? 'One away!' : 'Not a group'; if (navigator.vibrate) navigator.vibrate(60); }
+    G.sel = []; G.done = G.found.length === 4 || G.mistakes >= 4;
+    const prog = { found: G.found.length, mistakes: G.mistakes };
+    send(G.done ? 'ans' : 'prog', G.done ? { a: prog } : { p: prog });
+    if (G.found.length === 4) fx.burst();
+    redraw(msg);
+  };
+}
+
+// ---------- letter wheel ----------
+function wheelUI() {
+  local.w ||= { cur: '', words: [], list: unhide(S.q.k), letters: S.q.l };
+  const W = local.w, pos = [[50, 14], [82, 32], [82, 68], [50, 86], [18, 68], [18, 32]];
+  const score = W.words.reduce((s, w) => s + (w.length === 4 ? 1 : w.length) + (new Set(w).size === 7 ? 7 : 0), 0);
+  return `<div class="wcur" id="wcur">${esc(W.cur.toUpperCase()) || '<span class="muted">Tap letters</span>'}</div><p class="lmsg" id="wmsg"></p>
+    <div class="hexes phex">${[...W.letters].map((ch, i) => `<button style="left:${pos[i][0]}%;top:${pos[i][1]}%" data-l="${ch}">${ch.toUpperCase()}</button>`).join('')}<button class="mid" style="left:50%;top:50%" data-l="${S.q.c}">${S.q.c.toUpperCase()}</button></div>
+    <div class="row gap"><button class="btn ghost" id="wdel">Delete</button><button class="btn ghost" id="wshuf">Shuffle</button><button class="btn full" id="went">Enter</button></div>
+    <div class="wfound"><b>${W.words.length} words · ${score} pts</b><div>${W.words.slice().reverse().map(w => `<span>${esc(w)}</span>`).join('')}</div></div>`;
+}
+function wheelWire() {
+  const W = local.w;
+  const redraw = msg => { $('.pbody').innerHTML = wheelUI(); wheelWire(); if (msg) $('#wmsg').textContent = msg; };
+  $$('[data-l]').forEach(b => b.onclick = () => { if (W.cur.length < 12) W.cur += b.dataset.l; $('#wcur').textContent = W.cur.toUpperCase(); });
+  $('#wdel').onclick = () => { W.cur = W.cur.slice(0, -1); $('#wcur').textContent = W.cur.toUpperCase(); };
+  $('#wshuf').onclick = () => { W.letters = shuffle([...W.letters]).join(''); redraw(); };
+  $('#went').onclick = () => {
+    const w = W.cur; W.cur = '';
+    if (w.length < 4) return redraw('At least 4 letters');
+    if (!w.includes(S.q.c)) return redraw('Use the middle letter');
+    if (W.words.includes(w)) return redraw('Already found');
+    if (!W.list.includes(w)) return redraw('Not in my word list');
+    W.words.push(w); send('prog', { p: { words: W.words } });
+    redraw(new Set(w).size === 7 ? 'All seven letters! Bonus!' : 'Nice!');
+    if (new Set(w).size === 7) fx.burst();
+  };
+}
+
+// ---------- results ----------
+function vReveal() {
+  const r = S.reveal?.res?.[me.pid], t = S.q?.type, { rank, of } = rankOf();
+  const lockSolved = t === 'lock' && local.lock;
+  app.innerHTML = frame(`<section class="pbody center result ${r?.ok ? 'good' : r ? 'bad' : ''}">
+    <div class="rbig">${r ? (r.author ? 'Nice bluff!' : r.ok ? (t === 'ballpark' || t === 'pin' ? 'Close!' : 'Correct!') : (r.pts > 0 ? 'Some points!' : 'Not this time')) : 'No answer'}</div>
+    <div class="rpts">+${fmt(r?.pts || 0)}</div>
+    ${S.reveal?.text ? `<p class="ranswer">${esc(S.reveal.text)}</p>` : ''}
+    ${r?.txt ? `<p class="muted">${esc(r.txt)}</p>` : ''}
+    <p class="rrank">${S.mode === 'teams' ? 'Your team is' : "You're"} <b>#${rank}</b> of ${of}</p></section>`, 'tint-' + t);
+  if (r?.ok) { fx.burst(); if (navigator.vibrate) navigator.vibrate([40, 40, 40]); }
+}
+function vBoard() { const { rank, of } = rankOf(); app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Leaderboard</p><div class="rankbig">#${rank}</div><p>${S.mode === 'teams' ? 'Your team' : 'You'} out of ${of}</p><p class="muted">Check the TV for the full board.</p></section>`); }
+function vFinal() { const { rank } = rankOf(); app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Final</p><div class="rankbig">#${rank}</div><h2>${rank === 1 ? 'Champion!' : rank <= 3 ? 'On the podium!' : 'Great game!'}</h2><p class="muted">Happy New Year!</p></section>`); if (rank <= 3) fx.confetti(4000); }
+
+function midnightPhone(at) {
+  const target = Date.now() + at; $('.midnight')?.remove();
+  const el = document.createElement('div'); el.className = 'midnight phone-mid';
+  el.innerHTML = `<button class="icon close" aria-label="Close">×</button><p class="kicker">Until midnight</p><div class="mclock" id="mclock"></div>`;
+  document.body.append(el); $('.close', el).onclick = () => el.remove();
+  const tick = () => { if (!el.isConnected) return; const left = target - Date.now(); if (left <= 0) { $('#mclock', el).textContent = 'Happy New Year!'; el.classList.add('boom'); fx.confetti(10000); if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 300]); return; }
+    const s = Math.ceil(left / 1000); $('#mclock', el).textContent = s <= 60 ? s : [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); setTimeout(tick, 250); };
+  tick();
+}

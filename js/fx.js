@@ -1,0 +1,58 @@
+// Sounds (synthesized, no files) and confetti
+let ctx = null, muted = false;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ac() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } } if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+addEventListener('pointerdown', () => ac(), { once: true });
+function tone(f, d = .12, type = 'sine', vol = .15, when = 0) {
+  const c = ac(); if (!c || muted) return;
+  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + when;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05);
+}
+const SOUNDS = {
+  join: () => { tone(660, .1, 'triangle'); tone(990, .14, 'triangle', .12, .08); },
+  tick: () => tone(1200, .05, 'square', .05),
+  tick2: () => tone(880, .06, 'triangle', .08),
+  q: () => { tone(523, .12, 'triangle'); tone(659, .12, 'triangle', .15, .1); tone(784, .2, 'triangle', .15, .2); },
+  reveal: () => { tone(784, .15, 'triangle'); tone(1047, .3, 'triangle', .15, .12); },
+  wrong: () => { tone(220, .25, 'sawtooth', .08); },
+  buzz: () => { tone(140, .4, 'sawtooth', .15); tone(146, .4, 'square', .08); },
+  board: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', .13, i * .09)),
+  final: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .25, 'triangle', .14, i * .12))
+};
+
+let canvas, parts = [], raf = 0, until = 0;
+const COLORS = ['#ff5a4e', '#ffc93c', '#2ec4b6', '#ffffff', '#b388ff', '#ff8fd1'];
+function ensure() {
+  if (canvas) return;
+  canvas = document.createElement('canvas'); canvas.className = 'confetti';
+  document.body.append(canvas);
+  const fit = () => { canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio; };
+  fit(); addEventListener('resize', fit);
+}
+function spawn(n, burst) {
+  const W = canvas.width, H = canvas.height, d = devicePixelRatio;
+  for (let i = 0; i < n; i++) parts.push(burst
+    ? { x: W / 2, y: H * .55, vx: (Math.random() - .5) * 26 * d, vy: (-Math.random() * 22 - 8) * d, r: Math.random() * 6 + 4, c: COLORS[i % 6], a: Math.random() * 6, va: (Math.random() - .5) * .4, life: 1 }
+    : { x: Math.random() * W, y: -20, vx: (Math.random() - .5) * 4 * d, vy: (Math.random() * 3 + 2) * d, r: Math.random() * 6 + 4, c: COLORS[i % 6], a: Math.random() * 6, va: (Math.random() - .5) * .3, life: 1 });
+}
+function loop() {
+  const g = canvas.getContext('2d'), d = devicePixelRatio; g.clearRect(0, 0, canvas.width, canvas.height);
+  if (Date.now() < until) spawn(6, false);
+  parts = parts.filter(p => p.y < canvas.height + 40 && p.life > 0);
+  for (const p of parts) {
+    p.vy += .35 * d; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+    if (p.vy > 6 * d) p.vy = 6 * d;
+    g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r * d / 2, -p.r * d / 4, p.r * d, p.r * d / 2); g.restore();
+  }
+  if (parts.length || Date.now() < until) raf = requestAnimationFrame(loop); else { raf = 0; g.clearRect(0, 0, canvas.width, canvas.height); }
+}
+function go() { if (!raf) raf = requestAnimationFrame(loop); }
+
+export const fx = {
+  sound: k => { try { SOUNDS[k]?.(); } catch {} },
+  mute: m => muted = m,
+  confetti(ms = 4000) { if (reduce) return; ensure(); until = Date.now() + ms; go(); },
+  burst() { if (reduce) return; ensure(); spawn(120, true); go(); }
+};

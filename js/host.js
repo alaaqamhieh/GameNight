@@ -1,0 +1,583 @@
+// Host screen: runs the game, owns the state, shows the big screen.
+import { connect, LOCAL } from './net.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, ballparkPts, pinPts, wheelPts } from './shared.js';
+import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS } from './content.js';
+import { ANSWERS5, WHEELS } from './words.js';
+import { MAP } from './world.js';
+import { fx } from './fx.js';
+
+const app = $('#app');
+const LS_KEY = 'mr-host';
+const CUSTOM_KEY = 'mr-custom';
+const PRESETS = {
+  full: [
+    { type: 'trivia', n: 8, cats: [], level: 'ladder', src: 'built' },
+    { type: 'hilo', n: 6 }, { type: 'emoji', n: 6 }, { type: 'pin', n: 5, cat: 'Landmarks' },
+    { type: 'gibberish', n: 6 }, { type: 'lock', n: 1 }, { type: 'ballpark', n: 5 },
+    { type: 'groups', n: 1 }, { type: 'whos', n: 6 }, { type: 'wheel', n: 1 }
+  ],
+  quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'emoji', n: 5 }, { type: 'pin', n: 4, cat: 'Landmarks' }, { type: 'gibberish', n: 5 }],
+  words: [{ type: 'lock', n: 1 }, { type: 'groups', n: 1 }, { type: 'wheel', n: 1 }, { type: 'gibberish', n: 6 }, { type: 'emoji', n: 6 }]
+};
+
+let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pin: new Set(), emoji: new Set(), gibberish: new Set(), lock: new Set(), groups: new Set(), wheel: new Set(), buzz: new Set() };
+let timerRAF = 0, revealTimer = 0;
+
+function fresh(code) {
+  return { v: 0, code, phase: 'lobby', mode: 'solo', nTeams: 2, teams: [], players: {}, plan: structuredClone(PRESETS.full),
+    ri: -1, qi: -1, round: null, qs: [], q: null, qStart: 0, ans: {}, prog: {}, reveal: null, buzz: null, teamPts: {}, title: 'Midnight Rounds' };
+}
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify({ ...S, savedAt: Date.now() })); } catch {} }
+function custom() { try { return JSON.parse(localStorage.getItem(CUSTOM_KEY)) || {}; } catch { return {}; } }
+
+export function startHost() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LS_KEY)); } catch {}
+  if (saved && Date.now() - saved.savedAt < 6 * 3600e3 && saved.phase !== 'final' && Object.keys(saved.players || {}).length) {
+    resumePrompt(saved);
+  } else begin(fresh(newCode()));
+}
+function newCode() { return Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join(''); }
+
+function resumePrompt(saved) {
+  app.innerHTML = `<main class="center-stage"><div class="card narrow">
+    <h2>Pick up where you left off?</h2>
+    <p>Game <b>${esc(saved.code)}</b> has ${Object.keys(saved.players).length} players and is on ${saved.phase === 'lobby' ? 'the lobby' : 'round ' + (saved.ri + 1)}.</p>
+    <div class="row gap"><button class="btn big" id="resume">Resume game</button><button class="btn ghost" id="newgame">Start a new game</button></div></div></main>`;
+  $('#resume').onclick = () => { if (['q', 'reveal'].includes(saved.phase)) saved.phase = 'board'; begin(saved); };
+  $('#newgame').onclick = () => begin(fresh(newCode()));
+}
+
+function begin(state) {
+  S = state;
+  net?.close?.();
+  net = connect(S.code, onMsg, ok => { const d = $('#netdot'); if (d) d.classList.toggle('on', ok); if (ok) push(); });
+  setInterval(push, 2500);
+  setInterval(() => { if (S.phase === 'lobby') renderPlayers(); }, 4000);
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('input,textarea,select')) return;
+    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); $('[data-next]')?.click(); }
+    if (e.key === 'm' || e.key === 'M') midnight();
+  });
+  render();
+  if (LOCAL) window.__host = { get S() { return S; }, changed, render };
+}
+
+// ---------- networking ----------
+function pub() {
+  const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, fact: !!p.fact }));
+  const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
+  return { v: ++S.v, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
+    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.plan.some(r => r.type === 'whos') };
+}
+function push() { if (net && S) net.send({ t: 'state', s: pub() }); }
+function changed() { save(); push(); }
+
+function onMsg(m) {
+  if (!m || typeof m !== 'object' || !S) return;
+  const pid = typeof m.pid === 'string' ? m.pid.slice(0, 20) : null;
+  if (!pid) return;
+  if (m.t === 'join') {
+    const name = String(m.name || '').trim().slice(0, 16) || 'Player';
+    const p = S.players[pid] || { id: pid, score: 0 };
+    Object.assign(p, { name, av: String(m.av || '🦊').slice(0, 8), seen: Date.now() });
+    if (S.mode === 'teams') p.team = S.teams.some(t => t.id === m.team) ? m.team : (p.team ?? smallestTeam());
+    const isNew = !S.players[pid];
+    S.players[pid] = p;
+    if (isNew) fx.sound('join');
+    changed(); if (S.phase === 'lobby') renderPlayers(); else renderStatus();
+    return;
+  }
+  const p = S.players[pid];
+  if (!p) { net.send({ t: 'who', pid }); return; }
+  p.seen = Date.now();
+  if (m.t === 'hi') return;
+  if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
+  if (m.t === 'team' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
+  if (!S.q || S.phase !== 'q' || m.qi !== S.qi) return;
+  const ms = Date.now() - S.qStart;
+  if (m.t === 'prog') { S.prog[pid] = m.p; renderStatus(); return; }
+  if (m.t === 'buzz' && S.q.type === 'buzz') { onBuzz(pid); return; }
+  if (m.t === 'ans' && !S.ans[pid]) {
+    if (S.q.type === 'whos' && S.qs[S.qi].author === pid) return;
+    S.ans[pid] = { a: m.a, ms };
+    fx.sound('tick2');
+    renderStatus(); push();
+    const active = activePlayers().filter(x => !(S.q.type === 'whos' && x.id === S.qs[S.qi].author));
+    if (active.length && active.every(x => S.ans[x.id])) { clearTimeout(revealTimer); revealTimer = setTimeout(doReveal, 700); }
+  }
+}
+function activePlayers() { return Object.values(S.players).filter(p => Date.now() - (p.seen || 0) < 20000); }
+function smallestTeam() { const c = {}; S.teams.forEach(t => c[t.id] = 0); Object.values(S.players).forEach(p => { if (c[p.team] != null) c[p.team]++; }); return S.teams.slice().sort((a, b) => c[a.id] - c[b.id])[0]?.id; }
+
+// ---------- question building ----------
+async function buildRound(r) {
+  const n = r.n || ROUNDS[r.type].n, C = custom();
+  const take = (type, pool, k = n) => {
+    let fresh = pool.map((x, i) => [x, i]).filter(([, i]) => !used[type].has(i));
+    if (fresh.length < k) { used[type].clear(); fresh = pool.map((x, i) => [x, i]); }
+    const got = shuffle(fresh).slice(0, k); got.forEach(([, i]) => used[type].add(i)); return got.map(([x]) => x);
+  };
+  switch (r.type) {
+    case 'trivia': {
+      const lvl = r.level || 'ladder';
+      if (r.src === 'online') { const qs = await fetchOnline(r, n, lvl).catch(() => null); if (qs?.length) return qs; toast('Online questions did not load, so I used the built-in ones.'); }
+      const cats = r.cats?.length ? r.cats : Object.keys(TRIVIA);
+      const pool = [];
+      for (const c of cats) for (const L of ['easy', 'medium', 'hard']) for (const q of (TRIVIA[c]?.[L] || [])) pool.push({ q, c, L });
+      (C.trivia || []).forEach(q => pool.push({ q, c: 'Your questions', L: 'medium' }));
+      let list;
+      const tq = x => ({ text: x.q[0], ...mixChoices(x.q.slice(1)), cat: x.c, level: x.L });
+      if (lvl === 'ladder') {
+        const per = [Math.ceil(n / 3), Math.ceil(n / 3), n - 2 * Math.ceil(n / 3)];
+        list = ['easy', 'medium', 'hard'].flatMap((L, i) => take('trivia', pool.filter(x => x.L === L || x.c === 'Your questions'), per[i]).map(x => ({ ...x, L })));
+      } else if (lvl === 'mixed') list = take('trivia', pool);
+      else list = take('trivia', pool.filter(x => x.L === lvl || x.c === 'Your questions'));
+      return list.map(tq);
+    }
+    case 'hilo': return take('hilo', HILO).map(h => { const sw = Math.random() < .5; const A = { label: h[0], val: h[1] }, B = { label: h[2], val: h[3] };
+      const [a, b] = sw ? [B, A] : [A, B]; const low = h[6] === 'low'; return { a, b, prompt: h[4], unit: h[5], low, correct: (low ? a.val < b.val : a.val > b.val) ? 0 : 1 }; });
+    case 'ballpark': return take('ballpark', BALLPARK).map(b => ({ text: b[0], ans: b[1], unit: b[2] }));
+    case 'pin': { const pool = PINS[r.cat] || Object.values(PINS).flat(); return take('pin', pool).map(p => ({ clue: p[0], name: p[1], lat: p[2], lon: p[3], cat: r.cat || 'Anywhere' })); }
+    case 'emoji': { const pool = [...EMOJI, ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
+    case 'gibberish': { const own = C.gibberish || []; const pool = r.ownOnly && own.length ? own : [...GIBBERISH, ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: [g[1]] })); }
+    case 'lock': return take('lock', ANSWERS5).map(w => ({ word: w }));
+    case 'groups': return take('groups', GROUPS).map(g => ({ groups: g, words: shuffle(g.flatMap(x => x.slice(1))) }));
+    case 'wheel': return take('wheel', WHEELS.filter(w => w.l !== 'adimnot')).map(w => ({ l: shuffle([...w.l.replace(w.c, '')]).join(''), c: w.c, w: w.w }));
+    case 'whos': return shuffle(Object.values(S.players).filter(p => p.fact)).slice(0, n).map(p => ({ fact: p.fact, author: p.id }));
+    case 'buzz': { const pool = [...(C.buzz || []), ...BUZZ]; return Array.from({ length: n }, (_, i) => ({ prompt: pool[i % pool.length] })); }
+  }
+  return [];
+}
+function mixChoices(arr) { const correctText = arr[0]; const choices = shuffle(arr); return { choices, correct: choices.indexOf(correctText) }; }
+async function fetchOnline(r, n, lvl) {
+  const cat = r.ocat ? `&category=${r.ocat}` : '';
+  const diff = ['easy', 'medium', 'hard'].includes(lvl) ? `&difficulty=${lvl}` : '';
+  const res = await fetch(`https://opentdb.com/api.php?amount=${n}&type=multiple${cat}${diff}`);
+  const j = await res.json();
+  if (j.response_code !== 0) return null;
+  const order = { easy: 0, medium: 1, hard: 2 };
+  let list = j.results.map(x => ({ text: decodeHTML(x.question), ...mixChoices([decodeHTML(x.correct_answer), ...x.incorrect_answers.map(decodeHTML)]), cat: decodeHTML(x.category).replace(/^(Entertainment|Science): /, ''), level: x.difficulty, online: true }));
+  if (lvl === 'ladder') list.sort((a, b) => order[a.level] - order[b.level]);
+  return list;
+}
+
+// ---------- flow ----------
+async function startGame() {
+  if (!Object.keys(S.players).length && !confirm2()) return;
+  Object.values(S.players).forEach(p => p.score = 0);
+  S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
+  S.ri = -1;
+  nextRound();
+}
+function confirm2() { toast('Nobody has joined yet. Press Start again to play anyway.'); if (S._warned) return true; S._warned = true; return false; }
+
+async function nextRound() {
+  S.ri++;
+  while (S.ri < S.plan.length) {
+    const r = S.plan[S.ri];
+    S.round = { n: S.ri + 1, of: S.plan.length, type: r.type, name: ROUNDS[r.type].name, blurb: ROUNDS[r.type].blurb };
+    S.phase = 'intro'; S.q = null; S.reveal = null; render(); push();
+    S.qs = await buildRound(r);
+    if (S.qs.length) break;
+    toast(r.type === 'whos' ? "Skipped Who's That: not enough fun facts yet." : 'Skipped a round with no questions.');
+    S.ri++;
+  }
+  if (S.ri >= S.plan.length) return finish();
+  S.qi = -1; changed(); render();
+}
+function nextQ() {
+  S.qi++;
+  if (S.qi >= S.qs.length) { S.phase = 'board'; S.q = null; S.reveal = null; changed(); render(); fx.sound('board'); return; }
+  const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: ROUNDS[type].dur };
+  const P = {
+    trivia: () => ({ text: Q.text, choices: Q.choices, cat: Q.cat, level: Q.level }),
+    hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label }),
+    ballpark: () => ({ text: Q.text, unit: Q.unit }),
+    pin: () => ({ clue: Q.clue, cat: Q.cat }),
+    emoji: () => ({ emo: Q.emo, hint: Q.hint }),
+    gibberish: () => ({ gib: Q.gib }),
+    lock: () => ({ k: hide(Q.word) }),
+    groups: () => ({ words: Q.words, k: hide(Q.groups.map(g => g.slice(1))) }),
+    wheel: () => ({ l: Q.l, c: Q.c, k: hide(Q.w) }),
+    whos: () => ({ fact: Q.fact, author: Q.author }),
+    buzz: () => ({ prompt: Q.prompt })
+  }[type]();
+  S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
+  S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
+  S.phase = 'q'; changed(); render(); fx.sound('q');
+}
+function doReveal() {
+  if (S.phase !== 'q') return;
+  clearTimeout(revealTimer); cancelAnimationFrame(timerRAF);
+  const Q = S.qs[S.qi], type = S.round.type, dur = S.q.dur, res = {};
+  const mult = type === 'trivia' ? ({ easy: 1, medium: 1.5, hard: 2 }[Q.level] || 1) : 1;
+  const all = Object.values(S.players);
+  let text = '', extra = {};
+  const timed = (ok, a) => ok ? Math.round((500 + speedPts(a.ms, dur)) * mult) : 0;
+  for (const p of all) {
+    const a = S.ans[p.id]; let pts = 0, ok = false, txt = '';
+    if (type === 'trivia' || type === 'hilo') { ok = a && a.a === Q.correct; pts = a ? timed(ok, a) : 0; txt = a ? (type === 'trivia' ? Q.choices[a.a] : [Q.a.label, Q.b.label][a.a]) : ''; }
+    if (type === 'ballpark' && a) { const g = Number(a.a); pts = ballparkPts(g, Q.ans); ok = pts >= 700; txt = fmt(g); }
+    if (type === 'pin' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = pinPts(d); ok = d < 500; txt = fmt(Math.round(d)) + ' km away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
+    if ((type === 'emoji' || type === 'gibberish') && a) { ok = matches(a.a, Q.answers); pts = timed(ok, a); txt = String(a.a).slice(0, 60); }
+    if (type === 'whos' && a) { ok = a.a === Q.author; pts = timed(ok, a); txt = S.players[a.a]?.name || ''; }
+    if (type === 'lock') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; pts = ok ? 300 + (7 - g.tries) * 100 + Math.round(200 * Math.max(0, 1 - (a?.ms ?? dur * 1000) / (dur * 1000))) : 0; txt = ok ? `solved in ${g.tries}` : `${g.tries || 0} tries`; } }
+    if (type === 'groups') { const g = a?.a || S.prog[p.id]; if (g) { ok = g.found === 4; pts = g.found * 150 + (ok ? 200 + (4 - g.mistakes) * 50 : 0); txt = `${g.found} of 4 groups`; } }
+    if (type === 'wheel') { const g = a?.a || S.prog[p.id]; if (g) { const words = (g.words || []).filter(w => Q.w.includes(w)); pts = words.reduce((s, w) => s + wheelPts(w), 0) * 25; ok = pts > 0; txt = `${words.length} words`; } }
+    if (a || pts || S.prog[p.id]) res[p.id] = { pts, ok, txt };
+  }
+  if (type === 'ballpark') { const best = Object.entries(res).sort((x, y) => y[1].pts - x[1].pts)[0]; if (best && best[1].pts > 0) { best[1].pts += 200; best[1].best = true; } }
+  if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
+  text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => Q.unit === 'year' ? String(v) : `${fmt(v)} ${Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
+    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '' })[type]();
+  if (type === 'pin') extra.truth = { lat: Q.lat, lon: Q.lon };
+  if (type === 'hilo') extra.correct = Q.correct;
+  if (type === 'trivia') extra.correct = Q.correct;
+  if (type === 'groups') extra.groups = Q.groups;
+  if (type === 'wheel') extra.top = Q.w.filter(w => new Set(w).size === 7);
+  if (type === 'lock') { extra.grids = {}; for (const p of all) { const g = S.ans[p.id]?.a || S.prog[p.id]; if (g?.rows) extra.grids[p.id] = g.rows; } }
+  applyPoints(res);
+  S.reveal = { text, res, ...extra };
+  S.phase = 'reveal'; changed(); render(); fx.sound('reveal');
+}
+function applyPoints(res) {
+  for (const [pid, r] of Object.entries(res)) if (S.players[pid]) S.players[pid].score += r.pts;
+  if (S.mode === 'teams') for (const t of S.teams) {
+    const mem = Object.values(S.players).filter(p => p.team === t.id);
+    if (mem.length) S.teamPts[t.id] = (S.teamPts[t.id] || 0) + Math.round(mem.reduce((s, p) => s + (res[p.id]?.pts || 0), 0) / mem.length);
+  }
+}
+function onBuzz(pid) {
+  if (!S.buzz?.open || S.buzz.out.includes(pid)) return;
+  S.buzz.open = false; S.buzz.winner = pid; fx.sound('buzz'); changed(); render();
+}
+function judgeBuzz(ok) {
+  const pid = S.buzz.winner; if (!pid) return;
+  if (ok) { const res = { [pid]: { pts: 500, ok: true, txt: 'got it' } }; applyPoints(res); S.reveal = { text: S.players[pid]?.name + ' got it', res }; S.phase = 'reveal'; fx.sound('reveal'); }
+  else { S.buzz.out.push(pid); S.buzz.winner = null; S.buzz.open = true; fx.sound('wrong'); }
+  changed(); render();
+}
+function finish() { S.phase = 'final'; S.q = null; S.reveal = null; changed(); render(); fx.sound('final'); fx.confetti(6000); }
+
+// ---------- rendering ----------
+const joinURL = () => location.origin + location.pathname + '?r=' + S.code + (LOCAL ? '&local=1' : '');
+function shell(inner, cls = '') {
+  return `<div class="host ${cls}"><header class="topbar"><div class="brand"><span class="mark"></span>${esc(S.title)}</div>
+    ${S.round && S.phase !== 'lobby' && S.phase !== 'final' ? `<div class="roundchip">${badge(S.round.type, 26)} Round ${S.round.n} of ${S.round.of} · ${esc(S.round.name)}</div>` : '<div></div>'}
+    <div class="joinpill"><span id="netdot" class="dot on"></span>Join at <b>${esc(location.host)}</b> · code <b class="code">${esc(S.code)}</b></div></header>${inner}<div id="toast" class="toast"></div></div>`;
+}
+function render() {
+  cancelAnimationFrame(timerRAF);
+  const f = { lobby: renderLobby, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal }[S.phase];
+  f && f();
+}
+
+function renderLobby() {
+  app.innerHTML = shell(`<main class="lobby">
+    <section class="joinbox">
+      <h1>Grab your phone.<br>Join the party.</h1>
+      <div class="qrwrap"><div id="qr"></div></div>
+      <p class="joinurl">Scan, or go to <b>${esc(location.host)}</b></p>
+      <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
+      <div class="lobby-actions"><button class="btn big" id="start" data-next>Start the show</button><button class="btn ghost" id="mid">Midnight countdown</button></div>
+    </section>
+    <section class="crowd">
+      <div class="crowd-head"><h2><span id="pcount">0</span> players</h2>
+        <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
+      <div id="teamctl" class="teamctl"></div>
+      <div id="players" class="players"></div>
+      <div class="lineup-head"><h3>Tonight's lineup</h3><div class="row gap"><button class="btn small ghost" id="editLineup">Edit lineup</button><button class="btn small ghost" id="editOwn">Your own questions</button></div></div>
+      <div id="lineup" class="lineup"></div>
+    </section></main>`);
+  drawQR();
+  $('#start').onclick = startGame;
+  $('#mid').onclick = midnight;
+  $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  $('#editLineup').onclick = lineupEditor;
+  $('#editOwn').onclick = ownEditor;
+  renderPlayers(); renderLineupChips();
+}
+function drawQR() {
+  try { const qr = qrcode(0, 'M'); qr.addData(joinURL()); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
+  catch { $('#qr').textContent = ''; }
+}
+function setMode(mode) {
+  S.mode = mode;
+  if (mode === 'teams') { makeTeams(S.nTeams); }
+  else Object.values(S.players).forEach(p => delete p.team);
+  changed(); renderLobby();
+}
+function makeTeams(n) {
+  S.nTeams = n;
+  S.teams = Array.from({ length: n }, (_, i) => S.teams[i] || { id: 't' + i, name: TEAM_NAMES[i], color: TEAM_COLORS[i] });
+  const ids = S.teams.map(t => t.id);
+  const ps = shuffle(Object.values(S.players));
+  ps.forEach((p, i) => { if (!ids.includes(p.team)) p.team = ids[i % n]; });
+}
+function renderPlayers() {
+  const box = $('#players'); if (!box) return;
+  const ps = Object.values(S.players);
+  $('#pcount').textContent = ps.length;
+  const now = Date.now();
+  const chip = p => `<div class="pchip ${now - (p.seen || 0) > 20000 ? 'away' : ''}" data-pid="${esc(p.id)}"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span>${p.fact ? '<span class="fact-dot" title="Fun fact in"></span>' : ''}<button class="x" data-kick="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></div>`;
+  if (S.mode === 'teams') {
+    $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="shuffleTeams">Shuffle teams</button>`;
+    $('#nteams').onchange = e => { makeTeams(+e.target.value); changed(); renderPlayers(); };
+    $('#shuffleTeams').onclick = () => { Object.values(S.players).forEach(p => delete p.team); makeTeams(S.nTeams); changed(); renderPlayers(); };
+    box.innerHTML = `<div class="teamcols">${S.teams.map(t => `<div class="teamcol" style="--tc:${t.color}"><input class="tname" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">
+      ${ps.filter(p => p.team === t.id).map(chip).join('') || '<p class="muted">Waiting for players</p>'}</div>`).join('')}</div>`;
+    $$('.tname').forEach(i => i.onchange = () => { const t = S.teams.find(t => t.id === i.dataset.team); t.name = i.value.slice(0, 18) || t.name; changed(); });
+  } else {
+    $('#teamctl').innerHTML = '';
+    box.innerHTML = ps.length ? ps.map(chip).join('') : '<p class="muted waiting">Players appear here as they join.</p>';
+  }
+  $$('[data-kick]').forEach(b => b.onclick = () => { delete S.players[b.dataset.kick]; changed(); renderPlayers(); });
+}
+function renderLineupChips() {
+  const box = $('#lineup'); if (!box) return;
+  box.innerHTML = S.plan.map((r, i) => `<div class="lchip" style="--d:${i * 40}ms">${badge(r.type, 30)}<span>${esc(ROUNDS[r.type].name)}</span><small>${summary(r)}</small></div>`).join('');
+}
+function summary(r) {
+  if (r.type === 'trivia') return `${r.n} Qs · ${r.src === 'online' ? 'online' : (r.cats?.length ? r.cats.length + ' categories' : 'all categories')} · ${r.level}`;
+  if (r.type === 'pin') return `${r.n} · ${esc(r.cat || 'Anywhere')}`;
+  if (['lock', 'groups', 'wheel'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
+  return `${r.n} ${r.type === 'buzz' ? 'prompts' : 'Qs'}`;
+}
+
+// lineup editor (dialog)
+function lineupEditor() {
+  const dlg = openDialog('Tonight\'s lineup', `<div class="presets"><span>Start from:</span>
+    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button></div>
+    <div id="rows" class="rows"></div>
+    <div class="addrow"><label>Add a round <select id="addType"><option value="">Choose…</option>${Object.entries(ROUNDS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label></div>`);
+  const draw = () => {
+    $('#rows', dlg).innerHTML = S.plan.map((r, i) => `<div class="lrow">${badge(r.type, 34)}<div class="lmain"><b>${esc(ROUNDS[r.type].name)}</b>${roundOpts(r, i)}</div>
+      <label class="num">How many <input type="number" min="1" max="20" value="${r.n}" data-n="${i}"></label>
+      <div class="lbtns"><button class="icon" data-up="${i}" aria-label="Move up">↑</button><button class="icon" data-down="${i}" aria-label="Move down">↓</button><button class="icon" data-del="${i}" aria-label="Remove">×</button></div></div>`).join('') || '<p class="muted">No rounds yet. Add one below.</p>';
+    $$('[data-n]', dlg).forEach(x => x.onchange = () => { S.plan[+x.dataset.n].n = Math.max(1, Math.min(20, +x.value || 1)); after(); });
+    $$('[data-up]', dlg).forEach(x => x.onclick = () => { const i = +x.dataset.up; if (i) [S.plan[i - 1], S.plan[i]] = [S.plan[i], S.plan[i - 1]]; after(); draw(); });
+    $$('[data-down]', dlg).forEach(x => x.onclick = () => { const i = +x.dataset.down; if (i < S.plan.length - 1) [S.plan[i + 1], S.plan[i]] = [S.plan[i], S.plan[i + 1]]; after(); draw(); });
+    $$('[data-del]', dlg).forEach(x => x.onclick = () => { S.plan.splice(+x.dataset.del, 1); after(); draw(); });
+    $$('[data-opt]', dlg).forEach(x => x.onchange = () => { const [i, k] = x.dataset.opt.split(':'); const r = S.plan[+i];
+      if (k === 'cats') r.cats = $$(`[data-opt="${i}:cats"]`, dlg).filter(c => c.checked).map(c => c.value);
+      else if (k === 'ownOnly') r.ownOnly = x.checked; else r[k] = x.value; after(); if (k === 'src') draw(); });
+  };
+  const after = () => { changed(); renderLineupChips(); };
+  $$('[data-preset]', dlg).forEach(b => b.onclick = () => { S.plan = structuredClone(PRESETS[b.dataset.preset]); after(); draw(); });
+  $('#addType', dlg).onchange = e => { const t = e.target.value; if (!t) return; S.plan.push(t === 'trivia' ? { type: t, n: 8, cats: [], level: 'ladder', src: 'built' } : t === 'pin' ? { type: t, n: 5, cat: 'Landmarks' } : { type: t, n: ROUNDS[t].n }); e.target.value = ''; after(); draw(); };
+  draw();
+}
+function roundOpts(r, i) {
+  if (r.type === 'trivia') {
+    const lv = `<select data-opt="${i}:level" aria-label="Level">${[['ladder', 'Ladder: easy to hard'], ['mixed', 'Mixed'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(([v, l]) => `<option value="${v}" ${r.level === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    const src = `<select data-opt="${i}:src" aria-label="Source"><option value="built" ${r.src !== 'online' ? 'selected' : ''}>Built-in questions</option><option value="online" ${r.src === 'online' ? 'selected' : ''}>Online (Open Trivia DB)</option></select>`;
+    const cats = r.src === 'online'
+      ? `<select data-opt="${i}:ocat" aria-label="Online category"><option value="">Any category</option>${OPENTDB_CATS.map(([id, n]) => `<option value="${id}" ${String(r.ocat) === String(id) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`
+      : `<div class="cats">${Object.keys(TRIVIA).map(c => `<label class="tick"><input type="checkbox" value="${esc(c)}" data-opt="${i}:cats" ${r.cats?.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}<small class="muted">None ticked = all</small></div>`;
+    return `<div class="opts">${src}${lv}</div>${cats}`;
+  }
+  if (r.type === 'pin') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Pin category"><option value="">Anywhere (mix)</option>${Object.keys(PINS).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
+  if (r.type === 'gibberish') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own phrases</label></div>`;
+  return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
+}
+function ownEditor() {
+  const C = custom();
+  const lines = (arr, f) => (arr || []).map(f).join('\n');
+  const dlg = openDialog('Your own questions', `<p class="muted">One per line. Saved on this device. Use a | between parts.</p>
+    <label class="field"><b>Gibberish</b> <small>nonsense | real phrase</small><textarea id="ownG" rows="5" placeholder="Hap Ee Nu Yeer | Happy New Year">${esc(lines(C.gibberish, x => x.join(' | ')))}</textarea></label>
+    <label class="field"><b>Trivia</b> <small>question | right answer | wrong | wrong | wrong</small><textarea id="ownT" rows="5" placeholder="Where did we go on our first trip? | Banff | Paris | Rome | Cairo">${esc(lines(C.trivia, x => x.join(' | ')))}</textarea></label>
+    <label class="field"><b>Emoji</b> <small>emojis | answer | hint</small><textarea id="ownE" rows="4" placeholder="🍕🍍 | Hawaiian pizza | Food">${esc(lines(C.emoji, x => [x[0], x[1], x[2] || ''].join(' | ')))}</textarea></label>
+    <label class="field"><b>Buzz In prompts</b> <small>one prompt per line</small><textarea id="ownB" rows="3" placeholder="Name this family photo moment">${esc((C.buzz || []).join('\n'))}</textarea></label>
+    <div class="row gap"><button class="btn" id="saveOwn">Save</button><button class="btn ghost" id="copyOwn">Copy all as text</button><span id="ownMsg" class="muted"></span></div>`);
+  const parse = (id, min) => $(id, dlg).value.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p.length >= min && p.every((s, i) => i >= min || s));
+  $('#saveOwn', dlg).onclick = () => {
+    const next = { gibberish: parse('#ownG', 2).map(p => p.slice(0, 2)), trivia: parse('#ownT', 5).map(p => p.slice(0, 5)), emoji: parse('#ownE', 2).map(p => [p[0], p[1], p[2] || '']), buzz: $('#ownB', dlg).value.split('\n').map(s => s.trim()).filter(Boolean) };
+    localStorage.setItem(CUSTOM_KEY, JSON.stringify(next));
+    $('#ownMsg', dlg).textContent = `Saved ${next.gibberish.length} gibberish, ${next.trivia.length} trivia, ${next.emoji.length} emoji, ${next.buzz.length} prompts.`;
+  };
+  $('#copyOwn', dlg).onclick = async () => { try { await navigator.clipboard.writeText(localStorage.getItem(CUSTOM_KEY) || '{}'); $('#ownMsg', dlg).textContent = 'Copied.'; } catch { $('#ownMsg', dlg).textContent = 'Copy is blocked here.'; } };
+}
+function openDialog(title, body) {
+  $('.modal')?.remove();
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h2>${esc(title)}</h2><button class="icon close" aria-label="Close">×</button></div><div class="sheet-body">${body}</div></div>`;
+  document.body.append(m);
+  const close = () => { m.classList.add('out'); setTimeout(() => m.remove(), 180); if (S.phase === 'lobby') renderLobby(); };
+  $('.close', m).onclick = close; m.onclick = e => { if (e.target === m) close(); };
+  document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
+  return m;
+}
+
+function renderIntro() {
+  const r = S.round;
+  app.innerHTML = shell(`<main class="intro"><div class="intro-badge">${badge(r.type, 160)}</div>
+    <p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1><p class="lede">${esc(r.blurb)}</p>
+    <button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button></main>`, 'tint-' + r.type);
+  $('#go').onclick = () => S.qs.length && nextQ();
+}
+
+function timerHTML(dur) { return dur ? `<div class="timer" aria-label="Time left"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="tr-bg"/><circle cx="60" cy="60" r="52" class="tr-fg" id="tring"/></svg><span id="tnum" class="${dur >= 60 ? 'long' : ''}">${dur}</span></div>` : ''; }
+function runTimer() {
+  const dur = S.q?.dur; if (!dur) return;
+  const ring = $('#tring'), num = $('#tnum'), C = 2 * Math.PI * 52; let lastSec = -1;
+  ring.style.strokeDasharray = C;
+  const tick = () => {
+    if (S.phase !== 'q') return;
+    const left = Math.max(0, S.qStart + dur * 1000 - Date.now()), sec = Math.ceil(left / 1000);
+    ring.style.strokeDashoffset = C * (1 - left / (dur * 1000));
+    if (sec !== lastSec) { num.textContent = sec >= 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec; lastSec = sec; if (sec <= 5 && sec > 0) { fx.sound('tick'); num.parentElement.classList.add('hurry'); } }
+    if (left <= 0) return doReveal();
+    timerRAF = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function statusHTML() { return `<div class="status" id="status"></div>`; }
+function renderStatus() {
+  const box = $('#status'); if (!box || S.phase !== 'q') return;
+  const t = S.q.type, ps = Object.values(S.players);
+  if (['lock', 'groups', 'wheel'].includes(t)) {
+    box.innerHTML = `<div class="live-grid">${ps.map(p => { const g = S.ans[p.id]?.a || S.prog[p.id] || {}; const done = !!S.ans[p.id];
+      let viz = '';
+      if (t === 'lock') viz = `<div class="mini-rows">${(g.rows || []).map(r => `<div>${[...r].map(c => `<i class="m-${c}"></i>`).join('')}</div>`).join('')}</div>`;
+      if (t === 'groups') viz = `<div class="mini-groups">${[0, 1, 2, 3].map(i => `<i class="${i < (g.found || 0) ? 'on g' + i : ''}"></i>`).join('')}<span>${'✕'.repeat(g.mistakes || 0)}</span></div>`;
+      if (t === 'wheel') viz = `<div class="mini-count"><b>${(g.words || []).length}</b> words</div>`;
+      return `<div class="live ${done ? 'done' : ''}"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span>${viz}</div>`; }).join('')}</div>`;
+    return;
+  }
+  const n = Object.keys(S.ans).length, of = ps.filter(p => !(t === 'whos' && p.id === S.q.author)).length;
+  box.innerHTML = `<div class="answered"><b>${n}</b> of ${of} answered</div><div class="avrow">${ps.map(p => `<span class="avdot ${S.ans[p.id] ? 'in' : ''}" title="${esc(p.name)}">${esc(p.av)}</span>`).join('')}</div>`;
+}
+
+function renderQ() {
+  const q = S.q, t = q.type;
+  let body = '';
+  const head = `<div class="qhead"><span class="qnum">${t === 'lock' || t === 'groups' || t === 'wheel' ? 'Puzzle' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
+  if (t === 'trivia') body = `<h1 class="qtext">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i}"><span class="shape s${i}"></span>${esc(c)}</div>`).join('')}</div>`;
+  if (t === 'hilo') body = `<h1 class="qtext">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0">${esc(q.a)}</div><div class="vs">or</div><div class="vs-card c1">${esc(q.b)}</div></div>`;
+  if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1><p class="lede">Type a number on your phone${q.unit ? ` (${esc(q.unit)})` : ''}.</p>`;
+  if (t === 'pin') body = `<h1 class="qtext">${esc(q.clue)}</h1><div class="mapbox">${mapSVG()}</div>`;
+  if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div><p class="lede">${q.hint ? `It's a <b>${esc(q.hint.toLowerCase())}</b>. ` : ''}Type your answer on your phone.</p>`;
+  if (t === 'gibberish') body = `<p class="kicker">Say it out loud</p><h1 class="gib">${esc(q.gib)}</h1><p class="lede">What real phrase does it sound like?</p>`;
+  if (t === 'lock') body = `<h1 class="qtext">Crack the secret 5-letter word</h1><p class="lede">Everyone plays the same word on their own phone.</p>`;
+  if (t === 'groups') body = `<h1 class="qtext">Find the four groups</h1><div class="wordwall">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
+  if (t === 'wheel') body = `<h1 class="qtext">Make words with these letters</h1>${hexHTML(q.l, q.c)}`;
+  if (t === 'whos') body = `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
+  if (t === 'buzz') {
+    const w = S.buzz?.winner && S.players[S.buzz.winner];
+    body = `<h1 class="qtext">${esc(q.prompt)}</h1>${w ? `<div class="buzzed"><span class="av huge">${esc(w.av)}</span><h2>${esc(w.name)} buzzed!</h2><div class="row gap center"><button class="btn big good" id="bOk">Correct</button><button class="btn big bad" id="bNo">Wrong</button></div></div>`
+      : `<div class="buzz-wait"><div class="buzz-ring"></div><p class="lede">Phones are live. First to buzz answers out loud.</p>${S.buzz?.out?.length ? `<p class="muted">Out this time: ${S.buzz.out.map(id => esc(S.players[id]?.name)).join(', ')}</p>` : ''}</div>`}`;
+  }
+  const ctrls = t === 'buzz' ? `<button class="btn ghost" id="skip">Skip</button>` : `<button class="btn ghost" id="revealNow" data-next>Reveal now</button>`;
+  app.innerHTML = shell(`<main class="qstage">${head}<div class="qbody">${body}</div><footer class="qfoot">${t === 'buzz' ? '<div></div>' : statusHTML()}${timerHTML(q.dur)}<div class="ctrls">${ctrls}</div></footer></main>`, 'tint-' + t);
+  $('#revealNow') && ($('#revealNow').onclick = doReveal);
+  $('#skip') && ($('#skip').onclick = () => { S.reveal = { text: 'Skipped', res: {} }; S.phase = 'reveal'; changed(); render(); });
+  $('#bOk') && ($('#bOk').onclick = () => judgeBuzz(true));
+  $('#bNo') && ($('#bNo').onclick = () => judgeBuzz(false));
+  renderStatus(); runTimer();
+}
+function hexHTML(l, c) {
+  const pos = [[50, 14], [82, 32], [82, 68], [50, 86], [18, 68], [18, 32]];
+  return `<div class="hexes">${[...l].map((ch, i) => `<span style="left:${pos[i][0]}%;top:${pos[i][1]}%">${esc(ch.toUpperCase())}</span>`).join('')}<span class="mid" style="left:50%;top:50%">${esc(c.toUpperCase())}</span></div>`;
+}
+const px = (lat, lon) => [(lon + 180) / 360 * MAP.W, (MAP.LAT0 - lat) / (MAP.LAT0 - MAP.LAT1) * MAP.H];
+function mapSVG(inner = '') { return `<svg class="worldmap" viewBox="0 0 ${MAP.W} ${MAP.H}" preserveAspectRatio="xMidYMid meet"><rect width="${MAP.W}" height="${MAP.H}" class="sea"/><path d="${MAP.d}" class="land"/>${inner}</svg>`; }
+
+function renderReveal() {
+  const q = S.q, t = q.type, R = S.reveal, ps = Object.values(S.players);
+  let body = '';
+  if (t === 'trivia') body = `<h1 class="qtext small">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i} ${i === R.correct ? 'right' : 'dim'}"><span class="shape s${i}"></span>${esc(c)}<span class="cnt">${Object.values(S.ans).filter(a => a.a === i).length || ''}</span></div>`).join('')}</div>`;
+  else if (t === 'hilo') body = `<h1 class="qtext small">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${R.correct === 0 ? 'right' : 'dim'}">${esc(q.a)}</div><div class="vs">or</div><div class="vs-card c1 ${R.correct === 1 ? 'right' : 'dim'}">${esc(q.b)}</div></div><p class="answer-line">${esc(R.text)}</p>`;
+  else if (t === 'pin') {
+    const [tx, ty] = px(R.truth.lat, R.truth.lon);
+    const pins = (R.pins || []).map(p => { const [x, y] = px(p.lat, p.lon); const pl = S.players[p.pid]; return `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" class="pinline"/><g class="ppin" transform="translate(${x},${y})"><circle r="9"/><text y="4" text-anchor="middle">${esc(pl?.av || '')}</text></g>`; }).join('');
+    body = `<h1 class="qtext small">${esc(q.clue)}</h1><div class="mapbox">${mapSVG(pins + `<g class="truth" transform="translate(${tx},${ty})"><circle r="14" class="pulse"/><circle r="7"/></g>`)}</div><p class="answer-line">${esc(R.text)}</p>`;
+  } else if (t === 'groups') body = `<h1 class="qtext small">The four groups</h1><div class="gsolved">${R.groups.map((g, i) => `<div class="gband g${i}"><b>${esc(g[0])}</b><span>${g.slice(1).map(esc).join(', ')}</span></div>`).join('')}</div>`;
+  else if (t === 'wheel') body = `<h1 class="qtext small">Letter Wheel</h1>${hexHTML(q.l, q.c)}<p class="answer-line">Words using every letter: ${R.top.map(w => esc(w.toUpperCase())).join(', ')}</p>`;
+  else if (t === 'emoji') body = `<div class="emoji-big small">${esc(q.emo)}</div><p class="answer-big">${esc(R.text)}</p>`;
+  else if (t === 'gibberish') body = `<p class="gib small">${esc(q.gib)}</p><p class="answer-big">${esc(R.text)}</p>`;
+  else if (t === 'whos') { const a = S.players[q.author]; body = `<blockquote class="fact small">“${esc(q.fact)}”</blockquote><div class="author"><span class="av huge">${esc(a?.av || '')}</span><p class="answer-big">${esc(R.text)}</p></div>`; }
+  else if (t === 'lock') body = `<p class="kicker">The secret word</p><p class="answer-big">${esc(R.text)}</p><div class="grids">${Object.entries(R.grids || {}).map(([pid, rows]) => `<div class="pgrid"><div class="mini-rows big">${rows.map(r => `<div>${[...r].map(c => `<i class="m-${c}"></i>`).join('')}</div>`).join('')}</div><span>${esc(S.players[pid]?.av || '')} ${esc(S.players[pid]?.name || '')}</span></div>`).join('')}</div>`;
+  else body = `<p class="answer-big">${esc(R.text)}</p>`;
+  if (t === 'ballpark') body = `<h1 class="qtext small">${esc(q.text)}</h1><p class="answer-big">${esc(R.text)}</p>`;
+  const rows = ps.map(p => ({ p, r: R.res[p.id] })).filter(x => x.r).sort((a, b) => b.r.pts - a.r.pts).slice(0, 12);
+  const manual = ['emoji', 'gibberish'].includes(t);
+  const list = rows.length ? `<div class="results">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><span class="pts">+${fmt(r.pts)}</span>${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${r.ok ? '✕' : '✓'}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
+  app.innerHTML = shell(`<main class="qstage reveal"><div class="qhead"><span class="qnum">Answer</span></div><div class="revgrid"><div class="qbody">${body}</div>${list}</div>
+    <footer class="qfoot"><div></div><div class="ctrls"><button class="btn big" data-next id="next">${S.qi + 1 >= S.qs.length ? 'See the scores' : 'Next'}</button></div></footer></main>`, 'tint-' + t);
+  $('#next').onclick = nextQ;
+  $$('[data-flip]').forEach(b => b.onclick = () => flip(b.dataset.flip));
+  if (rows.some(x => x.r.ok)) fx.burst();
+}
+function flip(pid) {
+  const R = S.reveal, r = R.res[pid], a = S.ans[pid], p = S.players[pid]; if (!r || !p) return;
+  const val = r.ok ? 0 : 500 + speedPts(a?.ms ?? S.q.dur * 1000, S.q.dur);
+  const delta = val - r.pts; p.score += delta; r.pts = val; r.ok = !r.ok;
+  if (S.mode === 'teams' && p.team) { const n = Object.values(S.players).filter(x => x.team === p.team).length || 1; S.teamPts[p.team] += Math.round(delta / n); }
+  changed(); renderReveal();
+}
+
+function standings() {
+  if (S.mode === 'teams') return S.teams.map(t => ({ id: t.id, name: t.name, color: t.color, score: S.teamPts[t.id] || 0, sub: Object.values(S.players).filter(p => p.team === t.id).map(p => p.av).join(' ') })).sort((a, b) => b.score - a.score);
+  return Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, score: p.score })).sort((a, b) => b.score - a.score);
+}
+let lastOrder = [];
+function renderBoard() {
+  const st = standings(), max = Math.max(1, ...st.map(x => x.score)), more = S.ri + 1 < S.plan.length;
+  app.innerHTML = shell(`<main class="board"><p class="kicker">${more ? `After round ${S.ri + 1}` : 'Final round done'}</p><h1 class="mega">Leaderboard</h1>
+    <div class="bars" style="--rows:${Math.min(st.length, 10)}">${st.slice(0, 10).map((x, i) => `<div class="bar" data-id="${esc(x.id)}" style="--i:${i};--w:${Math.max(6, x.score / max * 100)}%;--c:${x.color || TEAM_COLORS[i % 6]}">
+      <span class="rank">${i + 1}</span><span class="av">${esc(x.av || '')}</span><span class="nm">${esc(x.name)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}<span class="track"><span class="fill"></span></span></span><span class="pts">${fmt(x.score)}</span></div>`).join('')}</div>
+    <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="mid">Midnight countdown</button><button class="btn ghost" id="adj">Adjust points</button></div><div class="ctrls"><button class="btn big" data-next id="next">${more ? 'Next round' : 'Crown the winner'}</button></div></footer></main>`);
+  const order = st.map(x => x.id);
+  $$('.bar').forEach(el => { const prev = lastOrder.indexOf(el.dataset.id), now = order.indexOf(el.dataset.id); if (prev >= 0 && prev !== now) el.animate([{ transform: `translateY(${(prev - now) * 100}%)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(0.77,0,0.175,1)' }); });
+  lastOrder = order;
+  $('#next').onclick = () => more ? nextRound() : finish();
+  $('#mid').onclick = midnight;
+  $('#adj').onclick = adjust;
+}
+function adjust() {
+  const dlg = openDialog('Adjust points', `<p class="muted">For players without a phone, or to settle a debate.</p><div class="adjlist">${Object.values(S.players).map(p => `<div class="adjrow"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span><b data-sc="${esc(p.id)}">${fmt(p.score)}</b><button class="btn small ghost" data-adj="${esc(p.id)}:-100">−100</button><button class="btn small ghost" data-adj="${esc(p.id)}:100">+100</button><button class="btn small ghost" data-adj="${esc(p.id)}:500">+500</button></div>`).join('')}</div>
+    <div class="addrow"><input id="manName" placeholder="Add a player without a phone" maxlength="16"><button class="btn small" id="manAdd">Add</button></div>`);
+  $$('[data-adj]', dlg).forEach(b => b.onclick = () => { const [id, d] = b.dataset.adj.split(':'); const p = S.players[id]; p.score += +d;
+    if (S.mode === 'teams' && p.team) S.teamPts[p.team] = (S.teamPts[p.team] || 0) + Math.round(+d / (Object.values(S.players).filter(x => x.team === p.team).length || 1));
+    $(`[data-sc="${id}"]`, dlg).textContent = fmt(p.score); changed(); });
+  $('#manAdd', dlg).onclick = () => { const n = $('#manName', dlg).value.trim(); if (!n) return; const id = 'm' + uid(6); S.players[id] = { id, name: n.slice(0, 16), av: pick(['🎩', '🎈', '🎁', '⭐']), score: 0, seen: Date.now() + 864e5, team: S.mode === 'teams' ? smallestTeam() : undefined }; changed(); dlg.remove(); adjust(); };
+}
+function renderFinal() {
+  const st = standings(), [a, b, c] = st;
+  const pod = (x, place) => x ? `<div class="pod p${place}"><span class="av huge">${esc(x.av || '')}</span><b>${esc(x.name)}</b><span>${fmt(x.score)}</span><div class="step">${place}</div></div>` : '<div class="pod"></div>';
+  app.innerHTML = shell(`<main class="final"><p class="kicker">And the winner is</p><h1 class="mega">${esc(a?.name || 'Everyone')}</h1>
+    <div class="podium">${pod(b, 2)}${pod(a, 1)}${pod(c, 3)}</div>
+    <div class="row gap center"><button class="btn big" id="mid">Midnight countdown</button><button class="btn ghost" id="again">Play again with the same people</button></div></main>`);
+  $('#mid').onclick = midnight;
+  $('#again').onclick = () => { S.phase = 'lobby'; S.ri = -1; S.round = null; Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {}; changed(); render(); };
+}
+
+// ---------- midnight ----------
+function midnight() {
+  $('.midnight')?.remove();
+  const el = document.createElement('div'); el.className = 'midnight';
+  el.innerHTML = `<button class="icon close" aria-label="Close">×</button><p class="kicker" id="mlabel">Until midnight</p><div class="mclock" id="mclock">--:--:--</div><p class="lede" id="msub"></p>`;
+  document.body.append(el);
+  let done = false;
+  const target = new Date(); target.setHours(24, 0, 0, 0);
+  const year = target.getFullYear();
+  const tick = () => {
+    if (!el.isConnected) return;
+    const left = target - Date.now();
+    if (left <= 0) {
+      if (!done) { done = true; el.classList.add('boom'); $('#mlabel', el).textContent = ''; $('#mclock', el).textContent = `Happy New Year ${year}!`; $('#msub', el).textContent = 'كل عام وأنتم بخير'; fx.confetti(15000); fx.sound('final'); }
+      return;
+    }
+    const s = Math.ceil(left / 1000);
+    $('#mclock', el).textContent = s <= 10 ? String(s) : [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':');
+    el.classList.toggle('final10', s <= 10);
+    if (s <= 10) fx.sound('tick');
+    setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+  };
+  tick();
+  $('.close', el).onclick = () => el.remove();
+  net.send({ t: 'midnight', at: target.getTime() - Date.now() });
+}
+
+function toast(msg) { const t = $('#toast'); if (!t) return; t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 4000); }

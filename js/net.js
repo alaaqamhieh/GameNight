@@ -1,0 +1,42 @@
+// Live connection between the host screen and phones.
+// Production: Supabase Realtime broadcast (no tables, nothing stored).
+// ?local=1 : BroadcastChannel between tabs of one browser, for offline testing.
+const SB_URL = 'https://wpnmmbrsenaroeyupkqn.supabase.co';
+const SB_KEY = 'sb_publishable_Ta4v-UUBB-Qpz8dtCq6pGA_Eq9lBLtl';
+export const LOCAL = new URLSearchParams(location.search).has('local');
+
+let client = null;
+function sb() {
+  if (!client) client = window.supabase.createClient(SB_URL, SB_KEY, {
+    realtime: { params: { eventsPerSecond: 40 } },
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  return client;
+}
+
+// onMsg(msg) for every message from others; onStatus(ok:boolean)
+export function connect(code, onMsg, onStatus = () => {}) {
+  const name = 'mr-' + code.toLowerCase();
+  if (LOCAL) {
+    const bc = new BroadcastChannel(name);
+    bc.onmessage = e => onMsg(e.data);
+    setTimeout(() => onStatus(true), 50);
+    return { send: m => bc.postMessage(m), close: () => bc.close() };
+  }
+  const ch = sb().channel(name, { config: { broadcast: { self: false, ack: false } } });
+  ch.on('broadcast', { event: 'm' }, ({ payload }) => onMsg(payload));
+  let ok = false;
+  const queue = [];
+  ch.subscribe(status => {
+    ok = status === 'SUBSCRIBED';
+    onStatus(ok);
+    if (ok) while (queue.length) ch.send({ type: 'broadcast', event: 'm', payload: queue.shift() });
+  });
+  return {
+    send(m) {
+      if (ok) ch.send({ type: 'broadcast', event: 'm', payload: m });
+      else if (queue.length < 20) queue.push(m);
+    },
+    close() { sb().removeChannel(ch); }
+  };
+}

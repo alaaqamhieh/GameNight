@@ -1,0 +1,395 @@
+// Midnight Rounds built-in content. All questions written for this app.
+// Trivia format: [question, correct, wrong1, wrong2, wrong3]
+export const TRIVIA = {
+  "General knowledge": {
+    easy: [
+      ["How many days are in a leap year?", "366", "365", "364", "367"],
+      ["How many colours are in a rainbow?", "7", "6", "8", "5"],
+      ["Which shape has three sides?", "Triangle", "Square", "Pentagon", "Hexagon"],
+      ["How many minutes are in an hour?", "60", "100", "30", "90"],
+      ["What do bees make?", "Honey", "Milk", "Silk", "Wax paper"]
+    ],
+    medium: [
+      ["How many sides does a hexagon have?", "6", "5", "7", "8"],
+      ["How many keys does a standard piano have?", "88", "76", "92", "64"],
+      ["Which is the most widely spoken native language in the world?", "Mandarin Chinese", "English", "Spanish", "Hindi"],
+      ["How many players are on a basketball team on the court?", "5", "6", "7", "4"],
+      ["What colour do you get by mixing blue and yellow?", "Green", "Purple", "Orange", "Brown"]
+    ],
+    hard: [
+      ["How many bones are in the adult human body?", "206", "186", "226", "256"],
+      ["What is the only letter that doesn't appear in any U.S. state name?", "Q", "Z", "X", "J"],
+      ["Which number is a Roman numeral 'D'?", "500", "50", "1000", "100"],
+      ["How many seconds are in a day?", "86,400", "36,000", "72,000", "64,800"],
+      ["What is the smallest prime number?", "2", "1", "3", "0"]
+    ]
+  },
+  "Science & nature": {
+    easy: [
+      ["Which planet is known as the Red Planet?", "Mars", "Venus", "Jupiter", "Mercury"],
+      ["What gas do plants take in from the air?", "Carbon dioxide", "Oxygen", "Helium", "Nitrogen"],
+      ["What is frozen water called?", "Ice", "Steam", "Fog", "Dew"],
+      ["Which is the closest star to Earth?", "The Sun", "Polaris", "Sirius", "Alpha Centauri"],
+      ["How many legs does a spider have?", "8", "6", "10", "12"]
+    ],
+    medium: [
+      ["What is the hardest natural substance?", "Diamond", "Granite", "Quartz", "Iron"],
+      ["How many hearts does an octopus have?", "3", "1", "2", "4"],
+      ["What is the chemical symbol for gold?", "Au", "Ag", "Go", "Gd"],
+      ["What is the largest organ of the human body?", "Skin", "Liver", "Lungs", "Brain"],
+      ["Which planet is the largest in our solar system?", "Jupiter", "Saturn", "Neptune", "Earth"]
+    ],
+    hard: [
+      ["Roughly how fast does light travel?", "300,000 km per second", "30,000 km per second", "3,000 km per second", "3 million km per second"],
+      ["Which element has the chemical symbol 'Fe'?", "Iron", "Lead", "Fluorine", "Tin"],
+      ["What part of the cell holds most of its DNA?", "Nucleus", "Membrane", "Ribosome", "Cytoplasm"],
+      ["Which planet spins on its side, almost tipped over?", "Uranus", "Neptune", "Mars", "Venus"],
+      ["What is the most common gas in Earth's air?", "Nitrogen", "Oxygen", "Carbon dioxide", "Argon"]
+    ]
+  },
+  "Geography": {
+    easy: [
+      ["What is the largest ocean on Earth?", "Pacific", "Atlantic", "Indian", "Arctic"],
+      ["Which is the largest country by area?", "Russia", "Canada", "China", "United States"],
+      ["Which continent is Egypt in?", "Africa", "Asia", "Europe", "South America"],
+      ["Which city is home to the Eiffel Tower?", "Paris", "Rome", "London", "Madrid"],
+      ["What is the capital of Japan?", "Tokyo", "Kyoto", "Osaka", "Seoul"]
+    ],
+    medium: [
+      ["Which city sits on two continents?", "Istanbul", "Cairo", "Moscow", "Athens"],
+      ["What is the smallest country in the world?", "Vatican City", "Monaco", "San Marino", "Malta"],
+      ["What is the capital of Australia?", "Canberra", "Sydney", "Melbourne", "Perth"],
+      ["Which desert is the largest hot desert?", "Sahara", "Gobi", "Kalahari", "Mojave"],
+      ["Which country has the longest coastline?", "Canada", "Australia", "Russia", "Indonesia"]
+    ],
+    hard: [
+      ["Which country has the most time zones, counting its overseas territories?", "France", "Russia", "United States", "China"],
+      ["Which African country has the most pyramids?", "Sudan", "Egypt", "Libya", "Ethiopia"],
+      ["What is the longest mountain range above water?", "Andes", "Himalayas", "Rockies", "Alps"],
+      ["Which country is home to the historic city of Timbuktu?", "Mali", "Niger", "Chad", "Senegal"],
+      ["What is the capital of New Zealand?", "Wellington", "Auckland", "Christchurch", "Queenstown"]
+    ]
+  },
+  "Movies & cartoons": {
+    easy: [
+      ["What is the snowman's name in Frozen?", "Olaf", "Sven", "Kristoff", "Hans"],
+      ["What kind of animal is Simba?", "Lion", "Tiger", "Cheetah", "Leopard"],
+      ["Which film's song is 'Hakuna Matata'?", "The Lion King", "Aladdin", "Moana", "Tarzan"],
+      ["What colour is Shrek?", "Green", "Blue", "Purple", "Orange"],
+      ["Who lives in a pineapple under the sea?", "SpongeBob", "Patrick", "Nemo", "Squidward"]
+    ],
+    medium: [
+      ["In Finding Nemo, what kind of fish is Dory?", "Blue tang", "Clownfish", "Pufferfish", "Angelfish"],
+      ["In Toy Story, what is the name of the boy who owns the toys?", "Andy", "Sid", "Billy", "Max"],
+      ["Which city is Ratatouille set in?", "Paris", "Rome", "Lyon", "Brussels"],
+      ["What is the name of the demigod in Moana?", "Maui", "Tamatoa", "Kai", "Tui"],
+      ["In Aladdin, what is the name of Jafar's parrot?", "Iago", "Abu", "Rajah", "Zazu"]
+    ],
+    hard: [
+      ["What holds Carl's house up in the film Up?", "Balloons", "Kites", "A blimp", "Birds"],
+      ["What is the name of the robot who cleans Earth in a 2008 Pixar film?", "WALL-E", "EVE", "Baymax", "Bolt"],
+      ["In Inside Out, which emotion is blue?", "Sadness", "Fear", "Disgust", "Anger"],
+      ["What is the name of the toy cowboy in Toy Story?", "Woody", "Jessie", "Buzz", "Bullseye"],
+      ["In Zootopia, what kind of animal is Judy Hopps?", "Rabbit", "Fox", "Sheep", "Mouse"]
+    ]
+  },
+  "Food & drink": {
+    easy: [
+      ["What is the main ingredient in hummus?", "Chickpeas", "Lentils", "Peas", "Beans"],
+      ["Which fruit is used to make guacamole?", "Avocado", "Lime", "Mango", "Kiwi"],
+      ["Which country is pizza originally from?", "Italy", "France", "Greece", "USA"],
+      ["What is the main ingredient in an omelette?", "Eggs", "Milk", "Flour", "Cheese"],
+      ["What is tofu made from?", "Soybeans", "Rice", "Wheat", "Corn"]
+    ],
+    medium: [
+      ["Poutine comes from which Canadian province?", "Quebec", "Ontario", "Nova Scotia", "Alberta"],
+      ["Saffron comes from which flower?", "Crocus", "Rose", "Tulip", "Lily"],
+      ["Which country is famous for kimchi?", "Korea", "Japan", "Thailand", "Vietnam"],
+      ["What is the main ingredient in traditional tabbouleh?", "Parsley", "Rice", "Lettuce", "Spinach"],
+      ["Which spice gives curry its yellow colour?", "Turmeric", "Cumin", "Paprika", "Cinnamon"]
+    ],
+    hard: [
+      ["The Hawaiian pizza was invented in which country?", "Canada", "USA", "Italy", "Australia"],
+      ["Couscous is traditionally made from what?", "Semolina", "Rice", "Corn", "Barley"],
+      ["Which tangy red spice is mixed into za'atar?", "Sumac", "Paprika", "Chili", "Saffron"],
+      ["Which nut is used to make marzipan?", "Almond", "Walnut", "Cashew", "Hazelnut"],
+      ["What fruit is a 'Granny Smith'?", "Apple", "Pear", "Plum", "Grape"]
+    ]
+  },
+  "Animals": {
+    easy: [
+      ["What is the fastest land animal?", "Cheetah", "Lion", "Horse", "Gazelle"],
+      ["What is a baby kangaroo called?", "Joey", "Kit", "Cub", "Calf"],
+      ["Which animal is known for its black and white stripes?", "Zebra", "Panda", "Skunk", "Tiger"],
+      ["What is the largest animal on Earth?", "Blue whale", "Elephant", "Giraffe", "Shark"],
+      ["Which bird is a symbol of peace?", "Dove", "Eagle", "Crow", "Parrot"]
+    ],
+    medium: [
+      ["How many humps does a dromedary camel have?", "1", "2", "3", "0"],
+      ["What is a group of lions called?", "Pride", "Pack", "Herd", "School"],
+      ["Which mammal can truly fly?", "Bat", "Flying squirrel", "Sugar glider", "Lemur"],
+      ["What do pandas mostly eat?", "Bamboo", "Fish", "Berries", "Grass"],
+      ["Which animal has the longest neck?", "Giraffe", "Ostrich", "Camel", "Llama"]
+    ],
+    hard: [
+      ["Which bird can fly backwards?", "Hummingbird", "Sparrow", "Swallow", "Owl"],
+      ["What is a group of crows called?", "A murder", "A parliament", "A flock", "A gaggle"],
+      ["How many stomach chambers does a cow have?", "4", "2", "3", "1"],
+      ["Which animal sleeps standing up?", "Horse", "Dog", "Cat", "Rabbit"],
+      ["A group of owls is called a what?", "Parliament", "Murder", "Pod", "Troop"]
+    ]
+  },
+  "History": {
+    easy: [
+      ["Who was the first person to walk on the Moon?", "Neil Armstrong", "Buzz Aldrin", "Yuri Gagarin", "John Glenn"],
+      ["Which ancient people built the pyramids of Giza?", "Egyptians", "Romans", "Greeks", "Persians"],
+      ["What did the Wright brothers invent?", "The airplane", "The car", "The telephone", "The light bulb"],
+      ["Which ship sank in 1912 after hitting an iceberg?", "Titanic", "Lusitania", "Britannic", "Endeavour"],
+      ["Who painted the Mona Lisa?", "Leonardo da Vinci", "Michelangelo", "Picasso", "Van Gogh"]
+    ],
+    medium: [
+      ["In what year did the Berlin Wall fall?", "1989", "1991", "1985", "1979"],
+      ["Which empire built the Colosseum?", "Roman", "Greek", "Ottoman", "Persian"],
+      ["Who invented the telephone?", "Alexander Graham Bell", "Thomas Edison", "Nikola Tesla", "Samuel Morse"],
+      ["In which year did the first person go to space?", "1961", "1969", "1957", "1965"],
+      ["Which city was the capital of the Umayyad Caliphate?", "Damascus", "Baghdad", "Cairo", "Cordoba"]
+    ],
+    hard: [
+      ["Which city was home to the Abbasid 'House of Wisdom'?", "Baghdad", "Damascus", "Cairo", "Isfahan"],
+      ["The scholar Al-Khwarizmi gave his name to which word?", "Algorithm", "Algebra", "Alchemy", "Almanac"],
+      ["In what year did Canada become a country?", "1867", "1776", "1901", "1931"],
+      ["Who founded Al-Qarawiyyin in Fez, one of the oldest universities?", "Fatima al-Fihri", "Ibn Sina", "Ibn Battuta", "Ibn Khaldun"],
+      ["Which Spanish city is home to the Alhambra palace?", "Granada", "Seville", "Toledo", "Valencia"]
+    ]
+  },
+  "Sports": {
+    easy: [
+      ["How many players does a soccer team have on the field?", "11", "10", "9", "12"],
+      ["Which sport uses a shuttlecock?", "Badminton", "Tennis", "Squash", "Padel"],
+      ["Which country won the 2022 FIFA World Cup?", "Argentina", "France", "Brazil", "Croatia"],
+      ["In which sport do you score a 'strike'?", "Bowling", "Golf", "Tennis", "Swimming"],
+      ["How many rings are on the Olympic flag?", "5", "4", "6", "7"]
+    ],
+    medium: [
+      ["Which country has won the most men's FIFA World Cups?", "Brazil", "Germany", "Italy", "Argentina"],
+      ["How long is a regular NBA quarter?", "12 minutes", "10 minutes", "15 minutes", "20 minutes"],
+      ["Padel doubles is played by how many people at once?", "4", "2", "6", "3"],
+      ["In which year did the Toronto Raptors win their first NBA title?", "2019", "2016", "2021", "2014"],
+      ["Basketball was invented by a man from which country?", "Canada", "USA", "England", "Australia"]
+    ],
+    hard: [
+      ["Which team became the first from Africa to reach a men's World Cup semi-final, in 2022?", "Morocco", "Senegal", "Cameroon", "Ghana"],
+      ["How many minutes is a standard soccer match, not counting stoppage time?", "90", "80", "100", "120"],
+      ["Which country hosted the 2022 FIFA World Cup?", "Qatar", "Russia", "UAE", "Saudi Arabia"],
+      ["In tennis, what is a score of zero called?", "Love", "Nil", "Duck", "Zero"],
+      ["How many holes are in a standard round of golf?", "18", "9", "12", "24"]
+    ]
+  },
+  "New Year around the world": {
+    easy: [
+      ["In which city does the famous New Year's ball drop in Times Square?", "New York", "Chicago", "Los Angeles", "Toronto"],
+      ["How many months are in a year?", "12", "10", "13", "11"],
+      ["What do people usually count down from at New Year's?", "10", "100", "5", "60"],
+      ["Which month does the year start with?", "January", "December", "March", "September"],
+      ["What lights up the sky at many New Year's parties?", "Fireworks", "Lanterns", "Lasers", "Candles"]
+    ],
+    medium: [
+      ["In Spain, how many grapes do people eat at midnight?", "12", "7", "10", "24"],
+      ["The 2027 Lunar New Year is the Year of which animal?", "Goat", "Horse", "Dragon", "Rooster"],
+      ["Hogmanay is the New Year's celebration in which country?", "Scotland", "Ireland", "Wales", "Norway"],
+      ["Which month starts the Islamic New Year?", "Muharram", "Ramadan", "Shawwal", "Rajab"],
+      ["Which country is home to Sydney's famous harbour fireworks?", "Australia", "New Zealand", "UK", "South Africa"]
+    ],
+    hard: [
+      ["Which country's islands are among the first to welcome the New Year?", "Kiribati", "Japan", "New Zealand", "Fiji"],
+      ["Which calendar do most countries use today?", "Gregorian", "Julian", "Lunar", "Mayan"],
+      ["Nowruz, the Persian New Year, falls near which event?", "The spring equinox", "The winter solstice", "The first snow", "The harvest moon"],
+      ["Which Roman god with two faces gave January its name?", "Janus", "Jupiter", "Juno", "Mars"],
+      ["In Denmark, people traditionally smash what on friends' doors at New Year?", "Old dishes", "Eggs", "Pumpkins", "Ice"]
+    ]
+  },
+  "Brain teasers": {
+    easy: [
+      ["What has hands but can't clap?", "A clock", "A glove", "A tree", "A dog"],
+      ["What gets wetter the more it dries?", "A towel", "A sponge", "Rain", "Soap"],
+      ["What has keys but can't open locks?", "A piano", "A janitor", "A door", "A car"],
+      ["What has a neck but no head?", "A bottle", "A snake", "A giraffe", "A lamp"],
+      ["What goes up but never comes down?", "Your age", "A balloon", "Smoke", "A rocket"]
+    ],
+    medium: [
+      ["If you have 3 apples and take away 2, how many do you have?", "2", "1", "3", "0"],
+      ["What comes next: 1, 1, 2, 3, 5, 8, ...?", "13", "11", "12", "16"],
+      ["What can you catch but not throw?", "A cold", "A ball", "A fish", "A bus"],
+      ["Which month has 28 days?", "All of them", "February", "None", "Only leap years"],
+      ["What has many teeth but can't bite?", "A comb", "A shark", "A dog", "A crocodile"]
+    ],
+    hard: [
+      ["A bat and ball cost $1.10. The bat costs $1 more than the ball. How much is the ball?", "5 cents", "10 cents", "15 cents", "1 cent"],
+      ["What comes next: 2, 6, 12, 20, 30, ...?", "42", "40", "36", "44"],
+      ["How many times can you subtract 5 from 25?", "Once", "5 times", "4 times", "Never"],
+      ["The more you take, the more you leave behind. What are they?", "Footsteps", "Coins", "Photos", "Breaths"],
+      ["Which word becomes shorter when you add two letters to it?", "Short", "Long", "Small", "Brief"]
+    ]
+  }
+};
+
+// Higher or lower: [A label, A value, B label, B value, question, unit]
+export const HILO = [
+  ["Burj Khalifa", 828, "CN Tower", 553, "Which is taller?", "m"],
+  ["Ontario", 1076395, "Egypt", 1010408, "Which is bigger by area?", "km²"],
+  ["Canada", 41, "Morocco", 37, "Which has more people?", "million people"],
+  ["Mount Everest", 8849, "K2", 8611, "Which mountain is taller?", "m"],
+  ["Cheetah", 110, "Ostrich", 70, "Which runs faster?", "km/h top speed"],
+  ["Keys on a piano", 88, "Bones in your body", 206, "Which number is bigger?", ""],
+  ["YouTube founded", 2005, "First iPhone", 2007, "Which came first?", "year", "low"],
+  ["Eiffel Tower", 330, "Statue of Liberty (with pedestal)", 93, "Which is taller?", "m"],
+  ["Brazil's World Cup wins", 5, "Germany's World Cup wins", 4, "Which is more?", "titles"],
+  ["Great Pyramid of Giza (original)", 146, "Big Ben's tower", 96, "Which is taller?", "m"],
+  ["Jupiter's diameter", 139820, "Saturn's diameter", 116460, "Which planet is wider?", "km"],
+  ["Seconds in an hour", 3600, "Days in ten years", 3652, "Which number is bigger?", ""],
+  ["Steps up the CN Tower", 1776, "Stairs to the Eiffel Tower's 2nd floor", 674, "Which climb has more steps?", "steps"],
+  ["Titanic sank", 1912, "First Tour de France", 1903, "Which came first?", "year", "low"],
+  ["Blue whale length", 30, "School bus length", 12, "Which is longer?", "m"],
+  ["Toronto Raptors' first NBA title", 2019, "Toronto Blue Jays' first World Series", 1992, "Which came first?", "year", "low"]
+];
+
+// Ballpark: [question, answer, unit]
+export const BALLPARK = [
+  ["How tall is the Burj Khalifa, in metres?", 828, "m"],
+  ["How tall is the CN Tower, in metres?", 553, "m"],
+  ["How many countries are members of the United Nations?", 193, "countries"],
+  ["How many minutes are in one week?", 10080, "minutes"],
+  ["How tall is Mount Everest, in metres?", 8849, "m"],
+  ["In what year was the first FIFA World Cup played?", 1930, ""],
+  ["How far is the Moon from Earth on average, in km?", 384400, "km"],
+  ["How many steps are on the CN Tower's stairs?", 1776, "steps"],
+  ["How many time zones does Canada have?", 6, "zones"],
+  ["How many bones are in the adult human body?", 206, "bones"],
+  ["In what year did the Titanic sink?", 1912, ""],
+  ["How many chapters (surahs) are in the Quran?", 114, "surahs"],
+  ["How many hours are in a year (not a leap year)?", 8760, "hours"],
+  ["How many squares are on a chessboard?", 64, "squares"],
+  ["How many moons does Saturn have, as counted in 2025?", 274, "moons"],
+  ["How tall is the Eiffel Tower, in metres?", 330, "m"]
+];
+
+// Pin drop: [clue, answer name, lat, lon]
+export const PINS = {
+  "Landmarks": [
+    ["Rose-red city carved into cliffs, with a famous Treasury", "Petra, Jordan", 30.3285, 35.4444],
+    ["Huge waterfalls on a border, with boats that sail into the mist", "Niagara Falls", 43.0896, -79.0849],
+    ["The tallest building in the world", "Burj Khalifa, Dubai", 25.1972, 55.2744],
+    ["An ancient Inca citadel high in the Andes", "Machu Picchu, Peru", -13.1631, -72.545],
+    ["A white marble mausoleum built for a beloved wife", "Taj Mahal, Agra", 27.1751, 78.0421],
+    ["An opera house shaped like sails on a harbour", "Sydney Opera House", -33.8568, 151.2153],
+    ["A giant statue with open arms above a beach city", "Christ the Redeemer, Rio", -22.9519, -43.2105],
+    ["The last standing wonder of the ancient world", "Great Pyramid of Giza", 29.9792, 31.1342],
+    ["A city painted in shades of blue in the Rif mountains", "Chefchaouen, Morocco", 35.1688, -5.2636],
+    ["Turquoise glacier lakes and Rocky Mountain peaks", "Banff, Alberta", 51.1784, -115.5708],
+    ["A city where you can watch the Northern Lights from downtown", "Yellowknife, Canada", 62.454, -114.3718],
+    ["A mosque-cathedral with a forest of red and white arches", "Córdoba, Spain", 37.8789, -4.7794],
+    ["A red palace on a hill with famous fountains and gardens", "Alhambra, Granada", 37.1761, -3.5881],
+    ["A flat-topped mountain overlooking a city at Africa's southern tip", "Table Mountain, Cape Town", -33.9628, 18.4098]
+  ],
+  "Where's this dish from?": [
+    ["Poutine: fries, cheese curds and gravy", "Quebec, Canada", 46.8139, -71.208],
+    ["Paella: saffron rice in a wide pan", "Valencia, Spain", 39.4699, -0.3763],
+    ["Pizza Margherita", "Naples, Italy", 40.8518, 14.2681],
+    ["Pho: rice noodle soup with herbs", "Hanoi, Vietnam", 21.0278, 105.8342],
+    ["Feijoada: black bean and meat stew", "Brazil", -15.7939, -47.8828],
+    ["Kimchi: spicy fermented cabbage", "Korea", 37.5665, 126.978],
+    ["Tacos al pastor", "Mexico City", 19.4326, -99.1332],
+    ["Mansaf: lamb and rice with jameed sauce", "Jordan", 31.9454, 35.9284],
+    ["Sushi", "Japan", 35.6762, 139.6503]
+  ],
+  "Where's this dog from?": [
+    ["Chihuahua", "Chihuahua, Mexico", 28.6353, -106.0889],
+    ["Dalmatian", "Dalmatia, Croatia", 43.5081, 16.4402],
+    ["Labrador Retriever (bred on this island)", "Newfoundland, Canada", 47.5615, -52.7126],
+    ["Pomeranian", "Pomerania, on the Baltic coast", 54.0, 15.0],
+    ["Bernese Mountain Dog", "Bern, Switzerland", 46.948, 7.4474],
+    ["Shiba Inu", "Japan", 36.2048, 138.2529],
+    ["Pekingese", "Beijing, China", 39.9042, 116.4074],
+    ["Afghan Hound", "Afghanistan", 34.5553, 69.2075],
+    ["Siberian Husky", "Chukotka, Siberia", 64.7337, 177.5089]
+  ]
+};
+
+// Emoji decode: [emojis, answer, hint, ...alt answers]
+export const EMOJI = [
+  ["🦁👑", "The Lion King", "Movie"],
+  ["❄️👸", "Frozen", "Movie"],
+  ["🧞‍♂️🪔", "Aladdin", "Movie"],
+  ["🐠🔍", "Finding Nemo", "Movie"],
+  ["🧊🚢", "Titanic", "Movie"],
+  ["🐼🥋", "Kung Fu Panda", "Movie"],
+  ["🐀👨‍🍳", "Ratatouille", "Movie"],
+  ["🏠🎈", "Up", "Movie"],
+  ["🤖🌱", "WALL-E", "Movie", "Wall E", "Walle"],
+  ["🧙‍♂️💍", "The Lord of the Rings", "Movie", "Lord of the Rings"],
+  ["🕷️🧑", "Spider-Man", "Movie", "Spiderman"],
+  ["🍟🧀🟤", "Poutine", "Food"],
+  ["🍕🍍", "Hawaiian pizza", "Food"],
+  ["🫘🍋🧄", "Hummus", "Food"],
+  ["🍁🍯", "Maple syrup", "Food"],
+  ["🍚🐑🥛", "Mansaf", "Food"],
+  ["🌮🌮🌮", "Tacos", "Food", "Taco"],
+  ["🗼🥐", "Paris", "Place"],
+  ["🗽🍎", "New York", "Place", "New York City", "NYC"],
+  ["🐨🦘", "Australia", "Place"],
+  ["🍁💦🌈", "Niagara Falls", "Place", "Niagara"],
+  ["🐦✋2️⃣🌳", "A bird in the hand is worth two in the bush", "Saying", "Bird in the hand"],
+  ["⏰💰", "Time is money", "Saying"],
+  ["🍰👍", "Piece of cake", "Saying"],
+  ["🌧️🐱🐶", "Raining cats and dogs", "Saying", "It's raining cats and dogs"],
+  ["🎆🎉🕛", "Happy New Year", "Saying"]
+];
+
+// Gibberish: [nonsense phrase, real phrase]
+export const GIBBERISH = [
+  ["Hap Ee Nu Yeer", "Happy New Year"],
+  ["Count Dow Nat Mid Night", "Countdown at midnight"],
+  ["Nu Yeers Rez Oh Loo Shun", "New Year's resolution"],
+  ["Fire Wurks Sho", "Fireworks show"],
+  ["Pea Soff Cake", "Piece of cake"],
+  ["Nigh Agra Fawls", "Niagara Falls"],
+  ["May Pull Sir Up", "Maple syrup"],
+  ["Poo Teen Wit Gray V", "Poutine with gravy"],
+  ["Hot Shock Oh Let", "Hot chocolate"],
+  ["Sno Wang Gel", "Snow angel"],
+  ["Lee Der Bored", "Leaderboard"],
+  ["Tie Mis Mun Knee", "Time is money"],
+  ["Brain Fur Eaze", "Brain freeze"],
+  ["Ice Cub Tray", "Ice cube tray"],
+  ["Ham Burr Grr", "Hamburger"],
+  ["Pea Nut Butt Her", "Peanut butter"],
+  ["Ann Ice Kreem Con", "An ice cream cone"],
+  ["Sigh Ants Fare", "Science fair"],
+  ["Sue Purr Bowl", "Super Bowl"],
+  ["Tor On Toe Rap Turs", "Toronto Raptors"]
+];
+
+// Connections-style groups: each puzzle has 4 groups of 4
+export const GROUPS = [
+  [["Kinds of party", "SURPRISE", "BLOCK", "SLUMBER", "TEA"], ["___ball", "FOOT", "BASKET", "SNOW", "MEAT"], ["Things with keys", "PIANO", "KEYBOARD", "MAP", "LOCK"], ["Things that sparkle", "GLITTER", "DIAMOND", "SEQUIN", "STAR"]],
+  [["Pizza toppings", "OLIVE", "PEPPER", "MUSHROOM", "PINEAPPLE"], ["Planets", "MARS", "VENUS", "JUPITER", "MERCURY"], ["Shades of red", "CRIMSON", "SCARLET", "RUBY", "CHERRY"], ["Things with rings", "TREE", "PHONE", "OLYMPICS", "ONION"]],
+  [["___cake", "CUP", "PAN", "CHEESE", "CARROT"], ["___fly", "DRAGON", "FIRE", "HOUSE", "HORSE"], ["Dog breeds", "BOXER", "POODLE", "BEAGLE", "PUG"], ["Sports with a net", "TENNIS", "VOLLEYBALL", "BADMINTON", "PADEL"]],
+  [["New Year's Eve", "FIREWORKS", "CONFETTI", "COUNTDOWN", "RESOLUTION"], ["Fruits that are colours", "ORANGE", "LIME", "PLUM", "PEACH"], ["Things with shells", "EGG", "TURTLE", "SNAIL", "TACO"], ["Coffee drinks", "LATTE", "MOCHA", "ESPRESSO", "CAPPUCCINO"]],
+  [["Sea animals", "SHARK", "OCTOPUS", "WHALE", "DOLPHIN"], ["Things with teeth", "COMB", "SAW", "ZIPPER", "GEAR"], ["___board", "SKATE", "SURF", "KEY", "CUP"], ["Units of measure", "METRE", "INCH", "MILE", "GRAM"]],
+  [["Snow___", "FLAKE", "MAN", "STORM", "ANGEL"], ["Things that tick", "CLOCK", "WATCH", "TIMER", "METRONOME"], ["Winter clothes", "SCARF", "MITTENS", "TOQUE", "PARKA"], ["Things you wish on", "STAR", "WISHBONE", "CANDLES", "DANDELION"]]
+];
+
+export const BUZZ = [
+  "Name that tune: the host plays a song",
+  "Hum it: the host hums, you guess",
+  "Finish the lyric",
+  "Charades: someone acts out a movie",
+  "Quick draw: guess what's being drawn",
+  "Name 3 things that are… (host picks)"
+];
+
+export const OPENTDB_CATS = [
+  [9, "General knowledge"], [17, "Science & nature"], [22, "Geography"], [23, "History"],
+  [27, "Animals"], [21, "Sports"], [11, "Film"], [12, "Music"], [14, "Television"],
+  [32, "Cartoons & animation"], [25, "Art"], [19, "Mathematics"], [28, "Vehicles"], [15, "Video games"]
+];
