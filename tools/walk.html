@@ -8,5 +8,7 @@ const j = await (await fetch(`https://api.panoramax.xyz/api/search?bbox=${lon-d}
 const f = j.features.filter(x => x.links.some(l => l.rel === 'next')); const pano = f.filter(x => x.properties['pers:interior_orientation']?.field_of_view === 360);
 const x = (q.get('flat') ? f.filter(y => !pano.includes(y)) : pano.length ? pano : f)[0];
 document.getElementById('info').textContent = `${f.length} walkable, ${pano.length} 360 · using ${x.properties['pers:interior_orientation']?.field_of_view}°`;
+const gl = !!document.createElement('canvas').getContext('webgl');
+setTimeout(() => { document.getElementById('info').textContent += ` · webgl ${gl} · err ${document.getElementById('pwalk').dataset.err || 'none'}`; }, 5000);
 window.W = mountWalk(document.getElementById('pwalk'), { id: x.id, col: x.collection, sd: x.assets.sd.href, pano: !!pano.length && !q.get('flat') }, { controls: true });
 </script>

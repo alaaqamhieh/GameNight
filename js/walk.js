@@ -43,11 +43,11 @@ export function mountWalk(box, start, opts = {}) {
       const el = document.createElement('div'); el.className = 'wpano'; view.append(el);
       try {
         viewer = pn.viewer(el, { type: 'equirectangular', panorama: it.sd, autoLoad: true, crossOrigin: 'anonymous', showControls: false, showFullscreenCtrl: false, yaw, hfov: 100, minHfov: 40, maxHfov: 120, autoRotate: opts.auto ? -2 : 0, autoRotateInactivityDelay: opts.auto ? 3000 : undefined, compass: false, mouseZoom: true });
-        viewer.on('error', () => flat(it, true));
+        viewer.on('error', e => { box.dataset.err = String(e); flat(it, true); });
         viewer.on('mouseup', () => { yaw = viewer.getYaw(); });
         viewer.on('touchend', () => { yaw = viewer.getYaw(); });
-      } catch { flat(it, true); }
-    } else flat(it, it.pano);
+      } catch (e) { box.dataset.err = 'init: ' + e; flat(it, true); }
+    } else { if (it.pano) box.dataset.err = 'no pannellum'; flat(it, it.pano); }
     if (it.next) getItem(it.col, it.next).then(n => preload(n.sd)).catch(() => {});
     if (opts.controls) { box.querySelector('[data-w=next]').disabled = !it.next; box.querySelector('[data-w=prev]').disabled = !it.prev; }
   }
