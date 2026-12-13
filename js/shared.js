@@ -28,7 +28,7 @@ export const ROUNDS = {
   buzz: { name: 'Buzz In', blurb: 'First to buzz answers out loud. The host decides.', dur: 0, n: 6 },
   song: { name: 'Song Snippet', blurb: 'Hear a tiny clip and guess the song. The shorter the clip when you get it, the bigger the points.', dur: 0, n: 6 },
   clues: { name: 'Clue Climb', blurb: 'A new, easier clue appears every few seconds. Guess early for big points. Wrong guesses cost nothing.', dur: 50, n: 5 },
-  street: { name: 'Street Scout', blurb: 'One real street photo from somewhere on Earth. Pin where it was taken.', dur: 45, n: 5 },
+  street: { name: 'Street Scout', blurb: 'You land on a real street somewhere on Earth. Look around, walk, then pin where you are.', dur: 90, n: 5 },
   culture: { name: 'Culture Trail', blurb: 'Hints about a country appear one by one. Pin it on the map. Lock in early for a bonus.', dur: 40, n: 5 }
 };
 export const STAGE_PTS = [1000, 800, 600, 450, 300, 200];

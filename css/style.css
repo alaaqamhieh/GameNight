@@ -425,3 +425,30 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:800;margin-bottom:8px}
 .rsecret{font-family:var(--disp);font-size:30px;line-height:1.15;margin:8px 0}
 .rbtns{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .remote .kicker{color:var(--coral)}
+/* ---------- Street Walk ---------- */
+.walk{position:relative;border-radius:20px;overflow:hidden;background:#0b0d3a;box-shadow:0 10px 0 #0003}
+.wview,.wpano{position:absolute;inset:0}
+.wflat{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:pan-y}
+.wflat img{height:100%;width:auto;min-width:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
+.wflat.wide img{width:auto;height:100%}
+.wbar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;background:linear-gradient(transparent,#0009);z-index:5}
+.wbtn{border:0;border-radius:999px;background:var(--sun,#ffc93c);color:#1a1446;font:800 16px/1 Figtree,sans-serif;padding:12px 18px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 0 #0004;cursor:pointer}
+.wbtn small{font-size:13px;font-weight:700}
+.wbtn.ghost{background:#ffffffd9}
+.wbtn:disabled{opacity:.4}
+.wbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #0004}
+.wmsg{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#000b;color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;z-index:6;white-space:nowrap}
+.pwalk{height:min(58vh,520px)}
+.tvwalk{height:62vh;width:100%}
+.walkfig{width:min(1300px,100%)}
+.walkfig figcaption{text-align:center;font-size:15px;opacity:.85}
+.walkfig figcaption b{color:var(--sun,#ffc93c)}
+.wtabs{display:flex;gap:6px;background:#0003;border-radius:999px;padding:4px;margin-bottom:10px}
+.wtab{flex:1;border:0;border-radius:999px;background:transparent;color:#fff;font:800 15px/1 Figtree,sans-serif;padding:11px 8px;cursor:pointer}
+.wtab.on{background:#fff;color:#1a1446}
+.wpane[hidden]{display:none}
+.pnlm-container{background:#0b0d3a!important}
+.pnlm-load-box{border-radius:14px!important}
+.songreveal{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:8px}
+.songreveal img{width:180px;height:180px;border-radius:18px;box-shadow:0 10px 0 #0004;animation:pop 500ms var(--ease) both}
+.songreveal a{color:#fff;font-weight:700;opacity:.85}

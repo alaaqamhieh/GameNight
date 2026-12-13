@@ -446,6 +446,16 @@ export const SONGS = [
 
 // Street Scout: places to look for street photos near (name, lat, lon). Photos come from Wikimedia Commons at game time.
 export const STREETS = [
+  ["Lyon, France", 45.764, 4.8357], ["Marseille, France", 43.2965, 5.3698], ["Bordeaux, France", 44.8378, -0.5792], ["Strasbourg, France", 48.5734, 7.7521], ["Nice, France", 43.7102, 7.262],
+  ["Berlin, Germany", 52.52, 13.405], ["Munich, Germany", 48.1374, 11.5755], ["Barcelona, Spain", 41.3874, 2.1686], ["Madrid, Spain", 40.4168, -3.7038], ["Brussels, Belgium", 50.8503, 4.3517],
+  ["Zurich, Switzerland", 47.3769, 8.5417], ["Geneva, Switzerland", 46.2044, 6.1432], ["Vienna, Austria", 48.2082, 16.3738], ["Warsaw, Poland", 52.2297, 21.0122], ["Kraków, Poland", 50.0647, 19.945],
+  ["Budapest, Hungary", 47.4979, 19.0402], ["Athens, Greece", 37.9838, 23.7275], ["London, UK", 51.5074, -0.1278], ["Dublin, Ireland", 53.3498, -6.2603], ["Copenhagen, Denmark", 55.6761, 12.5683],
+  ["Oslo, Norway", 59.9139, 10.7522], ["Helsinki, Finland", 60.1699, 24.9384], ["Tallinn, Estonia", 59.437, 24.7536], ["Ljubljana, Slovenia", 46.0569, 14.5058], ["Luxembourg", 49.6116, 6.1319],
+  ["Tokyo, Japan", 35.6762, 139.6503], ["Osaka, Japan", 34.6937, 135.5023], ["Taipei, Taiwan", 25.033, 121.5654], ["Santiago, Chile", -33.4489, -70.6693], ["Bogotá, Colombia", 4.711, -74.0721],
+  ["Lima, Peru", -12.0464, -77.0428], ["Montevideo, Uruguay", -34.9011, -56.1645], ["Quito, Ecuador", -0.1807, -78.4678], ["Casablanca, Morocco", 33.5731, -7.5898], ["Dakar, Senegal", 14.7167, -17.4677],
+  ["Saint-Denis, Réunion", -20.8823, 55.4504], ["Fort-de-France, Martinique", 14.6161, -61.0588], ["Nouméa, New Caledonia", -22.2758, 166.458], ["Papeete, Tahiti", -17.5516, -149.5585], ["Melbourne, Australia", -37.8136, 144.9631],
+  ["Auckland, New Zealand", -36.8485, 174.7633], ["Mumbai, India", 19.076, 72.8777], ["Manila, Philippines", 14.5995, 120.9842], ["Ottawa, Canada", 45.4215, -75.6972], ["Chicago, USA", 41.8781, -87.6298],
+  ["Seattle, USA", 47.6062, -122.3321], ["Washington, D.C., USA", 38.9072, -77.0369], ["Boston, USA", 42.3601, -71.0589],
   ["Istanbul", 41.0082, 28.9784], ["Marrakech", 31.6258, -7.9892], ["Amman", 31.9539, 35.9106], ["Cairo", 30.0444, 31.2357],
   ["Toronto", 43.6532, -79.3832], ["Montreal", 45.5019, -73.5674], ["Quebec City", 46.8123, -71.2145], ["Vancouver", 49.2827, -123.1207],
   ["New York", 40.758, -73.9855], ["Richmond, Virginia", 37.5407, -77.436], ["San Francisco", 37.7749, -122.4194], ["Havana", 23.1136, -82.3666],

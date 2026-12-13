@@ -4,13 +4,14 @@ import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
+import { mountWalk } from './walk.js';
 
 const app = $('#app');
 const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get('p') || '') : '');
 let me = (() => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch { return {}; } })();
 if (!me.pid) me.pid = uid(10);
 const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch {} };
-let net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
+let pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
 const valid5 = new Set(VALID5.split(' '));
 
 export function startPlayer(code) {
@@ -77,7 +78,7 @@ function render() {
   const answered = S.answered.includes(me.pid);
   const key = [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); return; }
-  viewKey = key;
+  viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null;
   cancelAnimationFrame(barRAF);
   const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
@@ -139,10 +140,13 @@ function vQ() {
   if (t === 'clues' || t === 'song') body = `${t === 'song' ? `<p class="kicker center">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div><p class="muted center small">Listen to the TV. Guess as many times as you like.</p>` : '<p class="kicker">What am I?</p><ol class="phints" id="phints"></ol>'}
     <form id="gf" class="numform"><input id="guess" autocomplete="off" autocapitalize="off" placeholder="${t === 'song' ? 'Song title' : 'Your guess'}" maxlength="60" aria-label="Your guess"><p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
   if (t === 'culture') body = `<ol class="phints" id="phints"></ol><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
-  if (t === 'street') body = `<button class="pphoto" id="pphoto" aria-label="Show the photo bigger"><img src="${esc(q.img)}" alt="The street photo" referrerpolicy="no-referrer"></button><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
+  if (t === 'street') body = `<div class="wtabs" role="tablist"><button class="wtab on" data-tab="look">👀 Look around</button><button class="wtab" data-tab="map">📍 Guess on map</button></div>
+    <div class="wpane" id="wlook"><div id="pwalk" class="pwalk"></div><p class="muted small center">Drag to look around. Walk forward and back along the street.</p></div>
+    <div class="wpane" id="wmap" hidden><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p></div>`;
   if (t === 'lock') body = lockUI();
   if (t === 'groups') body = groupsUI();
   if (t === 'wheel') body = wheelUI();
+  try { pWalk?.destroy(); } catch {} pWalk = null;
   app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv');
   runBar();
   $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
@@ -156,7 +160,10 @@ function vQ() {
       if (matches(g, ans)) { answer({ ok: true }, `You got it: ${ans[0]}`); fx.burst(); }
       else { $('#gmsg2').textContent = 'Not it. Keep guessing!'; $('#guess').value = ''; $('#guess').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); } };
   }
-  $('#pphoto') && ($('#pphoto').onclick = () => $('#pphoto').classList.toggle('big'));
+  if (t === 'street' && $('#pwalk')) {
+    pWalk = mountWalk($('#pwalk'), q, { controls: true });
+    $$('.wtab').forEach(x => x.onclick = () => { $$('.wtab').forEach(y => y.classList.toggle('on', y === x)); $('#wlook').hidden = x.dataset.tab !== 'look'; $('#wmap').hidden = x.dataset.tab !== 'map'; });
+  }
   updateStage();
   if (t === 'lock') lockWire();
   if (t === 'groups') groupsWire();
