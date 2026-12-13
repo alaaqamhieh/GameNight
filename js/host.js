@@ -159,16 +159,17 @@ async function buildRound(r) {
   return [];
 }
 function ytId(u) { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
-const BAD_PHOTO = /map|plan|logo|flag|coat.of.arms|diagram|interior|museum|painting|portrait|statue|sign|ticket|document|poster|stamp|coin|banknote|drawing|sculpture|grave|tomb|inscription|\.svg|\.tif|\.png|\.gif/i;
+const GOOD_PHOTO = /street|road|avenue|square|plaza|piazza|platz|rue |calle|via |strasse|straße|market|souk|bazaar|alley|boulevard|lane|skyline|cityscape|panorama|downtown|old town|harbou?r|waterfront|canal|bridge|view of|view from|corniche|promenade|quarter|neighbou?rhood|medina|sokak|cadde|avenida|rua |gate|traffic|tram/i;
+const BAD_PHOTO = /people|person|portrait|selfie|wedding|meeting|conference|man |woman|men |women|child|family|team|player|singer|actor|president|minister|map|plan|logo|flag|coat.of.arms|diagram|interior|museum|painting|portrait|statue|sign|ticket|document|poster|stamp|coin|banknote|drawing|sculpture|grave|tomb|inscription|\.svg|\.tif|\.png|\.gif/i;
 async function fetchStreets(n) {
   const out = [], places = shuffle(STREETS.map((x, i) => [x, i]).filter(([, i]) => !used.street.has(i)));
   for (const [[name, lat, lon], idx] of places) {
     if (out.length >= n) break;
     try {
-      const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=3000&ggslimit=50&ggsnamespace=6&prop=imageinfo|coordinates&iiprop=url|size|mime|extmetadata&iiurlwidth=1600`;
+      const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=5000&ggslimit=200&ggsnamespace=6&prop=imageinfo|coordinates&iiprop=url|size|mime|extmetadata&iiurlwidth=1600`;
       const j = await (await fetch(u)).json();
       const pages = Object.values(j.query?.pages || {}).filter(p => {
-        const ii = p.imageinfo?.[0]; return ii && p.coordinates?.[0] && ii.mime === 'image/jpeg' && ii.width >= 1200 && ii.width >= ii.height * 1.2 && !BAD_PHOTO.test(p.title);
+        const ii = p.imageinfo?.[0]; return ii && p.coordinates?.[0] && ii.mime === 'image/jpeg' && ii.width >= 1200 && ii.width >= ii.height * 1.2 && GOOD_PHOTO.test(p.title) && !BAD_PHOTO.test(p.title);
       });
       if (!pages.length) continue;
       const p = pick(pages), ii = p.imageinfo[0], md = ii.extmetadata || {};
@@ -336,7 +337,7 @@ function renderLobby() {
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
   $('#editLineup').onclick = lineupEditor;
   $('#editOwn').onclick = ownEditor;
-  renderPlayers(); renderLineupChips();
+  renderPlayers(); renderLineupChips(); tickMidnight();
 }
 function drawQR() {
   try { const qr = qrcode(0, 'M'); qr.addData(joinURL()); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
