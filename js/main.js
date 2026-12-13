@@ -2,7 +2,7 @@ import { $ } from './shared.js';
 const qs = new URLSearchParams(location.search);
 if (qs.has('host')) {
   document.body.classList.add('is-host');
-  import('./host.js').then(m => m.startHost());
+  import('./host.js').then(m => { m.startHost(); const n = +qs.get('bots'); if (n) setTimeout(() => import('./bots.js').then(b => b.startBots(window.__code(), n)), 1500); });
 } else if (qs.has('remote')) {
   document.body.classList.add('is-phone');
   import('./remote.js').then(m => m.startRemote(qs.get('remote').toUpperCase(), qs.get('k') || ''));

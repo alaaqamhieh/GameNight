@@ -52,6 +52,7 @@ function resumePrompt(saved) {
 
 function begin(state) {
   S = state;
+  window.__code = () => S.code;
   net?.close?.();
   net = connect(S.code, onMsg, ok => { const d = $('#netdot'); if (d) d.classList.toggle('on', ok); if (ok) push(); });
   setInterval(push, 2500);

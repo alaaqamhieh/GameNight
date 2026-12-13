@@ -15,7 +15,7 @@ function sb() {
 }
 
 // onMsg(msg) for every message from others; onStatus(ok:boolean)
-export function connect(code, onMsg, onStatus = () => {}) {
+export function connect(code, onMsg, onStatus = () => {}, opts = {}) {
   const name = 'mr-' + code.toLowerCase();
   if (LOCAL) {
     const bc = new BroadcastChannel(name);
@@ -23,7 +23,8 @@ export function connect(code, onMsg, onStatus = () => {}) {
     setTimeout(() => onStatus(true), 50);
     return { send: m => bc.postMessage(m), close: () => bc.close() };
   }
-  const ch = sb().channel(name, { config: { broadcast: { self: false, ack: false } } });
+  const cl = opts.fresh ? window.supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 20 } }, auth: { persistSession: false, autoRefreshToken: false, storageKey: 'b' + Math.random() } }) : sb();
+  const ch = cl.channel(name, { config: { broadcast: { self: false, ack: false } } });
   ch.on('broadcast', { event: 'm' }, ({ payload }) => onMsg(payload));
   let ok = false;
   const queue = [];
@@ -37,6 +38,6 @@ export function connect(code, onMsg, onStatus = () => {}) {
       if (ok) ch.send({ type: 'broadcast', event: 'm', payload: m });
       else if (queue.length < 20) queue.push(m);
     },
-    close() { sb().removeChannel(ch); }
+    close() { cl.removeChannel(ch); }
   };
 }

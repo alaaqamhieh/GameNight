@@ -11,3 +11,4 @@ A live party game night: the host screen runs on a TV or laptop, everyone plays 
 - Built-in questions live in `js/content.js`. Hosts can add their own from the lobby (saved on that device).
 
 Credits: map shapes from Natural Earth via world-atlas (ISC), word lists from SCOWL via wordlist-english (MIT), optional online questions from Open Trivia DB (CC BY-SA 4.0), Supabase JS (MIT), qrcode-generator (MIT).
+- Test: open `?host&bots=3` to add 3 simulated phones that connect through the live service.

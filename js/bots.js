@@ -1,0 +1,35 @@
+// Test bots: ?host&bots=3 adds simulated phones that connect through the real live service.
+import { connect } from './net.js';
+import { unhide } from './shared.js';
+const NAMES = ['Bot Sami', 'Bot Lina', 'Bot Omar', 'Bot Noor', 'Bot Zaid', 'Bot Huda'];
+export function startBots(code, n) {
+  for (let i = 0; i < Math.min(n, 6); i++) setTimeout(() => bot(code, i), 800 + i * 500);
+}
+function bot(code, i) {
+  const pid = 'bot' + i + Math.random().toString(36).slice(2, 6);
+  let S = null, done = '';
+  const net = connect(code, m => {
+    if (m?.t === 'who' && m.pid === pid) join();
+    if (m?.t !== 'state') return; S = m.s;
+    if (!S.players.some(p => p.id === pid)) return join();
+    const q = S.q; if (S.phase !== 'q' || !q) return;
+    const key = S.round.n + ':' + q.i; if (done === key) return; done = key;
+    setTimeout(() => act(q), 1500 + Math.random() * 4000);
+  }, ok => ok && join(), { fresh: true });
+  const send = (t, x) => net.send({ t, pid, qi: S?.q?.i, ...x });
+  function join() { net.send({ t: 'join', pid, name: NAMES[i], av: ['🤖', '👾', '🛸', '🎲', '🧩', '🎯'][i] }); setTimeout(() => net.send({ t: 'fact', pid, fact: `I am test bot number ${i + 1}` }), 500); }
+  function act(q) {
+    const r = Math.random(), t = q.type;
+    if (t === 'trivia' || t === 'hilo') send('ans', { a: Math.floor(r * (t === 'hilo' ? 2 : 4)) });
+    if (t === 'ballpark') send('ans', { a: Math.round(100 + r * 2000) });
+    if (['pin', 'street', 'culture'].includes(t)) send('ans', { a: { lat: -40 + r * 100, lon: -150 + Math.random() * 300 } });
+    if (t === 'emoji' || t === 'gibberish') send('ans', { a: 'no idea' });
+    if ((t === 'clues' || t === 'song') && r < .6) send('ans', { a: { ok: true } });
+    if (t === 'whos') { const others = S.players.filter(p => p.id !== pid); if (others.length && q.author !== pid) send('ans', { a: others[Math.floor(r * others.length)].id }); }
+    if (t === 'buzz') send('buzz');
+    if (t === 'lock') send('ans', { a: { rows: ['xpxcx', 'ccxpc', 'ccccc'], tries: 3, solved: true } });
+    if (t === 'groups') send('ans', { a: { found: 2, mistakes: 4 } });
+    if (t === 'wheel') { const w = unhide(q.k).slice(0, 3); send('ans', { a: { words: w } }); }
+  }
+  setInterval(() => net.send({ t: 'hi', pid }), 5000);
+}
