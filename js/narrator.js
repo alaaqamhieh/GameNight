@@ -22,23 +22,91 @@ export const GAME_HOW = {
   conquest: 'Welcome to Midnight Conquest. Each side starts with territories on the map. On your turn, place your new armies, attack neighbouring territories to take them over, then move your armies to strengthen your borders. Holding a whole realm earns bonus armies every turn, and taking a territory earns a card you can trade in for more. When the rounds run out, the side with the most stars wins.'
 };
 
-let voice = null;
-function pickVoice() {
+// ---------- voices ----------
+// Realistic voice: Kokoro-82M (Apache-2.0), the same open model as the Mafia narrator, running in the host's browser
+// through kokoro-js. The model downloads once (about 90 MB) and the browser caches it. Until it's ready, or if it
+// can't load, the browser's built-in voice is the fallback.
+export const VOICES = [['af_heart', 'Heart (US)'], ['af_bella', 'Bella (US)'], ['am_michael', 'Michael (US)'], ['bf_emma', 'Emma (UK)'], ['bm_george', 'George (UK)'], ['am_fenrir', 'Fenrir (US, deep)']];
+let voiceId = 'af_heart', tts = null, ttsLoad = null, ttsFailed = false, status = '', onStatus = () => {};
+const clips = new Map(); // text -> Promise<objectURL>
+let queue = Promise.resolve(), player = null, token = 0;
+const setStatus = s => { status = s; try { onStatus(s); } catch {} };
+export const voiceStatus = () => status;
+export function watchVoice(fn) { onStatus = fn || (() => {}); }
+export function setVoice(v) { if (!VOICES.some(x => x[0] === v) || v === voiceId) return; voiceId = v; clips.clear(); }
+
+export function loadRealVoice() {
+  if (tts) return Promise.resolve(tts);
+  if (ttsFailed) return Promise.resolve(null);
+  return ttsLoad ||= (async () => {
+    try {
+      setStatus('Loading the realistic voice…');
+      const { KokoroTTS } = await import('../vendor/kokoro.web.js');
+      const gpu = !!navigator.gpu && !!(await navigator.gpu.requestAdapter().catch(() => null));
+      const seen = {};
+      const progress_callback = p => {
+        if (p.status === 'progress' && p.total > 1e6) { seen[p.file] = [p.loaded, p.total]; const [l, t] = Object.values(seen).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]); setStatus(`Downloading the realistic voice… ${Math.round(l / t * 100)}%`); }
+      };
+      tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: gpu ? 'fp32' : 'q8', device: gpu ? 'webgpu' : 'wasm', progress_callback });
+      setStatus('Realistic voice ready');
+      return tts;
+    } catch (e) {
+      console.warn('Realistic voice did not load, using the browser voice', e);
+      ttsFailed = true; setStatus('Realistic voice did not load, using the browser voice'); return null;
+    }
+  })();
+}
+function clip(text) {
+  const key = voiceId + '|' + text;
+  if (!clips.has(key)) {
+    // one generation at a time keeps the TV responsive
+    const p = queue.then(async () => { const t = await loadRealVoice(); if (!t) return null; const a = await t.generate(text, { voice: voiceId, speed: 1 }); return URL.createObjectURL(a.toBlob()); });
+    queue = p.catch(() => {});
+    p.catch(() => clips.delete(key));
+    clips.set(key, p);
+  }
+  return clips.get(key);
+}
+// Make clips ahead of time so the narrator speaks right away.
+export function pregen(texts) { loadRealVoice().then(t => { if (t) texts.filter(Boolean).forEach(x => clip(x)); }); }
+
+let fallback = null;
+function pickFallback() {
   const vs = window.speechSynthesis?.getVoices?.() || [];
   const en = vs.filter(v => /^en/i.test(v.lang));
   return en.find(v => /natural|neural|premium|enhanced/i.test(v.name)) || en.find(v => /google (uk|us) english|samantha|daniel|aria|jenny|guy/i.test(v.name)) || en.find(v => v.default) || en[0] || vs[0] || null;
 }
-if (window.speechSynthesis) { voice = pickVoice(); speechSynthesis.onvoiceschanged = () => { voice = pickVoice(); }; }
-
-export const canSpeak = () => !!window.speechSynthesis;
-export function speak(text, { onend } = {}) {
-  if (!window.speechSynthesis || !text) { onend?.(); return; }
+if (window.speechSynthesis) { fallback = pickFallback(); speechSynthesis.onvoiceschanged = () => { fallback = pickFallback(); }; }
+function browserSay(text, done) {
+  if (!window.speechSynthesis) return done();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  if (voice) u.voice = voice;
-  u.rate = 0.98; u.pitch = 1; u.volume = 1;
-  u.onend = () => onend?.(); u.onerror = () => onend?.();
-  // Chrome can drop the first utterance right after cancel(); a short delay avoids that.
+  if (fallback) u.voice = fallback;
+  // Chrome sometimes never fires onend, so finish anyway after the expected length.
+  let fin = false; const end = () => { if (!fin) { fin = true; clearTimeout(t); done(); } };
+  const t = setTimeout(end, 2500 + text.split(/\s+/).length * 450);
+  u.rate = 0.98; u.onend = end; u.onerror = end;
   setTimeout(() => speechSynthesis.speak(u), 60);
 }
-export function hush() { try { window.speechSynthesis?.cancel(); } catch {} }
+
+export const canSpeak = () => true;
+// Speak one or more parts in order. Uses the realistic voice when it's ready (waiting a little for a clip),
+// otherwise the browser voice.
+export async function speak(parts, { onend } = {}) {
+  const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
+  const my = ++token; hush(true);
+  const useReal = !ttsFailed;
+  if (useReal) loadRealVoice();
+  for (const text of list) {
+    if (my !== token) return;
+    let url = null;
+    if (useReal && !ttsFailed) url = await Promise.race([clip(text), new Promise(r => setTimeout(() => r(null), tts ? 25000 : 8000))]).catch(() => null);
+    if (my !== token) return;
+    await new Promise(done => {
+      if (url) { player = new Audio(url); player.onended = done; player.onerror = () => browserSay(text, done); player.play().catch(() => browserSay(text, done)); }
+      else browserSay(text, done);
+    });
+  }
+  if (my === token) onend?.();
+}
+export function hush(keepToken) { if (!keepToken) token++; try { player?.pause(); } catch {} player = null; try { window.speechSynthesis?.cancel(); } catch {} }
