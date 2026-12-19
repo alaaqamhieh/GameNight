@@ -7,7 +7,7 @@ Object.assign(globalThis, { window: globalThis, matchMedia: () => ({ matches: fa
 const { HOW, GAME_HOW, MIDNIGHT_LINES } = await import('../../js/narrator.js');
 const { ROUNDS, TEAM_NAMES } = await import('../../js/shared.js');
 const { LINES: MAFIA } = await import('../../js/mafia-host.js');
-const { VO, HOWTO, CRIES } = await import('../../js/conquest-host.js');
+const { VO, HOWTO, CRIES, SHOW } = await import('../../js/conquest-host.js');
 const { TERR, REALMS } = await import('../../js/conquest-map.js');
 const { EVENTS, eventText } = await import('../../js/conquest-rules.js');
 
@@ -21,6 +21,7 @@ for (const [k, list] of Object.entries(MAFIA)) list.forEach((t, i) => add(t, `au
 add('Hello! I will be your narrator tonight.'); add('Narrator is on. I will explain each game before it starts.');
 Object.values(GAME_HOW).forEach(t => add(t));
 MIDNIGHT_LINES.forEach(t => add(t));
+SHOW.forEach(x => add(x.s));
 for (const t of Object.keys(ROUNDS)) add(`${ROUNDS[t].name}. ${HOW[t] || ''}`);
 // conquest
 Object.values(VO).forEach(t => add(t));
