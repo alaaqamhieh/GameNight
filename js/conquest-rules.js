@@ -15,7 +15,7 @@ export const FACTION_COLORS = ['#e07a5f', '#e9c46a', '#7fb8a4', '#b7a3e0', '#e7a
 const DEPLOY = { 2: 13, 3: 12, 4: 9, 5: 7, 6: 6 };
 
 export function conquestDefaults() {
-  return { cfg: { turn: 90, rounds: 8 }, phase: 'setup' };
+  return { cfg: { turn: 90, rounds: 8, missions: true }, phase: 'setup' };
 }
 
 export const ownedBy = (C, fid) => IDS.filter(id => C.own[id] === fid);
