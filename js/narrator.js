@@ -28,12 +28,30 @@ export const GAME_HOW = {
 // can't load, the browser's built-in voice is the fallback.
 export const VOICES = [['af_heart', 'Heart (US)'], ['af_bella', 'Bella (US)'], ['am_michael', 'Michael (US)'], ['bf_emma', 'Emma (UK)'], ['bm_george', 'George (UK)'], ['am_fenrir', 'Fenrir (US, deep)']];
 let voiceId = 'af_heart', tts = null, ttsLoad = null, ttsFailed = false, status = '', onStatus = () => {};
-const clips = new Map(); // text -> Promise<objectURL>
-let queue = Promise.resolve(), player = null, token = 0;
+const clips = new Map(); // voiceId|text -> Promise<objectURL>
+let token = 0;
 const setStatus = s => { status = s; try { onStatus(s); } catch {} };
 export const voiceStatus = () => status;
 export function watchVoice(fn) { onStatus = fn || (() => {}); }
-export function setVoice(v) { if (!VOICES.some(x => x[0] === v) || v === voiceId) return; voiceId = v; clips.clear(); }
+export function setVoice(v) {
+  if (!VOICES.some(x => x[0] === v) || v === voiceId) return;
+  voiceId = v; clips.clear();
+  jobs.length = 0; // drop clips queued for the old voice
+}
+
+// One audio element, reused for every clip. Safari and iOS only let a page play sound
+// from an element that was started inside a tap, so we start it (silently) on the first tap
+// and keep reusing it. A fresh `new Audio()` after a slow generation gets blocked.
+const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+const player = typeof Audio !== 'undefined' ? new Audio() : null;
+let unlocked = false;
+function unlock() {
+  if (unlocked || !player) return;
+  unlocked = true;
+  try { player.src = SILENT; const p = player.play(); p?.catch?.(e => { if (e?.name === 'NotAllowedError') unlocked = false; }); } catch { unlocked = false; }
+  try { window.speechSynthesis?.speak(new SpeechSynthesisUtterance('')); } catch {}
+}
+if (typeof window !== 'undefined') ['pointerdown', 'keydown', 'touchend'].forEach(e => window.addEventListener(e, unlock, { capture: true, passive: true }));
 
 export function loadRealVoice() {
   if (tts) return Promise.resolve(tts);
@@ -42,12 +60,12 @@ export function loadRealVoice() {
     try {
       setStatus('Loading the realistic voice…');
       const { KokoroTTS } = await import('../vendor/kokoro.web.js');
-      const gpu = !!navigator.gpu && !!(await navigator.gpu.requestAdapter().catch(() => null));
       const seen = {};
       const progress_callback = p => {
-        if (p.status === 'progress' && p.total > 1e6) { seen[p.file] = [p.loaded, p.total]; const [l, t] = Object.values(seen).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]); setStatus(`Downloading the realistic voice… ${Math.round(l / t * 100)}%`); }
+        if (p.status === 'progress' && p.total > 1e6) { seen[p.file] = [p.loaded, p.total]; const [l, t] = Object.values(seen).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]); setStatus(`Downloading the realistic voice… ${Math.round(l / t * 100)}% (first time only)`); }
       };
-      tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: gpu ? 'fp32' : 'q8', device: gpu ? 'webgpu' : 'wasm', progress_callback });
+      // The 8-bit model on the CPU sounds right on every browser. The GPU path garbles audio on some machines.
+      tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm', progress_callback });
       setStatus('Realistic voice ready');
       return tts;
     } catch (e) {
@@ -56,16 +74,31 @@ export function loadRealVoice() {
     }
   })();
 }
-function clip(text) {
-  const key = voiceId + '|' + text;
-  if (!clips.has(key)) {
-    // one generation at a time keeps the TV responsive
-    const p = queue.then(async () => { const t = await loadRealVoice(); if (!t) return null; const a = await t.generate(text, { voice: voiceId, speed: 1 }); return URL.createObjectURL(a.toBlob()); });
-    queue = p.catch(() => {});
-    p.catch(() => clips.delete(key));
-    clips.set(key, p);
+
+// Clips are made one at a time. Lines the narrator needs right now jump ahead of ones made in advance.
+const jobs = []; let working = false;
+async function work() {
+  if (working) return; working = true;
+  while (jobs.length) {
+    const j = jobs.shift();
+    try {
+      const t = await loadRealVoice(); if (!t) { j.res(null); continue; }
+      const a = await t.generate(j.text, { voice: j.voice, speed: 1 });
+      j.res(URL.createObjectURL(a.toBlob()));
+    } catch (e) { console.warn('Voice clip failed', e); j.rej(e); }
   }
-  return clips.get(key);
+  working = false;
+}
+function clip(text, urgent) {
+  const key = voiceId + '|' + text;
+  if (clips.has(key)) {
+    if (urgent) { const i = jobs.findIndex(j => j.key === key); if (i > 0) jobs.unshift(...jobs.splice(i, 1)); }
+    return clips.get(key);
+  }
+  const p = new Promise((res, rej) => { const j = { key, text, voice: voiceId, res, rej }; urgent ? jobs.unshift(j) : jobs.push(j); });
+  p.catch(() => clips.delete(key));
+  clips.set(key, p); work();
+  return p;
 }
 // Make clips ahead of time so the narrator speaks right away.
 export function pregen(texts) {
@@ -103,29 +136,52 @@ const recFile = text => recorded[String(text).trim()] || null;
 export const hasRecording = text => !!recFile(text);
 
 export const canSpeak = () => true;
-// Speak one or more parts in order. Uses the realistic voice when it's ready (waiting a little for a clip),
-// otherwise the browser voice.
+const wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]).catch(() => null);
+let stopCur = null;
+function playUrl(url) {
+  return new Promise(done => {
+    if (!player) return done(false);
+    let fin = false; const end = ok => { if (!fin) { fin = true; player.onended = player.onerror = null; stopCur = null; done(ok); } };
+    stopCur = () => end(true);
+    player.onended = () => end(true); player.onerror = () => end(false);
+    player.src = url;
+    const p = player.play(); p?.catch?.(() => end(false));
+  });
+}
+// Speak one or more parts in order with the realistic voice, falling back to the browser voice.
+// test: true (the "Hear it" button) waits for the download instead of falling back, so you hear the real voice.
 // late: for live commentary, skip a line whose realistic clip isn't ready within this many ms (instead of waiting).
-export async function speak(parts, { onend, late } = {}) {
+export async function speak(parts, { onend, test, late } = {}) {
   const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
   const my = ++token; hush(true);
   await Promise.race([recReady, new Promise(r => setTimeout(r, 1500))]);
   if (my !== token) return;
-  const useReal = !ttsFailed && list.some(t => !recFile(t));
-  if (useReal) loadRealVoice();
+  if (!ttsFailed && list.some(t => !recFile(t))) {
+    const loading = !tts;
+    const t = await (test ? loadRealVoice() : wait(loadRealVoice(), late || 15000));
+    if (my !== token) return;
+    if (t && loading) setStatus('Realistic voice ready');
+  }
   for (const text of list) {
     if (my !== token) return;
     const rec = recFile(text);
-    if (rec) { await new Promise(done => { player = new Audio(rec); player.onended = done; player.onerror = () => browserSay(text, done); player.play().catch(() => browserSay(text, done)); }); continue; }
+    if (rec) { if (!(await playUrl(rec)) && my === token) await new Promise(done => browserSay(text, done)); continue; }
     let url = null;
-    if (useReal && !ttsFailed) url = await Promise.race([clip(text), new Promise(r => setTimeout(() => r(null), late || (tts ? 25000 : 8000)))]).catch(() => null);
+    if (tts) {
+      const c = clip(text, true);
+      if (test) setStatus('Getting the voice ready…');
+      url = await wait(c, test ? 60000 : late || 25000);
+      if (test && my === token) setStatus('Realistic voice ready');
+    }
     if (my !== token) return;
     if (late && !url && tts) continue; // realistic voice is on but this clip is too slow to still be news: skip it
-    await new Promise(done => {
-      if (url) { player = new Audio(url); player.onended = done; player.onerror = () => browserSay(text, done); player.play().catch(() => browserSay(text, done)); }
-      else browserSay(text, done);
-    });
+    const ok = url && await playUrl(url);
+    if (my !== token) return;
+    if (!ok) {
+      if (url) console.warn('The browser blocked the voice clip; tap the screen once and try again');
+      await new Promise(done => browserSay(text, done));
+    }
   }
   if (my === token) onend?.();
 }
-export function hush(keepToken) { if (!keepToken) token++; try { player?.pause(); } catch {} player = null; try { window.speechSynthesis?.cancel(); } catch {} }
+export function hush(keepToken) { if (!keepToken) token++; try { player?.pause(); } catch {} stopCur?.(); try { window.speechSynthesis?.cancel(); } catch {} }

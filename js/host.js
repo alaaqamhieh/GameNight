@@ -416,8 +416,8 @@ function renderLobby() {
   $('#mid').onclick = midnight;
   $('#remote').onclick = remoteQR;
   $('#narr') && ($('#narr').onclick = () => { S.narr = !S.narr; changed(); renderLobby(); if (S.narr) { speak('Narrator is on. I will explain each game before it starts.'); pregenAll(); } else hush(); });
-  $('#narrVoice') && ($('#narrVoice').onchange = e => { S.voice = e.target.value; setVoice(S.voice); changed(); speak('Hello! I will be your narrator tonight.'); pregenAll(); });
-  $('#narrTest') && ($('#narrTest').onclick = () => speak('Hello! I will be your narrator tonight.'));
+  $('#narrVoice') && ($('#narrVoice').onchange = e => { S.voice = e.target.value; setVoice(S.voice); changed(); hearIt(); pregenAll(); });
+  $('#narrTest') && ($('#narrTest').onclick = hearIt);
   if (S.narr) pregenAll();
   $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -584,6 +584,11 @@ function openDialog(title, body) {
 }
 
 let narrated = '';
+function hearIt() {
+  const b = $('#narrTest'); if (b) b.disabled = true;
+  const done = () => { const x = $('#narrTest'); if (x) x.disabled = false; };
+  speak('Hello! I will be your narrator tonight.', { test: true, onend: done }).finally(done);
+}
 watchVoice(st => { const el = $('#narrStatus'); if (el) el.textContent = st; });
 const roundLine = t => `${ROUNDS[t].name}. ${HOW[t] || ''}`;
 function pregenAll() { if (!S.narr) return; pregen(['Hello! I will be your narrator tonight.', S.game === 'night' ? GAME_HOW.night : GAME_HOW[S.game], ...(S.game === 'night' ? [...new Set(S.plan.map(r => r.type))].map(roundLine) : [])]); }
