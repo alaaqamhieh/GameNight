@@ -7,14 +7,14 @@ import { CARD, MAX_CARDS, NEUTRAL, NEUTRAL_COLOR, ownedBy, income, stars, bestSe
 import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner, battleHTML, CRIES } from './conquest-host.js';
 import { winnerCard, shareCard } from './conquest-card.js';
 
-let clockT = 0, endAt = 0, pausedNow = false, myMis = null, misOpen = false, misSeen = false;
+let cheerK = -1, cheerUntil = 0, myTurnNow = false, clockT = 0, endAt = 0, pausedNow = false, myMis = null, misOpen = false, misSeen = false;
 // my side's secret mission, sent privately by the TV
 export function conquestMission(d) { myMis = d; }
 let truceOpen = false, cryOpen = false, spyOpen = false, sheetMin = false, gameFor = '', sel = { from: null, to: null }, selFor = '', zoomSt = { vb: null }, lastTap = null, count = 0, stack = [], removing = false, showHow = false, prev = null, lastTurn = '', lastK = -1; const fxAt = {};
 export function conquestClock(Q) { endAt = Date.now() + (Q?.leftMs || 0); pausedNow = !!Q?.paused; }
 export function conquestKey(S, me) {
   const Q = S.cq || {};
-  return ['cq', !!(S.cq?.rdy || {})[me], sheetMin, truceOpen, cryOpen, spyOpen, JSON.stringify(Q.cries || {}), JSON.stringify(Q.spy || null), JSON.stringify(Q.offers || []), JSON.stringify(Q.truces || []), Q.event?.id, !!Q.busy, showHow, misOpen, misSeen, myMis && JSON.stringify(myMis), Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
+  return ['cq', cheerUntil > Date.now(), !!(S.cq?.rdy || {})[me], sheetMin, truceOpen, cryOpen, spyOpen, JSON.stringify(Q.cries || {}), JSON.stringify(Q.spy || null), JSON.stringify(Q.offers || []), JSON.stringify(Q.truces || []), Q.event?.id, !!Q.busy, showHow, misOpen, misSeen, myMis && JSON.stringify(myMis), Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
 }
 
 export function vConquest({ S, me, send, frame, app }) {
@@ -22,6 +22,7 @@ export function vConquest({ S, me, send, frame, app }) {
   const fac = id => Q.factions.find(f => f.id === id), color = id => fac(id)?.color || NEUTRAL_COLOR;
   const mine = Q.factions.find(f => !f.out && f.members.includes(me.pid));
   const fid = mine?.id, myTurn = Q.phase === 'turn' && Q.order[Q.cur] === fid && !Q.paused;
+  myTurnNow = myTurn;
   const turnKey = Q.phase + Q.round + ':' + Q.cur + ':' + Q.step;
   if (selFor !== turnKey) { selFor = turnKey; sel = { from: null, to: null }; count = 0; stack = []; removing = false; }
   const P = id => S.players.find(p => p.id === id) || { name: '?', av: '' };
@@ -29,7 +30,7 @@ export function vConquest({ S, me, send, frame, app }) {
   const clock = Q.leftMs ? '<span class="pclock cq-pclock" id="pclock"></span>' : '';
   const tk = Q.phase === 'turn' ? Q.round + ':' + Q.cur : Q.phase;
   if (tk !== lastTurn) {
-    if (lastTurn && Q.phase === 'turn') { const cf = fac(Q.order[Q.cur]); if (cf.id === fid) { banner('<b>Your turn!</b><span>Place your new armies first</span>', 'turn mine', 2400, 'turn'); fx.sound('myturn'); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } else banner(`<b style="color:${cf.color}">${esc(cf.name)}'s turn</b>`, 'turn', 1800, 'turn'); }
+    if (lastTurn && Q.phase === 'turn') { const cf = fac(Q.order[Q.cur]); if (cf.id === fid) { banner('<b>Your turn!</b><span>Place your new armies first</span>', 'turn mine', 2400, 'turn'); fx.sound('myturn'); flashTitle(); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } else banner(`<b style="color:${cf.color}">${esc(cf.name)}'s turn</b>`, 'turn', 1800, 'turn'); }
     lastTurn = tk; showHow = Q.phase === 'intro'; misOpen = false;
   }
   const fresh = Q.last && Q.last.k !== lastK; if (fresh && lastK >= 0) { if (Q.last.cine) { const L = Q.last; banner(`<small>Battle</small><b>Watch the TV</b><span>${esc(TERR[L.from].name)} attacks ${esc(TERR[L.to].name)}</span>`, 'turn', Math.min(3200, L.cine), 'tvbattle'); setTimeout(() => banner(battleHTML(L, fac), 'dicepop p ' + (L.won ? 'won' : ''), 3400, 'dice'), Math.round(L.cine * .66)); } else if (Q.last.att !== fid) banner(battleHTML(Q.last, fac), 'dicepop p ' + (Q.last.won ? 'won' : ''), 3400, 'dice'); } if (Q.last) lastK = Q.last.k;
@@ -116,6 +117,10 @@ export function vConquest({ S, me, send, frame, app }) {
   const E = Q.phase === 'turn' && Q.event && EVENTS[Q.event.id];
   const evChip = E ? `<div class="cq-ev p">${ic(E.ic)}<div><b>${esc(E.name)}</b><span>${esc(eventText(Q.event))}</span></div></div>` : '';
   const truceOn = Q.cfg?.truces !== false && Q.phase === 'turn' && fid;
+  const LB = Q.last, inFight = LB && (LB.att === fid || LB.def === fid);
+  if (LB && LB.cine && Q.busy > 0 && cheerK !== LB.k) { cheerK = LB.k; cheerUntil = Date.now() + Q.busy; setTimeout(() => { if (cheerK === LB.k) vConquest({ S, me, send, frame, app }); }, Q.busy + 250); }
+  const cheering = !!(mine && LB && LB.cine && cheerUntil > Date.now() && cheerK === LB.k && !inFight && Q.phase === 'turn');
+  const cheerBox = cheering ? `<div class="cq-cheerp"><p>${ic('megaphone')}Cheer them on</p><div class="cq-btns two"><button class="btn" data-cheer="a" style="--fc:${color(LB.att)}">${esc(fac(LB.att)?.name || '')}</button><button class="btn" data-cheer="d" style="--fc:${color(LB.def)}">${esc(fac(LB.def)?.name || 'Defenders')}</button></div></div>` : '';
   const offersIn = truceOn ? (Q.offers || []).filter(o => o.to === fid) : [];
   const offerBox = offersIn.slice(0, 1).map(o => `<div class="cq-offer" style="--fc:${color(o.from)}">${ic('handshake')}<div><b>${esc(fac(o.from)?.name || '')} offers a truce</b><span>No attacks between you until round ${Q.round + 2}. Breaking it costs a card.${offersIn.length > 1 ? ` ${offersIn.length - 1} more offer${offersIn.length > 2 ? 's' : ''} after this one.` : ''}</span><div class="cq-btns two"><button class="btn ghost" data-tno="${o.from}">No thanks</button><button class="btn" data-tyes="${o.from}">Accept</button></div></div></div>`).join('');
   const others = truceOn ? Q.factions.filter(f => !f.out && f.id !== fid && f.id !== NEUTRAL) : [];
@@ -138,8 +143,8 @@ export function vConquest({ S, me, send, frame, app }) {
   const mapHTML = game ? map.replace('class="cq-map', 'class="cq-map fill') : map;
   const wrap = `<div class="cq-mapwrap">${mapHTML}${document.fullscreenEnabled ? `<button class="cq-fs" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}<button class="cq-zoom cq-snd" id="cqsnd" aria-label="${fx.vol() ? 'Turn sound off' : 'Turn sound on'}">${ic(fx.vol() ? 'volume-2' : 'volume-x')}</button><div class="cq-zooms"><button class="cq-zoom" id="cqzoom" aria-label="Zoom in">+</button>${zoomSt.vb ? '<button class="cq-zoom" id="cqzoomout" aria-label="Zoom out">−</button>' : ''}</div><p class="cq-pinch">${zoomSt.vb ? 'Drag to move around' : 'Pinch with two fingers to zoom'}</p></div>`;
   app.innerHTML = game
-    ? frame(`<section class="pbody cqp-body game">${wrap}<div class="cqp-hud">${me2}<div class="cqp-pop">${offerBox}${spyBox}${cryBox}${truceBox}${misBox}${howBox}</div></div><div class="cqp-sheet ${sheetMin ? 'min' : ''}"><button class="cqp-grab" id="cqgrab" aria-label="${sheetMin ? 'Show controls' : 'Hide controls'}"><i></i></button><div class="cq-head">${head}${evChip}</div>${body}</div></section>`, 'cqp cqp-game')
-    : frame(`<section class="pbody cqp-body">${me2}${offerBox}${spyBox}${cryBox}${truceBox}${misBox}${howBox}<div class="cq-head">${head}${evChip}</div>
+    ? frame(`<section class="pbody cqp-body game">${wrap}<div class="cqp-hud">${me2}<div class="cqp-pop">${cheerBox}${offerBox}${spyBox}${cryBox}${truceBox}${misBox}${howBox}</div></div><div class="cqp-sheet ${sheetMin ? 'min' : ''}"><button class="cqp-grab" id="cqgrab" aria-label="${sheetMin ? 'Show controls' : 'Hide controls'}"><i></i></button><div class="cq-head">${head}${evChip}</div>${body}</div></section>`, 'cqp cqp-game')
+    : frame(`<section class="pbody cqp-body">${me2}${cheerBox}${offerBox}${spyBox}${cryBox}${truceBox}${misBox}${howBox}<div class="cq-head">${head}${evChip}</div>
     ${wrap}${body}</section>`, 'cqp');
 
   // ---------- wiring ----------
@@ -157,6 +162,7 @@ export function vConquest({ S, me, send, frame, app }) {
   $('#cqcryp') && ($('#cqcryp').onclick = () => { cryOpen = !cryOpen; rerender(); });
   $('#cqspyp') && ($('#cqspyp').onclick = () => { spyOpen = !spyOpen; rerender(); });
   $$('[data-cry]').forEach(b => b.onclick = () => { send('ccry', { i: +b.dataset.cry }); (Q.cries ||= {})[fid] = +b.dataset.cry; cryOpen = false; buzz(); rerender(); });
+  $$('[data-cheer]').forEach(b => b.onclick = () => { send('ccheer', { s: b.dataset.cheer }); buzz(); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); });
   $$('[data-spy]').forEach(b => b.onclick = () => { send('cspy', { on: b.dataset.spy }); spyOpen = false; b.disabled = true; buzz(); });
   $('#cqsave') && ($('#cqsave').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await shareCard(await winnerCard(Q, fac)); } finally { b.disabled = false; } });
   $('#cqtrp') && ($('#cqtrp').onclick = () => { truceOpen = !truceOpen; rerender(); });
@@ -205,3 +211,9 @@ export function vConquest({ S, me, send, frame, app }) {
   if (cl) { const f = () => { const s = Math.max(0, Math.ceil((endAt - Date.now()) / 1000)); cl.textContent = pausedNow ? 'Paused' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; cl.classList.toggle('hurry', s <= 10); }; f(); clockT = setInterval(f, 500); }
 }
 const buzz = () => { if (navigator.vibrate) navigator.vibrate(15); };
+// tab title blinks "Your turn" while the phone is on another app or tab
+let titleT = 0; const baseTitle = document.title;
+function flashTitle() { clearInterval(titleT); let on = false; titleT = setInterval(() => { if (!document.hidden) { clearInterval(titleT); document.title = baseTitle; return; } on = !on; document.title = on ? 'Your turn!' : baseTitle; }, 900); }
+// a soft reminder if nobody has touched the phone with 20 seconds left on their turn
+let nudged = '', touched = 0; addEventListener('pointerdown', () => { touched = Date.now(); }, { passive: true });
+setInterval(() => { const left = endAt - Date.now(); if (!myTurnNow || pausedNow || !endAt) return; if (left < 20000 && left > 15000 && nudged !== lastTurn && Date.now() - touched > 15000) { nudged = lastTurn; fx.sound('nudge'); if (navigator.vibrate) navigator.vibrate([60, 80, 60]); } }, 1000);

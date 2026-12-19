@@ -219,7 +219,8 @@ export function createConquest(ctx) {
   }
 
   // ---------- start ----------
-  function start() {
+  function start(rematch) {
+    rematch = rematch === true;
     const S = ctx.S(), sides = planFactions();
     if (sides.length < 2) { ctx.toast('Conquest needs at least 2 players or teams.'); return; }
     if (sides.length > 6) { ctx.toast('Up to 6 sides. Switch to Teams for bigger groups.'); return; }
@@ -236,7 +237,9 @@ export function createConquest(ctx) {
     c.phase = 'intro'; c.deadline = 0; c.rdy = {};
     if (voiceOn()) pregen([...Object.values(VO).filter(v => c.missions || v !== VO.missions), ...LINES(c), ...(c.cfg.events !== false ? EVENT_LINES : [])]);
     S.phase = 'conquest';
-    log('The land is dealt.');
+    log(rematch ? `Rematch ${(c.seriesN || 0) + 1}: same sides, a new deal.` : 'The land is dealt.');
+    if (!rematch) c.series = null, c.seriesN = 0;
+    if (rematch) { loop(); return afterIntro(); } // everyone already knows how to play
     fx.sound('q'); ctx.changed(); ctx.render(); loop();
   }
   const afterIntro = () => C().missions ? beginMissions() : beginDeploy();
@@ -332,6 +335,9 @@ export function createConquest(ctx) {
     // allies: a truce still standing through the final round shares the win
     const allies = why === 'time' && c.cfg.truces !== false ? (c.truces || []).filter(t => t.until > (c.cfg.rounds || c.round) && (t.a === rank[0].id || t.b === rank[0].id)).map(t => t.a === rank[0].id ? t.b : t.a).filter(id => fac(id) && !fac(id).out) : [];
     Object.assign(c, { phase: 'end', end: { why, winner: rank[0].id, allies, rank, missions, daily: c.daily }, deadline: 0, step: null, sel: null });
+    // a running tally across rematches, by side name (sides stay the same in a rematch)
+    c.series ||= {}; c.seriesN = (c.seriesN || 0) + 1;
+    [rank[0].id, ...allies].forEach(id => { const n = fac(id)?.name; if (n) c.series[n] = (c.series[n] || 0) + 1; });
     log(allies.length ? `${[rank[0].id, ...allies].map(id => fac(id).name).join(' and ')} win together, allies to the end!` : `${fac(rank[0].id).name} wins!`);
     say(allies.length ? ['Allies to the end!', 'They win together!'] : why === 'mission' ? ['A secret mission is complete!', winLine(fac(rank[0].id).name)] : winLine(fac(rank[0].id).name), true);
     fx.sound('win'); fx.confetti(6000); glide(null);
@@ -465,10 +471,30 @@ export function createConquest(ctx) {
   function onMsg(pid, m) {
     const c = C(); if (ctx.S().phase !== 'conquest') return;
     const fid = fidOf(pid); if (!fid) return;
+    if (m.t === 'ccheer') return cheer(pid, fid, m.s);
     if (m.t === 'cready' && (c.phase === 'intro' || c.phase === 'missions')) { (c.rdy ||= {})[pid] = 1; if (allRead()) { c.phase === 'intro' ? afterIntro() : beginDeploy(); } else { ctx.changed(); ctx.render(); } return; }
     actor = pid;
     if (act(fid, m)) { ctx.changed(); ctx.render(); }
     actor = '';
+  }
+  // cheer meter: players outside a battle tap to cheer a side; the crowd gets louder and a meter fills on the TV.
+  // It only cheers, it never changes the dice.
+  const cheerGap = {};
+  function cheer(pid, fid, side) {
+    const c = C(), L = c.last; if (!L || !(c.busyUntil > Date.now()) || (side !== 'a' && side !== 'd')) return;
+    if (fid === L.att || fid === L.def) return; // the two sides in the fight can't cheer themselves
+    const now = Date.now(); if (now - (cheerGap[pid] || 0) < 220) return; cheerGap[pid] = now;
+    if (!c.cheer || c.cheer.k !== L.k) c.cheer = { k: L.k, a: 0, d: 0 };
+    c.cheer[side]++;
+    const tot = c.cheer.a + c.cheer.d; fx.sound('cheer', tot);
+    drawCheer(c.cheer, 6);
+  }
+  function drawCheer(ch, tries) {
+    const ov = document.querySelector('.cqx'); if (!ov) { if (tries > 0) setTimeout(() => { if (C().cheer === ch) drawCheer(ch, tries - 1); }, 400); return; }
+    const c = { cheer: ch };
+    let m = ov.querySelector('.cqx-cheer'); if (!m) { ov.insertAdjacentHTML('beforeend', '<div class="cqx-cheer"><span class="lb">Crowd</span><div class="bar"><i class="a"></i><i class="d"></i></div></div>'); m = ov.querySelector('.cqx-cheer'); }
+    m.querySelector('.a').style.flexGrow = String(c.cheer.a + .001); m.querySelector('.d').style.flexGrow = String(c.cheer.d + .001);
+    m.classList.remove('pulse'); void m.offsetWidth; m.classList.add('pulse');
   }
   // the how-to and mission screens wait for people to read: they move on when every player taps Ready, or the host taps Next
   const humans = () => C().factions.flatMap(f => f.out ? [] : f.members).filter(id => !String(id).startsWith('bot'));
@@ -626,6 +652,7 @@ export function createConquest(ctx) {
       const w = fac(c.end.winner);
       const al = (c.end.allies || []).map(fac).filter(Boolean);
       head = `<p class="kicker">${al.length ? 'Allies to the end' : c.end.why === 'rule' ? 'The Middle East is united' : c.end.why === 'mission' ? 'Secret mission complete' : 'Time is up'}</p><h2 class="cq-h win" style="--fc:${w.color}">${[w, ...al].map(f => `<span style="color:${f.color}">${esc(f.name)}</span>`).join(' &amp; ')} ${al.length ? 'win together!' : 'wins!'}</h2><p class="muted">${[w, ...al].flatMap(members).map(p => esc(p.name)).join(', ')}</p>${c.end.daily ? `<p class="cq-daily">${ic('calendar')}Daily map, ${esc(c.end.daily)}</p>` : ''}${misList(c.end.missions)}`;
+      if (c.seriesN > 1 && c.series) head += `<p class="cq-series">${ic('trophy')}<span>After ${c.seriesN} games: ${Object.entries(c.series).sort((a, b) => b[1] - a[1]).map(([n, w]) => `<b>${esc(n)}</b> ${w}`).join(' · ')}</span></p>`;
     }
     const battle = L && c.phase !== 'deploy' ? `<div class="cq-battle ${fresh ? 'fresh' : ''}"><p class="small"><b style="color:${color(L.att)}">${esc(fac(L.att)?.name)}</b> ${TERR[L.from].name} → ${TERR[L.to].name} <b style="color:${color(L.def)}">${esc(fac(L.def)?.name)}</b></p>${diceHTML(L)}<p class="cq-res">${L.won ? `${TERR[L.to].name} taken!` : `Attacker lost ${L.al}, defender lost ${L.dl}`}</p></div>` : '';
     const rows = (c.phase === 'end' ? c.end.rank.map(r => fac(r.id)) : c.factions.filter(f => f.id !== NEUTRAL || ownedBy(c, NEUTRAL).length))
@@ -635,7 +662,7 @@ export function createConquest(ctx) {
         return `<div class="cq-row ${f.out ? 'out' : ''} ${curF?.id === f.id ? 'now' : ''}" style="--fc:${f.color}"><span class="cq-dot"></span><span class="nm">${esc(f.name)}${f.out ? ' <small>out</small>' : ''}${realms.length ? `<small class="rl">${realms.map(k => REALMS[k].name).join(', ')}</small>` : ''}</span><span title="Stars">${ic('star')}${stars(c, f.id)}</span><span title="Territories">${ownedBy(c, f.id).length}</span><span title="Armies">${c.cfg.fog && c.phase !== 'end' ? '?' : armiesOf(c, f.id)}</span><span title="Cards">${f.id === NEUTRAL ? '' : (c.cards[f.id] || []).length + ' cards'}</span></div>`;
       }).join('');
     let ctrls = '';
-    if (c.phase === 'end') ctrls = `<button class="btn ghost" id="cqcard">${ic('share-2')}Winner picture</button>${(c.hist || []).length ? `<button class="btn ghost" id="cqreplay">${ic('film')}Replay</button>` : ''}<button class="btn ghost" id="cqlobby">Back to lobby</button><button class="btn big" data-next id="cqagain">Play again</button>`;
+    if (c.phase === 'end') ctrls = `<button class="btn ghost" id="cqcard">${ic('share-2')}Winner picture</button>${(c.hist || []).length ? `<button class="btn ghost" id="cqreplay">${ic('film')}Replay</button>` : ''}<button class="btn ghost" id="cqlobby">Back to lobby</button><button class="btn big" data-next id="cqagain">${ic('rotate-ccw')}Rematch</button>`;
     else ctrls = `<button class="btn ghost" id="cqpause">${c.paused ? 'Resume' : 'Pause'}</button>${c.phase === 'turn' && c.deadline ? '<button class="btn ghost" id="cqplus">+30 sec</button>' : ''}${c.phase === 'turn' ? '<button class="btn ghost" id="cqskip" title="Let the computer finish this turn">Auto-play turn</button>' : '<button class="btn big" data-next id="cqgo">Start now</button>'}<button class="btn ghost" id="cqstop">End game</button>`;
     ctx.app().innerHTML = ctx.shell(`<main class="cq">
       <section class="cq-board ${curF ? 'has-bar' : ''}">${curF ? tbar(c, curF) : ''}${map}<button class="btn small ghost cq-reset" id="cqreset" ${tvZoom.vb ? '' : 'hidden'}>Show whole map</button></section>
@@ -653,8 +680,8 @@ export function createConquest(ctx) {
     $('#cqskip') && ($('#cqskip').onclick = autoTurn);
     $('#cqgo') && ($('#cqgo').onclick = () => finishDeploy());
     $('#cqstop') && ($('#cqstop').onclick = () => { if ($('#cqstop').dataset.sure) endGame('time'); else { $('#cqstop').dataset.sure = 1; $('#cqstop').textContent = 'Sure? Score now'; } });
-    $('#cqlobby') && ($('#cqlobby').onclick = () => { S.phase = 'lobby'; c.phase = 'setup'; ctx.changed(); ctx.render(); });
-    $('#cqagain') && ($('#cqagain').onclick = start);
+    $('#cqlobby') && ($('#cqlobby').onclick = () => { c.series = null; c.seriesN = 0; S.phase = 'lobby'; c.phase = 'setup'; ctx.changed(); ctx.render(); });
+    $('#cqagain') && ($('#cqagain').onclick = () => start(true));
     $('#cqreplay') && ($('#cqreplay').onclick = replay);
     $('#cqcard') && ($('#cqcard').onclick = async () => {
       const b = $('#cqcard'); b.disabled = true;
@@ -722,5 +749,12 @@ export function createConquest(ctx) {
     $('#cqread').onclick = () => speak(HOWTO.map((h, i) => `Step ${i + 1}. ${h.t}. ${h.d}`).join(' '));
     loop();
   }
-  return { setupHTML, wireSetup, start, onMsg, pub, render, pushPrivate };
+  // pause and resume from outside (the midnight countdown); returns true when it did pause
+  function hold(on) {
+    const c = C(); if (!c || (c.phase !== 'turn' && c.phase !== 'deploy')) return false;
+    if (on) { if (c.paused) return false; c.paused = Date.now(); }
+    else { if (!c.paused) return false; if (c.deadline) c.deadline += Date.now() - c.paused; c.paused = 0; }
+    ctx.changed(); ctx.render(); return true;
+  }
+  return { setupHTML, wireSetup, start, onMsg, pub, render, pushPrivate, hold };
 }

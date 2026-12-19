@@ -40,7 +40,8 @@ export function setVoice(v) { if (!VOICES.some(x => x[0] === v) || v === voiceId
 const UA = navigator.userAgent || '';
 export const lightDevice = /iPhone|iPad|iPod|Android|Mobile/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ||
   (navigator.deviceMemory && navigator.deviceMemory <= 4) || matchMedia('(pointer: coarse)').matches;
-if (lightDevice) { ttsFailed = true; status = 'Recorded voice, with this device\'s voice for the rest'; }
+ttsFailed = true; // the older in-browser voice sounded robotic, so only recorded lines are spoken now
+if (lightDevice) { status = ''; }
 export function loadRealVoice() {
   if (tts) return Promise.resolve(tts);
   if (ttsFailed) return Promise.resolve(null);
@@ -122,7 +123,8 @@ export async function speak(parts, { onend, late } = {}) {
   for (const text of list) {
     if (my !== token) return;
     const rec = recFile(text);
-    if (rec) { await new Promise(done => { player = new Audio(rec); player.onended = done; player.onerror = () => browserSay(text, done); player.play().catch(() => browserSay(text, done)); }); continue; }
+    if (rec) { await new Promise(done => { player = new Audio(rec); player.onended = done; player.onerror = done; player.play().catch(done); }); continue; }
+    continue; // not recorded yet: stay quiet rather than use a robotic voice
     let url = null;
     if (useReal && !ttsFailed) url = await Promise.race([clip(text), new Promise(r => setTimeout(() => r(null), late || (tts ? 25000 : 8000)))]).catch(() => null);
     if (my !== token) return;

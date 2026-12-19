@@ -7,7 +7,24 @@ function ac() {
   if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = vol; master.connect(ctx.destination); } catch { return null; } }
   if (ctx.state === 'suspended') ctx.resume(); return ctx;
 }
-addEventListener('pointerdown', () => ac(), { once: true });
+// iPhones keep sound locked until a tap, and lock it again after the screen sleeps: unlock on every tap if needed,
+// with a silent blip so Safari treats the sound as started by the person
+// iPhones mute web sound when the ring switch is on silent; as a 'playback' session it plays like a video does
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+const touchy = matchMedia('(pointer: coarse)').matches;
+// on phones, a clear button until the first tap turns sound on
+let gate = null;
+function showGate() {
+  if (!touchy || gate || unlock.done) return;
+  gate = document.createElement('button'); gate.className = 'soundgate'; gate.type = 'button';
+  gate.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/></svg>Tap for sound';
+  gate.onclick = () => { unlock(); tone(880, .12, 'sine', .12); gate.remove(); };
+  document.body.append(gate);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showGate); else setTimeout(showGate, 0);
+const unlock = () => { const c = ac(); if (!c || c.state === 'running' && unlock.done) return; try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlock.done = true; gate?.remove(); } catch {} };
+['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, unlock, { passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx?.state === 'suspended') ctx.resume().catch(() => {}); });
 const live = () => { const c = ac(); return c && !muted && vol > 0 ? c : null; };
 function tone(f, d = .12, type = 'sine', v = .15, when = 0, f2 = 0) {
   const c = live(); if (!c) return;
@@ -54,7 +71,13 @@ const SOUNDS = {
   capture: () => { noise(.06, .25, 0, { type: 'highpass', f: 2500 }); brass(392, .22, .09, .02); brass(523, .45, .1, .2); },
   hold: () => { drum(.3); brass(262, .9, .07, .05); brass(330, .9, .06, .05); brass(392, 1, .07, .05); },
   turn: () => { const c = live(); if (!c) return; brass(110, 1.1, .12); brass(165, .9, .06, .12); },
-  myturn: () => { tone(988, .16, 'triangle', .13); tone(1319, .3, 'triangle', .13, .12); },
+  myturn: () => { tone(784, .5, 'sine', .11); tone(1175, .55, 'sine', .1, .1); tone(1568, .8, 'sine', .09, .22); tone(2349, .9, 'sine', .03, .22); },
+  // fireworks: a deep thump with a hiss, and a crackle
+  boom: () => { tone(vary(70), .9, 'sine', .3, 0, 38); noise(1.1, .16, 0, { f: vary(600), f2: 120 }); },
+  pop: () => { for (let i = 0; i < 9; i++) noise(.03, .09, .05 + i * .05 + Math.random() * .04, { type: 'highpass', f: vary(3500) }); },
+  // crowd: a swell of noise shaped like voices cheering, louder with more cheers
+  cheer: (n = 1) => { if (gap('cheer', 180)) return; const v = Math.min(.22, .06 + n * .015); noise(.9, v, 0, { type: 'bandpass', f: vary(1100), q: .6, f2: vary(1500) }); noise(.7, v * .7, .08, { type: 'bandpass', f: vary(700), q: .9 }); },
+  nudge: () => { tone(1175, .25, 'sine', .07); tone(1568, .35, 'sine', .06, .14); },
   march: () => [0, .16, .32, .48].forEach((w, i) => noise(.06, .14, w, { f: vary(700 - i * 40), q: 1.2 })),
   card: () => noise(.28, .12, 0, { type: 'bandpass', f: 1800, q: .7, f2: 4200 }),
   out: () => { drum(.4); drum(.3, .28, 90); brass(196, .5, .08, .3); brass(147, .9, .08, .6); },
@@ -95,11 +118,11 @@ function loop() {
 function go() { if (!raf) raf = requestAnimationFrame(loop); }
 
 // Background fireworks for festive screens (lobby, intros, board, final)
-let sky, skyOn = false, rockets = [], sparks = [], skyRAF = 0, nextLaunch = 0;
+let skyRate = 1, sky, skyOn = false, rockets = [], sparks = [], skyRAF = 0, nextLaunch = 0;
 function skyLoop(t) {
   const g = sky.getContext('2d'), d = devicePixelRatio, W = sky.width, H = sky.height;
   g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
-  if (skyOn && t > nextLaunch) { nextLaunch = t + 900 + Math.random() * 1600; rockets.push({ x: W * (.1 + Math.random() * .8), y: H, vy: -(H / 70) * (0.8 + Math.random() * .3), ty: H * (.12 + Math.random() * .3), c: COLORS[Math.floor(Math.random() * 5)] }); }
+  if (skyOn && t > nextLaunch) { nextLaunch = t + (900 + Math.random() * 1600) / skyRate; rockets.push({ x: W * (.1 + Math.random() * .8), y: H, vy: -(H / 70) * (0.8 + Math.random() * .3), ty: H * (.12 + Math.random() * .3), c: COLORS[Math.floor(Math.random() * 5)] }); }
   rockets = rockets.filter(r => { r.y += r.vy; g.fillStyle = '#fff8'; g.fillRect(r.x, r.y, 2 * d, 6 * d);
     if (r.y <= r.ty) { for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, v = (1.5 + Math.random() * 2.5) * d; sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: r.c }); } return false; } return true; });
   sparks = sparks.filter(p => { p.vy += .03 * d; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy; p.life -= .012; g.globalAlpha = Math.max(0, p.life) * .8; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 1.8 * d, 0, 7); g.fill(); return p.life > 0; });
@@ -113,7 +136,9 @@ export const fx = {
     if (!sky) { sky = document.createElement('canvas'); sky.className = 'skycanvas'; document.body.prepend(sky); const fit = () => { sky.width = innerWidth * devicePixelRatio; sky.height = innerHeight * devicePixelRatio; }; fit(); addEventListener('resize', fit); }
     skyOn = on; if (on && !skyRAF) skyRAF = requestAnimationFrame(skyLoop);
   },
-  sound: k => { try { SOUNDS[k]?.(); } catch {} },
+  // midnight finale: fireworks in front of everything, launched much faster, for ms
+  finale(ms = 30000) { if (reduce) return; fx.sky(true); skyRate = 6; sky.classList.add('front'); clearTimeout(fx._fin); fx._fin = setTimeout(() => { skyRate = 1; sky.classList.remove('front'); }, ms); },
+  sound: (k, a) => { try { SOUNDS[k]?.(a); } catch {} },
   mute: m => muted = m,
   audio: () => live(),
   out: () => (ac(), master),

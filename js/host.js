@@ -380,7 +380,7 @@ const joinURL = () => location.origin + location.pathname + '?r=' + S.code + (LO
 function shell(inner, cls = '') {
   return `<div class="host ${cls}"><header class="topbar"><div class="brand"><span class="mark"></span>${esc(S.title)}</div>
     ${S.round && S.phase !== 'lobby' && S.phase !== 'final' ? `<div class="roundchip">${badge(S.round.type, 26)} Round ${S.round.n} of ${S.round.of} · ${esc(S.round.name)}</div>` : '<div></div>'}
-    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span>Join at <b>${esc(location.host)}</b> · code <b class="code">${esc(S.code)}</b></div></div></header>${inner}<div id="toast" class="toast"></div></div>`;
+    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(location.host)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${inner}<div id="toast" class="toast"></div></div>`;
 }
 let tvWalk = null;
 function render() {
@@ -400,7 +400,7 @@ function renderLobby() {
       <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
       <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}</div>
-      ${S.narr ? `<div class="narrbox">${lightDevice ? '' : `<label>Voice <select id="narrVoice">${VOICES.map(([k, n]) => `<option value="${k}" ${(S.voice || 'af_heart') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}<button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
+      ${S.narr ? `<div class="narrbox"><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
     <section class="crowd">
       <div class="gamepick three" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${ic('party-popper', 'big')}Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia</button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${CQI.swords}Conquest</button></div>
@@ -826,19 +826,25 @@ async function addExtra(k) {
 }
 
 // ---------- midnight ----------
-function midnight() {
+// test hook: ?midnightIn=70 pretends midnight is 70 seconds after the page loads
+const FAKE_MID = +new URLSearchParams(location.search).get('midnightIn') || 0, LOADED = Date.now();
+function nextMidnight() { if (FAKE_MID) return new Date(LOADED + FAKE_MID * 1000); const t = new Date(); t.setHours(24, 0, 0, 0); return t; }
+let midHeld = false, midAuto = '';
+function midnight(auto) {
   $('.midnight')?.remove();
+  // the game pauses for the countdown and picks up again when it closes
+  if (S.phase === 'conquest' && CQ.hold) { midHeld = CQ.hold(true); }
   const el = document.createElement('div'); el.className = 'midnight';
   el.innerHTML = `<button class="icon close" aria-label="Close">×</button><p class="kicker" id="mlabel">Until midnight</p><div class="mclock" id="mclock">--:--:--</div><p class="lede" id="msub"></p>`;
   document.body.append(el);
   let done = false;
-  const target = new Date(); target.setHours(24, 0, 0, 0);
+  const target = nextMidnight();
   const year = target.getFullYear();
   const tick = () => {
     if (!el.isConnected) return;
     const left = target - Date.now();
     if (left <= 0) {
-      if (!done) { done = true; el.classList.add('boom'); $('#mlabel', el).textContent = ''; $('#mclock', el).textContent = `Happy New Year ${year}!`; $('#msub', el).textContent = 'كل عام وأنتم بخير'; fx.confetti(15000); fx.sound('final'); }
+      if (!done) { done = true; el.classList.add('boom'); $('#mlabel', el).textContent = ''; $('#mclock', el).textContent = `Happy New Year ${year}!`; $('#msub', el).textContent = 'كل عام وأنتم بخير'; fx.confetti(15000); fx.finale(30000); fx.sound('final'); boomSounds(); el.insertAdjacentHTML('beforeend', `<p class="mfoot">${S.phase === 'conquest' ? 'The game carries on in a moment' : ''}</p>`); setTimeout(() => el.isConnected && closeMid(), 40000); }
       return;
     }
     const s = Math.ceil(left / 1000);
@@ -848,12 +854,20 @@ function midnight() {
     setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
   };
   tick();
-  $('.close', el).onclick = () => el.remove();
+  const closeMid = () => { el.remove(); if (midHeld) { midHeld = false; CQ.hold(false); } };
+  $('.close', el).onclick = closeMid;
   net.send({ t: 'midnight', at: target.getTime() - Date.now() });
 }
+// a few booms and crackles under the finale
+function boomSounds() { for (let i = 0; i < 14; i++) setTimeout(() => fx.sound(i % 3 ? 'pop' : 'boom'), 400 + i * 900 + Math.random() * 500); }
+// at one minute to midnight the TV takes over by itself, once
+setInterval(() => {
+  const left = nextMidnight() - Date.now(), key = String(nextMidnight().getTime());
+  if (left <= 60000 && left > 1000 && midAuto !== key && !$('.midnight')) { midAuto = key; midnight(true); }
+}, 1000);
 
 function tickMidnight() {
-  const el = $('#mtill'); if (el) { const t = new Date(); t.setHours(24, 0, 0, 0); const s = Math.floor((t - Date.now()) / 1000); el.innerHTML = `Midnight in <b>${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}</b>`; }
+  const el = $('#mtill'); if (el) { const t = nextMidnight(); const s = Math.floor((t - Date.now()) / 1000); el.innerHTML = `Midnight in <b>${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}</b>`; }
 }
 setInterval(tickMidnight, 15000);
 function toast(msg) { const t = $('#toast'); if (!t) return; t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 4000); }
