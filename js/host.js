@@ -12,7 +12,7 @@ import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
-import { HOW, GAME_HOW, speak, hush, canSpeak } from './narrator.js';
+import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen } from './narrator.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 
 const app = $('#app');
@@ -68,6 +68,7 @@ function resumePrompt(saved) {
 
 function begin(state) {
   S = state;
+  if (state.voice) setVoice(state.voice);
   S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.cq ||= conquestDefaults();
   window.__code = () => S.code;
   save();
@@ -399,6 +400,7 @@ function renderLobby() {
       <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
       <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}</div>
+      ${S.narr ? `<div class="narrbox"><label>Voice <select id="narrVoice">${VOICES.map(([k, n]) => `<option value="${k}" ${(S.voice || 'af_heart') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
     <section class="crowd">
       <div class="gamepick three" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${ic('party-popper', 'big')}Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia</button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${CQI.swords}Conquest</button></div>
@@ -413,7 +415,10 @@ function renderLobby() {
   $('#start').onclick = startGame;
   $('#mid').onclick = midnight;
   $('#remote').onclick = remoteQR;
-  $('#narr') && ($('#narr').onclick = () => { S.narr = !S.narr; changed(); renderLobby(); if (S.narr) speak('Narrator is on. I will explain each game before it starts.'); else hush(); });
+  $('#narr') && ($('#narr').onclick = () => { S.narr = !S.narr; changed(); renderLobby(); if (S.narr) { speak('Narrator is on. I will explain each game before it starts.'); pregenAll(); } else hush(); });
+  $('#narrVoice') && ($('#narrVoice').onchange = e => { S.voice = e.target.value; setVoice(S.voice); changed(); speak('Hello! I will be your narrator tonight.'); pregenAll(); });
+  $('#narrTest') && ($('#narrTest').onclick = () => speak('Hello! I will be your narrator tonight.'));
+  if (S.narr) pregenAll();
   $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
   $$('[data-game]').forEach(b => b.onclick = () => { S.game = b.dataset.game; if (S.game === 'mafia' && S.mode === 'teams') setMode('solo'); changed(); renderLobby(); });
@@ -579,13 +584,16 @@ function openDialog(title, body) {
 }
 
 let narrated = '';
+watchVoice(st => { const el = $('#narrStatus'); if (el) el.textContent = st; });
+const roundLine = t => `${ROUNDS[t].name}. ${HOW[t] || ''}`;
+function pregenAll() { if (!S.narr) return; pregen(['Hello! I will be your narrator tonight.', S.game === 'night' ? GAME_HOW.night : GAME_HOW[S.game], ...(S.game === 'night' ? [...new Set(S.plan.map(r => r.type))].map(roundLine) : [])]); }
 function narrateRound(force) {
   const r = S.round; if (!r?.how) return;
   const key = S.code + ':' + S.ri + ':' + r.type;
   if (!force && (!S.narr || narrated === key)) return;
   const first = narrated === '' && S.ri === 0;
   narrated = key;
-  speak(`${first && S.narr ? GAME_HOW.night + ' ' : ''}Round ${r.n}: ${r.name}. ${r.how}`);
+  speak([first && S.narr ? GAME_HOW.night : '', roundLine(r.type)]);
 }
 function renderIntro() {
   const r = S.round;

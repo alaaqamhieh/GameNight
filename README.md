@@ -11,4 +11,4 @@ A live party game night: the host screen runs on a TV or laptop, everyone plays 
 - Other game modes (pick in the lobby): Mafia, and Midnight Conquest, a territory-conquest strategy game on an original hex map (`js/conquest-*.js`). Solo or teams, 2 to 6 sides, turn timer and round limit so it fits a party.
 - Built-in questions live in `js/content.js`. Hosts can add their own from the lobby (saved on that device).
 
-Credits: map shapes from Natural Earth via world-atlas (ISC), word lists from SCOWL via wordlist-english (MIT), optional online questions from Open Trivia DB (CC BY-SA 4.0), Supabase JS (MIT), qrcode-generator (MIT).
+Credits: map shapes from Natural Earth via world-atlas (ISC), word lists from SCOWL via wordlist-english (MIT), optional online questions from Open Trivia DB (CC BY-SA 4.0), Supabase JS (MIT), qrcode-generator (MIT), kokoro-js and Kokoro-82M narrator voice (Apache-2.0).
