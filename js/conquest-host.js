@@ -6,7 +6,7 @@ import { $, $$, esc, shuffle, hide } from './shared.js';
 import { MISSIONS, dealMissions, missionOf, missionText, missionDone, missionProgress, missionSpots } from './conquest-missions.js';
 import { fx } from './fx.js';
 import { ic, avi } from './icons.js';
-import { TERR, IDS, REALMS, mapSVG, realmIds } from './conquest-map.js';
+import { TERR, IDS, REALMS, mapSVG, realmIds, attachZoom, zoomBy } from './conquest-map.js';
 import { speak, pregen } from './narrator.js';
 // spoken instructions, fixed wording so the voice can be prepared ahead
 const VO = {
@@ -79,6 +79,7 @@ export function battleHTML(L, fac) {
 export const STEP_NAME = { reinforce: 'Reinforce', attack: 'Attack', move: 'Move in', fortify: 'Regroup' };
 
 export function createConquest(ctx) {
+  const tvZoom = { vb: null }; // TV map zoom (pinch on a touch screen or the mouse wheel)
   const C = () => ctx.S().cq;
   let tick = 0, animK = -1, prev = null; const fxAt = {};
   const fac = fid => C().factions.find(f => f.id === fid);
@@ -86,18 +87,24 @@ export function createConquest(ctx) {
   const fidOf = pid => C().factions.find(f => !f.out && f.members.includes(pid))?.id;
   const log = msg => { const c = C(); c.log = [msg, ...(c.log || [])].slice(0, 8); };
   const voiceOn = () => ctx.S().narr || C().cfg.voice !== false;
+  // Live commentary that keeps up: every line is short and made ahead of time (see LINES), at most 2 wait,
+  // and a line that is more than a few seconds old by the time its turn comes is dropped.
   const talk = []; let talking = false;
   function say(t, urgent) {
     if (!voiceOn() || !t) return;
     if (urgent) talk.length = 0;
-    talk.push(...(Array.isArray(t) ? t : [t]));
-    // never fall far behind the game: drop how-to lines first, then the oldest commentary
-    const isHow = x => Object.values(VO).includes(x);
-    while (talk.length > 4 && talk.some(isHow)) talk.splice(talk.findIndex(isHow), 1);
-    if (talk.length > 4) talk.splice(0, talk.length - 4);
+    for (const x of Array.isArray(t) ? t : [t]) talk.push({ x, at: Date.now(), urgent });
+    if (talk.length > 2) talk.splice(0, talk.length - 2);
     if (!talking || urgent) sayNext();
   }
-  function sayNext() { const t = talk.shift(); if (!t) { talking = false; return; } talking = true; speak(t, { onend: sayNext }); }
+  function sayNext() {
+    let n; while ((n = talk.shift()) && !n.urgent && Date.now() - n.at > 5000);
+    if (!n) { talking = false; return; }
+    talking = true; speak(n.x, { onend: sayNext, late: n.urgent ? 0 : 2500 });
+  }
+  // every commentary line, so the realistic voice can make them all before they are needed
+  const LINES = cq => [...IDS.map(id => `${TERR[id].name} falls!`), ...Object.values(REALMS).map(r => `${r.name} conquered!`), 'Time is up.', 'All armies placed. Let the conquest begin!',
+    ...cq.factions.filter(f => f.id !== NEUTRAL).flatMap(f => [`${f.name}, it's your turn.`, `${f.name} is knocked out!`])];
   // step-by-step instructions only until each side has had its first turn, then it is pure commentary
   const teach = () => C().round <= 1;
   const armies = n => `${n} ${n === 1 ? 'army' : 'armies'}`;
@@ -166,7 +173,7 @@ export function createConquest(ctx) {
     c.deploy = {}; c.placed = {}; c.ready = {}; alive(c).forEach(f => { c.deploy[f.id] = DEPLOY[n]; c.cards[f.id] = []; c.placed[f.id] = {}; });
     if (c.cfg.missions !== false) c.missions = dealMissions(c, shuffle);
     c.phase = 'intro'; c.deadline = Date.now() + 45000;
-    if (voiceOn()) pregen([...Object.values(VO).filter(v => c.missions || v !== VO.missions), ...factions.filter(f => f.id !== NEUTRAL).map(f => `${f.name}, it's your turn.`)]);
+    if (voiceOn()) pregen([...Object.values(VO).filter(v => c.missions || v !== VO.missions), ...LINES(c)]);
     S.phase = 'conquest';
     log('The land is dealt.');
     fx.sound('q'); ctx.changed(); ctx.render(); loop();
@@ -191,7 +198,7 @@ export function createConquest(ctx) {
     c.deploy = {}; c.placed = {}; c.ready = {};
     c.order = shuffle(alive(c).map(f => f.id)); c.cur = 0; c.round = 1;
     log('Deployment done. Let the conquest begin!');
-    say('All armies are placed. Let the conquest begin!', true);
+    say('All armies placed. Let the conquest begin!', true);
     beginTurn();
   }
   function autoPlace(fid, n) {
@@ -208,7 +215,7 @@ export function createConquest(ctx) {
     const f = fac(fid);
     banner(`<small>Round ${c.round}${c.cfg.rounds ? ` of ${c.cfg.rounds}` : ''}</small><b style="color:${f.color}">${esc(f.name)}'s turn</b><span>${inc.total} new armies to place, then attack</span>`, 'turn', 2800, 'turn');
     hurried = '';
-    say([`${f.name}, it's your turn. ${inc.total} new armies${inc.realms.length ? `, including the bonus for ${andList(inc.realms.map(k => REALMS[k].name))}` : ''}.`, (c.cards[fid] || []).length >= MAX_CARDS ? VO.trade : teach() ? VO.place : ''].filter(Boolean), true);
+    say([`${f.name}, it's your turn.`, (c.cards[fid] || []).length >= MAX_CARDS ? VO.trade : teach() ? VO.place : ''].filter(Boolean), true);
     fx.sound('q'); ctx.changed(); ctx.render();
   }
   function endTurn() {
@@ -267,7 +274,6 @@ export function createConquest(ctx) {
     if (c.phase === 'deploy') {
       if (c.deploy[fid] || c.ready[fid]) return false;
       c.ready[fid] = true;
-      say(`${fac(fid).name} is ready.`);
       if (alive(c).every(f => c.ready[f.id])) setTimeout(() => C().phase === 'deploy' && finishDeploy(), 700);
       return true;
     }
@@ -276,7 +282,7 @@ export function createConquest(ctx) {
     if (list.length) log(`${fac(fid).name} placed ${list.join(', ')}`);
     const spoken = Object.entries(P).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${n} in ${TERR[id].name}`);
     c.step = 'attack'; c.placed = {}; if (checkMission(fid)) return true;
-    say([spoken.length ? `${fac(fid).name} places ${andList(spoken.slice(0, 4))}${spoken.length > 4 ? ', and more' : ''}.` : '', teach() ? VO.attack : ''].filter(Boolean)); return true;
+    if (teach()) say(VO.attack); return true;
   }
   function trade(fid) {
     const c = C(), hand = c.cards[fid] || [], set = bestSet(hand);
@@ -284,7 +290,6 @@ export function createConquest(ctx) {
     c.cards[fid] = hand.filter((_, i) => !set.idx.includes(i));
     c.pool += set.value;
     log(`${fac(fid).name} traded cards for ${set.value} armies`);
-    say(`${fac(fid).name} trades in cards for ${set.value} extra armies.`);
     fx.sound('reveal'); return true;
   }
   function attack(fid, from, to, blitz) {
@@ -297,15 +302,13 @@ export function createConquest(ctx) {
     c.sel = { from, to };
     const A = fac(fid).name, D = fac(def)?.name || 'the defenders';
     banner(battleHTML(c.last, fac), 'dicepop ' + (won ? 'won' : ''), 4200, 'dice');
-    const opener = newPair ? `${A} attacks ${TERR[to].name} from ${TERR[from].name}${blitz ? ', all out' : ''}.` : `${A} attacks ${TERR[to].name} again.`;
-    if (!won) say(`${opener} ${al && !dl ? `${TERR[to].name} holds. ${A} loses ${armies(al)}.` : dl && !al ? `${D} lose ${armies(dl)}, ${c.arm[to]} left in ${TERR[to].name}.` : `Both sides lose ${al === dl ? armies(al) : 'armies'}. ${c.arm[to]} left in ${TERR[to].name}.`}`);
     if (won) {
       c.own[to] = fid; c.conquered = true;
       const min = r.ad.length, max = c.arm[from] - 1;
       log(`${A} attacked ${TERR[to].name} from ${TERR[from].name} and captured it (lost ${al}, ${D} lost ${dl})`);
-      const capLine = `${opener} ${TERR[to].name} falls! ${A} captures it${D !== 'the defenders' ? ` from ${D}` : ''}.`;
+      const capLine = `${TERR[to].name} falls!`;
       const realm = TERR[to].realm;
-      if (realmIds(realm).every(id => c.own[id] === fid)) { log(`${A} now holds all of ${REALMS[realm].name}: +${REALMS[realm].bonus} armies every turn`); setTimeout(() => { banner(`<small>Region conquered</small><b style="color:${color(fid)}">${esc(REALMS[realm].name)}</b><span>${esc(A)} gets +${REALMS[realm].bonus} armies every turn</span>`, 'turn', 3000, 'turn'); say(`${A} now holds every territory in ${REALMS[realm].name}, worth ${REALMS[realm].bonus} bonus armies every turn.`); }, 2600); }
+      if (realmIds(realm).every(id => c.own[id] === fid)) { log(`${A} now holds all of ${REALMS[realm].name}: +${REALMS[realm].bonus} armies every turn`); setTimeout(() => { banner(`<small>Region conquered</small><b style="color:${color(fid)}">${esc(REALMS[realm].name)}</b><span>${esc(A)} gets +${REALMS[realm].bonus} armies every turn</span>`, 'turn', 3000, 'turn'); say(`${REALMS[realm].name} conquered!`); }, 2600); }
       fx.sound('reveal');
       if (!ownedBy(c, def).length && def !== NEUTRAL) knockOut(def, fid);
       if (alive(c).length <= 1) { moveIn(from, to, max); endGame('rule'); return true; }
@@ -320,7 +323,7 @@ export function createConquest(ctx) {
     W.members.push(...L.members.filter(m => !W.members.includes(m)));
     (c.cards[winner] ||= []).push(...(c.cards[loser] || [])); c.cards[loser] = [];
     log(`${L.name} is knocked out and joins ${W.name}!`);
-    setTimeout(() => { banner(`<small>Knocked out</small><b style="color:${L.color}">${esc(L.name)}</b><span>They now play with ${esc(W.name)}</span>`, 'turn', 3200, 'turn'); say(`${L.name} is knocked out, and joins ${W.name}.`); }, 2700);
+    setTimeout(() => { banner(`<small>Knocked out</small><b style="color:${L.color}">${esc(L.name)}</b><span>They now play with ${esc(W.name)}</span>`, 'turn', 3200, 'turn'); say(`${L.name} is knocked out!`); }, 2700);
     fx.burst();
   }
   function fortify(fid, from, to, n) {
@@ -329,7 +332,6 @@ export function createConquest(ctx) {
     n = Math.max(1, Math.min(n | 0, c.arm[from] - 1)); if (c.arm[from] < 2) return false;
     c.arm[from] -= n; c.arm[to] += n;
     log(`${fac(fid).name} moved ${n} from ${TERR[from].name} to ${TERR[to].name}`);
-    say(`${fac(fid).name} moves ${armies(n)} from ${TERR[from].name} to ${TERR[to].name}.`);
     endTurn(); return true;
   }
   function timeUp() {
@@ -342,7 +344,7 @@ export function createConquest(ctx) {
     if (c.step === 'reinforce') { while ((c.cards[fid] || []).length >= MAX_CARDS) trade(fid); autoPlace(fid, c.pool); c.pool = 0; }
     if (c.step === 'move' && c.pending) moveIn(c.pending.from, c.pending.to, c.pending.max);
     log(`Time! ${fac(fid).name}'s turn ends.`);
-    say(`Time is up for ${fac(fid).name}.`);
+    say('Time is up.');
     endTurn();
   }
 
@@ -366,10 +368,10 @@ export function createConquest(ctx) {
     if (m.t === 'cdone') return placeDone(fid);
     if (m.t === 'ctrade') return trade(fid);
     if (m.t === 'cattack') return attack(fid, m.from, m.to, !!m.blitz);
-    if (m.t === 'cmove' && c.step === 'move' && c.pending) { const p = c.pending, n = Math.max(p.min, Math.min(p.max, +m.n | 0)); moveIn(p.from, p.to, n); say(`${fac(fid).name} moves ${armies(n)} into ${TERR[p.to].name}.`); checkMission(fid); return true; }
-    if (m.t === 'cendatk' && c.step === 'attack') { c.step = 'fortify'; c.sel = null; say(teach() ? VO.fortify : `${fac(fid).name} stops attacking.`); return true; }
+    if (m.t === 'cmove' && c.step === 'move' && c.pending) { const p = c.pending, n = Math.max(p.min, Math.min(p.max, +m.n | 0)); moveIn(p.from, p.to, n); checkMission(fid); return true; }
+    if (m.t === 'cendatk' && c.step === 'attack') { c.step = 'fortify'; c.sel = null; if (teach()) say(VO.fortify); return true; }
     if (m.t === 'cfort') return fortify(fid, m.from, m.to, +m.n);
-    if (m.t === 'cend' && (c.step === 'attack' || c.step === 'fortify')) { say(`${fac(fid).name} ends their turn.`); endTurn(); return false; }
+    if (m.t === 'cend' && (c.step === 'attack' || c.step === 'fortify')) { endTurn(); return false; }
     return false;
   }
   // the host can play a seat whose players all left (Skip button makes the AI finish the turn)
@@ -450,11 +452,13 @@ export function createConquest(ctx) {
     if (c.phase === 'end') ctrls = `<button class="btn ghost" id="cqlobby">Back to lobby</button><button class="btn big" data-next id="cqagain">Play again</button>`;
     else ctrls = `<button class="btn ghost" id="cqpause">${c.paused ? 'Resume' : 'Pause'}</button>${c.phase === 'turn' && c.deadline ? '<button class="btn ghost" id="cqplus">+30 sec</button>' : ''}${c.phase === 'turn' ? '<button class="btn ghost" id="cqskip" title="Let the computer finish this turn">Auto-play turn</button>' : '<button class="btn big" data-next id="cqgo">Start now</button>'}<button class="btn ghost" id="cqstop">End game</button>`;
     ctx.app().innerHTML = ctx.shell(`<main class="cq">
-      <section class="cq-board">${map}</section>
+      <section class="cq-board">${map}<button class="btn small ghost cq-reset" id="cqreset" ${tvZoom.vb ? '' : 'hidden'}>Show whole map</button></section>
       <aside class="cq-side">${head}${battle}<div class="cq-table"><div class="cq-row th"><span></span><span></span><span>Stars</span><span>Land</span><span>Armies</span><span></span></div>${rows}</div>
         <ul class="cq-log" aria-live="polite">${(c.log || []).slice(0, 4).map((x, i) => `<li class="${i === 0 ? 'new' : ''}">${esc(x)}</li>`).join('')}</ul></aside>
       <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="cqhow2">${ic('info')}Rules</button>${document.fullscreenEnabled ? `<button class="btn ghost" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}</div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-cq');
     $('#cqhow2').onclick = howTo;
+    attachZoom($('.cq-board .cq-map'), tvZoom, () => { const b = $('#cqreset'); if (b) b.hidden = !tvZoom.vb; });
+    $('#cqreset').onclick = () => { zoomBy(tvZoom, null); render(); };
     $('#cqfs') && ($('#cqfs').onclick = () => toggleFull().then(() => setTimeout(render, 150)));
     $('#cqpause') && ($('#cqpause').onclick = () => { if (c.paused) { if (c.deadline) c.deadline += Date.now() - c.paused; c.paused = 0; } else c.paused = Date.now(); ctx.changed(); render(); });
     $('#cqplus') && ($('#cqplus').onclick = () => { c.deadline += 30000; ctx.changed(); });

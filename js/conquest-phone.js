@@ -1,14 +1,14 @@
 // Midnight Conquest, phone side: your moves on your turn, the live map and dice the rest of the time.
 import { $, $$, esc } from './shared.js';
 import { ic, avi } from './icons.js';
-import { TERR, REALMS, mapSVG } from './conquest-map.js';
+import { TERR, REALMS, mapSVG, attachZoom, zoomBy } from './conquest-map.js';
 import { CARD, MAX_CARDS, NEUTRAL_COLOR, ownedBy, income, stars, bestSet, attackFrom, targetsOf, reach } from './conquest-rules.js';
 import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner, battleHTML } from './conquest-host.js';
 
 let clockT = 0, endAt = 0, pausedNow = false, myMis = null, misOpen = false, misSeen = false;
 // my side's secret mission, sent privately by the TV
 export function conquestMission(d) { myMis = d; }
-let sel = { from: null, to: null }, selFor = '', zoom = false, lastTap = null, count = 0, stack = [], removing = false, showHow = false, prev = null, lastTurn = '', lastK = -1; const fxAt = {};
+let sel = { from: null, to: null }, selFor = '', zoomSt = { vb: null }, lastTap = null, count = 0, stack = [], removing = false, showHow = false, prev = null, lastTurn = '', lastK = -1; const fxAt = {};
 export function conquestClock(Q) { endAt = Date.now() + (Q?.leftMs || 0); pausedNow = !!Q?.paused; }
 export function conquestKey(S, me) {
   const Q = S.cq || {};
@@ -108,13 +108,15 @@ export function vConquest({ S, me, send, frame, app }) {
   const misBox = misOpen && mis && Q.phase !== 'missions' ? misCard(false) : '';
   const howBox = showHow && Q.phase !== 'intro' ? `<div class="cq-howbox"><h3>How to play</h3>${howHTML()}<button class="btn full" id="cqhowx">Got it</button></div>` : '';
   app.innerHTML = frame(`<section class="pbody cqp-body">${me2}${misBox}${howBox}<div class="cq-head">${head}</div>
-    <div class="cq-mapwrap ${zoom ? 'zoom' : ''}">${map}${document.fullscreenEnabled ? `<button class="cq-fs" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}<button class="cq-zoom" id="cqzoom" aria-label="${zoom ? 'Zoom out' : 'Zoom in'}">${zoom ? '−' : '+'}</button></div>${body}</section>`, 'cqp');
+    <div class="cq-mapwrap">${map}${document.fullscreenEnabled ? `<button class="cq-fs" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}<div class="cq-zooms"><button class="cq-zoom" id="cqzoom" aria-label="Zoom in">+</button>${zoomSt.vb ? '<button class="cq-zoom" id="cqzoomout" aria-label="Zoom out">−</button>' : ''}</div><p class="cq-pinch">${zoomSt.vb ? 'Drag to move around' : 'Pinch with two fingers to zoom'}</p></div>${body}</section>`, 'cqp');
 
   // ---------- wiring ----------
   const rerender = () => vConquest({ S, me, send, frame, app });
   $('#cqhowp') && ($('#cqhowp').onclick = () => { showHow = !showHow; rerender(); });
   $('#cqhowx') && ($('#cqhowx').onclick = () => { showHow = false; rerender(); });
-  $('#cqzoom').onclick = () => { zoom = !zoom; rerender(); };
+  $('#cqzoom').onclick = () => { zoomBy(zoomSt, .6); rerender(); };
+  $('#cqzoomout') && ($('#cqzoomout').onclick = () => { zoomBy(zoomSt, 1 / .6); rerender(); });
+  { let was = !!zoomSt.vb; attachZoom($('.cq-mapwrap svg'), zoomSt, () => { if (!!zoomSt.vb !== was) { was = !!zoomSt.vb; const z = $('.cq-zooms'); if (z) z.innerHTML = `<button class="cq-zoom" id="cqzoom2" aria-label="Zoom in">+</button>${was ? '<button class="cq-zoom" id="cqzoomout2" aria-label="Zoom out">−</button>' : ''}`; const h = $('.cq-pinch'); if (h) h.textContent = was ? 'Drag to move around' : 'Pinch with two fingers to zoom'; $('#cqzoom2') && ($('#cqzoom2').onclick = () => { zoomBy(zoomSt, .6); rerender(); }); $('#cqzoomout2') && ($('#cqzoomout2').onclick = () => { zoomBy(zoomSt, 1 / .6); rerender(); }); } }); }
   $('#cqmisp') && ($('#cqmisp').onclick = () => { misOpen = !misOpen; rerender(); });
   $('#cqmshow') && ($('#cqmshow').onclick = () => { misSeen = true; buzz(); rerender(); });
   $('#cqmhide') && ($('#cqmhide').onclick = () => { misSeen = false; rerender(); });
