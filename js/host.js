@@ -534,6 +534,7 @@ function roundOpts(r, i) {
   if (r.type === 'pin') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Pin category"><option value="">Anywhere (mix)</option>${Object.keys(PINS).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'emoji') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Emoji topic"><option value="">All topics (mix)</option>${Object.keys(EMOJI).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'street') return `<div class="opts gkey"><label>Google Maps key <input type="password" data-gkey value="${esc(gKey())}" placeholder="Paste a key for Google Street View" autocomplete="off" spellcheck="false"></label><small class="muted">${gKey() ? 'Using Google Street View.' : 'No key: uses open street photos instead.'} Saved on this device.</small></div>`;
+  if (r.type === 'song') return `<div class="opts"><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
 }
@@ -749,6 +750,7 @@ function hostMenu() {
     ${ph === 'q' ? `<button class="btn" data-h="reveal">${ic('eye')}Reveal the answer now</button><button class="btn ghost" data-h="skipq">${ic('skip-forward')}Skip this question (no points)</button>` : ''}
     ${canExtra ? `<button class="btn ghost" data-h="extra1">${ic('plus')}Add 1 more question to this round</button><button class="btn ghost" data-h="extra3">${ic('plus')}Add 3 more</button>` : ''}
     ${inRound ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End this round, show the leaderboard</button>` : ''}
+    ${t === 'song' ? `<label class="field hadd"><b>Time between clips</b><select id="hGap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${songGapSecs() === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label>` : ''}
     <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${Object.entries(ROUNDS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label>
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
@@ -766,6 +768,7 @@ function hostMenu() {
     if (h === 'midnight') { close(); midnight(); }
     if (h === 'end') { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `${ic('flag')}Tap again to end the game`; return; } close(); endGame(); }
   });
+  $('#hGap', dlg) && ($('#hGap', dlg).onchange = e => { if (S.plan[S.ri]) { S.plan[S.ri].gap = +e.target.value; changed(); msg(`Clips now wait ${e.target.value} seconds.`); } });
   $('#hAddType', dlg).onchange = e => { const ty = e.target.value; if (!ty) return; addRoundNext(ty); e.target.value = ''; msg(`Added ${ROUNDS[ty].name}. It comes next. Rounds left after this: ${S.plan.length - S.ri - 1}`); };
 }
 function stopQ() { clearTimeout(revealTimer); cancelAnimationFrame(timerRAF); songAuto = false; songHalt(); stopSong(); }
@@ -847,7 +850,7 @@ function loadYT() {
 }
 // Clips play by themselves: each clip, a short pause, then the next longer clip, until someone gets it or the last clip ends.
 let songAuto = false, songGap = 0, songFor = '';
-const SONG_GAP = 3;
+const songGapSecs = () => +S.plan[S.ri]?.gap || 10;
 function songHasAudio() { const Q = S.qs[S.qi]; return !!(Q?.yt || Q?.prev); }
 function songBtns() {
   const q = S.q, last = q.stage >= SONG_CLIPS.length - 1;
@@ -872,7 +875,7 @@ function clipDone() {
   stopSong();
   if (!songAuto || S.phase !== 'q' || S.q?.type !== 'song') return;
   const last = S.q.stage >= SONG_CLIPS.length - 1;
-  let left = last ? 6 : SONG_GAP;
+  let left = last ? Math.max(8, songGapSecs()) : songGapSecs();
   const tick = () => {
     if (!songAuto || S.phase !== 'q') return;
     if (left <= 0) { songNote(''); if (last) return doReveal(); setStage(S.q.stage + 1); playClip(); songRefresh(); return; }
