@@ -35,6 +35,15 @@
   "Letter Lock. Guess the secret five letter word in six tries. Green means the right letter in the right spot, yellow means the letter is in the word but somewhere else, and gray means it is not in the word at all.": "audio/voice/5278df21df94.mp3",
   "Four by Four. Sixteen words hide four groups of four. Pick four words that belong together and submit. You can make four mistakes before you are out.": "audio/voice/9095c2e18d5c.mp3",
   "Letter Wheel. Make as many words as you can from the letters. Every word needs at least four letters and must use the middle letter. Using all seven letters earns a big bonus.": "audio/voice/1f7bc0a07873.mp3",
-  "Who's That?. A fun fact appears on the screen. Guess which player wrote it. If it is your fact, keep a straight face: you score for everyone you fool.": "audio/voice/ffabc6dae5ea.mp3"
+  "Who's That?. A fun fact appears on the screen. Guess which player wrote it. If it is your fact, keep a straight face: you score for everyone you fool.": "audio/voice/ffabc6dae5ea.mp3",
+  "Buzz In. Read the prompt on the TV. The first person to hit the buzzer answers out loud, and the host decides if it is right.": "audio/voice/3058655e4cce.mp3",
+  "Guess the Song. A short clip of a song plays, then a longer one, then longer again. Type the song title as soon as you know it. The earlier you get it, the more points you score. Arabic spelling counts too.": "audio/voice/d131e9c2eb7c.mp3",
+  "Clue Climb. Clues appear one at a time. Guess what it is as early as you can. You can guess as often as you like, and the fewer clues you need, the more points you get.": "audio/voice/c89aa0679e13.mp3",
+  "Street Scout. You are dropped somewhere in the world. Look around and walk along the street on your phone, then tap Guess and drop a pin where you think you are. Closer pins score more.": "audio/voice/6387bf538957.mp3",
+  "Culture Trail. Hints about a country appear one by one. Drop a pin on that country as early as you can. Early, accurate pins score the most.": "audio/voice/5d592cbfd8ef.mp3",
+  "Tap your own territories on your phone to place them, then press Done placing.": "audio/voice/d9f754bed9ad.mp3",
+  "Now attack! Tap one of your territories with two or more armies, then an enemy territory next to it. Roll throws the dice once. Blitz keeps rolling. When you are finished, press Done attacking.": "audio/voice/2b6b10add4e8.mp3",
+  "Choose how many armies march in, then press Move.": "audio/voice/a83d888a808a.mp3",
+  "Last step. You can move armies between your own connected territories to strengthen a border, or just press End turn.": "audio/voice/8ec905220b39.mp3"
  }
 }
