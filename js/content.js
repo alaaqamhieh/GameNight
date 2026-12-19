@@ -320,7 +320,7 @@ export const PINS = {
 // Food clues avoid the dish's own emoji and lean on puns (🥛🤝 = milk + shake).
 export const EMOJI = {
   Food: [
-    ["🫘🫒🍋🧄🥣", "Hummus", "Dip", "Hommus", "Houmous", "Hummous", "Humus", "Hommos"],
+    ["🫛🫒🍋🫓🥣", "Hummus", "Dip", "Hommus", "Houmous", "Hummous", "Humus", "Hommos"],
     ["🔥🐶", "Hot dog", "Snack", "Hotdog"],
     ["🧀🎂", "Cheesecake", "Dessert", "Cheese cake"],
     ["🐟🍟", "Fish and chips", "Dish", "Fish n chips"],
