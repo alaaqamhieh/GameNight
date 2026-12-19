@@ -150,7 +150,7 @@ export async function createBoard3D(host) {
   // the whole table in view, whatever the shape of the screen and of the map
   const wide = () => {
     const asp = el.clientWidth / Math.max(1, el.clientHeight), tv = Math.tan(19 * Math.PI / 180), th = tv * asp, el50 = 50 * Math.PI / 180;
-    const d = Math.max((BW / 2 + .7) / th, (BH / 2 + .7) * Math.sin(el50) / tv + (BH / 2) * Math.cos(el50)) * 1.04;
+    const d = Math.max((BW / 2 + .7) / th, (BH / 2 + .7) * Math.sin(el50) / tv + (BH / 2) * Math.cos(el50)) * 1.12;
     return { pos: new T.Vector3(0, d * Math.sin(el50), d * Math.cos(el50) + .2), look: new T.Vector3(0, 0, .2) };
   };
   function glide(to, ms = 1300) { camGoal.from = { pos: camState.pos.clone(), look: camState.look.clone() }; camGoal.pos = to.pos; camGoal.look = to.look; camGoal.t0 = performance.now(); camGoal.d = ms; }
