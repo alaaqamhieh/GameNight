@@ -10,12 +10,13 @@ const MAP_CSS = `.cq-t{fill:var(--fc);stroke:#0b0b0f;stroke-width:1.3;stroke-lin
 #cqsea .s1{stop-color:#163543}#cqsea .s2{stop-color:#081218}
 .cq-seas text{fill:#7fa7b8;font:italic 600 14px Georgia,serif;letter-spacing:.12em;text-anchor:middle;opacity:.55}
 .cq-lanes line{stroke:#e9c46a;stroke-width:2;stroke-dasharray:5 6;opacity:.7}.cq-ptr line{stroke:#f3ead7;stroke-width:1.5;opacity:.7}.cq-ptr circle{fill:#f3ead7}
-.cq-realms{display:none}.cq-tex{display:none}
+.cq-tex{display:none}
+.cq-realms rect{fill:#0b0b0fcc;stroke:#e9c46a55}.cq-realms text{fill:#f3ead7;font:700 11px Arial,sans-serif}.cq-realms .hd{fill:#e9c46a;font-size:9px;letter-spacing:.1em}
 .cq-b circle{fill:#141210;stroke:var(--fc);stroke-width:3.4}.cq-b text{fill:#f3ead7;font:800 15px Arial,sans-serif;text-anchor:middle}
 .cq-b .army{color:var(--fc)}.cq-b .cap{fill:#e9c46a;stroke:var(--cc);stroke-width:1.6}`;
 
-function svgImage(svg) {
-  const src = svg.replace(/&(?![a-zA-Z]+;|#\d+;)/g, '&amp;').replace(/<image [^>]*\/>/g, '').replace('<svg class="cq-map', `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="971" height="710" class="cq-map`).replace('</defs>', `<style>${MAP_CSS}</style></defs>`);
+export function svgImage(svg, keepRealms) {
+  const src = svg.replace(/&(?![a-zA-Z]+;|#\d+;)/g, '&amp;').replace(/<image [^>]*\/>/g, '').replace('<svg class="cq-map', `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="971" height="710" class="cq-map`).replace('</defs>', `<style>${MAP_CSS}${keepRealms ? "" : ".cq-realms{display:none}"}</style></defs>`);
   return new Promise((ok, no) => { const im = new Image(); const t = setTimeout(() => no(new Error('map image timeout')), 6000); im.onload = () => { clearTimeout(t); ok(im); }; im.onerror = e => { clearTimeout(t); no(e); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); });
 }
 const fit = (g, text, max, size, weight = 800, family = 'Georgia, serif') => { let s = size; do { g.font = `${weight} ${s}px ${family}`; s -= 2; } while (g.measureText(text).width > max && s > 20); };

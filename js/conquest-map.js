@@ -68,6 +68,8 @@ function noiseFn(seed) {
     const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
     return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; };
 }
+let RELIEF = null;
+export const reliefField = () => { if (TEX === null) TEX = makeTexture() || ''; return RELIEF; };
 function makeTexture() {
   if (typeof document === 'undefined') return null;
   try {
@@ -85,6 +87,7 @@ function makeTexture() {
       const rip = Math.sin((mx * .8 + my * .45) * .16 + f * 9) * .05;
       hgt[y * W + x] = f * (.22 + mtn * .3) + r * (.06 + mtn * 1.25) + rip * dune * 1.4;
     }
+    RELIEF = { W, H, hgt }; // the 3D board raises its mountains from the same heights
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'), img = g.createImageData(W, H), px = img.data;
     const L = [-.55, -.65, .52], k = 1 / Math.hypot(...L), lx = L[0] * k, ly = L[1] * k, lz = L[2] * k;
@@ -133,7 +136,7 @@ export function mapSVG(v) {
   return `<svg class="cq-map${foc ? ' spot' : ''}" data-look="${LOOKS[v.look] ? v.look : 'classic'}" viewBox="${VIEW}" role="img" aria-label="Map of the Middle East">${DEFS}
     <rect class="cq-sea" x="${VX}" y="${VY}" width="${VW}" height="${VH}" rx="16" fill="url(#cqsea)"/>
     <use class="cq-coast" href="#cqbgp"/><use class="cq-bg" href="#cqbgp"/>${tex('b', 'cqc-bg')}<g class="cq-seas">${SEA_SVG}</g><g class="cq-lanes">${LANE_SVG}</g>${land}
-    <g class="cq-ptr">${PTR_SVG}</g><g class="cq-realms">${legend(held)}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${badges}</svg>`;
+    <g class="cq-ptr">${v.bare ? '' : PTR_SVG}</g><g class="cq-realms">${legend(held)}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${v.bare ? '' : badges}</svg>`;
 }
 
 export function arrowSVG({ from, to, color }) {
