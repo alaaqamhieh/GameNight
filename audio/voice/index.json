@@ -27,6 +27,14 @@
   "The Mafia now runs Midnight Hollow. The Mafia wins!": "audio/narrator/winMafia-0.mp3",
   "Narrator is on. I will explain each game before it starts.": "audio/voice/9635143105cc.mp3",
   "Trivia Ladder. Four answers appear on the TV and on your phone. Tap the right one. You get more points for answering faster, and harder questions are worth more.": "audio/voice/bb02df82730c.mp3",
-  "Higher or Lower. Two things appear. Pick the one that is bigger, or smaller if the question says so. Faster correct answers score more.": "audio/voice/9bc2e8a5a5fc.mp3"
+  "Higher or Lower. Two things appear. Pick the one that is bigger, or smaller if the question says so. Faster correct answers score more.": "audio/voice/9bc2e8a5a5fc.mp3",
+  "Ballpark. Type your best number guess. Nobody needs to be exact: the closest guess gets the most points, the next closest gets a bit less, and so on.": "audio/voice/0a6ec7958dae.mp3",
+  "Pin Drop. Read the clue, then drop a pin on the map on your phone. Pinch to zoom in and drag to move around. The closer your pin, the more points you get.": "audio/voice/3be2bac00826.mp3",
+  "Emoji Decode. The emojis spell out something. Work out what it is and type your answer. Faster correct answers score more.": "audio/voice/04b10021d0bd.mp3",
+  "Gibberish. The words look like nonsense, but say them out loud, fast, and they sound like a real phrase. Type the real phrase as soon as you hear it.": "audio/voice/b50a204a2148.mp3",
+  "Letter Lock. Guess the secret five letter word in six tries. Green means the right letter in the right spot, yellow means the letter is in the word but somewhere else, and gray means it is not in the word at all.": "audio/voice/5278df21df94.mp3",
+  "Four by Four. Sixteen words hide four groups of four. Pick four words that belong together and submit. You can make four mistakes before you are out.": "audio/voice/9095c2e18d5c.mp3",
+  "Letter Wheel. Make as many words as you can from the letters. Every word needs at least four letters and must use the middle letter. Using all seven letters earns a big bonus.": "audio/voice/1f7bc0a07873.mp3",
+  "Who's That?. A fun fact appears on the screen. Guess which player wrote it. If it is your fact, keep a straight face: you score for everyone you fool.": "audio/voice/ffabc6dae5ea.mp3"
  }
 }
