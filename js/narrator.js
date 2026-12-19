@@ -92,7 +92,8 @@ function browserSay(text, done) {
 export const canSpeak = () => true;
 // Speak one or more parts in order. Uses the realistic voice when it's ready (waiting a little for a clip),
 // otherwise the browser voice.
-export async function speak(parts, { onend } = {}) {
+// late: for live commentary, skip a line whose realistic clip isn't ready within this many ms (instead of waiting).
+export async function speak(parts, { onend, late } = {}) {
   const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
   const my = ++token; hush(true);
   const useReal = !ttsFailed;
@@ -100,8 +101,9 @@ export async function speak(parts, { onend } = {}) {
   for (const text of list) {
     if (my !== token) return;
     let url = null;
-    if (useReal && !ttsFailed) url = await Promise.race([clip(text), new Promise(r => setTimeout(() => r(null), tts ? 25000 : 8000))]).catch(() => null);
+    if (useReal && !ttsFailed) url = await Promise.race([clip(text), new Promise(r => setTimeout(() => r(null), late || (tts ? 25000 : 8000)))]).catch(() => null);
     if (my !== token) return;
+    if (late && !url && tts) continue; // realistic voice is on but this clip is too slow to still be news: skip it
     await new Promise(done => {
       if (url) { player = new Audio(url); player.onended = done; player.onerror = () => browserSay(text, done); player.play().catch(() => browserSay(text, done)); }
       else browserSay(text, done);

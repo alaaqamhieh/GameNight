@@ -27,10 +27,13 @@ export const LANES = [['cyp', 'ank'], ['cyp', 'leb'], ['sin', 'hej'], ['asw', 'h
 // badge spots moved into open sea where small places sit too close together
 const AT_FIX = { cyp: [[425, 165], null], leb: [[441, 203], [478, 186]], pal: [[417, 235], [456.1, 250.8]] };
 const NAME_LEFT = new Set(['cyp', 'leb', 'pal']);
+// each region is nudged a little apart from its neighbours, so a dark gap and a coloured rim show where regions meet
+export const REALM_OFF = { turkey: [0, -8], levant: [-7, 0], iraq: [5, -3], arabia: [0, 7], gulf: [9, 7], nafrica: [-7, 4], iran: [11, -2] };
+const shift = (pt, r) => pt && [Math.round((pt[0] + REALM_OFF[r][0]) * 10) / 10, Math.round((pt[1] + REALM_OFF[r][1]) * 10) / 10];
 export const TERR = {};
 for (const [id, [name, realm]] of Object.entries(T)) {
   const g = GEO.terr[id], [at, real] = AT_FIX[id] || [g.at, g.real];
-  TERR[id] = { id, name, realm, at, real, adj: new Set(GEO.adj[id] || []) };
+  TERR[id] = { id, name, realm, at: shift(at, realm), real: shift(real, realm), adj: new Set(GEO.adj[id] || []) };
 }
 LANES.forEach(([a, b]) => { TERR[a].adj.add(b); TERR[b].adj.add(a); });
 for (const t of Object.values(TERR)) t.adj = [...t.adj].sort();
@@ -45,29 +48,92 @@ const spot = id => TERR[id].real || TERR[id].at;
 const LANE_SVG = LANES.map(([a, b]) => { const [x1, y1] = spot(a), [x2, y2] = spot(b); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join('');
 const SEA_SVG = GEO.seas.filter(([n]) => n !== 'The Gulf').map(([n, x, y]) => `<text x="${x}" y="${y}">${n}</text>`).join('');
 const PTR_SVG = IDS.filter(id => TERR[id].real).map(id => `<line x1="${TERR[id].real[0]}" y1="${TERR[id].real[1]}" x2="${TERR[id].at[0]}" y2="${TERR[id].at[1]}"/><circle cx="${TERR[id].real[0]}" cy="${TERR[id].real[1]}" r="2.5"/>`).join('');
-// big faint country names underneath, so everyone knows which country a region is in
-const COUNTRIES = [['TURKEY', 380, 125], ['IRAN', 855, 214], ['SAUDI ARABIA', 640, 392], ['EGYPT', 360, 338], ['LIBYA', 160, 352], ['SUDAN', 372, 560], ['YEMEN', 690, 560]];
-const COUNTRY_SVG = COUNTRIES.map(([n, x, y]) => `<text x="${x}" y="${y}">${n}</text>`).join('');
-// legend in the empty Sahara corner: realm colour (used for place names) and its bonus
-const REALM_SVG = `<rect x="14" y="478" width="244" height="${30 + Object.keys(REALMS).length * 24}" rx="12"/><text class="hd" x="28" y="502">REGIONS · BONUS ARMIES</text>` +
-  Object.values(REALMS).map((R, i) => `<g transform="translate(28 ${526 + i * 24})" style="--rc:${R.tone}"><circle cx="6" cy="-5" r="6"/><text x="20" y="0">${R.name}</text><text class="b" x="226" y="0">+${R.bonus}</text></g>`).join('');
+// region rim: the region's territories stroked underneath, so only the outer edge shows, in the region's colour
+const RIM = Object.fromEntries(Object.keys(REALMS).map(r => [r, IDS.filter(id => TERR[id].realm === r).map(id => GEO.terr[id].d).join('')]));
+// legend in the empty Sahara corner: realm colour (used for place names), its bonus, and who holds it all
+const legend = held => `<rect x="14" y="478" width="236" height="${30 + Object.keys(REALMS).length * 24}" rx="12"/><text class="hd" x="28" y="502">REGIONS · BONUS ARMIES</text>` +
+  Object.entries(REALMS).map(([k, R], i) => `<g transform="translate(28 ${526 + i * 24})" style="--rc:${R.tone}"><circle cx="6" cy="-5" r="6"/><text x="20" y="0">${R.name}</text>${held[k] ? `<circle class="own" cx="188" cy="-5" r="5" style="fill:${held[k]}"/>` : ''}<text class="b" x="218" y="0">+${R.bonus}</text></g>`).join('');
+
+// Map themes picked in setup
+export const LOOKS = { classic: 'Midnight', desert: 'Desert sun', parchment: 'Old map', night: 'Starless night' };
+
+// Relief: a lit noise texture made once in the browser (no image files). Mountains in the north and east,
+// dune ripples across Arabia and the Sahara. Drawn as light and shadow over the owner colours.
+let TEX = null;
+function noiseFn(seed) {
+  const h = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + seed; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const sm = t => t * t * (3 - 2 * t);
+  return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi);
+    const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; };
+}
+function makeTexture() {
+  if (typeof document === 'undefined') return null;
+  try {
+    const [, , VW, VH] = VIEW.split(' ').map(Number), W = 560, H = Math.round(W * VH / VW), sx = VW / W;
+    const n1 = noiseFn(17), n2 = noiseFn(91), hgt = new Float32Array(W * H);
+    const cl = v => Math.max(0, Math.min(1, v));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const mx = x * sx, my = y * sx; let f = 0, a = .5, fr = 1 / 90;
+      for (let o = 0; o < 5; o++) { f += a * n1(mx * fr, my * fr); a *= .45; fr *= 2.05; }
+      let r = 0; a = .6; fr = 1 / 48;
+      for (let o = 0; o < 4; o++) { const v = 1 - Math.abs(2 * n2(mx * fr, my * fr) - 1); r += a * v * v; a *= .5; fr *= 2.1; }
+      // where the big ranges sit: Anatolia (north) and the Zagros and Iranian plateau (east)
+      const mtn = Math.max(cl(1 - my / 230) * cl((mx - 250) / 120), cl((mx - 660) / 120) * cl(1 - (my - 120) / 330));
+      const dune = cl((my - 260) / 120) * cl(1 - (mx - 700) / 80);
+      const rip = Math.sin((mx * .8 + my * .45) * .16 + f * 9) * .05;
+      hgt[y * W + x] = f * (.22 + mtn * .3) + r * (.06 + mtn * 1.25) + rip * dune * 1.4;
+    }
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), img = g.createImageData(W, H), px = img.data;
+    const L = [-.55, -.65, .52], k = 1 / Math.hypot(...L), lx = L[0] * k, ly = L[1] * k, lz = L[2] * k;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x, dx = (hgt[i + 1] - hgt[i - 1]) * 9, dy = (hgt[i + W] - hgt[i - W]) * 9, nz = 1 / Math.hypot(dx, dy, 1);
+      const s = (-dx * lx - dy * ly + lz) * nz - lz, o = i * 4;
+      if (s > 0) { px[o] = 255; px[o + 1] = 246; px[o + 2] = 222; px[o + 3] = Math.min(150, s * 520); }
+      else { px[o] = 10; px[o + 1] = 8; px[o + 2] = 6; px[o + 3] = Math.min(165, -s * 560); }
+    }
+    g.putImageData(img, 0, 0);
+    const bin = atob(cv.toDataURL('image/png').split(',')[1]), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([u], { type: 'image/png' }));
+  } catch { return null; }
+}
+const DEFS = (() => {
+  const shapes = Object.keys(REALMS).map(r => `<path id="cqr-${r}" d="${RIM[r]}"/><clipPath id="cqc-${r}"><use href="#cqr-${r}"/></clipPath>`).join('');
+  // a small original soldier: helmet, tunic in the side's colour, shield and spear
+  const sol = `<symbol id="cqsol" viewBox="0 0 11 19"><ellipse cx="5" cy="18" rx="4.4" ry="1" fill="#000" opacity=".45"/><path d="M9.3 .6v16.8" stroke="#e8dcc0" stroke-width="1"/><path d="M8.6 .9l.7-1 .7 1z" fill="#e8dcc0"/><path d="M3.3 12.8v4.6M6.6 12.8v4.6" stroke="#1d1a16" stroke-width="1.5" stroke-linecap="round"/><path d="M2.1 6.2h5.6l.9 6.8H1.2z" fill="currentColor" stroke="#0b0b0f" stroke-width=".7"/><circle cx="4.9" cy="3.6" r="2.2" fill="#e9c9a1"/><path d="M2.5 3.3a2.4 2.4 0 0 1 4.8 0z" fill="#4b4d55"/><ellipse cx="2.4" cy="9.3" rx="2.1" ry="2.8" fill="currentColor" stroke="#f3ead7" stroke-width=".7"/></symbol>`;
+  const sea = `<radialGradient id="cqsea" cx="45%" cy="40%" r="75%"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></radialGradient>`;
+  return `<defs>${sea}<path id="cqbgp" d="${GEO.bg}"/><clipPath id="cqc-bg"><use href="#cqbgp"/></clipPath>${shapes}${sol}</defs>`;
+})();
+const [VX, VY, VW, VH] = VIEW.split(' ').map(Number);
+const tex = (cls, clip, off = [0, 0]) => TEX ? `<image class="cq-tex ${cls}" href="${TEX}" x="${VX - off[0]}" y="${VY - off[1]}" width="${VW}" height="${VH}" preserveAspectRatio="none" clip-path="url(#${clip})"/>` : '';
+const figs = n => n < 1 ? 0 : n <= 3 ? 1 : n <= 7 ? 2 : 3;
 
 // Draw the board. view: { plus:{id:n} armies just placed, big: larger badges (phones), anim:{id:{k:'up'|'down'|'cap'}},
 //   arrow:{from,to,color}, own:{id:fid}, arm:{id:n}, color:fid=>css, sel, targets:[ids], hot:[ids], names:bool, dim:[ids] }
+//   figs: soldier figures by each count, focus: fid whose lands stand out, look: map theme
 export function mapSVG(v) {
+  if (TEX === null) TEX = makeTexture() || '';
   const col = id => v.own?.[id] != null ? v.color(v.own[id]) : '#3a3122';
   const tg = new Set(v.targets || []), hot = new Set(v.hot || []), dim = new Set(v.dim || []), an = v.anim || {};
-  const land = IDS.map(id => `<path class="cq-t ${v.sel === id ? 'sel' : ''} ${tg.has(id) ? 'tgt' : ''} ${hot.has(id) ? 'hot' : ''} ${dim.has(id) ? 'dim' : ''}${an[id]?.k === 'cap' ? ' a-cap' : ''}" data-t="${id}" style="--fc:${col(id)}" d="${GEO.terr[id].d}"/>`).join('');
+  const foc = v.focus != null && v.own;
+  const held = {};
+  for (const r of Object.keys(REALMS)) { const ids = realmIds(r), o = v.own?.[ids[0]]; if (o != null && ids.every(id => v.own[id] === o)) held[r] = v.color(o); }
+  const terr = id => `<path class="cq-t ${v.sel === id ? 'sel' : ''} ${tg.has(id) ? 'tgt' : ''} ${hot.has(id) ? 'hot' : ''} ${dim.has(id) ? 'dim' : ''}${foc ? (v.own[id] === v.focus ? ' fo' : ' nf') : ''}${an[id]?.k === 'cap' ? ' a-cap' : ''}" data-t="${id}" style="--fc:${col(id)}${an[id] ? `;--age:-${an[id].age | 0}ms` : ''}" d="${GEO.terr[id].d}"/>`;
+  const land = Object.keys(REALMS).map(r => `<g class="cq-rg${held[r] ? ' held' : ''}" transform="translate(${REALM_OFF[r].join(' ')})" style="--rc:${REALMS[r].tone}${held[r] ? `;--hc:${held[r]}` : ''}"><use class="sh" href="#cqr-${r}" transform="translate(2.5 5)"/><use class="shore" href="#cqr-${r}"/><use class="rim" href="#cqr-${r}"/>${realmIds(r).map(terr).join('')}${tex('t', 'cqc-' + r, REALM_OFF[r])}</g>`).join('');
   const badges = IDS.map(id => {
-    const t = TERR[id], [x, y] = t.at, n = v.arm?.[id] ?? 0;
-    return `<g class="cq-b ${v.sel === id ? 'sel' : ''}${an[id] ? ' a-' + an[id].k : ''}" data-t="${id}" transform="translate(${x} ${y})${v.big ? ' scale(1.3)' : ''}"><circle r="${n >= 10 ? 15 : 13}" style="--fc:${col(id)}"/><text y="5.3">${n}</text>${v.plus?.[id] ? `<text class="plus" y="-19">+${v.plus[id]}</text>` : ''}${v.names ? `<text class="nm" ${NAME_LEFT.has(id) ? 'x="-17" y="4"' : 'y="28"'} style="fill:${REALMS[t.realm].tone}${NAME_LEFT.has(id) ? ';text-anchor:end' : ''}">${t.name}</text>` : ''}</g>`;
+    const t = TERR[id], [x, y] = t.at, n = v.arm?.[id] ?? 0, a = an[id];
+    const army = v.figs ? Array.from({ length: figs(n) }, (_, i) => `<use href="#cqsol" x="${13 + i * 8}" y="${-18 + (i % 2) * 3}" width="12" height="20.7"/>`).join('') : '';
+    const flag = a?.k === 'cap' ? `<g class="cq-flag"><path class="pole" d="M0 -12V-54"/><circle class="tip" cy="-55" r="2"/><path class="cl" d="M.8 -53h24l-5.5 7.5 5.5 7.5H.8z"/></g>` : '';
+    return `<g class="cq-b ${v.sel === id ? 'sel' : ''}${a ? ' a-' + a.k : ''}" data-t="${id}" transform="translate(${x} ${y})${v.big ? ' scale(1.3)' : ''}" style="--fc:${col(id)}${a ? `;--age:-${a.age | 0}ms` : ''}">${army ? `<g class="army">${army}</g>` : ''}${flag}<circle r="${n >= 10 ? 15 : 13}"/><text y="5.3">${n}</text>${v.plus?.[id] ? `<text class="plus" y="-19">+${v.plus[id]}</text>` : ''}${v.names ? `<text class="nm" ${NAME_LEFT.has(id) ? 'x="-17" y="4"' : 'y="28"'} style="fill:${REALMS[t.realm].tone}${NAME_LEFT.has(id) ? ';text-anchor:end' : ''}">${t.name}</text>` : ''}</g>`;
   }).join('');
-  return `<svg class="cq-map" viewBox="${VIEW}" role="img" aria-label="Map of the Middle East">
-    <path class="cq-bg" d="${GEO.bg}"/><g class="cq-seas">${SEA_SVG}</g><g class="cq-lanes">${LANE_SVG}</g>${land}
-    <g class="cq-cty">${COUNTRY_SVG}</g><g class="cq-ptr">${PTR_SVG}</g><g class="cq-realms">${REALM_SVG}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${badges}</svg>`;
+  return `<svg class="cq-map${foc ? ' spot' : ''}" data-look="${LOOKS[v.look] ? v.look : 'classic'}" viewBox="${VIEW}" role="img" aria-label="Map of the Middle East">${DEFS}
+    <rect class="cq-sea" x="${VX}" y="${VY}" width="${VW}" height="${VH}" rx="16" fill="url(#cqsea)"/>
+    <use class="cq-coast" href="#cqbgp"/><use class="cq-bg" href="#cqbgp"/>${tex('b', 'cqc-bg')}<g class="cq-seas">${SEA_SVG}</g><g class="cq-lanes">${LANE_SVG}</g>${land}
+    <g class="cq-ptr">${PTR_SVG}</g><g class="cq-realms">${legend(held)}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${badges}</svg>`;
 }
 
-// curved attack arrow between two territories
 export function arrowSVG({ from, to, color }) {
   const [x1, y1] = TERR[from].at, [x2, y2] = TERR[to].at, dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
   const ux = dx / d, uy = dy / d, sx = x1 + ux * 16, sy = y1 + uy * 16, ex = x2 - ux * 19, ey = y2 - uy * 19;
@@ -76,4 +142,46 @@ export function arrowSVG({ from, to, color }) {
   const head = [[ex + Math.cos(ang) * 3, ey + Math.sin(ang) * 3], [ex - Math.cos(ang - .5) * h, ey - Math.sin(ang - .5) * h], [ex - Math.cos(ang + .5) * h, ey - Math.sin(ang + .5) * h]].map(p => p.map(f1).join(',')).join(' ');
   const p = `M${f1(sx)} ${f1(sy)}Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}`;
   return `<g class="cq-arrow" style="--ac:${color}"><path class="halo" d="${p}"/><path class="shaft" d="${p}"/><polygon points="${head}"/></g>`;
+}
+
+// Two-finger pinch to zoom, drag to pan (when zoomed in), mouse wheel zoom on computers.
+// st keeps the view between re-renders: { vb:[x,y,w,h] | null }. A drag never counts as a tap.
+export function attachZoom(svg, st, onChange = () => {}) {
+  if (!svg) return;
+  const [bx, by, bw, bh] = VIEW.split(' ').map(Number), minW = bw / 3.5;
+  const clamp = v => { let [x, y, w, h] = v; w = Math.max(minW, Math.min(bw, w)); h = w * bh / bw; x = Math.max(bx, Math.min(bx + bw - w, x)); y = Math.max(by, Math.min(by + bh - h, y)); return [x, y, w, h]; };
+  const apply = () => { svg.setAttribute('viewBox', (st.vb || [bx, by, bw, bh]).map(n => Math.round(n * 10) / 10).join(' ')); svg.classList.toggle('zoomed', !!st.vb); svg.style.touchAction = st.vb ? 'none' : 'pan-y'; };
+  const set = v => { v = clamp(v); st.vb = v[2] >= bw - 1 ? null : v; apply(); onChange(); };
+  const toSvg = (cx, cy, v) => { const r = svg.getBoundingClientRect(); return [v[0] + (cx - r.left) / r.width * v[2], v[1] + (cy - r.top) / r.height * v[3]]; };
+  apply();
+  const pts = new Map(); let g = null, moved = false;
+  const snap = () => { const p = [...pts.values()], v = st.vb || [bx, by, bw, bh];
+    if (p.length >= 2) { const mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2; g = { v, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, anchor: toSvg(mx, my, v) }; }
+    else if (p.length === 1) g = { v, x: p[0].x, y: p[0].y }; else g = null; };
+  svg.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = false; snap(); });
+  svg.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !g) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = [...pts.values()], r = svg.getBoundingClientRect();
+    if (p.length >= 2 && g.d) {
+      moved = true;
+      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, w = g.v[2] * g.d / d, h = w * bh / bw;
+      const mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
+      set([g.anchor[0] - (mx - r.left) / r.width * w, g.anchor[1] - (my - r.top) / r.height * h, w, h]);
+    } else if (p.length === 1 && g.x != null && st.vb) {
+      const dx = p[0].x - g.x, dy = p[0].y - g.y; if (Math.hypot(dx, dy) > 6) moved = true;
+      if (moved) set([g.v[0] - dx / r.width * g.v[2], g.v[1] - dy / r.height * g.v[3], g.v[2], g.v[3]]);
+    }
+  });
+  const up = e => { pts.delete(e.pointerId); snap(); };
+  svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  svg.addEventListener('wheel', e => { e.preventDefault(); const v = st.vb || [bx, by, bw, bh], k = Math.exp(e.deltaY * .0015), a = toSvg(e.clientX, e.clientY, v); const w = v[2] * k, h = w * bh / bw; set([a[0] - (a[0] - v[0]) * k, a[1] - (a[1] - v[1]) * k, w, h]); }, { passive: false });
+}
+// zoom buttons: k < 1 zooms in around the middle, null resets
+export function zoomBy(st, k) {
+  const [bx, by, bw, bh] = VIEW.split(' ').map(Number);
+  if (k == null) { st.vb = null; return; }
+  const v = st.vb || [bx, by, bw, bh], cx = v[0] + v[2] / 2, cy = v[1] + v[3] / 2, w = Math.max(bw / 3.5, Math.min(bw, v[2] * k)), h = w * bh / bw;
+  st.vb = w >= bw - 1 ? null : [Math.max(bx, Math.min(bx + bw - w, cx - w / 2)), Math.max(by, Math.min(by + bh - h, cy - h / 2)), w, h];
 }

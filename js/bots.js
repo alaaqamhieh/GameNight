@@ -15,7 +15,7 @@ function bot(code, i) {
     if (m?.t !== 'state') return; S = m.s;
     if (!S.players.some(p => p.id === pid)) return join();
     if (S.phase === 'mafia' && S.maf) { const M = S.maf, key = 'm' + M.phase + M.day; if (done === key || !mp) return; done = key; setTimeout(() => mafia(M), 2000 + Math.random() * 4000); return; }
-    if (S.phase === 'conquest' && S.cq) { const C = S.cq, f = C.factions.find(x => !x.out && x.members.includes(pid)); if (!f) return; const mv = botMove(C, f.id), key = 'c' + JSON.stringify(mv) + C.pool + (C.last?.k || 0) + C.step + C.cur; if (!mv || done === key) return; done = key; setTimeout(() => send(mv.t, mv), 700 + Math.random() * 900); return; }
+    if (S.phase === 'conquest' && S.cq) { const C = S.cq, f = C.factions.find(x => !x.out && x.members.includes(pid)); if (!f) return; const mv = botMove(C, f.id), key = 'c' + JSON.stringify(mv) + C.pool + (C.last?.k || 0) + C.step + C.cur + (C.busy ? 'b' : ''); if (!mv || done === key || (C.busy && mv.t === 'cattack')) return; done = key; setTimeout(() => send(mv.t, mv), 700 + Math.random() * 900); return; }
     const q = S.q; if (S.phase !== 'q' || !q) return;
     const key = S.round.n + ':' + q.i; if (done === key) return; done = key;
     setTimeout(() => act(q), 1500 + Math.random() * 4000);
