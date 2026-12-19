@@ -101,7 +101,13 @@ function clip(text, urgent) {
   return p;
 }
 // Make clips ahead of time so the narrator speaks right away.
-export function pregen(texts) { loadRealVoice().then(t => { if (t) texts.filter(Boolean).forEach(x => clip(x)); }); }
+export function pregen(texts) {
+  recReady.then(() => {
+    texts.filter(Boolean).forEach(t => { const f = recFile(t); if (f) { const a = new Audio(); a.preload = 'auto'; a.src = f; } });
+    const rest = texts.filter(t => t && !recFile(t)); if (rest.length) pregenLive(rest);
+  });
+}
+function pregenLive(texts) { loadRealVoice().then(t => { if (t) texts.filter(Boolean).forEach(x => clip(x)); }); }
 
 let fallback = null;
 function pickFallback() {
@@ -122,6 +128,12 @@ function browserSay(text, done) {
   setTimeout(() => speechSynthesis.speak(u), 60);
 }
 
+// Recorded lines: every fixed line can be recorded ahead of time with a natural voice (tools/voice).
+// audio/voice/index.json lists what has been recorded; those lines play from the file, instantly and on any device.
+let recorded = {};
+const recReady = fetch('audio/voice/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { recorded = j?.lines || {}; }).catch(() => {});
+const recFile = text => recorded[String(text).trim()] || null;
+export const hasRecording = text => !!recFile(text);
 
 export const canSpeak = () => true;
 const wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]).catch(() => null);
@@ -142,7 +154,9 @@ function playUrl(url) {
 export async function speak(parts, { onend, test, late } = {}) {
   const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
   const my = ++token; hush(true);
-  if (!ttsFailed) {
+  await Promise.race([recReady, new Promise(r => setTimeout(r, 1500))]);
+  if (my !== token) return;
+  if (!ttsFailed && list.some(t => !recFile(t))) {
     const loading = !tts;
     const t = await (test ? loadRealVoice() : wait(loadRealVoice(), late || 15000));
     if (my !== token) return;
@@ -150,6 +164,8 @@ export async function speak(parts, { onend, test, late } = {}) {
   }
   for (const text of list) {
     if (my !== token) return;
+    const rec = recFile(text);
+    if (rec) { if (!(await playUrl(rec)) && my === token) await new Promise(done => browserSay(text, done)); continue; }
     let url = null;
     if (tts) {
       const c = clip(text, true);

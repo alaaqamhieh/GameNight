@@ -1,0 +1,10 @@
+{
+ "engine": "Ming-3.0-tts-0.5b",
+ "voice": "US_Emma",
+ "lines": {
+  "Hello! I will be your narrator tonight.": "audio/voice/e37817fcba4a.mp3",
+  "Welcome to game night! Everyone plays on their phone, and the scores add up on this screen. Before each round, I will explain how it works. Good luck!": "audio/voice/22a147f1abc2.mp3",
+  "Welcome to Mafia. Each of you gets a secret role on your phone. At night the Mafia picks someone to take out, and during the day everyone talks and votes on who they think the Mafia is. The town wins by finding all the Mafia. The Mafia wins by outnumbering the town.": "audio/voice/2abe85e8c038.mp3",
+  "Welcome to Midnight Conquest. Each side starts with territories on the map. On your turn, place your new armies, attack neighbouring territories to take them over, then move your armies to strengthen your borders. Holding a whole realm earns bonus armies every turn, and taking a territory earns a card you can trade in for more. When the rounds run out, the side with the most stars wins.": "audio/voice/6e0886a58654.mp3"
+ }
+}

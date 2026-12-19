@@ -1,5 +1,5 @@
 // Midnight Conquest rules: pure functions shared by the host, phones and test bots.
-import { TERR, IDS, REALMS, realmIds } from './conquest-map.js';
+import { TERR, IDS, REALMS, LANES, realmIds } from './conquest-map.js';
 
 export const CARD = {
   moon: { name: 'Moon', icon: 'moon', set: 4 },
@@ -40,9 +40,26 @@ export function bestSet(hand) {
 }
 
 // Can this side attack from here to there?
-export const canAttack = (C, fid, from, to) => C.own[from] === fid && C.own[to] !== fid && C.arm[from] >= 2 && TERR[from].adj.includes(to);
-export const attackFrom = (C, fid) => ownedBy(C, fid).filter(id => C.arm[id] >= 2 && TERR[id].adj.some(o => C.own[o] !== fid));
-export const targetsOf = (C, fid, from) => C.own[from] === fid && C.arm[from] >= 2 ? TERR[from].adj.filter(o => C.own[o] !== fid) : [];
+// ---------- twists: events of the round, truces ----------
+// One event is drawn at the start of every round when events are on. Original rules, made for this map.
+export const EVENTS = {
+  sand: { name: 'Sandstorm', ic: 'wind', realms: ['arabia', 'nafrica'], text: r => `A sandstorm sweeps ${r}. Attacks into it roll one die fewer.` },
+  snow: { name: 'Snow in the passes', ic: 'snowflake', realms: ['turkey', 'iran'], text: r => `Snow blocks the passes in ${r}. Its defenders roll an extra die.` },
+  seas: { name: 'Storm at sea', ic: 'waves', text: () => 'Storm at sea. No attacks along the sea routes this round.' },
+  harvest: { name: 'Good harvest', ic: 'wheat', text: () => 'Good harvest. Every side gets 2 extra armies on its turn this round.' },
+  fever: { name: 'Battle fever', ic: 'flame', text: () => 'Battle fever. Attackers win ties this round.' }
+};
+export const eventText = ev => ev ? EVENTS[ev.id].text(ev.realm ? REALMS[ev.realm].name : '') : '';
+export function drawEvent(prev, rnd = Math.random) {
+  const ids = Object.keys(EVENTS).filter(k => k !== prev?.id), id = ids[Math.floor(rnd() * ids.length)], E = EVENTS[id];
+  return { id, realm: E.realms ? E.realms[Math.floor(rnd() * E.realms.length)] : null };
+}
+const LANE_SET = new Set(LANES.flatMap(([a, b]) => [a + b, b + a]));
+const seaShut = (C, a, b) => C.event?.id === 'seas' && LANE_SET.has(a + b);
+export const truceOf = (C, a, b) => (C.truces || []).find(t => ((t.a === a && t.b === b) || (t.a === b && t.b === a)) && C.round < t.until);
+export const canAttack = (C, fid, from, to) => C.own[from] === fid && C.own[to] !== fid && C.arm[from] >= 2 && TERR[from].adj.includes(to) && !seaShut(C, from, to);
+export const targetsOf = (C, fid, from) => C.own[from] === fid && C.arm[from] >= 2 ? TERR[from].adj.filter(o => C.own[o] !== fid && !seaShut(C, from, o)) : [];
+export const attackFrom = (C, fid) => ownedBy(C, fid).filter(id => targetsOf(C, fid, id).length);
 // territories reachable from `from` through your own land (for the end-of-turn move)
 export function reach(C, fid, from) {
   if (C.own[from] !== fid) return [];
@@ -54,10 +71,12 @@ export function reach(C, fid, from) {
 // One roll: attacker up to 3 dice, defender up to 2, highest pairs compared, ties go to the defender.
 export function roll(C, from, to, rnd = Math.random) {
   const d = () => 1 + Math.floor(rnd() * 6);
-  const ad = Array.from({ length: Math.min(3, C.arm[from] - 1) }, d).sort((a, b) => b - a);
-  const dd = Array.from({ length: Math.min(2, C.arm[to]) }, d).sort((a, b) => b - a);
+  const ev = C.event, inR = ev?.realm && TERR[to].realm === ev.realm;
+  const na = Math.max(1, Math.min(3, C.arm[from] - 1) - (ev?.id === 'sand' && inR ? 1 : 0)), nd = Math.min(ev?.id === 'snow' && inR ? 3 : 2, C.arm[to]);
+  const ad = Array.from({ length: na }, d).sort((a, b) => b - a);
+  const dd = Array.from({ length: nd }, d).sort((a, b) => b - a);
   let al = 0, dl = 0;
-  for (let i = 0; i < Math.min(ad.length, dd.length); i++) ad[i] > dd[i] ? dl++ : al++;
+  for (let i = 0; i < Math.min(ad.length, dd.length); i++) (ad[i] > dd[i] || (ev?.id === 'fever' && ad[i] === dd[i])) ? dl++ : al++;
   C.arm[from] -= al; C.arm[to] -= dl;
   return { ad, dd, al, dl };
 }
@@ -81,7 +100,7 @@ export function botMove(C, fid, rnd = Math.random) {
   if (C.step === 'attack') {
     let best = null;
     for (const from of attackFrom(C, fid)) for (const to of targetsOf(C, fid, from)) {
-      const edge = C.arm[from] - C.arm[to];
+      const edge = C.arm[from] - C.arm[to] - (truceOf(C, fid, C.own[to]) ? 4 : 0);
       if (edge >= 2 && (!best || edge > best.edge)) best = { from, to, edge };
     }
     if (best) return { t: 'cattack', from: best.from, to: best.to, blitz: true };
