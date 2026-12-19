@@ -4,7 +4,7 @@
 import { TERR, IDS, VIEW, MAP, mapSVG, reliefField } from './conquest-map.js';
 import { svgImage } from './conquest-card.js';
 
-let VX, VY, VW, VH, BW = 10, BH = 7; // board size in scene units, set for the map when a board is made
+let VX, VY, VW, VH, BW = 10, BH = 7, FS = 1; // board size in scene units and figure scale, set for the map when a board is made
 const MTN = .42; // how high the tallest mountains rise
 const lightDevice = typeof navigator === 'undefined' || /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
 export const can3d = () => { if (lightDevice || /[?&]flat\b/.test(location.search)) return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
@@ -20,7 +20,7 @@ const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 export async function createBoard3D(host) {
   const T = await libs();
-  [VX, VY, VW, VH] = VIEW.split(' ').map(Number); BW = 10; BH = BW * VH / VW;
+  [VX, VY, VW, VH] = VIEW.split(' ').map(Number); BW = 10; BH = BW * VH / VW; FS = Math.min(1, Math.sqrt(971 / VW)); // smaller figures on a map with more ground
   const el = document.createElement('div'); el.className = 'b3d';
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
@@ -78,7 +78,7 @@ export async function createBoard3D(host) {
     });
     // a round painted base, like a tabletop miniature
     const baseM = new T.Mesh(new T.CylinderGeometry(.42, .46, .08, 24), team); baseM.position.y = .04; baseM.castShadow = baseM.receiveShadow = true; fig.add(baseM);
-    fig.scale.setScalar(.12);
+    fig.scale.setScalar(.12 * FS);
     const mixer = new T.AnimationMixer(fig); mixers.add(mixer);
     const idle = mixer.clipAction(clips.Idle); idle.time = Math.random() * clips.Idle.duration; idle.timeScale = .7 + Math.random() * .3; idle.play();
     fig.userData = { mixer, cur: idle };
@@ -93,7 +93,7 @@ export async function createBoard3D(host) {
   const spot = id => { const [x, y] = TERR[id].real || TERR[id].at; return toWorld(x, y); };
   function toWorld(x, y) { const wx = (x - VX) / VW * BW - BW / 2, wz = (y - VY) / VH * BH - BH / 2; return new T.Vector3(wx, heightAt(wx, wz), wz); }
   // where each figure stands: a small arc behind the territory's army number
-  const slot = (c, i, n) => { const k = i - (n - 1) / 2; return new T.Vector3(c.x + k * .11, 0, c.z - .1 - Math.abs(k) * .03); };
+  const slot = (c, i, n) => { const k = i - (n - 1) / 2; return new T.Vector3(c.x + k * .11 * FS, 0, c.z - (.1 + Math.abs(k) * .03) * FS); };
   function placeGroup(id, own, n, color) {
     let G = groups[id];
     if (!G) { G = groups[id] = { g: new T.Group(), figs: [], n: -1, color: null }; scene.add(G.g); }
@@ -147,7 +147,12 @@ export async function createBoard3D(host) {
   // ---------- camera ----------
   const camState = { pos: new T.Vector3(0, 9.2, 7.6), look: new T.Vector3(0, 0, .35) };
   const camGoal = { pos: camState.pos.clone(), look: camState.look.clone(), t0: 0, d: 1, from: null };
-  const wide = () => { const asp = el.clientWidth / Math.max(1, el.clientHeight); const k = Math.max(1, 1.62 / asp); return { pos: new T.Vector3(0, 8.3 * k, 8.1 * k), look: new T.Vector3(0, 0, .55) }; };
+  // the whole table in view, whatever the shape of the screen and of the map
+  const wide = () => {
+    const asp = el.clientWidth / Math.max(1, el.clientHeight), tv = Math.tan(19 * Math.PI / 180), th = tv * asp, el50 = 50 * Math.PI / 180;
+    const d = Math.max((BW / 2 + .7) / th, (BH / 2 + .7) * Math.sin(el50) / tv + (BH / 2) * Math.cos(el50)) * 1.04;
+    return { pos: new T.Vector3(0, d * Math.sin(el50), d * Math.cos(el50) + .2), look: new T.Vector3(0, 0, .2) };
+  };
   function glide(to, ms = 1300) { camGoal.from = { pos: camState.pos.clone(), look: camState.look.clone() }; camGoal.pos = to.pos; camGoal.look = to.look; camGoal.t0 = performance.now(); camGoal.d = ms; }
   function focusOn(ids, close = 1) {
     if (!ids || !ids.length) return glide(wide());
@@ -197,12 +202,12 @@ export async function createBoard3D(host) {
     const att = A ? A.figs.slice(0, Math.max(1, Math.min(3, A.figs.length))) : [], def = D ? D.figs.slice() : [];
     const pa = spot(L.from), pd = spot(L.to), dir = new T.Vector3().subVectors(pd, pa).setY(0).normalize();
     const mid = new T.Vector3().lerpVectors(pa, pd, .55), side = new T.Vector3(-dir.z, 0, dir.x);
-    const dist = Math.max(2.1, pa.distanceTo(pd) * 1.8);
+    const dist = Math.max(2.1 * FS, pa.distanceTo(pd) * 1.8);
     const camAt = { pos: mid.clone().addScaledVector(side, dist * .85).addScaledVector(dir, -dist * .4).add(new T.Vector3(0, dist * .7, 0)), look: mid.clone().add(new T.Vector3(0, .05, 0)) };
     const face = Math.atan2(dir.x, dir.z);
     att.forEach(f => f.rotation.y = face); def.forEach(f => f.rotation.y = face + Math.PI);
     const start = att.map(f => f.position.clone());
-    const goal = att.map((f, i) => { const q = pd.clone().addScaledVector(dir, -.2).addScaledVector(side, (i - (att.length - 1) / 2) * .09); q.y = heightAt(q.x, q.z); return q; });
+    const goal = att.map((f, i) => { const q = pd.clone().addScaledVector(dir, -.2 * FS).addScaledVector(side, (i - (att.length - 1) / 2) * .09 * FS); q.y = heightAt(q.x, q.z); return q; });
     let march = null;
     const later = (ms, f) => setTimeout(f, ms);
     return {
