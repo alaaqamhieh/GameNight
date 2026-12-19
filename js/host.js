@@ -2,7 +2,10 @@
 import { connect, LOCAL } from './net.js';
 import { $, $$, esc, shuffle, pick, uid, fmt, hide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
-import { ANSWERS5, WHEELS } from './words.js';
+import { ANSWERS5, WHEELS, VALID5 } from './words.js';
+import { MORE_ANSWERS5 } from './content-more.js';
+const V5 = new Set(VALID5.split(' '));
+const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
 import { MAP } from './world.js';
 import { fx } from './fx.js';
 import { ic, avi, AVATAR_ICONS } from './icons.js';
@@ -28,6 +31,13 @@ const PRESETS = {
 };
 
 let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pin: new Set(), emoji: new Set(), gibberish: new Set(), lock: new Set(), groups: new Set(), wheel: new Set(), buzz: new Set(), clues: new Set(), culture: new Set(), song: new Set(), street: new Set() };
+// Questions already shown are remembered on this device for 12 hours after the last game,
+// so a second or third game on the same night gets new ones.
+const USED_KEY = 'mr-used-v1';
+const qkey = x => { const v = x?.q ?? x?.l ?? x; return typeof v === 'string' || typeof v === 'number' ? String(v) : JSON.stringify(Array.isArray(v) ? v.slice(0, 2) : v); };
+function saveUsed() { try { localStorage.setItem(USED_KEY, JSON.stringify({ t: Date.now(), u: Object.fromEntries(Object.entries(used).map(([k, v]) => [k, [...v]])) })); } catch {} }
+function resetUsed() { Object.values(used).forEach(v => v.clear()); try { localStorage.removeItem(USED_KEY); } catch {} }
+try { const j = JSON.parse(localStorage.getItem(USED_KEY) || 'null'); if (j && Date.now() - j.t < 12 * 3600e3) for (const [k, v] of Object.entries(j.u || {})) if (used[k]) v.forEach(x => used[k].add(x)); } catch {}
 let timerRAF = 0, revealTimer = 0;
 
 function fresh(code) {
@@ -115,6 +125,8 @@ function onMsg(m) {
   const ms = Date.now() - S.qStart;
   if (m.t === 'prog') { S.prog[pid] = m.p; renderStatus(); return; }
   if (m.t === 'buzz' && S.q.type === 'buzz') { onBuzz(pid); return; }
+  // A player can take back a locked-in answer and change it until the answer is revealed.
+  if (m.t === 'unans' && S.ans[pid]) { delete S.ans[pid]; clearTimeout(revealTimer); renderStatus(); push(); return; }
   if (m.t === 'ans' && !S.ans[pid]) {
     if (S.q.type === 'whos' && S.qs[S.qi].author === pid) return;
     S.ans[pid] = { a: m.a, ms, stage: S.q.stage || 0 };
@@ -130,10 +142,12 @@ function smallestTeam() { const c = {}; S.teams.forEach(t => c[t.id] = 0); Objec
 // ---------- question building ----------
 async function buildRound(r) {
   const n = r.n || ROUNDS[r.type].n, C = custom();
+  // Unseen questions first; only when a pool runs dry do its oldest ones come back.
   const take = (type, pool, k = n) => {
-    let fresh = pool.map((x, i) => [x, i]).filter(([, i]) => !used[type].has(i));
-    if (fresh.length < k) { used[type].clear(); fresh = pool.map((x, i) => [x, i]); }
-    const got = shuffle(fresh).slice(0, k); got.forEach(([, i]) => used[type].add(i)); return got.map(([x]) => x);
+    const fresh = shuffle(pool.filter(x => !used[type].has(qkey(x))));
+    let got = fresh.slice(0, k);
+    if (got.length < k) { const seen = shuffle(pool.filter(x => used[type].has(qkey(x)))); got = got.concat(seen.slice(0, k - got.length)); seen.forEach(x => used[type].delete(qkey(x))); }
+    got.forEach(x => used[type].add(qkey(x))); saveUsed(); return got;
   };
   switch (r.type) {
     case 'trivia': {
@@ -158,7 +172,7 @@ async function buildRound(r) {
     case 'pin': { const pool = PINS[r.cat] || Object.values(PINS).flat(); return take('pin', pool).map(p => ({ clue: p[0], name: p[1], lat: p[2], lon: p[3], cat: r.cat || 'Anywhere' })); }
     case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
     case 'gibberish': { const own = C.gibberish || []; const pool = r.ownOnly && own.length ? own : [...GIBBERISH, ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
-    case 'lock': return take('lock', ANSWERS5).map(w => ({ word: w }));
+    case 'lock': return take('lock', LOCK_WORDS).map(w => ({ word: w }));
     case 'groups': return take('groups', GROUPS).map(g => ({ groups: g, words: shuffle(g.flatMap(x => x.slice(1))) }));
     case 'wheel': return take('wheel', WHEELS.filter(w => w.l !== 'adimnot')).map(w => ({ l: shuffle([...w.l.replace(w.c, '')]).join(''), c: w.c, w: w.w }));
     case 'whos': return shuffle(Object.values(S.players).filter(p => p.fact)).slice(0, n).map(p => ({ fact: p.fact, author: p.id }));
@@ -198,7 +212,7 @@ async function googleStreets(n) {
     found.push(...got.filter(Boolean));
     if (window.__gmAuthFailed) return [];
   }
-  const ok = found.slice(0, n); ok.forEach(r => used.street.add(r.idx));
+  const ok = found.slice(0, n); ok.forEach(r => used.street.add(r.idx)); saveUsed();
   return ok.map(({ idx, ...r }) => r);
 }
 async function fetchStreets(n) {
@@ -221,7 +235,7 @@ async function openStreets(n) {
     if (found.length >= n && k >= 12) break;
   }
   const ok = found.sort((a, b) => b.score - a.score || Math.random() - .5).slice(0, n);
-  ok.forEach(r => used.street.add(r.idx));
+  ok.forEach(r => used.street.add(r.idx)); saveUsed();
   return shuffle(ok).map(({ score, idx, ...r }) => r);
 }
 function mixChoices(arr) { const correctText = arr[0]; const choices = shuffle(arr); return { choices, correct: choices.indexOf(correctText) }; }
@@ -537,13 +551,15 @@ function ownEditor() {
     <label class="field"><b>Emoji</b> <small>emojis | answer | hint</small><textarea id="ownE" rows="4" placeholder="🍕🍍 | Hawaiian pizza | Food">${esc(lines(C.emoji, x => [x[0], x[1], x[2] || ''].join(' | ')))}</textarea></label>
     <label class="field"><b>Songs</b> <small>title | artist | YouTube link (optional) | start second (optional). Extra accepted titles go after a slash: Tamally Maak / تملي معاك</small><textarea id="ownS" rows="4" placeholder="Tamally Maak / تملي معاك | Amr Diab | https://youtu.be/... | 30">${esc(lines(C.song, x => x.filter(Boolean).join(' | ')))}</textarea></label>
     <label class="field"><b>Buzz In prompts</b> <small>one prompt per line</small><textarea id="ownB" rows="3" placeholder="Name this family photo moment">${esc((C.buzz || []).join('\n'))}</textarea></label>
-    <div class="row gap"><button class="btn" id="saveOwn">Save</button><button class="btn ghost" id="copyOwn">Copy all as text</button><span id="ownMsg" class="muted"></span></div>`);
+    <div class="row gap"><button class="btn" id="saveOwn">Save</button><button class="btn ghost" id="copyOwn">Copy all as text</button><span id="ownMsg" class="muted"></span></div>
+    <div class="row gap"><button class="btn ghost" id="resetSeen">Let used questions come back</button><small class="muted">Questions shown in the last 12 hours are skipped so games don't repeat.</small></div>`);
   const parse = (id, min) => $(id, dlg).value.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p.length >= min && p.every((s, i) => i >= min || s));
   $('#saveOwn', dlg).onclick = () => {
     const next = { gibberish: parse('#ownG', 2).map(p => p.slice(0, 2)), trivia: parse('#ownT', 5).map(p => p.slice(0, 5)), emoji: parse('#ownE', 2).map(p => [p[0], p[1], p[2] || '']), buzz: $('#ownB', dlg).value.split('\n').map(s => s.trim()).filter(Boolean), song: parse('#ownS', 1).map(p => p.slice(0, 4)) };
     localStorage.setItem(CUSTOM_KEY, JSON.stringify(next));
     $('#ownMsg', dlg).textContent = `Saved ${next.gibberish.length} gibberish, ${next.trivia.length} trivia, ${next.emoji.length} emoji, ${next.song.length} songs, ${next.buzz.length} prompts.`;
   };
+  $('#resetSeen', dlg).onclick = () => { resetUsed(); $('#ownMsg', dlg).textContent = 'Done. Every question can come up again.'; };
   $('#copyOwn', dlg).onclick = async () => { try { await navigator.clipboard.writeText(localStorage.getItem(CUSTOM_KEY) || '{}'); $('#ownMsg', dlg).textContent = 'Copied.'; } catch { $('#ownMsg', dlg).textContent = 'Copy is blocked here.'; } };
 }
 function openDialog(title, body) {
