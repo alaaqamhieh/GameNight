@@ -762,3 +762,7 @@ html:has(body.is-phone),body.is-phone{touch-action:manipulation;overscroll-behav
 .cq-mini{display:flex;flex-direction:column;gap:6px}
 .cq-mini div{display:flex;align-items:center;gap:8px}.cq-mini span:last-child{margin-left:auto}
 .cqsetup h3{margin-top:12px}
+.narrbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;color:var(--cream)}
+.narrbox label{display:flex;gap:8px;align-items:center;font-weight:700}
+.narrbox select{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--cream);color:var(--ink);font-size:16px;min-height:40px}
+.narrbox small{flex-basis:100%}
