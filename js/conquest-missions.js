@@ -1,6 +1,6 @@
 // Secret missions for Midnight Conquest. Each side gets one at the start, shown only on its own phones.
 // Finish yours (checked after every capture and at the end of your turn) and you win at once.
-import { TERR, IDS, REALMS, realmIds } from './conquest-map.js';
+import { TERR, IDS, REALMS, realmIds, onMap } from './conquest-map.js';
 import { ownedBy, NEUTRAL } from './conquest-rules.js';
 
 const nm = ids => ids.map(id => TERR[id].name);
@@ -11,20 +11,14 @@ const holdsRealm = (C, fid, r) => realmIds(r).every(id => C.own[id] === fid);
 export const landGoal = sides => Math.min(24, Math.ceil(IDS.length / sides) + 7);
 
 // k: kind, ic: icon name for the card
-export const MISSIONS = [
-  { id: 'r-iran-gulf', k: 'realms', ic: 'flame', title: 'Lord of the Gulf', realms: ['iran', 'gulf'] },
-  { id: 'r-afr-lev', k: 'realms', ic: 'crown', title: 'Nile to Levant', realms: ['nafrica', 'levant'] },
-  { id: 'r-ara-irq', k: 'realms', ic: 'sun', title: 'Desert Crown', realms: ['arabia', 'iraq'] },
-  { id: 'r-iran-irq', k: 'realms', ic: 'gem', title: 'Two Rivers and the Plateau', realms: ['iran', 'iraq'] },
-  { id: 'r-tur-lev', k: 'realms', ic: 'flag', title: 'Northern Arc', realms: ['turkey', 'levant'], plus: 1 },
-  { id: 'cities', k: 'set', ic: 'map-pin', title: 'Five Capitals', ids: ['cai', 'bag', 'teh', 'njd', 'ank'] },
-  { id: 'old', k: 'set', ic: 'feather', title: 'Old Cities', ids: ['pal', 'dam', 'bag', 'ist', 'cai', 'alp'] },
-  { id: 'red', k: 'set', ic: 'globe', title: 'Shores of the Red Sea', ids: ['sin', 'asw', 'sud', 'hej', 'asi', 'san'] },
-  { id: 'gulf', k: 'set', ic: 'anchor', title: 'Ring the Gulf', ids: ['kuw', 'bas', 'ahv', 'shi', 'ahs', 'qat', 'uae'] },
+const GENERIC = [
   { id: 'land', k: 'land', ic: 'map', title: 'Wide Reach' },
   { id: 'land2', k: 'land2', ic: 'shield-check', title: 'Dug In' },
   { id: 'hunt', k: 'hunt', ic: 'target', title: 'Rival' }
 ];
+// each map brings its own region and city missions; the rest work on any map
+export const MISSIONS = [];
+onMap(cfg => { MISSIONS.length = 0; MISSIONS.push(...(cfg.missions || []), ...GENERIC); });
 
 // card text for one mission, made concrete for this game (target side, numbers)
 export function missionText(m, ctx = {}) {

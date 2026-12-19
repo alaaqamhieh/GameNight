@@ -6,9 +6,11 @@ import { $, $$, esc, shuffle, hide, TEAM_NAMES } from './shared.js';
 import { MISSIONS, dealMissions, missionOf, missionText, missionDone, missionProgress, missionSpots } from './conquest-missions.js';
 import { fx } from './fx.js';
 import { ic, avi } from './icons.js';
-import { TERR, IDS, REALMS, LOOKS, VIEW, mapSVG, realmIds, attachZoom, zoomBy } from './conquest-map.js';
+import { TERR, IDS, REALMS, LOOKS, VIEW, MAP, MAPS, mapSVG, realmIds, attachZoom, zoomBy, onMap, mapReady, loadMap } from './conquest-map.js';
+const MAP_TITLE = { me: 'the Middle East', arab: 'the Arab world', world: 'the world' };
 import { speak, pregen } from './narrator.js';
 import { playBattle, battleBusy, skipBattle } from './conquest-battle.js';
+import { can3d, createBoard3D } from './board3d.js';
 import { winnerCard, shareCard } from './conquest-card.js';
 // spoken instructions, fixed wording so the voice can be prepared ahead
 export const CRIES = ['Charge!', 'For glory!', 'Hold nothing back!', 'Forward, together!', 'Victory or nothing!', 'Here we come!', 'Sound the drums!', 'No retreat!'];
@@ -17,6 +19,7 @@ export const todayKey = () => { const d = new Date(); return `${d.getFullYear()}
 function seeded(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
 const shuffleWith = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const VO = {
+  defroll: 'Defenders, tap your phone to roll your dice!',
   place: 'Tap your own territories on your phone to place them, then press Done placing.',
   attack: 'Now attack! Tap one of your territories with two or more armies, then an enemy territory next to it. Roll throws the dice once. Blitz keeps rolling. When you are finished, press Done attacking.',
   movein: 'Choose how many armies march in, then press Move.',
@@ -44,29 +47,41 @@ export function diceHTML(L) {
 export const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}) || Promise.resolve();
 // The 4-step tutorial, shown on the TV before the game and on phones any time
 export const HOWTO = [
+  { t: 'The goal', ic: 'star', d: 'Win the night one of three ways: knock out every other side, finish your secret mission (if missions are on), or hold the most stars when the last round ends. Stars: 1 per territory plus the bonus of each whole region. Knocked out? You join the side that beat you.' },
   { t: 'Place armies', ic: 'plus', d: 'Each turn you get new armies: 1 for every 3 territories you hold (at least 3), plus a bonus for every whole region you own. Tap your own land to drop them, then press Done.' },
-  { t: 'Attack a neighbour', ic: 'dice', d: 'Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Blitz keeps rolling until someone runs out.' },
-  { t: 'Move in, then regroup', ic: 'move', d: 'Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn.' },
-  { t: 'How to win', ic: 'star', d: 'Take at least one territory on your turn to earn a card. Trade 3 cards for bonus armies. When the last round ends, the side with the most stars wins: 1 per territory plus the bonus of each whole region. Knocked out? You join the side that beat you.' }
+  { t: 'Attack a neighbour', ic: 'dice', d: 'Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Example: you roll 6, 4, 2 and they roll 5, 5. Your 6 beats their 5 (they lose 1), your 4 loses to their 5 (you lose 1), and your 2 is not used. Roll throws once. Blitz keeps rolling until you take the land or have 1 army left.' },
+  { t: 'Move in, regroup, earn cards', ic: 'move', d: 'Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn. Take at least one territory on your turn to earn a card, and trade 3 cards for bonus armies.' }
 ];
 // The narrated how-to show: one idea per scene, each shown on the map and read out, like a short video.
 export const SHOW = [
+  { k: 'goal', t: 'The goal', s: 'Your goal is to win the night. Knock out every other side, finish your secret mission, or hold the most stars when the last round ends.', missions: true },
+  { k: 'goal', t: 'The goal', s: 'Your goal is to win the night. Knock out every other side, or hold the most stars when the last round ends.', missions: false },
+  { k: 'mission', t: 'Your secret mission', s: 'You will get a secret mission on your phone. Keep it hidden. Finish it on your turn and you win at once.', missions: true },
+  { k: 'stars', t: 'Counting stars', s: 'Every territory you hold is one star. Holding a whole region adds bonus stars.' },
   { k: 'sides', t: 'Every colour is a side', s: 'The map is split into territories. Each colour on it is one side.' },
   { k: 'place', t: 'New armies', s: 'Every turn starts with new armies. Tap your own land to place them.' },
   { k: 'attack', t: 'Attack a neighbour', s: 'Then attack a territory next to yours. You roll up to three dice, and they roll up to two.' },
   { k: 'dice', t: 'Highest dice face off', s: 'The highest dice face off. The higher one wins, and a tie goes to the defender.' },
+  { k: 'example', t: 'A dice example', s: 'Say you roll six, four and two, and they roll five and five. Your six beats their five, so they lose one army. Your four loses to their five, so you lose one.' },
+  { k: 'blitz', t: 'Roll or Blitz', s: 'Roll throws the dice once, so you can stop and think. Blitz keeps rolling for you until you take the land, or you are down to one army.' },
   { k: 'capture', t: 'Take the land', s: 'Knock out every defender and the land is yours. Choose how many armies march in.' },
   { k: 'move', t: 'Regroup', s: 'When you are done attacking, make one move between your own lands, then end your turn.' },
   { k: 'cards', t: 'Earn cards', s: 'Take a territory on your turn to earn a card. Trade three cards for extra armies.' },
-  { k: 'region', t: 'Hold a whole region', s: 'Hold a whole region, like the Gulf States, to get bonus armies every turn.' },
-  { k: 'mission', t: 'Your secret mission', s: 'You also get a secret mission. Finish it on your turn and you win at once.', missions: true },
-  { k: 'win', t: 'How to win', s: 'When the last round ends, the side with the most stars wins. Good luck, everyone!' }
+  { k: 'region', t: 'Hold a whole region', s: 'Hold every territory in a region to get its bonus armies every turn. The list on the map shows each bonus.' },
+  { k: 'win', t: 'Ready?', s: 'That is everything. Grow your side, guard your secret, and good luck, everyone!', missions: true },
+  { k: 'win', t: 'Ready?', s: 'That is everything. Grow your side, collect stars, and good luck, everyone!', missions: false }
 ];
+// the scenes for this game: lines marked missions only play when secret missions are on, and the other way round
+export const showList = on => SHOW.filter(x => x.missions == null || x.missions === !!on);
 export function howIcon(k) {
   if (k === 'dice') return die(5, 'atk') + die(3, 'def');
   if (k === 'move') return '<svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>';
   return ic(k, 'big');
 }
+// the worked dice example, pair by pair
+export const showExample = () => `<div class="cq-ex">${[[6, 5, 'def'], [4, 5, 'atk']].map(([a, d, lose]) => `<div class="cq-expair">${die(a, 'atk')}<span class="vs">vs</span>${die(d, 'def')}<span class="cq-exr ${lose}">${lose === 'def' ? 'They lose 1' : 'You lose 1'}</span></div>`).join('')}<div class="cq-expair dim">${die(2, 'atk')}<span class="cq-exr">Not used: they only rolled 2 dice</span></div></div>`;
+export const showBlitz = () => `<div class="cq-rb"><div><b>Roll</b><span>One throw. Look, then decide again.</span></div><div><b>Blitz</b><span>Keeps throwing until you win the land or have 1 army left.</span></div></div>`;
+export const showGoal = Q => `<ul class="cq-goals"><li>${ic('crown')}<span>Knock out every other side</span></li>${Q.missions || Q.missionsOn ? `<li>${ic('target')}<span>Finish your secret mission</span></li>` : ''}<li>${ic('star')}<span>Most stars when the last round ends</span></li></ul>`;
 export const howHTML = () => `<ol class="cq-steps4">${HOWTO.map((h, i) => `<li><span class="n">${i + 1}</span><span class="hi">${howIcon(h.ic)}</span><div><b>${h.t}</b><p>${h.d}</p></div></li>`).join('')}</ol>`;
 // What is happening right now, in plain words (for the TV and for people waiting)
 export function coach(Q, name, you) {
@@ -139,7 +154,8 @@ export function createConquest(ctx) {
   let hurried = '', beeped = 0, volOpen = false;
   // camera: the TV board glides to the territories being played, and back to the whole map
   const cam = { key: '', raf: 0, manualUntil: 0 };
-  const VB = VIEW.split(' ').map(Number);
+  let VB = VIEW.split(' ').map(Number);
+  onMap(() => { VB = VIEW.split(' ').map(Number); tvZoom.vb = null; });
   function focusVB(ids) {
     const [bx, by, bw, bh] = VB, pts = ids.map(id => TERR[id].at);
     const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
@@ -175,13 +191,16 @@ export function createConquest(ctx) {
     const warn = sides.length > 6 ? `<p class="cq-warn">${sides.length} sides is too many. Switch to Teams (up to 6).</p>` : sides.length < 2 ? '<p class="muted">Needs at least 2 players or teams. Play in Teams for big groups.</p>' : sides.length === 2 ? '<p class="muted small">With 2 sides, neutral wildlands hold a third of the map.</p>' : '';
     return `<div class="cqsetup">
       <h3>Midnight Conquest</h3>
-      <p class="muted small">Take the Middle East with dice. Hold whole regions for bonus armies, finish your secret mission or lead on stars when time runs out.</p>
+      <p class="muted small">Take ${MAP_TITLE[c.map || 'me']} with dice. Hold whole regions for bonus armies, finish your secret mission or lead on stars when time runs out.</p>
       ${warn}
       <div class="mafopts">
         <label>${ic('timer')} Turn <select id="cqturn">${[[60, '1 min'], [90, '90 sec'], [120, '2 min'], [180, '3 min'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${v === c.turn ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('clock-12')} Length <select id="cqrounds">${[[5, '5 rounds (~30 min)'], [8, '8 rounds (~50 min)'], [12, '12 rounds (~75 min)'], [0, 'Until one side rules']].map(([v, l]) => `<option value="${v}" ${v === c.rounds ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        ${can3d() ? `<label>${ic('layout-grid')} Board <select id="cqb3">${[['3d', '3D table'], ['flat', 'Flat map']].map(([v, l]) => `<option value="${v}" ${v === (c.board || '3d') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+<label>${ic('hand')} Dice <select id="cqdice">${[['tap', 'Players tap to roll'], ['auto', 'Automatic']].map(([v, l]) => `<option value="${v}" ${v === (c.dice || 'tap') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('swords')} Battles <select id="cqbat">${[['full', 'Full scene'], ['short', 'Short scene'], ['off', 'Dice only']].map(([v, l]) => `<option value="${v}" ${v === (c.battles || 'full') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label>${ic('palette')} Map <select id="cqlook">${Object.entries(LOOKS).map(([v, l]) => `<option value="${v}" ${v === (c.look || 'classic') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>${ic('globe')} Map <select id="cqmap">${Object.entries(MAPS).map(([v, l]) => `<option value="${v}" ${v === (c.map || 'me') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>${ic('palette')} Style <select id="cqlook">${Object.entries(LOOKS).map(([v, l]) => `<option value="${v}" ${v === (c.look || 'classic') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="tick"><input type="checkbox" id="cqmis" ${c.missions !== false ? 'checked' : ''}>${ic('target')} Secret missions</label>
       </div>
       <p class="kicker cq-twhd">Twists</p>
@@ -202,6 +221,9 @@ export function createConquest(ctx) {
     $('#cqrounds').onchange = e => { c.rounds = +e.target.value; ctx.changed(); };
     $('#cqhow').onclick = howTo;
     $('#cqbat').onchange = e => { c.battles = e.target.value; ctx.changed(); };
+    $('#cqmap') && ($('#cqmap').onchange = e => { c.map = e.target.value; ctx.changed(); loadMap(c.map).catch(err => console.error('map', err)); });
+    $('#cqdice') && ($('#cqdice').onchange = e => { c.dice = e.target.value; ctx.changed(); });
+    $('#cqb3') && ($('#cqb3').onchange = e => { c.board = e.target.value; ctx.changed(); });
     $('#cqlook').onchange = e => { c.look = e.target.value; ctx.changed(); };
     $('#cqmis').onchange = e => { c.missions = e.target.checked; ctx.changed(); };
     $('#cqev').onchange = e => { c.events = e.target.checked; ctx.changed(); };
@@ -213,7 +235,7 @@ export function createConquest(ctx) {
   }
   function howTo() {
     ctx.openDialog('How to play Midnight Conquest', `<div class="cq-how">
-      <p><b>Goal.</b> Rule the whole Middle East. If the last round ends first, the side with the most <b>stars</b> wins: 1 per territory plus the bonus of every full region you hold.</p>
+      <p><b>Goal.</b> Rule all of ${esc(MAP.title)}. If the last round ends first, the side with the most <b>stars</b> wins: 1 per territory plus the bonus of every full region you hold.</p>
       <p><b>Secret mission.</b> Each side gets one secret mission on its phones, like holding two regions or knocking out a rival. Finish it on your turn and you win at once.</p>
       <p><b>Start.</b> The land is dealt out. Everyone places extra armies at the same time on their phones.</p>
       <p><b>Your turn, on your phone.</b></p>
@@ -234,6 +256,7 @@ export function createConquest(ctx) {
   // ---------- start ----------
   function start(rematch) {
     rematch = rematch === true;
+    if (!mapReady(C().cfg.map)) { loadMap(C().cfg.map).then(() => start(rematch)).catch(e => { console.error('map', e); ctx.toast('Could not load that map'); }); return; }
     const S = ctx.S(), sides = planFactions();
     if (sides.length < 2) { ctx.toast('Conquest needs at least 2 players or teams.'); return; }
     if (sides.length > 6) { ctx.toast('Up to 6 sides. Switch to Teams for bigger groups.'); return; }
@@ -399,9 +422,30 @@ export function createConquest(ctx) {
     log(`${fac(fid).name} traded cards for ${set.value} armies`);
     fx.sound('card'); return true;
   }
-  function attack(fid, from, to, blitz) {
+  // Dice duel: on a single Roll against people (not bots), the defenders throw their own dice from their phones.
+  // The attacker's tap on Roll is their throw. If the defenders don't tap in time, the dice roll for them.
+  const DUEL_MS = 7000; let duelK = 0, duelT = 0;
+  const humanSide = id => { const f = fac(id); return !!f && id !== NEUTRAL && !f.out && f.members.some(m => !String(m).startsWith('bot')); };
+  function resolveDuel(k) {
+    const c = C(), d = c.duel; if (!d || d.k !== k) return;
+    c.duel = null; clearTimeout(duelT); document.querySelectorAll('.cq-banner[data-k="duel"]').forEach(x => x.remove());
+    const left = d.until - Date.now(); if (c.deadline && !c.paused && left > 0) c.deadline -= left;
+    if (c.phase === 'turn' && c.order[c.cur] === d.fid && c.step === 'attack') attack(d.fid, d.from, d.to, false, true);
+    ctx.changed(); ctx.render();
+  }
+  function attack(fid, from, to, blitz, go) {
     const c = C(); if (c.step !== 'attack' || !canAttack(c, fid, from, to)) return false;
     if (!fastPlay && battleBusy() && Date.now() < (c.busyUntil || 0)) return false; // one battle scene at a time
+    if (c.duel) return false;
+    if (!blitz && !go && !fastPlay && (c.cfg.dice || 'tap') === 'tap' && humanSide(c.own[to])) {
+      const k = ++duelK, D = fac(c.own[to]);
+      c.duel = { k, fid, from, to, def: c.own[to], until: Date.now() + DUEL_MS };
+      if (c.deadline && !c.paused) c.deadline += DUEL_MS;
+      clearTimeout(duelT); duelT = setTimeout(() => resolveDuel(k), DUEL_MS);
+      banner(`<small>Dice duel</small><span class="evic">${ic('hand')}</span><b style="color:${D.color}">${esc(D.name)}</b><span>${esc(TERR[from].name)} attacks ${esc(TERR[to].name)}. Tap your phone to roll your defence!</span><i class="duelbar" style="--ms:${DUEL_MS}ms"></i>`, 'turn duel', DUEL_MS, 'duel');
+      fx.sound('nudge'); say(VO.defroll);
+      return true;
+    }
     const snap = { own: { ...c.own }, arm: { ...c.arm }, look: c.cfg.look };
     const tr = truceOf(c, fid, c.own[to]);
     if (tr) {
@@ -422,7 +466,7 @@ export function createConquest(ctx) {
     if (!c.big || al + dl > c.big.score) c.big = { score: al + dl, L: { ...c.last }, snap, round: c.round };
     c.sel = { from, to };
     const A = fac(fid).name, D = fac(def)?.name || 'the defenders';
-    const cine = fastPlay || c.cfg.battles === 'off' ? 0 : playBattle(c.last, snap, fac, color, () => { c.busyUntil = 0; ctx.changed(); }, c.cfg.battles === 'short');
+    const cine = fastPlay || c.cfg.battles === 'off' ? 0 : playBattle(c.last, snap, fac, color, () => { c.busyUntil = 0; ctx.changed(); }, c.cfg.battles === 'short', stage3d);
     if (cine) { c.last.cine = cine; c.busyUntil = Date.now() + cine; if (c.deadline && !c.paused) c.deadline += cine; }
     else banner(battleHTML(c.last, fac), 'dicepop ' + (won ? 'won' : ''), 4200, 'dice');
     if (won) {
@@ -485,6 +529,7 @@ export function createConquest(ctx) {
     const c = C(); if (ctx.S().phase !== 'conquest') return;
     const fid = fidOf(pid); if (!fid) return;
     if (m.t === 'ccheer') return cheer(pid, fid, m.s);
+    if (m.t === 'cdefroll') { const d = c.duel; if (d && d.def === fid) { fx.sound('place'); resolveDuel(d.k); } return; }
     if (m.t === 'cready' && (c.phase === 'intro' || c.phase === 'missions')) { (c.rdy ||= {})[pid] = 1; if (allRead()) { c.phase === 'intro' ? afterIntro() : beginDeploy(); } else { ctx.changed(); ctx.render(); } return; }
     actor = pid;
     if (act(fid, m)) { ctx.changed(); ctx.render(); }
@@ -587,7 +632,7 @@ export function createConquest(ctx) {
   function pub() {
     const c = C(); if (ctx.S().phase !== 'conquest') return { phase: 'setup', cfg: c.cfg };
     const now = Date.now();
-    return { show: c.show && c.phase === 'intro' ? { ...c.show, n: showScenes(c).length } : null, rdy: c.rdy, cries: c.cries, spy: c.spy, daily: c.daily, event: c.event, truces: (c.truces || []).filter(t => c.round < t.until), offers: (c.offers || []).filter(o => now - o.t < 45000), caps: c.caps, phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, busy: Math.max(0, (c.busyUntil || 0) - Date.now()), sel: c.sel, log: c.log, deploy: c.deploy, placed: c.placed, ready: c.ready, end: c.end, paused: !!c.paused, conquered: c.conquered, missionsOn: !!c.missions, leftMs: leftMs() };
+    return { duel: c.duel || null, show: c.show && c.phase === 'intro' ? { ...c.show, n: showScenes(c).length } : null, rdy: c.rdy, cries: c.cries, spy: c.spy, daily: c.daily, event: c.event, truces: (c.truces || []).filter(t => c.round < t.until), offers: (c.offers || []).filter(o => now - o.t < 45000), caps: c.caps, phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, busy: Math.max(0, (c.busyUntil || 0) - Date.now()), sel: c.sel, log: c.log, deploy: c.deploy, placed: c.placed, ready: c.ready, end: c.end, paused: !!c.paused, conquered: c.conquered, missionsOn: !!c.missions, leftMs: leftMs() };
   }
   function leftMs() { const c = C(); return c.deadline ? Math.max(0, c.deadline - (c.paused || Date.now())) : 0; }
   function loop() {
@@ -613,11 +658,12 @@ export function createConquest(ctx) {
   let replaying = false, repT = 0;
   function replay() {
     const c = C(); if (c.phase !== 'end' || replaying || !(c.hist || []).length) return;
+    if (B3 && use3d(c)) { flat2d = true; render(); }
     replaying = true; c.end.replayed = true; cam.manualUntil = 0; glide(null);
     const frames = [...c.hist, { r: c.round, o: IDS.map(id => Math.max(0, c.factions.findIndex(f => f.id === c.own[id]))).join('') }];
     const dt = Math.max(90, Math.min(650, 24000 / frames.length));
     const board = $('.cq-board'); board?.insertAdjacentHTML('beforeend', `<div class="cq-replay"><span class="evic">${ic('film')}</span><b>Midnight replay</b><span id="cqrr">Round 1</span><button class="btn small ghost" id="cqrskip">Skip</button></div>`);
-    const stop = () => { clearTimeout(repT); replaying = false; render(); };
+    const stop = () => { clearTimeout(repT); replaying = false; flat2d = false; render(); };
     $('#cqrskip') && ($('#cqrskip').onclick = () => { skipBattle(); stop(); });
     let i = 0;
     const step = () => {
@@ -636,6 +682,22 @@ export function createConquest(ctx) {
     };
     step();
   }
+  // ---------- 3D table (TV only; phones and the replay keep the flat map) ----------
+  let B3 = null, b3Loading = false, b3Failed = false, flat2d = false, b3Key = '';
+  const use3d = c => !flat2d && !b3Failed && (c.cfg.board || '3d') === '3d' && can3d() && ['deploy', 'turn', 'end'].includes(c.phase);
+  function ensure3d() {
+    if (B3 && B3.mapKey !== MAP.key) { B3.dispose(); B3 = null; b3Key = ''; }
+    if (B3 || b3Loading || b3Failed) return;
+    b3Loading = true;
+    const tmp = document.createElement('div'); tmp.className = 'b3d-park'; document.body.append(tmp);
+    createBoard3D(tmp).then(b => { B3 = b; b3Loading = false; render(); }).catch(e => { console.error('3D board', e); b3Failed = true; b3Loading = false; tmp.remove(); render(); });
+  }
+  function b3State(c, extra = {}) {
+    const fog = c.cfg.fog && c.phase !== 'end';
+    return { own: c.own, arm: c.arm, color, look: c.cfg.look, caps: capMarks(c), fog, ...extra };
+  }
+  // the battle hook: the soldiers on the table act out the fight the overlay narrates
+  const stage3d = (L, snap) => B3 && B3.el.isConnected && use3d(C()) ? B3.battle(L, b3State(C(), { own: snap.own, arm: snap.arm, hot: [L.to], arrow: { from: L.from, to: L.to, color: color(L.att) } })) : null;
   function render() {
     const S = ctx.S(), c = C(), ps = S.players;
     if (replaying && c.phase === 'end') return;
@@ -646,9 +708,11 @@ export function createConquest(ctx) {
     const anim = changes(c);
     const arrow = c.phase === 'turn' && c.sel?.from && c.sel?.to && c.step !== 'reinforce' && c.step !== 'fortify' ? { from: c.sel.from, to: c.sel.to, color: color(c.order[c.cur]) } : null;
     const map = mapSVG({ own: c.own, arm: c.arm, color, sel: c.sel?.from, hot, names: true, arrow, anim, figs: true, look: c.cfg.look, fog: c.cfg.fog && c.phase !== 'end' ? IDS : null, caps: capMarks(c), focus: curF?.id, targets: c.phase === 'turn' && c.step === 'move' && c.pending ? [c.pending.to] : [] });
+    const three = use3d(c); if (three) ensure3d();
+    const board3 = three && B3;
     if (c.phase === 'turn') {
       const ids = [c.sel?.from, c.sel?.to, c.step === 'move' ? c.pending?.to : null].filter(Boolean), key = [...new Set(ids)].join();
-      if (key !== cam.key) { cam.key = key; setTimeout(() => glide(ids.length ? focusVB(ids) : null), 0); }
+      if (key !== cam.key) { cam.key = key; setTimeout(() => board3 ? B3.focusOn(ids) : glide(ids.length ? focusVB(ids) : null), 0); }
     }
     if (c.phase === 'intro') { const first = !c.show.started; c.show.started = true; if (first) return playScene(0); return renderIntro(c); }
     if (c.phase === 'missions') return renderMissions(c);
@@ -664,7 +728,7 @@ export function createConquest(ctx) {
     } else if (c.phase === 'end') {
       const w = fac(c.end.winner);
       const al = (c.end.allies || []).map(fac).filter(Boolean);
-      head = `<p class="kicker">${al.length ? 'Allies to the end' : c.end.why === 'rule' ? 'The Middle East is united' : c.end.why === 'mission' ? 'Secret mission complete' : 'Time is up'}</p><h2 class="cq-h win" style="--fc:${w.color}">${[w, ...al].map(f => `<span style="color:${f.color}">${esc(f.name)}</span>`).join(' &amp; ')} ${al.length ? 'win together!' : 'wins!'}</h2><p class="muted">${[w, ...al].flatMap(members).map(p => esc(p.name)).join(', ')}</p>${c.end.daily ? `<p class="cq-daily">${ic('calendar')}Daily map, ${esc(c.end.daily)}</p>` : ''}${misList(c.end.missions)}`;
+      head = `<p class="kicker">${al.length ? 'Allies to the end' : c.end.why === 'rule' ? MAP.united : c.end.why === 'mission' ? 'Secret mission complete' : 'Time is up'}</p><h2 class="cq-h win" style="--fc:${w.color}">${[w, ...al].map(f => `<span style="color:${f.color}">${esc(f.name)}</span>`).join(' &amp; ')} ${al.length ? 'win together!' : 'wins!'}</h2><p class="muted">${[w, ...al].flatMap(members).map(p => esc(p.name)).join(', ')}</p>${c.end.daily ? `<p class="cq-daily">${ic('calendar')}Daily map, ${esc(c.end.daily)}</p>` : ''}${misList(c.end.missions)}`;
       if (c.seriesN > 1 && c.series) head += `<p class="cq-series">${ic('trophy')}<span>After ${c.seriesN} games: ${Object.entries(c.series).sort((a, b) => b[1] - a[1]).map(([n, w]) => `<b>${esc(n)}</b> ${w}`).join(' · ')}</span></p>`;
     }
     const battle = L && c.phase !== 'deploy' ? `<div class="cq-battle ${fresh ? 'fresh' : ''}"><p class="small"><b style="color:${color(L.att)}">${esc(fac(L.att)?.name)}</b> ${TERR[L.from].name} → ${TERR[L.to].name} <b style="color:${color(L.def)}">${esc(fac(L.def)?.name)}</b></p>${diceHTML(L)}<p class="cq-res">${L.won ? `${TERR[L.to].name} taken!` : `Attacker lost ${L.al}, defender lost ${L.dl}`}</p></div>` : '';
@@ -678,12 +742,17 @@ export function createConquest(ctx) {
     if (c.phase === 'end') ctrls = `<button class="btn ghost" id="cqcard">${ic('share-2')}Winner picture</button>${(c.hist || []).length ? `<button class="btn ghost" id="cqreplay">${ic('film')}Replay</button>` : ''}<button class="btn ghost" id="cqlobby">Back to lobby</button><button class="btn big" data-next id="cqagain">${ic('rotate-ccw')}Rematch</button>`;
     else ctrls = `<button class="btn ghost" id="cqpause">${c.paused ? 'Resume' : 'Pause'}</button>${c.phase === 'turn' && c.deadline ? '<button class="btn ghost" id="cqplus">+30 sec</button>' : ''}${c.phase === 'turn' ? '<button class="btn ghost" id="cqskip" title="Let the computer finish this turn">Auto-play turn</button>' : '<button class="btn big" data-next id="cqgo">Start now</button>'}<button class="btn ghost" id="cqstop">End game</button>`;
     ctx.app().innerHTML = ctx.shell(`<main class="cq">
-      <section class="cq-board ${curF ? 'has-bar' : ''}">${curF ? tbar(c, curF) : ''}${map}<button class="btn small ghost cq-reset" id="cqreset" ${tvZoom.vb ? '' : 'hidden'}>Show whole map</button></section>
+      <section class="cq-board ${curF ? 'has-bar' : ''}">${curF ? tbar(c, curF) : ''}${board3 ? '<div class="cq-b3slot"></div>' : map}<button class="btn small ghost cq-reset" id="cqreset" ${tvZoom.vb ? '' : 'hidden'}>Show whole map</button></section>
       <aside class="cq-side">${head}${battle}<div class="cq-table"><div class="cq-row th"><span></span><span></span><span>Stars</span><span>Land</span><span>Armies</span><span></span></div>${rows}</div>
         <ul class="cq-log" aria-live="polite">${(c.log || []).slice(0, 4).map((x, i) => `<li class="${i === 0 ? 'new' : ''}">${esc(x)}</li>`).join('')}</ul></aside>
       <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="cqhow2">${ic('info')}Rules</button><span class="cq-vol"><button class="btn ghost" id="cqvolb" aria-expanded="${volOpen}">${ic(fx.vol() ? 'volume-2' : 'volume-x')}Sound</button><input type="range" id="cqvol" min="0" max="1" step="0.05" value="${fx.vol()}" aria-label="Volume" ${volOpen ? '' : 'hidden'}></span>${document.fullscreenEnabled ? `<button class="btn ghost" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}</div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-cq');
     $('#cqhow2').onclick = howTo;
-    attachZoom($('.cq-board .cq-map'), tvZoom, () => { cam.manualUntil = Date.now() + 20000; cancelAnimationFrame(cam.raf); const b = $('#cqreset'); if (b) b.hidden = !tvZoom.vb; });
+    if (board3) {
+      B3.attach($('.cq-b3slot'));
+      const st = b3State(c, { hot, arrow, focus: curF?.id }), k = JSON.stringify([st.own, st.arm, st.hot, st.arrow, st.focus, st.caps, st.fog]);
+      if (k !== b3Key) { b3Key = k; B3.update(st); }
+    }
+    if ($('.cq-board .cq-map')) attachZoom($('.cq-board .cq-map'), tvZoom, () => { cam.manualUntil = Date.now() + 20000; cancelAnimationFrame(cam.raf); const b = $('#cqreset'); if (b) b.hidden = !tvZoom.vb; });
     $('#cqreset').onclick = () => { cam.manualUntil = 0; cancelAnimationFrame(cam.raf); zoomBy(tvZoom, null); render(); };
     $('#cqvolb').onclick = () => { volOpen = !volOpen; $('#cqvol').hidden = !volOpen; $('#cqvolb').setAttribute('aria-expanded', volOpen); };
     $('#cqvol').oninput = e => { fx.setVol(e.target.value); $('#cqvolb').innerHTML = `${ic(fx.vol() ? 'volume-2' : 'volume-x')}Sound`; fx.sound('place'); };
@@ -750,7 +819,7 @@ export function createConquest(ctx) {
     return out;
   }
   // ---------- how-to show ----------
-  const showScenes = c => SHOW.filter(x => !x.missions || c.missions);
+  const showScenes = c => showList(c.missions);
   let showT = 0, showTok = 0, showVB = null;
   // a demo move on the real map: one of the first side's lands next to an enemy
   function showDemo(c) {
@@ -758,23 +827,24 @@ export function createConquest(ctx) {
     const from = mine.find(id => TERR[id].adj.some(n => c.own[n] !== A.id)) || mine[0];
     const to = TERR[from].adj.find(n => c.own[n] !== A.id) || TERR[from].adj[0];
     const back = TERR[from].adj.find(n => c.own[n] === A.id) || mine.find(id => id !== from);
-    return { A, from, to, back, region: realmIds('gulf') };
+    return { A, from, to, back, region: realmIds(MAP.demoRealm || Object.keys(REALMS)[0]) };
   }
   function sceneMap(c, sc, demo, t) {
     const own = { ...c.own }, arm = { ...c.arm }; let hot = [], arrow = null, focus = null, anim = {};
     const ac = color(demo.A.id);
     if (sc.k === 'sides') focus = null;
     if (sc.k === 'place') { hot = [demo.from]; arm[demo.from] += Math.min(3, Math.floor(t / 700)); anim[demo.from] = { k: 'add', age: 0 }; }
-    if (sc.k === 'attack' || sc.k === 'dice') { arrow = { from: demo.from, to: demo.to, color: ac }; hot = [demo.to]; arm[demo.from] = Math.max(arm[demo.from], 5); }
+    if (['attack', 'dice', 'example', 'blitz'].includes(sc.k)) { arrow = { from: demo.from, to: demo.to, color: ac }; hot = [demo.to]; arm[demo.from] = Math.max(arm[demo.from], 5); }
     if (sc.k === 'capture') { arm[demo.from] = 2; if (t > 900) { own[demo.to] = demo.A.id; arm[demo.to] = 3; anim[demo.to] = { k: 'cap', age: t - 900 }; } else arrow = { from: demo.from, to: demo.to, color: ac }; }
     if (sc.k === 'move' && demo.back) { arrow = { from: demo.back, to: demo.from, color: ac }; hot = [demo.from]; }
     if (sc.k === 'region') { demo.region.forEach(id => { own[id] = demo.A.id; }); hot = demo.region; }
-    if (sc.k === 'sides' || sc.k === 'win') focus = sc.k === 'sides' ? null : demo.A.id;
+    if (sc.k === 'sides' || sc.k === 'win' || sc.k === 'goal' || sc.k === 'stars') focus = sc.k === 'sides' ? null : demo.A.id;
+    if (sc.k === 'stars') hot = IDS.filter(id => own[id] === demo.A.id);
     return mapSVG({ own, arm, color, names: true, figs: true, look: c.cfg.look, hot, arrow, anim, focus, caps: capMarks(c) });
   }
   // camera for each scene: close on the demo move, wide for the big-picture scenes
   function sceneBox(sc, demo) {
-    const pts = sc.k === 'region' ? demo.region : sc.k === 'move' && demo.back ? [demo.back, demo.from] : ['place', 'attack', 'dice', 'capture'].includes(sc.k) ? [demo.from, demo.to] : null;
+    const pts = sc.k === 'region' ? demo.region : sc.k === 'move' && demo.back ? [demo.back, demo.from] : ['place', 'attack', 'dice', 'example', 'blitz', 'capture'].includes(sc.k) ? [demo.from, demo.to] : null;
     if (!pts) return VB;
     const xy = pts.map(id => TERR[id].at), xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
@@ -806,6 +876,10 @@ export function createConquest(ctx) {
     const sc = list[sh.i], demo = showDemo(c);
     const sides = c.factions.filter(f => f.id !== NEUTRAL).map(f => `<b style="color:${f.color}">${esc(f.name)}</b>${f.members.length > 1 ? ` <small>(${f.members.map(id => esc(ps[id]?.name || '')).join(', ')})</small>` : ''}`).join(', ');
     const extra = sc.k === 'dice' ? `<div class="cq-showx">${diceHTML({ ad: [6, 4, 2], dd: [5, 4], al: 1, dl: 1 })}</div>`
+      : sc.k === 'example' ? showExample()
+      : sc.k === 'blitz' ? showBlitz()
+      : sc.k === 'goal' ? showGoal(c)
+      : sc.k === 'stars' ? `<div class="cq-showx"><span class="cq-bigstar">${ic('star')}</span><span class="cq-starsum">${stars(c, demo.A.id)} stars for <b style="color:${demo.A.color}">${esc(demo.A.name)}</b> right now</span></div>`
       : sc.k === 'cards' ? `<div class="cq-showx cards">${['sun', 'star', 'moon'].map(k => `<span class="cq-card ${k}">${ic(CARD[k].icon)}<small>${CARD[k].name}</small></span>`).join('')}</div>`
       : sc.k === 'mission' ? `<div class="cq-showx"><span class="cq-mback">${ic('target')}</span></div>`
       : sc.k === 'sides' ? `<p class="cq-showsides">${sides}</p>` : sc.k === 'win' ? `<div class="cq-showx"><span class="cq-bigstar">${ic('star')}</span></div>` : '';

@@ -4,6 +4,7 @@ import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
+import { playLine } from './narrator.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
 import { mountGSV } from './gmaps.js';
@@ -133,7 +134,7 @@ function vQ() {
   const answer = (a, shown) => { local.shown = shown; send('ans', { a }); viewKey = ''; if (navigator.vibrate) navigator.vibrate(30); };
   let body = '';
   if (t === 'trivia') body = `<p class="pq">${esc(q.text)}</p><div class="pchoices">${q.choices.map((c, i) => `<button class="pch c${i}" data-a="${i}"><span class="shape s${i}"></span><span>${esc(c)}</span></button>`).join('')}</div>`;
-  if (t === 'hilo') body = `<p class="pq">${esc(q.prompt)}</p><div class="pvs"><button class="pch c0" data-a="0">${esc(q.a)}</button><span class="vs">or</span><button class="pch c1" data-a="1">${esc(q.b)}</button></div>`;
+  if (t === 'hilo') body = `<p class="pq">${esc(q.prompt)}</p><div class="pvs"><button class="pch c0 ${q.ai ? 'pic' : ''}" data-a="0" ${q.ai ? `style="--img:url('${esc(q.ai)}')"` : ''}><span>${esc(q.a)}</span></button><span class="vs">or</span><button class="pch c1 ${q.bi ? 'pic' : ''}" data-a="1" ${q.bi ? `style="--img:url('${esc(q.bi)}')"` : ''}><span>${esc(q.b)}</span></button></div>`;
   if (t === 'ballpark') body = `<p class="pq">${esc(q.text)}</p><form id="nf" class="numform"><input id="num" inputmode="decimal" autocomplete="off" placeholder="Your guess" aria-label="Your guess"><span class="unit">${esc(q.unit)}</span><button class="btn big full">Lock in</button></form>`;
   if (t === 'emoji' || t === 'gibberish') body = `${t === 'emoji' ? `<div class="pemoji">${esc(q.emo)}</div>${q.hint ? `<p class="muted center">It's a ${esc(q.hint.toLowerCase())}</p>` : ''}` : `<p class="kicker center">Say it out loud</p><p class="pgib">${esc(q.gib)}</p>`}
     <form id="tf" class="numform"><input id="txt" autocomplete="off" autocapitalize="off" placeholder="Your answer" maxlength="60" aria-label="Your answer"><button class="btn big full">Lock in</button></form>`;
@@ -163,6 +164,7 @@ function vQ() {
         <p class="muted small center" id="pinhelp">Pinch to zoom, drag to move, tap to drop your pin.</p>
       </div></div>`;
   if (t === 'lock') body = lockUI();
+  if (t === 'spell') body = spellUI(q);
   if (t === 'groups') body = groupsUI();
   if (t === 'wheel') body = wheelUI();
   try { pWalk?.destroy(); } catch {} pWalk = null;
@@ -183,6 +185,7 @@ function vQ() {
   if (t === 'street' && $('#pwalk')) streetWire(q);
   updateStage();
   if (t === 'lock') lockWire();
+  if (t === 'spell') spellWire(q, answer);
   if (t === 'groups') groupsWire();
   if (t === 'wheel') wheelWire();
   const inp = $('#num') || $('#txt'); inp && setTimeout(() => inp.focus(), 50);
@@ -391,4 +394,43 @@ function midnightPhone(at) {
   const tick = () => { if (!el.isConnected) return; const left = target - Date.now(); if (left <= 0) { $('#mclock', el).textContent = 'Happy New Year!'; el.classList.add('boom'); fx.confetti(10000); if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 300]); return; }
     const s = Math.ceil(left / 1000); $('#mclock', el).textContent = s <= 60 ? s : [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); setTimeout(tick, 250); };
   tick();
+}
+
+// ---------- Spelling Bee on the phone: hear the word here, check each try at once ----------
+function spellUI(q) {
+  const L = local.sb ||= { tries: 0, hints: [], typed: '', msg: '' };
+  const has = f => !!f;
+  return `<p class="kicker center">Word ${q.i + 1} of ${q.of}</p>
+    <button class="sb-hear" id="psbHear" ${has(q.wf) ? '' : 'disabled'} aria-label="Hear the word">${ic('volume-2')}</button>
+    <p class="center muted small">${has(q.wf) ? 'Tap to hear it again' : 'Listen to the TV'}</p>
+    <div class="row gap center sb-hbtns"><button class="btn ghost ${L.hints.includes('d') ? 'on' : ''}" id="psbDef">${ic('info')}Definition</button><button class="btn ghost ${L.hints.includes('s') ? 'on' : ''}" id="psbSent">${ic('message-circle')}Sentence</button></div>
+    <p class="sb-hint" id="psbHint">${esc(L.hint || '')}</p>
+    <div class="sb-slots p" id="psbSlots">${spellSlots(L.typed, q.len)}</div>
+    <form id="psbf" class="numform"><input id="psbin" value="${esc(L.typed)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="24" placeholder="Type the spelling" aria-label="Your spelling"><button class="btn big full">Check</button></form>
+    <p class="lmsg center" id="psbMsg">${esc(L.msg)}</p>`;
+}
+function spellSlots(typed, n) {
+  const ch = [...typed.toLowerCase()];
+  return Array.from({ length: Math.max(n, ch.length) }, (_, i) => `<i class="${ch[i] ? 'f' : ''}">${esc(ch[i] || '')}</i>`).join('');
+}
+function spellWire(q, answer) {
+  const L = local.sb, word = unhide(q.k).toLowerCase();
+  const hear = f => { if (f) playLine(f); };
+  if (!L.heard && q.wf) { L.heard = true; } // the TV says it first; this button repeats it here
+  $('#psbHear').onclick = () => { hear(q.wf); $('#psbHear').classList.remove('pulse'); void $('#psbHear').offsetWidth; $('#psbHear').classList.add('pulse'); };
+  const hint = (k, text, f) => { if (!L.hints.includes(k)) L.hints.push(k); L.hint = text; $('#psbHint').textContent = text; hear(f); $('#psb' + (k === 'd' ? 'Def' : 'Sent')).classList.add('on'); };
+  $('#psbDef').onclick = () => hint('d', q.db, q.df);
+  $('#psbSent').onclick = () => hint('s', q.sb, q.sf);
+  const inp = $('#psbin');
+  inp.oninput = () => { L.typed = inp.value.replace(/[^a-zA-Z'’-]/g, ''); if (inp.value !== L.typed) inp.value = L.typed; $('#psbSlots').innerHTML = spellSlots(L.typed, q.len); };
+  $('#psbf').onsubmit = e => {
+    e.preventDefault(); const g = L.typed.trim().toLowerCase(); if (!g) return;
+    L.tries++;
+    if (g === word) { fx.sound('reveal'); $('#psbSlots').classList.add('win'); setTimeout(() => answer({ w: g, tries: L.tries, hints: L.hints.length }, `${g.toUpperCase()} · ${L.tries === 1 ? 'first try' : L.tries + ' tries'}`), 650); return; }
+    fx.sound('wrong'); if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+    L.msg = `Not quite. Try again${L.tries > 1 ? ` (${L.tries} tries)` : ''}.`; $('#psbMsg').textContent = L.msg;
+    const sl = $('#psbSlots'); sl.classList.remove('shake'); void sl.offsetWidth; sl.classList.add('shake');
+    inp.select();
+  };
+  setTimeout(() => inp.focus({ preventScroll: true }), 120);
 }

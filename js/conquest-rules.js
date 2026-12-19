@@ -1,5 +1,5 @@
 // Midnight Conquest rules: pure functions shared by the host, phones and test bots.
-import { TERR, IDS, REALMS, LANES, realmIds } from './conquest-map.js';
+import { TERR, IDS, REALMS, LANES, realmIds, onMap } from './conquest-map.js';
 
 export const CARD = {
   moon: { name: 'Moon', icon: 'moon', set: 4 },
@@ -48,7 +48,9 @@ export const EVENTS = {
   seas: { name: 'Storm at sea', ic: 'waves', text: () => 'Storm at sea. No attacks along the sea routes this round.' },
   harvest: { name: 'Good harvest', ic: 'wheat', text: () => 'Good harvest. Every side gets 2 extra armies on its turn this round.' },
   fever: { name: 'Battle fever', ic: 'flame', text: () => 'Battle fever. Attackers win ties this round.' }
-};
+};// the sandstorm and the snow fall on regions that suit the map
+onMap(cfg => { if (cfg.events) { EVENTS.sand.realms = cfg.events.sand; EVENTS.snow.realms = cfg.events.snow; } });
+
 export const eventText = ev => ev ? EVENTS[ev.id].text(ev.realm ? REALMS[ev.realm].name : '') : '';
 export function drawEvent(prev, rnd = Math.random) {
   const ids = Object.keys(EVENTS).filter(k => k !== prev?.id), id = ids[Math.floor(rnd() * ids.length)], E = EVENTS[id];

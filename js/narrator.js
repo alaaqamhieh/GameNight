@@ -8,6 +8,7 @@ export const HOW = {
   gibberish: 'The words look like nonsense, but say them out loud, fast, and they sound like a real phrase. Type the real phrase as soon as you hear it.',
   lock: 'Guess the secret five letter word in six tries. Green means the right letter in the right spot, yellow means the letter is in the word but somewhere else, and gray means it is not in the word at all.',
   groups: 'Sixteen words hide four groups of four. Pick four words that belong together and submit. You can make four mistakes before you are out.',
+  spell: 'Listen to the word, then spell it on your phone. Tap Definition or Sentence for a hint, but each hint costs a few points. Wrong? Keep trying until time runs out. The words get harder each time.',
   wheel: 'Make as many words as you can from the letters. Every word needs at least four letters and must use the middle letter. Using all seven letters earns a big bonus.',
   whos: 'A fun fact appears on the screen. Guess which player wrote it. If it is your fact, keep a straight face: you score for everyone you fool.',
   buzz: 'Read the prompt on the TV. The first person to hit the buzzer answers out loud, and the host decides if it is right.',
@@ -109,6 +110,11 @@ let recorded = {};
 const recReady = fetch('audio/voice/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { recorded = j?.lines || {}; }).catch(() => {});
 const recFile = text => recorded[String(text).trim()] || null;
 export const hasRecording = text => !!recFile(text);
+export const voiceReady = () => recReady;
+export const lineFile = text => recFile(text);
+// play one recorded line on its own (the Spelling Bee word on a phone), apart from the narrator
+let lineAudio = null;
+export function playLine(text) { const f = /\.mp3$/.test(text) ? text : recFile(text); if (!f) return false; try { lineAudio?.pause(); lineAudio = new Audio(f); lineAudio.play().catch(() => {}); } catch {} return true; }
 
 export const canSpeak = () => true;
 // Speak one or more parts in order. Uses the realistic voice when it's ready (waiting a little for a clip),

@@ -1,13 +1,5 @@
-180 lines, 10 to record, voice US_Emma
-model ready in 9s (float32, 4 threads)
-ok  28.1s  audio/voice/0729443bca7a.mp3  The map is split into territories. Each colour on it is one side.
-ok  24.7s  audio/voice/1b8fb7613965.mp3  Every turn starts with new armies. Tap your own land to place them.
-ok  32.5s  audio/voice/8a3d30c75d6b.mp3  Then attack a territory next to yours. You roll up to three dice, and 
-ok  33.2s  audio/voice/8da8d7ddb8ab.mp3  The highest dice face off. The higher one wins, and a tie goes to the 
-ok  31.3s  audio/voice/be4e70a78741.mp3  Knock out every defender and the land is yours. Choose how many armies
-ok  32.6s  audio/voice/a927584b17e2.mp3  When you are done attacking, make one move between your own lands, the
-ok  30.5s  audio/voice/1a54100dc1bf.mp3  Take a territory on your turn to earn a card. Trade three cards for ex
-ok  27.0s  audio/voice/a2fd5f668d9e.mp3  Hold a whole region, like the Gulf States, to get bonus armies every t
-ok  27.9s  audio/voice/2c26784273ff.mp3  You also get a secret mission. Finish it on your turn and you win at o
-ok  30.1s  audio/voice/14a9b3efa792.mp3  When the last round ends, the side with the most stars wins. Good luck
-recorded 10 of 10 in 5.2 min
+380 lines, 2 to record, voice US_Emma
+model ready in 7s (float32, 4 threads)
+ok  32.0s  audio/voice/1b7aedc72127.mp3  Hold every territory in a region to get its bonus armies every turn. T
+ok  16.1s  audio/voice/ec10039a0021.mp3  Defenders, tap your phone to roll your dice!
+recorded 2 of 2 in 1.0 min
