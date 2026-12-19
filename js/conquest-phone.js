@@ -3,14 +3,16 @@ import { $, $$, esc } from './shared.js';
 import { ic, avi } from './icons.js';
 import { TERR, REALMS, mapSVG } from './conquest-map.js';
 import { CARD, MAX_CARDS, NEUTRAL_COLOR, ownedBy, income, stars, bestSet, attackFrom, targetsOf, reach } from './conquest-rules.js';
-import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner } from './conquest-host.js';
+import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner, battleHTML } from './conquest-host.js';
 
-let clockT = 0, endAt = 0, pausedNow = false;
+let clockT = 0, endAt = 0, pausedNow = false, myMis = null, misOpen = false, misSeen = false;
+// my side's secret mission, sent privately by the TV
+export function conquestMission(d) { myMis = d; }
 let sel = { from: null, to: null }, selFor = '', zoom = false, lastTap = null, count = 0, stack = [], removing = false, showHow = false, prev = null, lastTurn = '', lastK = -1; const fxAt = {};
 export function conquestClock(Q) { endAt = Date.now() + (Q?.leftMs || 0); pausedNow = !!Q?.paused; }
 export function conquestKey(S, me) {
   const Q = S.cq || {};
-  return ['cq', showHow, Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
+  return ['cq', showHow, misOpen, misSeen, myMis && JSON.stringify(myMis), Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
 }
 
 export function vConquest({ S, me, send, frame, app }) {
@@ -26,9 +28,9 @@ export function vConquest({ S, me, send, frame, app }) {
   const tk = Q.phase === 'turn' ? Q.round + ':' + Q.cur : Q.phase;
   if (tk !== lastTurn) {
     if (lastTurn && Q.phase === 'turn') { const cf = fac(Q.order[Q.cur]); if (cf.id === fid) { banner('<b>Your turn!</b><span>Place your new armies first</span>', 'turn mine', 2400, 'turn'); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } else banner(`<b style="color:${cf.color}">${esc(cf.name)}'s turn</b>`, 'turn', 1800, 'turn'); }
-    lastTurn = tk; showHow = Q.phase === 'intro';
+    lastTurn = tk; showHow = Q.phase === 'intro'; misOpen = false;
   }
-  const fresh = Q.last && Q.last.k !== lastK; if (Q.last) lastK = Q.last.k;
+  const fresh = Q.last && Q.last.k !== lastK; if (fresh && lastK >= 0 && Q.last.att !== fid) banner(battleHTML(Q.last, fac), 'dicepop p ' + (Q.last.won ? 'won' : ''), 3400, 'dice'); if (Q.last) lastK = Q.last.k;
   const now = Date.now(), anim = {};
   if (prev) for (const id in Q.own) { if (prev.own[id] !== Q.own[id]) fxAt[id] = { k: 'cap', t: now }; else if (prev.arm[id] !== Q.arm[id]) fxAt[id] = { k: Q.arm[id] > prev.arm[id] ? 'up' : 'down', t: now }; }
   prev = { own: { ...Q.own }, arm: { ...Q.arm } };
@@ -45,13 +47,19 @@ export function vConquest({ S, me, send, frame, app }) {
   if (myTurn && Q.step === 'attack') { if (sel.from) targets = targetsOf(Q, fid, sel.from); else targets = attackFrom(Q, fid); }
   if (myTurn && Q.step === 'fortify') { if (sel.from) targets = reach(Q, fid, sel.from); else targets = mineIds.filter(id => Q.arm[id] > 1 && reach(Q, fid, id).length); }
   if (placing) targets = removing ? mineIds.filter(id => placed[id] > 0) : (left > 0 ? mineIds : []);
+  const mis = myMis && myMis.fid === fid ? myMis : null;
+  if (misOpen && mis && !placing && !myTurn) targets = mis.spots || [];
   const arrow = Q.phase === 'turn' && !myTurn && Q.sel?.from && Q.sel?.to && Q.step !== 'fortify' ? { from: Q.sel.from, to: Q.sel.to, color: color(Q.order[Q.cur]) } : myTurn && sel.from && sel.to && Q.step === 'attack' ? { from: sel.from, to: sel.to, color: color(fid) } : null;
   const map = mapSVG({ big: true, anim, arrow, plus: placing ? placed : null, own: Q.own, arm: Q.arm, color, sel: sel.from || (myTurn ? null : Q.sel?.from), hot: [sel.to || (!myTurn && Q.sel?.to)].filter(Boolean), targets, dim });
 
   let head = '', body = '';
   const placeCtl = () => `<div class="cq-btns two"><button class="btn ghost" id="cqundo" ${anyPlaced ? '' : 'disabled'}>Undo</button><button class="btn ghost ${removing ? 'on' : ''}" id="cqrem" ${anyPlaced ? '' : 'disabled'}>${removing ? 'Tap one to take back' : 'Remove'}</button></div>${!removing && left > 1 && lastTap && Q.own[lastTap] === fid ? `<div class="cq-btns"><button class="btn full ghost" data-place="${left}">Put all ${left} on ${esc(TERR[lastTap].name)}</button></div>` : ''}<div class="cq-btns"><button class="btn big full" id="cqdone2" ${left ? 'disabled' : ''}>${left ? `${left} left to place` : Q.phase === 'deploy' ? "Done, I'm ready" : 'Done placing'}</button></div>`;
   const handHTML = hand.length ? `<div class="cq-hand">${hand.map(k => `<span class="cq-card ${k}">${ic(CARD[k].icon)}<small>${CARD[k].name}</small></span>`).join('')}</div>` : '';
-  if (Q.phase === 'intro') {
+  const misCard = (big) => mis ? `<div class="cq-mymis ${big ? 'big' : ''}"><span class="mi">${ic(mis.ic)}</span><div><small>Your secret mission</small><b>${esc(mis.title)}</b><p>${esc(mis.text)}</p>${mis.prog ? `<p class="pg">${esc(mis.prog)}</p>` : ''}</div></div>` : '';
+  if (Q.phase === 'missions') {
+    head = `<p class="kicker">Secret mission ${clock}</p><h2>${mis ? (misSeen ? 'Your mission' : 'Your mission is here') : 'Dealing…'}</h2><p class="muted small">Only your side can see this. Keep your phone to yourself!</p>`;
+    body = mis ? (misSeen ? `${misCard(true)}<div class="cq-btns"><button class="btn ghost full" id="cqmhide">Hide it</button></div>` : `<button class="cq-mflip" id="cqmshow">${ic('target')}<b>Tap to see your secret mission</b><small>Make sure nobody is looking</small></button>`) : '<p class="center muted">Your card is on its way…</p>';
+  } else if (Q.phase === 'intro') {
     head = `<p class="kicker">Get ready ${clock}</p><h2>How to play</h2><p class="muted small">Read this while everyone gets settled. Your colour is <b style="color:${mine?.color || '#fff'}">${esc(mine?.name || '')}</b>.</p>`;
     body = howHTML();
   } else if (!mine && Q.phase !== 'end') {
@@ -92,12 +100,14 @@ export function vConquest({ S, me, send, frame, app }) {
     }
   } else if (Q.phase === 'end') {
     const w = fac(Q.end.winner), won = w.members.includes(me.pid);
-    head = `<div class="center"><p class="kicker">${Q.end.why === 'rule' ? 'The isles are united' : 'Time is up'}</p><h1 class="ptitle" style="color:${w.color}">${esc(w.name)} wins!</h1><h2>${won ? 'You won!' : 'Good game'}</h2></div>`;
-    body = `<div class="cq-mini">${Q.end.rank.map((r, i) => `<div style="--fc:${color(r.id)}"><span class="cq-dot"></span><b>${i + 1}. ${esc(fac(r.id).name)}</b><span>${ic('star')} ${r.stars}</span></div>`).join('')}</div>`;
+    head = `<div class="center"><p class="kicker">${Q.end.why === 'rule' ? 'The Middle East is united' : Q.end.why === 'mission' ? 'Secret mission complete' : 'Time is up'}</p><h1 class="ptitle" style="color:${w.color}">${esc(w.name)} wins!</h1><h2>${won ? 'You won!' : 'Good game'}</h2></div>`;
+    head += Q.end.why === 'mission' ? '<p class="center cq-coach">They finished their secret mission.</p>' : '';
+    body = (Q.end.missions ? `<div class="cq-misend p"><p class="kicker">Everyone's secret mission</p>${Q.end.missions.map(x => `<p class="${x.done ? 'done' : ''}" style="--fc:${color(x.fid)}"><b>${esc(fac(x.fid)?.name || '')}</b> ${esc(x.title)}: ${esc(x.text)}${x.done ? ' ✓' : ''}</p>`).join('')}</div>` : '') + `<div class="cq-mini">${Q.end.rank.map((r, i) => `<div style="--fc:${color(r.id)}"><span class="cq-dot"></span><b>${i + 1}. ${esc(fac(r.id).name)}</b><span>${ic('star')} ${r.stars}</span></div>`).join('')}</div>`;
   }
-  const me2 = fid ? `<div class="cq-me" style="--fc:${mine.color}"><span class="cq-dot"></span><b>${esc(mine.name)}</b><span>${ic('star')} ${stars(Q, fid)}</span><span>${mineIds.length} land</span><span>${hand.length} cards</span><button class="cq-howbtn" id="cqhowp">${showHow ? 'Close' : 'How to play'}</button>${mine.members.length > 1 ? `<span class="cq-mates">${mine.members.map(id => `<span class="av">${avi(P(id).av)}</span>`).join('')}</span>` : ''}</div>` : '';
+  const me2 = fid ? `<div class="cq-me" style="--fc:${mine.color}"><span class="cq-dot"></span><b>${esc(mine.name)}</b><span>${ic('star')} ${stars(Q, fid)}</span><span>${mineIds.length} land</span><span>${hand.length} cards</span>${mis && Q.phase !== 'missions' && Q.phase !== 'end' ? `<button class="cq-howbtn mis ${misOpen ? 'on' : ''}" id="cqmisp">${misOpen ? 'Hide mission' : 'My mission'}</button>` : ''}<button class="cq-howbtn" id="cqhowp">${showHow ? 'Close' : 'How to play'}</button>${mine.members.length > 1 ? `<span class="cq-mates">${mine.members.map(id => `<span class="av">${avi(P(id).av)}</span>`).join('')}</span>` : ''}</div>` : '';
+  const misBox = misOpen && mis && Q.phase !== 'missions' ? misCard(false) : '';
   const howBox = showHow && Q.phase !== 'intro' ? `<div class="cq-howbox"><h3>How to play</h3>${howHTML()}<button class="btn full" id="cqhowx">Got it</button></div>` : '';
-  app.innerHTML = frame(`<section class="pbody cqp-body">${me2}${howBox}<div class="cq-head">${head}</div>
+  app.innerHTML = frame(`<section class="pbody cqp-body">${me2}${misBox}${howBox}<div class="cq-head">${head}</div>
     <div class="cq-mapwrap ${zoom ? 'zoom' : ''}">${map}${document.fullscreenEnabled ? `<button class="cq-fs" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}<button class="cq-zoom" id="cqzoom" aria-label="${zoom ? 'Zoom out' : 'Zoom in'}">${zoom ? '−' : '+'}</button></div>${body}</section>`, 'cqp');
 
   // ---------- wiring ----------
@@ -105,6 +115,9 @@ export function vConquest({ S, me, send, frame, app }) {
   $('#cqhowp') && ($('#cqhowp').onclick = () => { showHow = !showHow; rerender(); });
   $('#cqhowx') && ($('#cqhowx').onclick = () => { showHow = false; rerender(); });
   $('#cqzoom').onclick = () => { zoom = !zoom; rerender(); };
+  $('#cqmisp') && ($('#cqmisp').onclick = () => { misOpen = !misOpen; rerender(); });
+  $('#cqmshow') && ($('#cqmshow').onclick = () => { misSeen = true; buzz(); rerender(); });
+  $('#cqmhide') && ($('#cqmhide').onclick = () => { misSeen = false; rerender(); });
   $$('.cq-map [data-t]').forEach(g => g.onclick = () => {
     const id = g.dataset.t;
     if (placing) {

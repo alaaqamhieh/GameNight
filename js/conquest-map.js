@@ -1,119 +1,76 @@
-// Midnight Conquest map: "The Lantern Isles", an original hex-tile archipelago.
-// Each letter in GRID is one hex of a territory; '.' is sea. Pointy-top hexes, odd rows shifted right.
-const GRID = [
-  '............................',
-  '....DDDB.........HHFFFFJJ...',
-  '.AAADDDBBB......IHHHFFFJJJJ.',
-  'AAAAEDDBBC.....IIHHGGKKJJJJ.',
-  'AAAAEEECCC.....IIIHGGGKKJJJ.',
-  '.AAEEEECCC.......IGGGKKKJJ..',
-  '........C...LNN....GG.......',
-  '..........LLLNNNO......ZZa..',
-  '......PP..LLLNNNOO....ZZZaa.',
-  '..RPPPPQ..MMMNNOOO...bZZaaa.',
-  '.RRRPPPQQ..MMMNOO....bbccaa.',
-  'RRRSPPQQQ..MM.......bbcccdd.',
-  'RRRSSTTQQ...WWWV.UUU.bbccddd',
-  'RRSSTTTQQ.WWWWVVUUUXX.ccddd.',
-  '.RSSSTTT...WWWVVVUYYXX..ddd.',
-  '....TTT.....WVVVVYYY........',
-  '..............VVVY..........'
-];
+// Midnight Conquest map: the Middle East. Country shapes come from Natural Earth (see conquest-geo.js);
+// big countries are split into regions named after a major city.
+import { GEO } from './conquest-geo.js';
 
 export const REALMS = {
-  frost: { name: 'Frostmark', bonus: 3, tone: '#9fc4d8' },
-  thorn: { name: 'Thornwood', bonus: 4, tone: '#8fb27a' },
-  ember: { name: 'Emberlands', bonus: 3, tone: '#d9825b' },
-  salt: { name: 'Saltmarsh', bonus: 3, tone: '#7fb8a4' },
-  sun: { name: 'Sunreach', bonus: 4, tone: '#e9c46a' },
-  dusk: { name: 'Duskfall', bonus: 3, tone: '#b7a3e0' }
+  turkey: { name: 'Turkey & Cyprus', bonus: 2, tone: '#9fc4d8' },
+  levant: { name: 'The Levant', bonus: 4, tone: '#8fd18a' },
+  iraq: { name: 'Iraq & Kuwait', bonus: 3, tone: '#ffb26b' },
+  arabia: { name: 'Saudi & Yemen', bonus: 4, tone: '#f2d675' },
+  gulf: { name: 'Gulf States', bonus: 2, tone: '#7fe0d0' },
+  nafrica: { name: 'North Africa', bonus: 4, tone: '#f0a0b8' },
+  iran: { name: 'Iran', bonus: 4, tone: '#c3b0f2' }
 };
 
 const T = {
-  A: ['Glacier Bay', 'frost'], B: ['Rime Peaks', 'frost'], C: ['Whitecliff', 'frost'], D: ['Snowhold', 'frost'], E: ['Icefen', 'frost'],
-  F: ['Briar Gate', 'thorn'], G: ['Mossvale', 'thorn'], H: ['Elderglen', 'thorn'], I: ['Bramble Coast', 'thorn'], J: ['Wolfwood', 'thorn'], K: ['Hollow Oak', 'thorn'],
-  L: ['Cinder Pass', 'ember'], M: ['Ashford', 'ember'], N: ['Forge Heart', 'ember'], O: ['Kilnmouth', 'ember'],
-  P: ['Reedwater', 'salt'], Q: ['Gullhaven', 'salt'], R: ['Tidemoor', 'salt'], S: ['Brine Flats', 'salt'], T: ['Shellstrand', 'salt'],
-  U: ['Goldsands', 'sun'], V: ['Dune Sea', 'sun'], W: ['Oasis Rise', 'sun'], X: ['Sunspire', 'sun'], Y: ['Amber Coast', 'sun'],
-  Z: ['Twilight Reach', 'dusk'], a: ['Starfall', 'dusk'], b: ['Shadow Quay', 'dusk'], c: ['Gloam Hills', 'dusk'], d: ['Nightharbor', 'dusk']
+  ist: ['Istanbul', 'turkey'], ank: ['Ankara', 'turkey'], erz: ['Gaziantep', 'turkey'], cyp: ['Cyprus', 'turkey'],
+  alp: ['Aleppo', 'levant'], dam: ['Damascus', 'levant'], leb: ['Lebanon', 'levant'], pal: ['Palestine', 'levant'], jor: ['Jordan', 'levant'],
+  mos: ['Mosul', 'iraq'], bag: ['Baghdad', 'iraq'], bas: ['Basra', 'iraq'], kuw: ['Kuwait', 'iraq'],
+  hej: ['Jeddah', 'arabia'], njd: ['Riyadh', 'arabia'], asi: ['Abha', 'arabia'], san: ['Sanaa', 'arabia'], had: ['Aden', 'arabia'],
+  ahs: ['Dammam', 'gulf'], qat: ['Qatar & Bahrain', 'gulf'], uae: ['UAE', 'gulf'], omn: ['Oman', 'gulf'],
+  cai: ['Cairo', 'nafrica'], sin: ['Sinai', 'nafrica'], asw: ['Aswan', 'nafrica'], tri: ['Tripoli', 'nafrica'], ben: ['Benghazi', 'nafrica'], sud: ['Khartoum', 'nafrica'],
+  teh: ['Tehran', 'iran'], msh: ['Mashhad', 'iran'], isf: ['Isfahan', 'iran'], ahv: ['Ahvaz', 'iran'], shi: ['Shiraz', 'iran'], ker: ['Bandar Abbas', 'iran']
 };
-// Sea routes between islands (land borders are found from the grid)
-export const LANES = [['C', 'L'], ['C', 'I'], ['E', 'P'], ['I', 'N'], ['K', 'Z'], ['L', 'Q'], ['O', 'V'], ['O', 'b'], ['Q', 'W']];
+// sea crossings (land borders come from the shapes)
+export const LANES = [['cyp', 'ank'], ['cyp', 'leb'], ['sin', 'hej'], ['asw', 'hej'], ['sud', 'hej'], ['shi', 'qat'], ['ker', 'uae'], ['ker', 'omn']];
 
-// ---------- derived geometry ----------
-const S = 10, HW = Math.sqrt(3) * S;           // hex radius and width
-const at = (c, r) => GRID[r]?.[c] ?? '.';
-// neighbour offsets in edge order E, SE, SW, W, NW, NE
-const NB = r => r & 1 ? [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]] : [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]];
-const center = (c, r) => [HW * (c + (r & 1 ? .5 : 0)) + HW / 2, 1.5 * S * r + S];
-const corner = (x, y, k) => { const a = Math.PI / 180 * (-30 + 60 * k); return [x + S * Math.cos(a), y + S * Math.sin(a)]; };
-const f1 = n => Math.round(n * 10) / 10;
-
+// badge spots moved into open sea where small places sit too close together
+const AT_FIX = { cyp: [[425, 165], null], leb: [[441, 203], [478, 186]], pal: [[417, 235], [456.1, 250.8]] };
+const NAME_LEFT = new Set(['cyp', 'leb', 'pal']);
 export const TERR = {};
-for (const [id, [name, realm]] of Object.entries(T)) TERR[id] = { id, name, realm, cells: [], adj: new Set() };
-const cells = [];
-for (let r = 0; r < GRID.length; r++) for (let c = 0; c < GRID[r].length; c++) {
-  const id = at(c, r); if (id === '.') continue;
-  const [x, y] = center(c, r); cells.push({ id, c, r, x, y }); TERR[id].cells.push([x, y]);
-  NB(r).forEach(([dc, dr]) => { const o = at(c + dc, r + dr); if (o !== '.' && o !== id) TERR[id].adj.add(o); });
+for (const [id, [name, realm]] of Object.entries(T)) {
+  const g = GEO.terr[id], [at, real] = AT_FIX[id] || [g.at, g.real];
+  TERR[id] = { id, name, realm, at, real, adj: new Set(GEO.adj[id] || []) };
 }
 LANES.forEach(([a, b]) => { TERR[a].adj.add(b); TERR[b].adj.add(a); });
-for (const t of Object.values(TERR)) {
-  // label spot: the cell nearest the territory's middle
-  const mx = t.cells.reduce((s, p) => s + p[0], 0) / t.cells.length, my = t.cells.reduce((s, p) => s + p[1], 0) / t.cells.length;
-  t.at = t.cells.reduce((b, p) => (p[0] - mx) ** 2 + (p[1] - my) ** 2 < (b[0] - mx) ** 2 + (b[1] - my) ** 2 ? p : b);
-  t.adj = [...t.adj].sort();
-}
+for (const t of Object.values(TERR)) t.adj = [...t.adj].sort();
 export const IDS = Object.keys(TERR);
 export const realmOf = id => TERR[id].realm;
 export const realmIds = realm => IDS.filter(id => TERR[id].realm === realm);
+export const VIEW = GEO.view;
+const f1 = n => Math.round(n * 10) / 10;
 
-const minY = Math.min(...cells.map(c => c.y)) - S - 8, maxY = Math.max(...cells.map(c => c.y)) + S + 8;
-const minX = Math.min(...cells.map(c => c.x)) - HW / 2 - 4, maxX = Math.max(...cells.map(c => c.x)) + HW / 2 + 4;
-export const VIEW = `${f1(minX)} ${f1(minY)} ${f1(maxX - minX)} ${f1(maxY - minY)}`;
+// static layers
+const spot = id => TERR[id].real || TERR[id].at;
+const LANE_SVG = LANES.map(([a, b]) => { const [x1, y1] = spot(a), [x2, y2] = spot(b); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join('');
+const SEA_SVG = GEO.seas.filter(([n]) => n !== 'The Gulf').map(([n, x, y]) => `<text x="${x}" y="${y}">${n}</text>`).join('');
+const PTR_SVG = IDS.filter(id => TERR[id].real).map(id => `<line x1="${TERR[id].real[0]}" y1="${TERR[id].real[1]}" x2="${TERR[id].at[0]}" y2="${TERR[id].at[1]}"/><circle cx="${TERR[id].real[0]}" cy="${TERR[id].real[1]}" r="2.5"/>`).join('');
+// legend in the empty Sahara corner: realm colour (used for place names) and its bonus
+const REALM_SVG = `<rect x="14" y="478" width="244" height="${30 + Object.keys(REALMS).length * 24}" rx="12"/><text class="hd" x="28" y="502">REGIONS · BONUS ARMIES</text>` +
+  Object.values(REALMS).map((R, i) => `<g transform="translate(28 ${526 + i * 24})" style="--rc:${R.tone}"><circle cx="6" cy="-5" r="6"/><text x="20" y="0">${R.name}</text><text class="b" x="226" y="0">+${R.bonus}</text></g>`).join('');
 
-// static layers, built once: hex outlines per territory, inner borders, coasts, sea lanes
-const hexPts = (x, y) => Array.from({ length: 6 }, (_, k) => corner(x, y, k).map(f1).join(',')).join(' ');
-const inner = [], coast = [];
-for (const cl of cells) NB(cl.r).forEach(([dc, dr], k) => {
-  const o = at(cl.c + dc, cl.r + dr); if (o === cl.id) return;
-  const [a, b] = [corner(cl.x, cl.y, k), corner(cl.x, cl.y, (k + 1) % 6)];
-  const seg = `M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}`;
-  if (o === '.') coast.push(seg); else if (cl.id < o) inner.push(seg);
-});
-const HEX = {}; for (const cl of cells) (HEX[cl.id] ||= []).push(hexPts(cl.x, cl.y));
-const laneLine = ([a, b]) => {
-  let best = null;
-  for (const p of TERR[a].cells) for (const q of TERR[b].cells) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (!best || d < best.d) best = { d, p, q }; }
-  return `<line x1="${f1(best.p[0])}" y1="${f1(best.p[1])}" x2="${f1(best.q[0])}" y2="${f1(best.q[1])}"/>`;
-};
-const LANE_SVG = LANES.map(laneLine).join('');
-// realm name spots, in grid columns/rows (kept in open sea)
-const LABEL_AT = { frost: [5, 0], thorn: [20.5, 0], ember: [12.3, 5.75], salt: [2.8, 15.9], sun: [10.6, 15.8], dusk: [25, 14.9] };
-const REALM_LABEL = Object.entries(REALMS).map(([k, R]) => { const [c, r] = LABEL_AT[k], x = HW * c + HW / 2, y = 1.5 * S * r + S; return `<text x="${f1(x)}" y="${f1(y + 2.5)}">${R.name.toUpperCase()} +${R.bonus}</text>`; }).join('');
-
-// Draw the board. view: { plus:{id:n} armies just placed, big: larger army badges (phones), own:{id:fid}, arm:{id:n}, color:fid=>css, sel, targets:[ids], hot:[ids], names:bool, dim:[ids] }
+// Draw the board. view: { plus:{id:n} armies just placed, big: larger badges (phones), anim:{id:{k:'up'|'down'|'cap'}},
+//   arrow:{from,to,color}, own:{id:fid}, arm:{id:n}, color:fid=>css, sel, targets:[ids], hot:[ids], names:bool, dim:[ids] }
 export function mapSVG(v) {
   const col = id => v.own?.[id] != null ? v.color(v.own[id]) : '#3a3122';
-  const tg = new Set(v.targets || []), hot = new Set(v.hot || []), dim = new Set(v.dim || []);
-  const an = v.anim || {};
-  const land = IDS.map(id => `<g class="cq-t ${v.sel === id ? 'sel' : ''} ${tg.has(id) ? 'tgt' : ''} ${hot.has(id) ? 'hot' : ''} ${dim.has(id) ? 'dim' : ''}${an[id]?.k === 'cap' ? ' a-cap' : ''}" data-t="${id}" style="--fc:${col(id)}">${HEX[id].map(p => `<polygon points="${p}"/>`).join('')}</g>`).join('');
+  const tg = new Set(v.targets || []), hot = new Set(v.hot || []), dim = new Set(v.dim || []), an = v.anim || {};
+  const land = IDS.map(id => `<path class="cq-t ${v.sel === id ? 'sel' : ''} ${tg.has(id) ? 'tgt' : ''} ${hot.has(id) ? 'hot' : ''} ${dim.has(id) ? 'dim' : ''}${an[id]?.k === 'cap' ? ' a-cap' : ''}" data-t="${id}" style="--fc:${col(id)}" d="${GEO.terr[id].d}"/>`).join('');
   const badges = IDS.map(id => {
     const t = TERR[id], [x, y] = t.at, n = v.arm?.[id] ?? 0;
-    return `<g class="cq-b ${v.sel === id ? 'sel' : ''}${an[id] ? ' a-' + an[id].k : ''}" data-t="${id}" transform="translate(${f1(x)} ${f1(y)})${v.big ? ' scale(1.45)' : ''}"><circle r="${n >= 10 ? 8.2 : 7.2}" style="--fc:${col(id)}"/><text y="3.3">${n}</text>${v.plus?.[id] ? `<text class="plus" y="-9.5">+${v.plus[id]}</text>` : ''}${v.names ? `<text class="nm" y="${f1(15.5)}">${t.name}</text>` : ''}</g>`;
+    return `<g class="cq-b ${v.sel === id ? 'sel' : ''}${an[id] ? ' a-' + an[id].k : ''}" data-t="${id}" transform="translate(${x} ${y})${v.big ? ' scale(1.3)' : ''}"><circle r="${n >= 10 ? 15 : 13}" style="--fc:${col(id)}"/><text y="5.3">${n}</text>${v.plus?.[id] ? `<text class="plus" y="-19">+${v.plus[id]}</text>` : ''}${v.names ? `<text class="nm" ${NAME_LEFT.has(id) ? 'x="-17" y="4"' : 'y="28"'} style="fill:${REALMS[t.realm].tone}${NAME_LEFT.has(id) ? ';text-anchor:end' : ''}">${t.name}</text>` : ''}</g>`;
   }).join('');
-  return `<svg class="cq-map" viewBox="${VIEW}" role="img" aria-label="Map of the Lantern Isles">
-    <g class="cq-lanes">${LANE_SVG}</g>${land}
-    <path class="cq-inner" d="${inner.join('')}"/><path class="cq-coast" d="${coast.join('')}"/>
-    <g class="cq-realms">${REALM_LABEL}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${badges}</svg>`;
+  return `<svg class="cq-map" viewBox="${VIEW}" role="img" aria-label="Map of the Middle East">
+    <path class="cq-bg" d="${GEO.bg}"/><g class="cq-seas">${SEA_SVG}</g><g class="cq-lanes">${LANE_SVG}</g>${land}
+    <g class="cq-ptr">${PTR_SVG}</g><g class="cq-realms">${REALM_SVG}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${badges}</svg>`;
 }
 
 // curved attack arrow between two territories
 export function arrowSVG({ from, to, color }) {
   const [x1, y1] = TERR[from].at, [x2, y2] = TERR[to].at, dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
-  const ux = dx / d, uy = dy / d, sx = x1 + ux * 9, sy = y1 + uy * 9, ex = x2 - ux * 11, ey = y2 - uy * 11;
+  const ux = dx / d, uy = dy / d, sx = x1 + ux * 16, sy = y1 + uy * 16, ex = x2 - ux * 19, ey = y2 - uy * 19;
   const mx = (sx + ex) / 2 - uy * d * .22, my = (sy + ey) / 2 + ux * d * .22;
-  const ang = Math.atan2(ey - my, ex - mx), h = 6;
-  const head = [[ex + Math.cos(ang) * 2, ey + Math.sin(ang) * 2], [ex - Math.cos(ang - .5) * h, ey - Math.sin(ang - .5) * h], [ex - Math.cos(ang + .5) * h, ey - Math.sin(ang + .5) * h]].map(p => p.map(f1).join(',')).join(' ');
-  return `<g class="cq-arrow" style="--ac:${color}"><path class="halo" d="M${f1(sx)} ${f1(sy)}Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}"/><path class="shaft" d="M${f1(sx)} ${f1(sy)}Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}"/><polygon points="${head}"/></g>`;
+  const ang = Math.atan2(ey - my, ex - mx), h = 13;
+  const head = [[ex + Math.cos(ang) * 3, ey + Math.sin(ang) * 3], [ex - Math.cos(ang - .5) * h, ey - Math.sin(ang - .5) * h], [ex - Math.cos(ang + .5) * h, ey - Math.sin(ang + .5) * h]].map(p => p.map(f1).join(',')).join(' ');
+  const p = `M${f1(sx)} ${f1(sy)}Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}`;
+  return `<g class="cq-arrow" style="--ac:${color}"><path class="halo" d="${p}"/><path class="shaft" d="${p}"/><polygon points="${head}"/></g>`;
 }

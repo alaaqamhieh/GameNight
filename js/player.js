@@ -8,14 +8,14 @@ import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
 import { mountGSV } from './gmaps.js';
 import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
-import { vConquest, conquestKey, conquestClock } from './conquest-phone.js';
+import { vConquest, conquestKey, conquestClock, conquestMission } from './conquest-phone.js';
 
 const app = $('#app');
 const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get('p') || '') : '');
 let me = (() => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch { return {}; } })();
 if (!me.pid) me.pid = uid(10);
 const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch {} };
-let mp = null, mpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
+let mp = null, mpRaw = '', cpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
 const valid5 = new Set(VALID5.split(' '));
 
 export function startPlayer(code) {
@@ -61,6 +61,7 @@ function onMsg(m) {
   if (!m) return;
   if (m.t === 'who' && m.pid === me.pid) return sendJoin();
   if (m.t === 'midnight') return midnightPhone(m.at);
+  if (m.t === 'cpriv') { if (m.to !== me.pid || m.d === cpRaw) return; cpRaw = m.d; try { conquestMission(unhide(m.d)); } catch {} if (S?.phase === 'conquest') render(); return; }
   if (m.t === 'mpriv') { if (m.to !== me.pid || m.d === mpRaw) return; mpRaw = m.d; try { mp = unhide(m.d); } catch { mp = null; } if (S?.phase === 'mafia') render(); return; }
   if (m.t !== 'state' || !m.s) return;
   const s = m.s;

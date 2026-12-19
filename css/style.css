@@ -672,21 +672,22 @@ html:has(body.is-phone),body.is-phone{touch-action:manipulation;overscroll-behav
 .cq .qfoot{grid-column:1/-1}
 .cq-board{display:flex;align-items:center;justify-content:center;min-height:0}
 .cq-map{width:100%;height:auto;max-height:calc(100vh - 170px);display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.cq-map .cq-t polygon{fill:var(--fc);stroke:var(--fc);stroke-width:.6;opacity:.82;transition:opacity .2s}
-.cq-map .cq-t.tgt polygon{opacity:1;filter:brightness(1.12)}
-.cq-map .cq-t.sel polygon{opacity:1;filter:brightness(1.3)}
-.cq-map .cq-t.hot polygon{animation:cqhot 1s ease-in-out infinite alternate}
-.cq-map .cq-t.dim polygon{opacity:.35}
+.cq-map .cq-t{fill:var(--fc);stroke:#0b0b0f;stroke-width:1.3;stroke-linejoin:round;opacity:.84;transition:opacity .2s}
+.cq-map .cq-t.tgt{opacity:1;filter:brightness(1.12)}
+.cq-map .cq-t.sel{opacity:1;filter:brightness(1.3)}
+.cq-map .cq-t.hot{animation:cqhot 1s ease-in-out infinite alternate}
+.cq-map .cq-t.dim{opacity:.35}
 @keyframes cqhot{from{opacity:1;filter:brightness(1)}to{opacity:1;filter:brightness(1.6)}}
-.cq-map .cq-inner{fill:none;stroke:#0b0b0f;stroke-width:1.1;opacity:.75;pointer-events:none}
-.cq-map .cq-coast{fill:none;stroke:#e9c46a;stroke-width:1.2;opacity:.55;pointer-events:none}
-.cq-map .cq-lanes line{stroke:#e9c46a;stroke-width:1.4;stroke-dasharray:2.5 3;opacity:.7}
-.cq-map .cq-realms text{fill:#e9c46a;font:700 7px Inter,sans-serif;letter-spacing:.18em;text-anchor:middle;opacity:.85;pointer-events:none;paint-order:stroke;stroke:#0b0b0f;stroke-width:2.2px}
+.cq-map .cq-bg{fill:#2a261f;stroke:#4a4234;stroke-width:.8;pointer-events:none}
+.cq-map .cq-seas text{fill:#7fa7b8;font:italic 600 14px Georgia,serif;letter-spacing:.12em;text-anchor:middle;opacity:.55;pointer-events:none}
+.cq-map .cq-ptr line{stroke:#f3ead7;stroke-width:1.5;opacity:.7}.cq-map .cq-ptr circle{fill:#f3ead7}.cq-map .cq-ptr{pointer-events:none}
+.cq-map .cq-lanes line{stroke:#e9c46a;stroke-width:2;stroke-dasharray:5 6;opacity:.7}
+.cq-map .cq-realms{pointer-events:none}.cq-map .cq-realms rect{fill:#0b0b0fcc;stroke:#e9c46a55}.cq-map .cq-realms text{fill:var(--rc,#f3ead7);font:700 14px Inter,sans-serif}.cq-map .cq-realms text.hd{fill:#e9c46a;font:800 11px Inter,sans-serif;letter-spacing:.14em}.cq-map .cq-realms text.b{text-anchor:end;font-weight:800}.cq-map .cq-realms circle{fill:var(--rc)}
 .cq-map .cq-b{cursor:pointer}
-.cq-map .cq-b circle{fill:#141210;stroke:var(--fc);stroke-width:2}
-.cq-map .cq-b.sel circle{stroke:#fff;stroke-width:2.4}
-.cq-map .cq-b text{fill:#f3ead7;font:800 8.5px Inter,sans-serif;text-anchor:middle;pointer-events:none}
-.cq-map .cq-b text.nm{font:600 4.6px Inter,sans-serif;fill:#f3ead7;paint-order:stroke;stroke:#0b0b0f;stroke-width:1.6px;opacity:.95}
+.cq-map .cq-b circle{fill:#141210;stroke:var(--fc);stroke-width:3.4}
+.cq-map .cq-b.sel circle{stroke:#fff;stroke-width:4}
+.cq-map .cq-b text{fill:#f3ead7;font:800 15px Inter,sans-serif;text-anchor:middle;pointer-events:none}
+.cq-map .cq-b text.nm{font:700 10px Inter,sans-serif;fill:#f3ead7;paint-order:stroke;stroke:#0b0b0f;stroke-width:3px;opacity:.95}
 .cq-map .cq-t{cursor:pointer}
 .cq-side{display:flex;flex-direction:column;gap:14px;min-width:0;padding-top:8px}
 .cq-h{font-size:clamp(26px,2.6vw,44px);margin:0}
@@ -742,11 +743,11 @@ html:has(body.is-phone),body.is-phone{touch-action:manipulation;overscroll-behav
 .cq-head .kicker{display:flex;justify-content:space-between;align-items:center}
 .cq-pclock{font:800 18px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--cream);letter-spacing:0}
 .cq-who{display:flex;align-items:center;gap:8px}
-.cq-mapwrap{position:relative;overflow:auto;border-radius:14px;background:#0d1419;border:1px solid var(--line);-webkit-overflow-scrolling:touch;max-height:62vh}
+.cq-mapwrap{position:relative;overflow:auto;border-radius:14px;background:#0f1b22;border:1px solid var(--line);-webkit-overflow-scrolling:touch;max-height:62vh}
 .cq-mapwrap .cq-map{max-height:none}
 .cq-mapwrap.zoom .cq-map{width:210%}
 .cq-zoom{position:sticky;float:right;right:6px;bottom:6px;margin:-46px 6px 6px auto;display:block;width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);background:#141210e6;color:var(--gold);font:700 22px Inter,sans-serif}
-.cq-map .cq-t.tgt polygon{stroke:#fff;stroke-width:.9}
+.cq-map .cq-t.tgt{stroke:#fff;stroke-width:2}
 .cq-btns{display:flex;flex-direction:column;gap:8px}
 .cq-btns.two{flex-direction:row}.cq-btns.two .btn{flex:1}
 .cq-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -763,7 +764,7 @@ html:has(body.is-phone),body.is-phone{touch-action:manipulation;overscroll-behav
 .cq-mini div{display:flex;align-items:center;gap:8px}.cq-mini span:last-child{margin-left:auto}
 .cqsetup h3{margin-top:12px}
 
-.cq-map .cq-b text.plus{fill:#e9c46a;font:800 6px Inter,sans-serif;paint-order:stroke;stroke:#0b0b0f;stroke-width:1.6px}
+.cq-map .cq-b text.plus{fill:#e9c46a;font:800 13px Inter,sans-serif;paint-order:stroke;stroke:#0b0b0f;stroke-width:3px}
 .cq-btns .btn.on{border-color:var(--gold);color:var(--gold);background:#221e15}
 .cq-btns .btn:disabled{opacity:.45}
 .cq-fs{position:sticky;float:left;left:6px;bottom:6px;margin:-40px auto 6px 6px;display:block;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--gold);background:#141210e6;color:var(--gold);font:600 13px Inter,sans-serif}
@@ -796,17 +797,17 @@ html:has(body.is-phone),body.is-phone{touch-action:manipulation;overscroll-behav
 body.is-phone .cq-banner{top:30%;padding:14px 22px;min-width:70vw}
 body.is-phone .cq-banner>b{font-size:34px}
 /* attack arrow */
-.cq-arrow .halo{fill:none;stroke:#0b0b0f;stroke-width:6;stroke-linecap:round;opacity:.8}
-.cq-arrow .shaft{fill:none;stroke:var(--ac);stroke-width:3.2;stroke-linecap:round;stroke-dasharray:5 3;animation:cqdash .6s linear infinite}
+.cq-arrow .halo{fill:none;stroke:#0b0b0f;stroke-width:10;stroke-linecap:round;opacity:.8}
+.cq-arrow .shaft{fill:none;stroke:var(--ac);stroke-width:5.5;stroke-linecap:round;stroke-dasharray:10 6;animation:cqdash .6s linear infinite}
 .cq-arrow polygon{fill:var(--ac);stroke:#0b0b0f;stroke-width:1}
-@keyframes cqdash{to{stroke-dashoffset:-8}}
+@keyframes cqdash{to{stroke-dashoffset:-16}}
 /* army and capture animations */
 .cq-map .cq-b circle,.cq-map .cq-b text{transform-box:fill-box;transform-origin:center}
 .cq-map .cq-b.a-up circle{animation:cqpop .6s cubic-bezier(.2,1.6,.4,1)}
 .cq-map .cq-b.a-up circle{stroke:#9cc98a}
 .cq-map .cq-b.a-down circle{animation:cqshake .45s ease-in-out;stroke:#ff7a5c}
 .cq-map .cq-b.a-cap circle{animation:cqpop .7s cubic-bezier(.2,1.6,.4,1);stroke:#fff}
-.cq-map .cq-t.a-cap polygon{animation:cqcap .9s ease-out}
+.cq-map .cq-t.a-cap{animation:cqcap .9s ease-out}
 @keyframes cqpop{0%{transform:scale(1)}40%{transform:scale(1.55)}100%{transform:scale(1)}}
 @keyframes cqshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
 @keyframes cqcap{0%{opacity:1;filter:brightness(2.2)}100%{filter:brightness(1)}}
@@ -834,3 +835,60 @@ body.is-phone .cq-banner>b{font-size:34px}
 .narrbox label{display:flex;gap:8px;align-items:center;font-weight:700}
 .narrbox select{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--cream);color:var(--ink);font-size:16px;min-height:40px}
 .narrbox small{flex-basis:100%}
+/* Conquest: who is rolling */
+.cq-banner.dicepop{left:50%;bottom:6%;min-width:min(760px,94vw)}
+.cq-banner.dicepop .bt{display:flex;align-items:stretch;justify-content:center;gap:14px}
+.cq-banner.dicepop .bs{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid var(--fc);border-radius:16px;padding:8px 12px;background:#ffffff08;animation:cqside .5s cubic-bezier(.2,1.4,.4,1) both}
+.cq-banner.dicepop .bs.d{animation-delay:.12s}
+.cq-banner.dicepop .bs small{font:700 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--fc)}
+.cq-banner.dicepop .bs>b{font:800 clamp(20px,2.1vw,34px) Inter,sans-serif;color:var(--fc);line-height:1.1}
+.cq-banner.dicepop .bs em{font-style:normal;font-size:14px;opacity:.85}
+.cq-banner.dicepop .bs .wh{font:800 clamp(16px,1.6vw,26px) Inter,sans-serif;color:#f3ead7}
+.cq-banner.dicepop .bs .ct{font-size:13px;opacity:.75}
+.cq-banner.dicepop .bt>.sw{align-self:center}
+.cq-banner.dicepop .rolling .die{animation:cqtumble .9s cubic-bezier(.3,.7,.4,1) both}
+.cq-banner.dicepop .rolling .die circle{animation:cqpips .9s steps(1) both}
+.cq-banner.dicepop .dr{animation:cqfadein .3s .9s both}
+.cq-banner.dicepop .dsub{animation:cqfadein .3s 1s both}
+.cq-banner.dicepop.p{min-width:92vw;bottom:3%;padding:12px 14px}
+.cq-banner.dicepop.p .bs>b{font-size:18px}.cq-banner.dicepop.p .bs .wh{font-size:15px}
+@keyframes cqside{from{transform:translateY(20px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+@keyframes cqtumble{0%{transform:translateY(-40px) rotate(-360deg) scale(.6);opacity:0}25%{opacity:1}60%{transform:translateY(6px) rotate(20deg)}80%{transform:translateY(-4px) rotate(-6deg)}100%{transform:none}}
+@keyframes cqpips{0%{opacity:0}100%{opacity:1}}
+@keyframes cqfadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cq-map .cq-b.sel circle{animation:cqpulse 1s ease-in-out infinite alternate}
+@keyframes cqpulse{to{stroke-width:6}}
+/* Conquest: secret missions */
+.cq-mis{grid-template-columns:1fr !important}
+.cq-mis section{overflow:auto;padding:8px 24px}
+.cq-mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.cq-mcard{border:1px solid #e9c46a66;border-radius:16px;padding:12px 14px;background:linear-gradient(160deg,#221e15,#141210);animation:cqflip .6s cubic-bezier(.2,1.2,.4,1) both;transform-origin:50% 50%;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}
+.cq-mcard .mi{grid-row:span 2;color:var(--gold)}.cq-mcard .mi .ic{width:30px;height:30px}
+.cq-mcard b{font:800 17px Inter,sans-serif;color:var(--gold)}
+.cq-mcard p{margin:0;font-size:14px;line-height:1.3;opacity:.9}
+@keyframes cqflip{0%{transform:perspective(600px) rotateY(90deg) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.cq-dealhd{animation:cqfadein .4s both}
+.cq-deal{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.cq-dealt{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--fc);font-size:18px}
+.cq-mback{width:64px;height:88px;border-radius:10px;border:2px solid var(--fc);background:repeating-linear-gradient(45deg,#221e15 0 6px,#141210 6px 12px);display:grid;place-items:center;color:var(--fc);animation:cqdeal .7s cubic-bezier(.2,1.3,.4,1) both}
+.cq-mback .ic{width:28px;height:28px}
+@keyframes cqdeal{0%{transform:translate(0,-260px) rotate(-30deg) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.cq-misend{margin-top:10px;text-align:left;font-size:14px}
+.cq-misend p{margin:4px 0;padding-left:10px;border-left:3px solid var(--fc);opacity:.8}
+.cq-misend p.done{opacity:1;color:var(--gold)}
+.cq-misend b{color:var(--fc)}
+.cq-banner.mission{border-color:#e9c46a;box-shadow:0 30px 80px #000c,0 0 90px #e9c46a66}
+.cq-howbtn.mis{border-color:#7fe0d0;color:#7fe0d0}.cq-howbtn.mis.on{background:#7fe0d022}
+.cq-howbtn.mis+.cq-howbtn{margin-left:0}
+.cq-mymis{display:flex;gap:12px;align-items:flex-start;border:2px solid #7fe0d0;border-radius:16px;padding:10px 14px;background:#10201e;margin:8px 0;animation:cqflip .5s both}
+.cq-mymis .mi{color:#7fe0d0}.cq-mymis .mi .ic{width:30px;height:30px}
+.cq-mymis small{font:700 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#7fe0d0}
+.cq-mymis b{display:block;font:800 18px Inter,sans-serif}
+.cq-mymis p{margin:2px 0 0;font-size:14px}
+.cq-mymis .pg{color:var(--gold);font-weight:700}
+.cq-mymis.big b{font-size:24px}.cq-mymis.big p{font-size:17px}
+.cq-mflip{width:100%;min-height:180px;border:2px dashed #7fe0d0;border-radius:18px;background:repeating-linear-gradient(45deg,#10201e 0 10px,#0b1514 10px 20px);color:#7fe0d0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:700 18px Inter,sans-serif;margin:10px 0}
+.cq-mflip .ic{width:44px;height:44px}.cq-mflip small{font-weight:500;opacity:.8}
+.cq-banner.dicepop .rolling .die{width:clamp(48px,4.6vw,78px);height:clamp(48px,4.6vw,78px)}
+.cq-banner.dicepop.p{top:auto;height:auto}
+.cq-banner.dicepop.p .rolling .die{width:46px;height:46px}
