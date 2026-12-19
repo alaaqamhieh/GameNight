@@ -25,7 +25,7 @@ const T = {
 export const LANES = [['cyp', 'ank'], ['cyp', 'leb'], ['sin', 'hej'], ['asw', 'hej'], ['sud', 'hej'], ['shi', 'qat'], ['ker', 'uae'], ['ker', 'omn']];
 
 // badge spots moved into open sea where small places sit too close together
-const AT_FIX = { cyp: [[425, 165], null], leb: [[441, 203], [478, 186]], pal: [[417, 235], [456.1, 250.8]] };
+const AT_FIX = { cyp: [[386, 182], [417.7, 171.9]], leb: [[441, 203], [478, 186]], pal: [[417, 235], [456.1, 250.8]] };
 const NAME_LEFT = new Set(['cyp', 'leb', 'pal']);
 // each region is nudged a little apart from its neighbours, so a dark gap and a coloured rim show where regions meet
 export const REALM_OFF = { turkey: [0, -8], levant: [-7, 0], iraq: [5, -3], arabia: [0, 7], gulf: [9, 7], nafrica: [-7, 4], iran: [11, -2] };
@@ -46,7 +46,8 @@ const f1 = n => Math.round(n * 10) / 10;
 // static layers
 const spot = id => TERR[id].real || TERR[id].at;
 const LANE_SVG = LANES.map(([a, b]) => { const [x1, y1] = spot(a), [x2, y2] = spot(b); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join('');
-const SEA_SVG = GEO.seas.filter(([n]) => n !== 'The Gulf').map(([n, x, y]) => `<text x="${x}" y="${y}">${n}</text>`).join('');
+const SEA_AT = { 'Mediterranean Sea': [238, 196] }; // moved clear of Cyprus's army number
+const SEA_SVG = GEO.seas.filter(([n]) => n !== 'The Gulf').map(([n, x, y]) => { [x, y] = SEA_AT[n] || [x, y]; return `<text x="${x}" y="${y}">${n}</text>`; }).join('');
 const PTR_SVG = IDS.filter(id => TERR[id].real).map(id => `<line x1="${TERR[id].real[0]}" y1="${TERR[id].real[1]}" x2="${TERR[id].at[0]}" y2="${TERR[id].at[1]}"/><circle cx="${TERR[id].real[0]}" cy="${TERR[id].real[1]}" r="2.5"/>`).join('');
 // region rim: the region's territories stroked underneath, so only the outer edge shows, in the region's colour
 const RIM = Object.fromEntries(Object.keys(REALMS).map(r => [r, IDS.filter(id => TERR[id].realm === r).map(id => GEO.terr[id].d).join('')]));
