@@ -1329,3 +1329,4 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cq-bigdie .dd{display:flex;gap:10px}.cq-bigdie .dd .die{width:46px;height:46px}
 @keyframes cqshake{0%,70%,100%{transform:none}75%{transform:rotate(-4deg)}85%{transform:rotate(4deg)}95%{transform:rotate(-2deg)}}
 .cq-defroll small{display:block;margin-top:8px;opacity:.75}
+.cq-duelfix{position:fixed;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));z-index:80}.cq-duelfix .cq-defroll{margin:0;box-shadow:0 20px 60px #000c}
