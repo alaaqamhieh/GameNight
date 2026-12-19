@@ -7,7 +7,7 @@
 // "dive in, resolve, pull back" battle camera that browser strategy games use. All shapes are drawn here.
 import { esc } from './shared.js';
 import { fx } from './fx.js';
-import { TERR, VIEW, mapSVG } from './conquest-map.js';
+import { TERR, VIEW, mapSVG, onMap } from './conquest-map.js';
 
 export const BATTLE_MS = 9800;          // full scene
 const QUICK = 0.55;                      // speed-up used when battles queue up
@@ -87,7 +87,8 @@ function scoreFor(total) {
 }
 
 // ---------- camera: tilt down and zoom into the border ----------
-const [VX, VY, VW, VH] = VIEW.split(' ').map(Number);
+let VX, VY, VW, VH;
+onMap(() => { [VX, VY, VW, VH] = VIEW.split(' ').map(Number); });
 function focusBox(from, to) {
   const [x1, y1] = TERR[from].at, [x2, y2] = TERR[to].at, cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
   const w = Math.max(VW / 4.2, Math.abs(x2 - x1) * 2.4), h = w * VH / VW;

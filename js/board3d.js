@@ -1,11 +1,10 @@
 // Midnight Conquest in 3D: the map becomes a tabletop board with raised mountains, and every territory gets
 // painted miniature soldiers (KayKit Knight, CC0) in its side's colour. three.js (MIT) draws it.
 // The TV uses it; phones keep the flat map. If anything fails, the game keeps the flat map.
-import { TERR, IDS, VIEW, mapSVG, reliefField } from './conquest-map.js';
+import { TERR, IDS, VIEW, MAP, mapSVG, reliefField } from './conquest-map.js';
 import { svgImage } from './conquest-card.js';
 
-const [VX, VY, VW, VH] = VIEW.split(' ').map(Number);
-const BW = 10, BH = BW * VH / VW; // board size in scene units
+let VX, VY, VW, VH, BW = 10, BH = 7; // board size in scene units, set for the map when a board is made
 const MTN = .42; // how high the tallest mountains rise
 const lightDevice = typeof navigator === 'undefined' || /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
 export const can3d = () => { if (lightDevice || /[?&]flat\b/.test(location.search)) return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
@@ -21,6 +20,7 @@ const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 export async function createBoard3D(host) {
   const T = await libs();
+  [VX, VY, VW, VH] = VIEW.split(' ').map(Number); BW = 10; BH = BW * VH / VW;
   const el = document.createElement('div'); el.className = 'b3d';
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
@@ -244,7 +244,7 @@ export async function createBoard3D(host) {
   }
   function dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); el.remove(); }
   glide(wide(), 10);
-  return { el, update, focusOn: ids => { if (!frozen) focusOn(ids); }, battle, dispose, resize, attach(parent) { if (el.parentNode !== parent) parent.append(el); resize(); } };
+  return { mapKey: MAP?.key, el, update, focusOn: ids => { if (!frozen) focusOn(ids); }, battle, dispose, resize, attach(parent) { if (el.parentNode !== parent) parent.append(el); resize(); } };
 }
 
 // a simple procedural wood grain for the table and frame

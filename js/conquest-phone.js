@@ -2,7 +2,7 @@
 import { $, $$, esc } from './shared.js';
 import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
-import { TERR, IDS, REALMS, mapSVG, attachZoom, zoomBy, focusOn } from './conquest-map.js';
+import { TERR, IDS, REALMS, MAP, mapSVG, attachZoom, zoomBy, focusOn, mapReady, loadMap } from './conquest-map.js';
 import { CARD, MAX_CARDS, NEUTRAL, NEUTRAL_COLOR, ownedBy, income, stars, bestSet, attackFrom, targetsOf, reach, EVENTS, eventText, truceOf } from './conquest-rules.js';
 import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner, battleHTML, CRIES, showList, showExample, showBlitz, showGoal, die } from './conquest-host.js';
 import { winnerCard, shareCard } from './conquest-card.js';
@@ -17,8 +17,12 @@ export function conquestKey(S, me) {
   return ['cq', Q.duel?.k || 0, rulesOpen, JSON.stringify(S.cq?.show || null), cheerUntil > Date.now(), !!(S.cq?.rdy || {})[me], sheetMin, truceOpen, cryOpen, spyOpen, JSON.stringify(Q.cries || {}), JSON.stringify(Q.spy || null), JSON.stringify(Q.offers || []), JSON.stringify(Q.truces || []), Q.event?.id, !!Q.busy, showHow, misOpen, misSeen, myMis && JSON.stringify(myMis), Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
 }
 
-export function vConquest({ S, me, send, frame, app }) {
+export function vConquest(args) {
+  const { S, me, send, frame, app } = args;
   const Q = S.cq; clearInterval(clockT);
+  // the map is loaded the first time this game uses it
+  const mk = Q.cfg?.map || 'me';
+  if (!mapReady(mk)) { app.innerHTML = frame('<section class="pbody center"><p class="muted">Unfolding the map…</p></section>'); loadMap(mk).then(() => vConquest(args)).catch(e => console.error('map', e)); return; }
   const fac = id => Q.factions.find(f => f.id === id), color = id => fac(id)?.color || NEUTRAL_COLOR;
   const mine = Q.factions.find(f => !f.out && f.members.includes(me.pid));
   const fid = mine?.id, myTurn = Q.phase === 'turn' && Q.order[Q.cur] === fid && !Q.paused;
@@ -111,7 +115,7 @@ export function vConquest({ S, me, send, frame, app }) {
     }
   } else if (Q.phase === 'end') {
     const w = fac(Q.end.winner), al = (Q.end.allies || []).map(fac).filter(Boolean), won = [w, ...al].some(f => f.members.includes(me.pid));
-    head = `<div class="center"><p class="kicker">${al.length ? 'Allies to the end' : Q.end.why === 'rule' ? 'The Middle East is united' : Q.end.why === 'mission' ? 'Secret mission complete' : 'Time is up'}</p><h1 class="ptitle">${[w, ...al].map(f => `<span style="color:${f.color}">${esc(f.name)}</span>`).join(' &amp; ')} ${al.length ? 'win together!' : 'wins!'}</h1><h2>${won ? 'You won!' : 'Good game'}</h2><button class="btn" id="cqsave">${ic('share-2')}Save the winner picture</button></div>`;
+    head = `<div class="center"><p class="kicker">${al.length ? 'Allies to the end' : Q.end.why === 'rule' ? MAP.united : Q.end.why === 'mission' ? 'Secret mission complete' : 'Time is up'}</p><h1 class="ptitle">${[w, ...al].map(f => `<span style="color:${f.color}">${esc(f.name)}</span>`).join(' &amp; ')} ${al.length ? 'win together!' : 'wins!'}</h1><h2>${won ? 'You won!' : 'Good game'}</h2><button class="btn" id="cqsave">${ic('share-2')}Save the winner picture</button></div>`;
     head += Q.end.why === 'mission' ? '<p class="center cq-coach">They finished their secret mission.</p>' : '';
     body = (Q.end.missions ? `<div class="cq-misend p"><p class="kicker">Everyone's secret mission</p>${Q.end.missions.map(x => `<p class="${x.done ? 'done' : ''}" style="--fc:${color(x.fid)}"><b>${esc(fac(x.fid)?.name || '')}</b> ${esc(x.title)}: ${esc(x.text)}${x.done ? ' ✓' : ''}</p>`).join('')}</div>` : '') + `<div class="cq-mini">${Q.end.rank.map((r, i) => `<div style="--fc:${color(r.id)}"><span class="cq-dot"></span><b>${i + 1}. ${esc(fac(r.id).name)}</b><span>${ic('star')} ${r.stars}</span></div>`).join('')}</div>`;
   }

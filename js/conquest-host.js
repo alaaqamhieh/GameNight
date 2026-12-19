@@ -6,7 +6,8 @@ import { $, $$, esc, shuffle, hide, TEAM_NAMES } from './shared.js';
 import { MISSIONS, dealMissions, missionOf, missionText, missionDone, missionProgress, missionSpots } from './conquest-missions.js';
 import { fx } from './fx.js';
 import { ic, avi } from './icons.js';
-import { TERR, IDS, REALMS, LOOKS, VIEW, mapSVG, realmIds, attachZoom, zoomBy } from './conquest-map.js';
+import { TERR, IDS, REALMS, LOOKS, VIEW, MAP, MAPS, mapSVG, realmIds, attachZoom, zoomBy, onMap, mapReady, loadMap } from './conquest-map.js';
+const MAP_TITLE = { me: 'the Middle East', arab: 'the Arab world', world: 'the world' };
 import { speak, pregen } from './narrator.js';
 import { playBattle, battleBusy, skipBattle } from './conquest-battle.js';
 import { can3d, createBoard3D } from './board3d.js';
@@ -66,7 +67,7 @@ export const SHOW = [
   { k: 'capture', t: 'Take the land', s: 'Knock out every defender and the land is yours. Choose how many armies march in.' },
   { k: 'move', t: 'Regroup', s: 'When you are done attacking, make one move between your own lands, then end your turn.' },
   { k: 'cards', t: 'Earn cards', s: 'Take a territory on your turn to earn a card. Trade three cards for extra armies.' },
-  { k: 'region', t: 'Hold a whole region', s: 'Hold a whole region, like the Gulf States, to get bonus armies every turn.' },
+  { k: 'region', t: 'Hold a whole region', s: 'Hold every territory in a region to get its bonus armies every turn. The list on the map shows each bonus.' },
   { k: 'win', t: 'Ready?', s: 'That is everything. Grow your side, guard your secret, and good luck, everyone!', missions: true },
   { k: 'win', t: 'Ready?', s: 'That is everything. Grow your side, collect stars, and good luck, everyone!', missions: false }
 ];
@@ -153,7 +154,8 @@ export function createConquest(ctx) {
   let hurried = '', beeped = 0, volOpen = false;
   // camera: the TV board glides to the territories being played, and back to the whole map
   const cam = { key: '', raf: 0, manualUntil: 0 };
-  const VB = VIEW.split(' ').map(Number);
+  let VB = VIEW.split(' ').map(Number);
+  onMap(() => { VB = VIEW.split(' ').map(Number); tvZoom.vb = null; });
   function focusVB(ids) {
     const [bx, by, bw, bh] = VB, pts = ids.map(id => TERR[id].at);
     const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
@@ -189,7 +191,7 @@ export function createConquest(ctx) {
     const warn = sides.length > 6 ? `<p class="cq-warn">${sides.length} sides is too many. Switch to Teams (up to 6).</p>` : sides.length < 2 ? '<p class="muted">Needs at least 2 players or teams. Play in Teams for big groups.</p>' : sides.length === 2 ? '<p class="muted small">With 2 sides, neutral wildlands hold a third of the map.</p>' : '';
     return `<div class="cqsetup">
       <h3>Midnight Conquest</h3>
-      <p class="muted small">Take the Middle East with dice. Hold whole regions for bonus armies, finish your secret mission or lead on stars when time runs out.</p>
+      <p class="muted small">Take ${MAP_TITLE[c.map || 'me']} with dice. Hold whole regions for bonus armies, finish your secret mission or lead on stars when time runs out.</p>
       ${warn}
       <div class="mafopts">
         <label>${ic('timer')} Turn <select id="cqturn">${[[60, '1 min'], [90, '90 sec'], [120, '2 min'], [180, '3 min'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${v === c.turn ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -197,7 +199,8 @@ export function createConquest(ctx) {
         ${can3d() ? `<label>${ic('layout-grid')} Board <select id="cqb3">${[['3d', '3D table'], ['flat', 'Flat map']].map(([v, l]) => `<option value="${v}" ${v === (c.board || '3d') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
 <label>${ic('hand')} Dice <select id="cqdice">${[['tap', 'Players tap to roll'], ['auto', 'Automatic']].map(([v, l]) => `<option value="${v}" ${v === (c.dice || 'tap') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('swords')} Battles <select id="cqbat">${[['full', 'Full scene'], ['short', 'Short scene'], ['off', 'Dice only']].map(([v, l]) => `<option value="${v}" ${v === (c.battles || 'full') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label>${ic('palette')} Map <select id="cqlook">${Object.entries(LOOKS).map(([v, l]) => `<option value="${v}" ${v === (c.look || 'classic') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>${ic('globe')} Map <select id="cqmap">${Object.entries(MAPS).map(([v, l]) => `<option value="${v}" ${v === (c.map || 'me') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>${ic('palette')} Style <select id="cqlook">${Object.entries(LOOKS).map(([v, l]) => `<option value="${v}" ${v === (c.look || 'classic') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="tick"><input type="checkbox" id="cqmis" ${c.missions !== false ? 'checked' : ''}>${ic('target')} Secret missions</label>
       </div>
       <p class="kicker cq-twhd">Twists</p>
@@ -218,6 +221,7 @@ export function createConquest(ctx) {
     $('#cqrounds').onchange = e => { c.rounds = +e.target.value; ctx.changed(); };
     $('#cqhow').onclick = howTo;
     $('#cqbat').onchange = e => { c.battles = e.target.value; ctx.changed(); };
+    $('#cqmap') && ($('#cqmap').onchange = e => { c.map = e.target.value; ctx.changed(); loadMap(c.map).catch(err => console.error('map', err)); });
     $('#cqdice') && ($('#cqdice').onchange = e => { c.dice = e.target.value; ctx.changed(); });
     $('#cqb3') && ($('#cqb3').onchange = e => { c.board = e.target.value; ctx.changed(); });
     $('#cqlook').onchange = e => { c.look = e.target.value; ctx.changed(); };
@@ -231,7 +235,7 @@ export function createConquest(ctx) {
   }
   function howTo() {
     ctx.openDialog('How to play Midnight Conquest', `<div class="cq-how">
-      <p><b>Goal.</b> Rule the whole Middle East. If the last round ends first, the side with the most <b>stars</b> wins: 1 per territory plus the bonus of every full region you hold.</p>
+      <p><b>Goal.</b> Rule all of ${esc(MAP.title)}. If the last round ends first, the side with the most <b>stars</b> wins: 1 per territory plus the bonus of every full region you hold.</p>
       <p><b>Secret mission.</b> Each side gets one secret mission on its phones, like holding two regions or knocking out a rival. Finish it on your turn and you win at once.</p>
       <p><b>Start.</b> The land is dealt out. Everyone places extra armies at the same time on their phones.</p>
       <p><b>Your turn, on your phone.</b></p>
@@ -252,6 +256,7 @@ export function createConquest(ctx) {
   // ---------- start ----------
   function start(rematch) {
     rematch = rematch === true;
+    if (!mapReady(C().cfg.map)) { loadMap(C().cfg.map).then(() => start(rematch)).catch(e => { console.error('map', e); ctx.toast('Could not load that map'); }); return; }
     const S = ctx.S(), sides = planFactions();
     if (sides.length < 2) { ctx.toast('Conquest needs at least 2 players or teams.'); return; }
     if (sides.length > 6) { ctx.toast('Up to 6 sides. Switch to Teams for bigger groups.'); return; }
@@ -681,6 +686,7 @@ export function createConquest(ctx) {
   let B3 = null, b3Loading = false, b3Failed = false, flat2d = false, b3Key = '';
   const use3d = c => !flat2d && !b3Failed && (c.cfg.board || '3d') === '3d' && can3d() && ['deploy', 'turn', 'end'].includes(c.phase);
   function ensure3d() {
+    if (B3 && B3.mapKey !== MAP.key) { B3.dispose(); B3 = null; b3Key = ''; }
     if (B3 || b3Loading || b3Failed) return;
     b3Loading = true;
     const tmp = document.createElement('div'); tmp.className = 'b3d-park'; document.body.append(tmp);
@@ -722,7 +728,7 @@ export function createConquest(ctx) {
     } else if (c.phase === 'end') {
       const w = fac(c.end.winner);
       const al = (c.end.allies || []).map(fac).filter(Boolean);
-      head = `<p class="kicker">${al.length ? 'Allies to the end' : c.end.why === 'rule' ? 'The Middle East is united' : c.end.why === 'mission' ? 'Secret mission complete' : 'Time is up'}</p><h2 class="cq-h win" style="--fc:${w.color}">${[w, ...al].map(f => `<span style="color:${f.color}">${esc(f.name)}</span>`).join(' &amp; ')} ${al.length ? 'win together!' : 'wins!'}</h2><p class="muted">${[w, ...al].flatMap(members).map(p => esc(p.name)).join(', ')}</p>${c.end.daily ? `<p class="cq-daily">${ic('calendar')}Daily map, ${esc(c.end.daily)}</p>` : ''}${misList(c.end.missions)}`;
+      head = `<p class="kicker">${al.length ? 'Allies to the end' : c.end.why === 'rule' ? MAP.united : c.end.why === 'mission' ? 'Secret mission complete' : 'Time is up'}</p><h2 class="cq-h win" style="--fc:${w.color}">${[w, ...al].map(f => `<span style="color:${f.color}">${esc(f.name)}</span>`).join(' &amp; ')} ${al.length ? 'win together!' : 'wins!'}</h2><p class="muted">${[w, ...al].flatMap(members).map(p => esc(p.name)).join(', ')}</p>${c.end.daily ? `<p class="cq-daily">${ic('calendar')}Daily map, ${esc(c.end.daily)}</p>` : ''}${misList(c.end.missions)}`;
       if (c.seriesN > 1 && c.series) head += `<p class="cq-series">${ic('trophy')}<span>After ${c.seriesN} games: ${Object.entries(c.series).sort((a, b) => b[1] - a[1]).map(([n, w]) => `<b>${esc(n)}</b> ${w}`).join(' · ')}</span></p>`;
     }
     const battle = L && c.phase !== 'deploy' ? `<div class="cq-battle ${fresh ? 'fresh' : ''}"><p class="small"><b style="color:${color(L.att)}">${esc(fac(L.att)?.name)}</b> ${TERR[L.from].name} → ${TERR[L.to].name} <b style="color:${color(L.def)}">${esc(fac(L.def)?.name)}</b></p>${diceHTML(L)}<p class="cq-res">${L.won ? `${TERR[L.to].name} taken!` : `Attacker lost ${L.al}, defender lost ${L.dl}`}</p></div>` : '';
@@ -821,7 +827,7 @@ export function createConquest(ctx) {
     const from = mine.find(id => TERR[id].adj.some(n => c.own[n] !== A.id)) || mine[0];
     const to = TERR[from].adj.find(n => c.own[n] !== A.id) || TERR[from].adj[0];
     const back = TERR[from].adj.find(n => c.own[n] === A.id) || mine.find(id => id !== from);
-    return { A, from, to, back, region: realmIds('gulf') };
+    return { A, from, to, back, region: realmIds(MAP.demoRealm || Object.keys(REALMS)[0]) };
   }
   function sceneMap(c, sc, demo, t) {
     const own = { ...c.own }, arm = { ...c.arm }; let hot = [], arrow = null, focus = null, anim = {};

@@ -156,8 +156,8 @@
   "file": "audio/voice/1a54100dc1bf.mp3"
  },
  {
-  "text": "Hold a whole region, like the Gulf States, to get bonus armies every turn.",
-  "file": "audio/voice/a2fd5f668d9e.mp3"
+  "text": "Hold every territory in a region to get its bonus armies every turn. The list on the map shows each bonus.",
+  "file": "audio/voice/1b7aedc72127.mp3"
  },
  {
   "text": "That is everything. Grow your side, guard your secret, and good luck, everyone!",
@@ -998,6 +998,10 @@
  {
   "text": "Culture Trail. Hints about a country appear one by one. Drop a pin on that country as early as you can. Early, accurate pins score the most.",
   "file": "audio/voice/5d592cbfd8ef.mp3"
+ },
+ {
+  "text": "Defenders, tap your phone to roll your dice!",
+  "file": "audio/voice/ec10039a0021.mp3"
  },
  {
   "text": "Tap your own territories on your phone to place them, then press Done placing.",
