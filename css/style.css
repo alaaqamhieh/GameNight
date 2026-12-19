@@ -1257,3 +1257,19 @@ body.is-phone .cq-banner>b{font-size:34px}
 @media (max-width:760px){.cq-show .cq-showmap svg{max-height:42vh}.cq-recap{grid-template-columns:1fr}}
 .cq-showside{max-height:calc(100dvh - 150px);overflow:auto;padding-right:4px}
 .cq-show .cq-recap~.cq-rdy{margin-top:0}
+
+/* Spelling Bee */
+.sb-hear{width:clamp(96px,12vw,150px);aspect-ratio:1;border-radius:50%;border:0;margin:10px auto;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6dd9b,#e9c46a 55%,#b8862f);color:#0b0b0f;box-shadow:0 0 0 10px #e9c46a22,0 18px 40px #0008;cursor:pointer}
+.sb-hear .ic{width:46%;height:46%}.sb-hear:disabled{opacity:.4}
+.sb-hear.pulse{animation:sbpulse .6s ease}
+@keyframes sbpulse{40%{box-shadow:0 0 0 26px #e9c46a33,0 18px 40px #0008;transform:scale(1.06)}}
+.sb-slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.sb-slots i{width:clamp(20px,3vw,44px);height:clamp(26px,4vw,56px);border-bottom:3px solid #e9c46a88;display:grid;place-items:center;font:800 clamp(18px,2.4vw,34px) Inter,system-ui,sans-serif;font-style:normal;text-transform:uppercase;color:#f3ead7}
+.sb-slots.p i{width:26px;height:36px;font-size:22px}.sb-slots i.f{border-color:#e9c46a}
+.sb-slots.win i{color:#0b0b0f;background:#7fc8a9;border-color:#7fc8a9;border-radius:6px;animation:pop .3s both}
+.sb-slots.shake{animation:sbshake .4s ease}.sb-slots.shake i.f{color:#ff8a8a}
+@keyframes sbshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.sb-hint{min-height:1.4em;text-align:center;font-size:clamp(16px,1.6vw,24px);color:#f3ead7cc;max-width:900px;margin:10px auto}
+.sb-hbtns .btn.on{border-color:#e9c46a;color:#e9c46a}
+.sb-ans span{display:inline-block;animation:pop .4s both;animation-delay:var(--d)}
+#psbin{text-transform:lowercase;font-size:22px;letter-spacing:.08em}

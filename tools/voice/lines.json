@@ -144,6 +144,774 @@
   "file": "audio/voice/14a9b3efa792.mp3"
  },
  {
+  "text": "Castle.",
+  "file": "audio/voice/7c2d78b3ba17.mp3"
+ },
+ {
+  "text": "A large, strong building with thick walls and towers, where kings and queens once lived.",
+  "file": "audio/voice/2c634c8fe46b.mp3"
+ },
+ {
+  "text": "The children built a sand castle at the beach.",
+  "file": "audio/voice/1a655529e541.mp3"
+ },
+ {
+  "text": "Rabbit.",
+  "file": "audio/voice/ce4d4791a249.mp3"
+ },
+ {
+  "text": "A small furry animal with long ears that hops.",
+  "file": "audio/voice/9eb3c991bcd6.mp3"
+ },
+ {
+  "text": "A rabbit ran across the garden.",
+  "file": "audio/voice/00759ebaa443.mp3"
+ },
+ {
+  "text": "Pencil.",
+  "file": "audio/voice/06cd999bf473.mp3"
+ },
+ {
+  "text": "A thin wooden tool for writing or drawing, with grey lead inside.",
+  "file": "audio/voice/bfde75309699.mp3"
+ },
+ {
+  "text": "Can I borrow a pencil for the quiz?",
+  "file": "audio/voice/f5a96f6b1eac.mp3"
+ },
+ {
+  "text": "Island.",
+  "file": "audio/voice/93dc7a54b702.mp3"
+ },
+ {
+  "text": "A piece of land with water all around it.",
+  "file": "audio/voice/5fb316c87216.mp3"
+ },
+ {
+  "text": "We took a boat to a small island.",
+  "file": "audio/voice/4953bd687f76.mp3"
+ },
+ {
+  "text": "Friend.",
+  "file": "audio/voice/9d0bda47b749.mp3"
+ },
+ {
+  "text": "Someone you know well and like spending time with.",
+  "file": "audio/voice/67527f31b087.mp3"
+ },
+ {
+  "text": "My best friend is coming to dinner.",
+  "file": "audio/voice/568135de43c3.mp3"
+ },
+ {
+  "text": "Laugh.",
+  "file": "audio/voice/4cfa3de7bb07.mp3"
+ },
+ {
+  "text": "To make happy sounds when something is funny.",
+  "file": "audio/voice/2240560fe4e7.mp3"
+ },
+ {
+  "text": "His jokes always make me laugh.",
+  "file": "audio/voice/44aed20f5652.mp3"
+ },
+ {
+  "text": "Bridge.",
+  "file": "audio/voice/3e600464fc5b.mp3"
+ },
+ {
+  "text": "Something built over a river or road so people can cross it.",
+  "file": "audio/voice/e06d3ed46ced.mp3"
+ },
+ {
+  "text": "We walked across the old stone bridge.",
+  "file": "audio/voice/afd8a9f1f82f.mp3"
+ },
+ {
+  "text": "Guitar.",
+  "file": "audio/voice/078d829f82e5.mp3"
+ },
+ {
+  "text": "A musical instrument with strings that you strum or pluck.",
+  "file": "audio/voice/9d9973c74f8f.mp3"
+ },
+ {
+  "text": "She played the guitar by the fire.",
+  "file": "audio/voice/4bfb7b7ad557.mp3"
+ },
+ {
+  "text": "Honey.",
+  "file": "audio/voice/2a651dee9e35.mp3"
+ },
+ {
+  "text": "A sweet, sticky food that bees make.",
+  "file": "audio/voice/8cac8f92bbc3.mp3"
+ },
+ {
+  "text": "I like honey in my tea.",
+  "file": "audio/voice/15e9153b3a1c.mp3"
+ },
+ {
+  "text": "Thunder.",
+  "file": "audio/voice/903536fa497c.mp3"
+ },
+ {
+  "text": "The loud rumbling sound that comes after lightning.",
+  "file": "audio/voice/290a2a50e6db.mp3"
+ },
+ {
+  "text": "The thunder woke up the whole house.",
+  "file": "audio/voice/50e7c687d98b.mp3"
+ },
+ {
+  "text": "Orange.",
+  "file": "audio/voice/c99fac3e5e47.mp3"
+ },
+ {
+  "text": "A round citrus fruit, or the colour between red and yellow.",
+  "file": "audio/voice/3cd03fd58652.mp3"
+ },
+ {
+  "text": "She squeezed an orange for fresh juice.",
+  "file": "audio/voice/8b511b192090.mp3"
+ },
+ {
+  "text": "Juice.",
+  "file": "audio/voice/3bc3c25b7217.mp3"
+ },
+ {
+  "text": "The liquid that comes out of fruit when you squeeze it.",
+  "file": "audio/voice/8d0da9e36025.mp3"
+ },
+ {
+  "text": "Would you like a glass of apple juice?",
+  "file": "audio/voice/da1470cbb13a.mp3"
+ },
+ {
+  "text": "School.",
+  "file": "audio/voice/3ea42e926190.mp3"
+ },
+ {
+  "text": "A place where children go to learn.",
+  "file": "audio/voice/3cf686ab0839.mp3"
+ },
+ {
+  "text": "The new school opens in September.",
+  "file": "audio/voice/b718004c3cb2.mp3"
+ },
+ {
+  "text": "Circle.",
+  "file": "audio/voice/c616eb949ed9.mp3"
+ },
+ {
+  "text": "A perfectly round shape.",
+  "file": "audio/voice/f2d460d4dff0.mp3"
+ },
+ {
+  "text": "Everyone sat in a circle on the floor.",
+  "file": "audio/voice/25caef78aa0d.mp3"
+ },
+ {
+  "text": "Planet.",
+  "file": "audio/voice/d2598afe320f.mp3"
+ },
+ {
+  "text": "A large round body, like Earth or Mars, that moves around a star.",
+  "file": "audio/voice/e4655459bd39.mp3"
+ },
+ {
+  "text": "Jupiter is the biggest planet.",
+  "file": "audio/voice/004f800dbeab.mp3"
+ },
+ {
+  "text": "Winter.",
+  "file": "audio/voice/8f459bbab7a3.mp3"
+ },
+ {
+  "text": "The coldest season of the year.",
+  "file": "audio/voice/cb5161b6ddcf.mp3"
+ },
+ {
+  "text": "It snows a lot here in winter.",
+  "file": "audio/voice/89d2edf4966d.mp3"
+ },
+ {
+  "text": "Calendar.",
+  "file": "audio/voice/4dd9808f0626.mp3"
+ },
+ {
+  "text": "A chart that shows the days, weeks and months of a year.",
+  "file": "audio/voice/6ffaf806da6e.mp3"
+ },
+ {
+  "text": "Mark the party on the calendar.",
+  "file": "audio/voice/c2fe153bd115.mp3"
+ },
+ {
+  "text": "Library.",
+  "file": "audio/voice/72bdb6827562.mp3"
+ },
+ {
+  "text": "A building full of books that people can borrow.",
+  "file": "audio/voice/f27a18de2f0a.mp3"
+ },
+ {
+  "text": "I return my books to the library on Fridays.",
+  "file": "audio/voice/b432b48df259.mp3"
+ },
+ {
+  "text": "February.",
+  "file": "audio/voice/9c0c87147639.mp3"
+ },
+ {
+  "text": "The second month of the year.",
+  "file": "audio/voice/c1c72add9926.mp3"
+ },
+ {
+  "text": "My birthday is in February.",
+  "file": "audio/voice/a4d3b5d2f777.mp3"
+ },
+ {
+  "text": "Wednesday.",
+  "file": "audio/voice/b0fcf8fa503d.mp3"
+ },
+ {
+  "text": "The day of the week between Tuesday and Thursday.",
+  "file": "audio/voice/b81a6e0c0a9b.mp3"
+ },
+ {
+  "text": "We play football every Wednesday.",
+  "file": "audio/voice/983a4726c017.mp3"
+ },
+ {
+  "text": "Receive.",
+  "file": "audio/voice/715d353db36f.mp3"
+ },
+ {
+  "text": "To get something that someone gives or sends you.",
+  "file": "audio/voice/0433bba80331.mp3"
+ },
+ {
+  "text": "Did you receive my message?",
+  "file": "audio/voice/fe4cff52fa16.mp3"
+ },
+ {
+  "text": "Beautiful.",
+  "file": "audio/voice/48611459fa1c.mp3"
+ },
+ {
+  "text": "Very pleasing to look at.",
+  "file": "audio/voice/be1cb6cd4929.mp3"
+ },
+ {
+  "text": "What a beautiful sunset!",
+  "file": "audio/voice/ddd3b7514779.mp3"
+ },
+ {
+  "text": "Tomorrow.",
+  "file": "audio/voice/317f8e6b888e.mp3"
+ },
+ {
+  "text": "The day after today.",
+  "file": "audio/voice/c0058b15ab23.mp3"
+ },
+ {
+  "text": "See you tomorrow morning.",
+  "file": "audio/voice/7cab2a45dd6e.mp3"
+ },
+ {
+  "text": "Believe.",
+  "file": "audio/voice/302a25073d7a.mp3"
+ },
+ {
+  "text": "To think that something is true.",
+  "file": "audio/voice/19627585adb9.mp3"
+ },
+ {
+  "text": "I believe we can win this game.",
+  "file": "audio/voice/ddf8ff5b79f7.mp3"
+ },
+ {
+  "text": "Restaurant.",
+  "file": "audio/voice/37408689b074.mp3"
+ },
+ {
+  "text": "A place where you pay to sit and eat a meal.",
+  "file": "audio/voice/8628b05bf9a9.mp3"
+ },
+ {
+  "text": "We booked a table at a new restaurant.",
+  "file": "audio/voice/a23b518b4ad3.mp3"
+ },
+ {
+  "text": "Chocolate.",
+  "file": "audio/voice/cdc42223e49f.mp3"
+ },
+ {
+  "text": "A sweet brown food made from roasted cocoa beans.",
+  "file": "audio/voice/eaa9b1abf1c6.mp3"
+ },
+ {
+  "text": "She baked a chocolate cake.",
+  "file": "audio/voice/7d0648a1d58c.mp3"
+ },
+ {
+  "text": "Science.",
+  "file": "audio/voice/2de12bbd6e91.mp3"
+ },
+ {
+  "text": "The study of the natural world through watching and testing.",
+  "file": "audio/voice/75912233de31.mp3"
+ },
+ {
+  "text": "Science is her favourite subject.",
+  "file": "audio/voice/47e62bf2076e.mp3"
+ },
+ {
+  "text": "Separate.",
+  "file": "audio/voice/a19ef0bb6a5d.mp3"
+ },
+ {
+  "text": "To move things apart, or kept apart from each other.",
+  "file": "audio/voice/19f5133de2e1.mp3"
+ },
+ {
+  "text": "Please separate the paper from the plastic.",
+  "file": "audio/voice/e25e21d6bac4.mp3"
+ },
+ {
+  "text": "Knowledge.",
+  "file": "audio/voice/8f273179c96e.mp3"
+ },
+ {
+  "text": "Facts and understanding that you have learned.",
+  "file": "audio/voice/81f0cea40468.mp3"
+ },
+ {
+  "text": "His knowledge of history is amazing.",
+  "file": "audio/voice/99480bce953f.mp3"
+ },
+ {
+  "text": "Address.",
+  "file": "audio/voice/179772f5ddc7.mp3"
+ },
+ {
+  "text": "The details of where a person lives or where a letter goes.",
+  "file": "audio/voice/df9e1f0d54a2.mp3"
+ },
+ {
+  "text": "Write your address on the envelope.",
+  "file": "audio/voice/190a73e63e9b.mp3"
+ },
+ {
+  "text": "Surprise.",
+  "file": "audio/voice/ba8fd19ad309.mp3"
+ },
+ {
+  "text": "Something you did not expect to happen.",
+  "file": "audio/voice/d4d929a18c0e.mp3"
+ },
+ {
+  "text": "We threw him a surprise party.",
+  "file": "audio/voice/3402d52e9595.mp3"
+ },
+ {
+  "text": "Favourite.",
+  "file": "audio/voice/a4a9d9c19515.mp3"
+ },
+ {
+  "text": "The one you like best.",
+  "file": "audio/voice/c5d4e422238b.mp3"
+ },
+ {
+  "text": "Blue is my favourite colour.",
+  "file": "audio/voice/0ef12c8018ff.mp3"
+ },
+ {
+  "text": "Rhythm.",
+  "file": "audio/voice/6c3d424056d0.mp3"
+ },
+ {
+  "text": "A strong, repeated pattern of beats in music or movement.",
+  "file": "audio/voice/a25a281690ac.mp3"
+ },
+ {
+  "text": "Clap along to the rhythm.",
+  "file": "audio/voice/ede470e06e55.mp3"
+ },
+ {
+  "text": "Embarrass.",
+  "file": "audio/voice/e9d2f14d8a95.mp3"
+ },
+ {
+  "text": "To make someone feel shy, awkward or ashamed.",
+  "file": "audio/voice/8e3ff24444db.mp3"
+ },
+ {
+  "text": "Please don't embarrass me in front of my friends.",
+  "file": "audio/voice/611a9e3c9b89.mp3"
+ },
+ {
+  "text": "Necessary.",
+  "file": "audio/voice/f730b1330c02.mp3"
+ },
+ {
+  "text": "Needed, so that you cannot do without it.",
+  "file": "audio/voice/0de8f2835377.mp3"
+ },
+ {
+  "text": "Is it necessary to bring a coat?",
+  "file": "audio/voice/4975863fe0f6.mp3"
+ },
+ {
+  "text": "Occasionally.",
+  "file": "audio/voice/ca5610719b82.mp3"
+ },
+ {
+  "text": "Sometimes, but not often.",
+  "file": "audio/voice/5e478ffa64be.mp3"
+ },
+ {
+  "text": "We occasionally eat out on Sundays.",
+  "file": "audio/voice/ebfc037708af.mp3"
+ },
+ {
+  "text": "Accommodate.",
+  "file": "audio/voice/a889aaff5790.mp3"
+ },
+ {
+  "text": "To make room for someone or give them what they need.",
+  "file": "audio/voice/23c894d7ecd7.mp3"
+ },
+ {
+  "text": "The hall can accommodate two hundred guests.",
+  "file": "audio/voice/3ceb717d760d.mp3"
+ },
+ {
+  "text": "Silhouette.",
+  "file": "audio/voice/a55c57d35ee3.mp3"
+ },
+ {
+  "text": "The dark outline of something against a bright background.",
+  "file": "audio/voice/1547af222926.mp3"
+ },
+ {
+  "text": "We saw the silhouette of a camel against the sunset.",
+  "file": "audio/voice/81c211caca23.mp3"
+ },
+ {
+  "text": "Mischievous.",
+  "file": "audio/voice/8181c8d5fa08.mp3"
+ },
+ {
+  "text": "Playful in a way that causes small trouble.",
+  "file": "audio/voice/1f61ce01fb90.mp3"
+ },
+ {
+  "text": "The mischievous puppy hid my shoe.",
+  "file": "audio/voice/5f812b238755.mp3"
+ },
+ {
+  "text": "Questionnaire.",
+  "file": "audio/voice/9334b5932b10.mp3"
+ },
+ {
+  "text": "A set of written questions that many people answer.",
+  "file": "audio/voice/b57d349afc1c.mp3"
+ },
+ {
+  "text": "Please fill in this short questionnaire.",
+  "file": "audio/voice/c2969a69ad35.mp3"
+ },
+ {
+  "text": "Fahrenheit.",
+  "file": "audio/voice/d6cf29c6467e.mp3"
+ },
+ {
+  "text": "A temperature scale where water freezes at thirty two degrees.",
+  "file": "audio/voice/58f621bdf678.mp3"
+ },
+ {
+  "text": "It was ninety degrees Fahrenheit today.",
+  "file": "audio/voice/29f950ae3bc6.mp3"
+ },
+ {
+  "text": "Pharaoh.",
+  "file": "audio/voice/ba7ca5f3d1d4.mp3"
+ },
+ {
+  "text": "A king of ancient Egypt.",
+  "file": "audio/voice/e6d709d9d8c6.mp3"
+ },
+ {
+  "text": "The pharaoh was buried with gold.",
+  "file": "audio/voice/4d6444c7921b.mp3"
+ },
+ {
+  "text": "Maintenance.",
+  "file": "audio/voice/4c9aebcad9cf.mp3"
+ },
+ {
+  "text": "The work of keeping something in good condition.",
+  "file": "audio/voice/aff3c1513bde.mp3"
+ },
+ {
+  "text": "The lift is closed for maintenance.",
+  "file": "audio/voice/6d1a90db5975.mp3"
+ },
+ {
+  "text": "Millennium.",
+  "file": "audio/voice/29a867ab371c.mp3"
+ },
+ {
+  "text": "A period of one thousand years.",
+  "file": "audio/voice/350cddbd18d5.mp3"
+ },
+ {
+  "text": "People celebrated the new millennium in the year two thousand.",
+  "file": "audio/voice/48fe88fdba29.mp3"
+ },
+ {
+  "text": "Conscience.",
+  "file": "audio/voice/fcc46d15dd34.mp3"
+ },
+ {
+  "text": "The inner sense of what is right and wrong.",
+  "file": "audio/voice/2799b23a2078.mp3"
+ },
+ {
+  "text": "My conscience told me to tell the truth.",
+  "file": "audio/voice/7d9ef97986d8.mp3"
+ },
+ {
+  "text": "Definitely.",
+  "file": "audio/voice/a08502a4fc26.mp3"
+ },
+ {
+  "text": "Without any doubt.",
+  "file": "audio/voice/f15426423cf5.mp3"
+ },
+ {
+  "text": "We will definitely be there on time.",
+  "file": "audio/voice/f09a27334882.mp3"
+ },
+ {
+  "text": "Camouflage.",
+  "file": "audio/voice/cf9b19193f4c.mp3"
+ },
+ {
+  "text": "Colours or patterns that help something hide in its surroundings.",
+  "file": "audio/voice/b0cee602eb78.mp3"
+ },
+ {
+  "text": "The lizard's camouflage made it hard to spot.",
+  "file": "audio/voice/43941e80469f.mp3"
+ },
+ {
+  "text": "Guarantee.",
+  "file": "audio/voice/8262b536506a.mp3"
+ },
+ {
+  "text": "A firm promise that something will happen or work.",
+  "file": "audio/voice/6cd347a93d2b.mp3"
+ },
+ {
+  "text": "I can't guarantee it will be sunny.",
+  "file": "audio/voice/8d2883f546f9.mp3"
+ },
+ {
+  "text": "Onomatopoeia.",
+  "file": "audio/voice/2cd19f1c388a.mp3"
+ },
+ {
+  "text": "A word that sounds like the noise it describes, like buzz or splash.",
+  "file": "audio/voice/aff2de0266a1.mp3"
+ },
+ {
+  "text": "Boom is a fun example of onomatopoeia.",
+  "file": "audio/voice/87f0af6065b3.mp3"
+ },
+ {
+  "text": "Connoisseur.",
+  "file": "audio/voice/b2e15ab79ca4.mp3"
+ },
+ {
+  "text": "An expert who can judge fine things, like food or art.",
+  "file": "audio/voice/c73bf263afcd.mp3"
+ },
+ {
+  "text": "My uncle is a coffee connoisseur.",
+  "file": "audio/voice/048838875f48.mp3"
+ },
+ {
+  "text": "Chrysanthemum.",
+  "file": "audio/voice/2da676fe8210.mp3"
+ },
+ {
+  "text": "A garden flower with many layers of petals, often yellow or white.",
+  "file": "audio/voice/37ed30e52b09.mp3"
+ },
+ {
+  "text": "She planted a chrysanthemum by the door.",
+  "file": "audio/voice/22915c1443fd.mp3"
+ },
+ {
+  "text": "Pneumonia.",
+  "file": "audio/voice/41a0c7f3604a.mp3"
+ },
+ {
+  "text": "A serious illness that affects the lungs.",
+  "file": "audio/voice/9c51c32d8993.mp3"
+ },
+ {
+  "text": "He stayed in bed with pneumonia.",
+  "file": "audio/voice/50b7ff1d3984.mp3"
+ },
+ {
+  "text": "Handkerchief.",
+  "file": "audio/voice/aaf80ebfb8b3.mp3"
+ },
+ {
+  "text": "A small square of cloth for wiping your nose or eyes.",
+  "file": "audio/voice/f79b782c8d5d.mp3"
+ },
+ {
+  "text": "Grandpa always carries a handkerchief.",
+  "file": "audio/voice/daabc92e1bfb.mp3"
+ },
+ {
+  "text": "Mnemonic.",
+  "file": "audio/voice/598d56d04eaf.mp3"
+ },
+ {
+  "text": "A pattern or rhyme that helps you remember something.",
+  "file": "audio/voice/0e110173ba55.mp3"
+ },
+ {
+  "text": "We used a mnemonic to remember the planets.",
+  "file": "audio/voice/6cbb70372fd7.mp3"
+ },
+ {
+  "text": "Colonel.",
+  "file": "audio/voice/46e1cfeba4a5.mp3"
+ },
+ {
+  "text": "A senior officer in an army, pronounced like kernel.",
+  "file": "audio/voice/f7481cca44c0.mp3"
+ },
+ {
+  "text": "The colonel gave the order to march.",
+  "file": "audio/voice/2ff46efb44eb.mp3"
+ },
+ {
+  "text": "Rendezvous.",
+  "file": "audio/voice/6a93a1da4e64.mp3"
+ },
+ {
+  "text": "An arranged meeting at a set time and place.",
+  "file": "audio/voice/6717b44788a9.mp3"
+ },
+ {
+  "text": "Our rendezvous is at the café at noon.",
+  "file": "audio/voice/11f3710d2eec.mp3"
+ },
+ {
+  "text": "Kaleidoscope.",
+  "file": "audio/voice/f42244608d4a.mp3"
+ },
+ {
+  "text": "A tube with mirrors and coloured glass that makes changing patterns.",
+  "file": "audio/voice/1bda5f2cfb5b.mp3"
+ },
+ {
+  "text": "The kaleidoscope showed a hundred colours.",
+  "file": "audio/voice/f2d0146a1612.mp3"
+ },
+ {
+  "text": "Idiosyncrasy.",
+  "file": "audio/voice/e79232891d05.mp3"
+ },
+ {
+  "text": "An unusual habit or way of behaving that belongs to one person.",
+  "file": "audio/voice/d4bb115ed8dc.mp3"
+ },
+ {
+  "text": "Humming while cooking is my idiosyncrasy.",
+  "file": "audio/voice/d03e592f05f9.mp3"
+ },
+ {
+  "text": "Bourgeois.",
+  "file": "audio/voice/cfab43d9d6fa.mp3"
+ },
+ {
+  "text": "Belonging to the comfortable, well-off middle class.",
+  "file": "audio/voice/579529b8c644.mp3"
+ },
+ {
+  "text": "The film pokes fun at bourgeois manners.",
+  "file": "audio/voice/4bc7791adc31.mp3"
+ },
+ {
+  "text": "Sacrilegious.",
+  "file": "audio/voice/0da940420b03.mp3"
+ },
+ {
+  "text": "Treating something holy or respected with no respect at all.",
+  "file": "audio/voice/4d0f26e0e06b.mp3"
+ },
+ {
+  "text": "Putting ketchup on that dish felt sacrilegious.",
+  "file": "audio/voice/1afd0661fdfb.mp3"
+ },
+ {
+  "text": "Entrepreneur.",
+  "file": "audio/voice/024f35a88d41.mp3"
+ },
+ {
+  "text": "A person who starts their own business.",
+  "file": "audio/voice/1d48b3c6b6a3.mp3"
+ },
+ {
+  "text": "The young entrepreneur opened three shops.",
+  "file": "audio/voice/47868b33df43.mp3"
+ },
+ {
+  "text": "Conscientious.",
+  "file": "audio/voice/c3698dc73450.mp3"
+ },
+ {
+  "text": "Careful to do your work well and do the right thing.",
+  "file": "audio/voice/dac88348a9a6.mp3"
+ },
+ {
+  "text": "She is a conscientious student who never misses homework.",
+  "file": "audio/voice/d481056a939f.mp3"
+ },
+ {
+  "text": "Bureaucracy.",
+  "file": "audio/voice/9fbb10453821.mp3"
+ },
+ {
+  "text": "A system with many rules, forms and offices.",
+  "file": "audio/voice/504087d36f92.mp3"
+ },
+ {
+  "text": "Getting a visa means a lot of bureaucracy.",
+  "file": "audio/voice/ffbd16313b60.mp3"
+ },
+ {
+  "text": "Miscellaneous.",
+  "file": "audio/voice/513913e8f1b8.mp3"
+ },
+ {
+  "text": "Made up of many different kinds of things.",
+  "file": "audio/voice/6f5d005293f1.mp3"
+ },
+ {
+  "text": "The drawer is full of miscellaneous cables.",
+  "file": "audio/voice/71516d67d546.mp3"
+ },
+ {
   "text": "Trivia Ladder. Four answers appear on the TV and on your phone. Tap the right one. You get more points for answering faster, and harder questions are worth more.",
   "file": "audio/voice/bb02df82730c.mp3"
  },
@@ -178,6 +946,10 @@
  {
   "text": "Letter Wheel. Make as many words as you can from the letters. Every word needs at least four letters and must use the middle letter. Using all seven letters earns a big bonus.",
   "file": "audio/voice/1f7bc0a07873.mp3"
+ },
+ {
+  "text": "Spelling Bee. Listen to the word, then spell it on your phone. Tap Definition or Sentence for a hint, but each hint costs a few points. Wrong? Keep trying until time runs out. The words get harder each time.",
+  "file": "audio/voice/1bfe1b8f9d46.mp3"
  },
  {
   "text": "Who's That?. A fun fact appears on the screen. Guess which player wrote it. If it is your fact, keep a straight face: you score for everyone you fool.",

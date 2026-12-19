@@ -10,6 +10,7 @@ const { LINES: MAFIA } = await import('../../js/mafia-host.js');
 const { VO, HOWTO, CRIES, SHOW } = await import('../../js/conquest-host.js');
 const { TERR, REALMS } = await import('../../js/conquest-map.js');
 const { EVENTS, eventText } = await import('../../js/conquest-rules.js');
+const { SPELL, spellLine } = await import('../../js/content-spell.js');
 
 export const voiceKey = t => createHash('sha1').update(t.trim()).digest('hex').slice(0, 12);
 const out = [], seen = new Set();
@@ -22,6 +23,7 @@ add('Hello! I will be your narrator tonight.'); add('Narrator is on. I will expl
 Object.values(GAME_HOW).forEach(t => add(t));
 MIDNIGHT_LINES.forEach(t => add(t));
 SHOW.forEach(x => add(x.s));
+SPELL.forEach(([w, d, sn]) => { add(spellLine(w)); add(d); add(sn); });
 for (const t of Object.keys(ROUNDS)) add(`${ROUNDS[t].name}. ${HOW[t] || ''}`);
 // conquest
 Object.values(VO).forEach(t => add(t));

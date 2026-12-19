@@ -4,6 +4,7 @@ import { $, $$, esc, shuffle, pick, uid, fmt, hide, decodeHTML, ROUNDS, TEAM_COL
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
+import { SPELL, spellLine } from './content-spell.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
 import { MAP } from './world.js';
@@ -12,7 +13,7 @@ import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
-import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES } from './narrator.js';
+import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile } from './narrator.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 
 const app = $('#app');
@@ -28,10 +29,10 @@ const PRESETS = {
   ],
   quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
-  words: [{ type: 'lock', n: 1 }, { type: 'groups', n: 1 }, { type: 'wheel', n: 1 }, { type: 'gibberish', n: 6 }, { type: 'emoji', n: 6 }]
+  words: [{ type: 'spell', n: 5 }, { type: 'lock', n: 1 }, { type: 'groups', n: 1 }, { type: 'wheel', n: 1 }, { type: 'gibberish', n: 6 }, { type: 'emoji', n: 6 }]
 };
 
-let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pin: new Set(), emoji: new Set(), gibberish: new Set(), lock: new Set(), groups: new Set(), wheel: new Set(), buzz: new Set(), clues: new Set(), culture: new Set(), song: new Set(), street: new Set() };
+let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pin: new Set(), emoji: new Set(), gibberish: new Set(), lock: new Set(), groups: new Set(), wheel: new Set(), spell: new Set(), buzz: new Set(), clues: new Set(), culture: new Set(), song: new Set(), street: new Set() };
 // Questions already shown are remembered on this device for 12 hours after the last game,
 // so a second or third game on the same night gets new ones.
 const USED_KEY = 'mr-used-v1';
@@ -175,6 +176,14 @@ async function buildRound(r) {
     case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
     case 'gibberish': { const own = C.gibberish || []; const pool = r.ownOnly && own.length ? own : [...GIBBERISH, ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
     case 'lock': return take('lock', LOCK_WORDS).map(w => ({ word: w }));
+    case 'spell': {
+      // one word per step, getting harder; only words whose voice is recorded, since the round is all about hearing them
+      await voiceReady();
+      const ready = SPELL.filter(x => hasRecording(spellLine(x[0])));
+      const pool = ready.length >= 8 ? ready : SPELL;
+      const tiers = Array.from({ length: n }, (_, i) => Math.min(4, 1 + Math.floor(i * 4 / Math.max(1, n))));
+      return tiers.map((t, i) => { const tier = pool.filter(x => x[3] === t); const got = take('spell', tier.length ? tier : pool, 1)[0]; return { word: got[0], def: got[1], sent: got[2], tier: got[3] }; });
+    }
     case 'groups': return take('groups', GROUPS).map(g => ({ groups: g, words: shuffle(g.flatMap(x => x.slice(1))) }));
     case 'wheel': return take('wheel', WHEELS.filter(w => w.l !== 'adimnot')).map(w => ({ l: shuffle([...w.l.replace(w.c, '')]).join(''), c: w.c, w: w.w }));
     case 'whos': return shuffle(Object.values(S.players).filter(p => p.fact)).slice(0, n).map(p => ({ fact: p.fact, author: p.id }));
@@ -293,6 +302,8 @@ function nextQ() {
     emoji: () => ({ emo: Q.emo, hint: Q.hint }),
     gibberish: () => ({ gib: Q.gib }),
     lock: () => ({ k: hide(Q.word) }),
+    // phones get the recorded files by name, never the word or the sentence as text
+    spell: () => ({ k: hide(Q.word), len: Q.word.length, tier: Q.tier, wf: lineFile(spellLine(Q.word)), df: lineFile(Q.def), sf: lineFile(Q.sent), db: blankWord(Q.def, Q.word), sb: blankWord(Q.sent, Q.word) }),
     groups: () => ({ words: Q.words, k: hide(Q.groups.map(g => g.slice(1))) }),
     wheel: () => ({ l: Q.l, c: Q.c, k: hide(Q.w) }),
     whos: () => ({ fact: Q.fact, author: Q.author }),
@@ -324,6 +335,7 @@ function doReveal() {
     if ((type === 'street' || type === 'culture') && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = Math.round(pinPts(d) * (type === 'culture' ? EARLY[a.stage] : 1)); ok = d < 800; txt = fmt(Math.round(d)) + ' km away' + (type === 'culture' ? ` · hint ${a.stage + 1}` : ''); extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if (type === 'whos' && a) { ok = a.a === Q.author; pts = timed(ok, a); txt = S.players[a.a]?.name || ''; }
     if (type === 'lock') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; pts = ok ? 300 + (7 - g.tries) * 100 + Math.round(200 * Math.max(0, 1 - (a?.ms ?? dur * 1000) / (dur * 1000))) : 0; txt = ok ? `solved in ${g.tries}` : `${g.tries || 0} tries`; } }
+    if (type === 'spell' && a) { ok = spellNorm(a.a.w) === spellNorm(Q.word); const hint = 1 - .2 * (a.a.hints || 0), miss = Math.max(.4, 1 - .15 * ((a.a.tries || 1) - 1)); pts = ok ? Math.round((300 + 100 * Q.tier + speedPts(a.ms, dur) * .6) * hint * miss) : 0; txt = ok ? `${a.a.tries > 1 ? `in ${a.a.tries} tries` : 'first try'}${a.a.hints ? ` · ${a.a.hints} hint${a.a.hints > 1 ? 's' : ''}` : ''}` : `${a.a.tries || 0} tries`; }
     if (type === 'groups') { const g = a?.a || S.prog[p.id]; if (g) { ok = g.found === 4; pts = g.found * 150 + (ok ? 200 + (4 - g.mistakes) * 50 : 0); txt = `${g.found} of 4 groups`; } }
     if (type === 'wheel') { const g = a?.a || S.prog[p.id]; if (g) { const words = (g.words || []).filter(w => Q.w.includes(w)); pts = words.reduce((s, w) => s + wheelPts(w), 0) * 25; ok = pts > 0; txt = `${words.length} words`; } }
     if (a || pts || S.prog[p.id]) res[p.id] = { pts, ok, txt };
@@ -331,7 +343,7 @@ function doReveal() {
   if (type === 'ballpark') Object.assign(res, ballparkRank(Q.ans));
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
   text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => Q.unit === 'year' ? String(v) : `${fmt(v)} ${Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
-    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]();
+    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]();
   if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
   songAuto = false; songHalt(); stopSong();
   if (type === 'hilo') extra.correct = Q.correct;
@@ -663,6 +675,7 @@ function renderQ() {
   if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div>${q.hint ? `<p class="lede">${esc(q.hint)}</p>` : ''}`;
   if (t === 'gibberish') body = `<p class="kicker">Say it out loud</p><h1 class="gib">${esc(q.gib)}</h1>`;
   if (t === 'lock') body = `<h1 class="qtext">Secret 5-letter word</h1>`;
+  if (t === 'spell') body = `<p class="kicker">Spelling Bee · word ${q.i + 1} of ${q.of}</p><button class="sb-hear" id="sbHear" aria-label="Hear the word">${ic('volume-2')}</button><h1 class="qtext">Spell the word</h1><div class="sb-slots">${'<i></i>'.repeat(q.len)}</div><p class="lede">${q.len} letters · spell it on your phone</p><div class="row gap center"><button class="btn ghost" id="sbDef">${ic('info')}Definition</button><button class="btn ghost" id="sbSent">${ic('message-circle')}Sentence</button></div><p class="sb-hint" id="sbHint"></p>`;
   if (t === 'groups') body = `<h1 class="qtext">Find the four groups</h1><div class="wordwall">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
   if (t === 'wheel') body = `<h1 class="qtext">Make words with these letters</h1>${hexHTML(q.l, q.c)}`;
   if (t === 'whos') body = `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
@@ -683,6 +696,7 @@ function renderQ() {
   const ctrls = t === 'buzz' ? `<button class="btn ghost" id="skip">Skip</button>` : `<button class="btn ghost" id="revealNow" data-next>Reveal now</button>`;
   app.innerHTML = shell(`<main class="qstage">${head}<div class="qbody">${body}</div><footer class="qfoot">${t === 'buzz' ? '<div></div>' : statusHTML()}${timerHTML(q.dur)}<div class="ctrls">${ctrls}</div></footer></main>`, 'tint-' + t);
   $('#revealNow') && ($('#revealNow').onclick = doReveal);
+  if (t === 'spell') wireSpell(q);
   $('#skip') && ($('#skip').onclick = () => { S.reveal = { text: 'Skipped', res: {} }; S.phase = 'reveal'; changed(); render(); });
   $('#bOk') && ($('#bOk').onclick = () => judgeBuzz(true));
   if (t === 'song') wireSong();
@@ -710,6 +724,7 @@ function renderReveal() {
   } else if (t === 'groups') body = `<h1 class="qtext small">The four groups</h1><div class="gsolved">${R.groups.map((g, i) => `<div class="gband g${i}"><b>${esc(g[0])}</b><span>${g.slice(1).map(esc).join(', ')}</span></div>`).join('')}</div>`;
   else if (t === 'wheel') body = `<h1 class="qtext small">Letter Wheel</h1>${hexHTML(q.l, q.c)}<p class="answer-line">Words using every letter: ${R.top.map(w => esc(w.toUpperCase())).join(', ')}</p>`;
   else if (t === 'clues' || t === 'song') body = `<p class="kicker">${t === 'song' ? 'The song was' : 'The answer was'}</p><p class="answer-big">${esc(R.text)}</p>${t === 'song' && S.qs[S.qi]?.prev ? `<div class="songreveal">${S.qs[S.qi].art ? `<img src="${esc(S.qs[S.qi].art)}" alt="">` : ''}<a href="${esc(S.qs[S.qi].link)}" target="_blank" rel="noopener">Listen on Apple Music</a></div>` : t === 'song' && S.qs[S.qi]?.yt ? '<p class="muted">Playing the full chorus is up to you!</p>' : ''}`;
+  else if (t === 'spell') body = `<p class="kicker">The word was</p><p class="answer-big sb-ans">${[...R.text].map((ch, i) => `<span style="--d:${i * 70}ms">${esc(ch)}</span>`).join('')}</p><p class="lede">${esc(S.qs[S.qi]?.def || '')}</p>`;
   else if (t === 'emoji') body = `<div class="emoji-big small">${esc(q.emo)}</div><p class="answer-big">${esc(R.text)}</p>`;
   else if (t === 'gibberish') body = `<p class="gib small">${esc(q.gib)}</p><p class="answer-big">${esc(R.text)}</p>`;
   else if (t === 'whos') { const a = S.players[q.author]; body = `<blockquote class="fact small">“${esc(q.fact)}”</blockquote><div class="author"><span class="av huge">${avi(a?.av || '')}</span><p class="answer-big">${esc(R.text)}</p></div>`; }
@@ -977,4 +992,20 @@ export function remoteQR() {
   const url = location.origin + location.pathname + `?remote=${S.code}&k=${S.rkey}` + (LOCAL ? '&local=1' : '');
   let svg = ''; try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); svg = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); } catch {}
   openDialog('Host remote', `<p>Scan this with <b>your own phone</b> to see answers privately and control the show from the couch.</p><div class="qrwrap small">${svg}</div><p class="muted small">Keep this code to yourself. Anyone with it can see the answers.</p>`);
+}
+
+// ---------- Spelling Bee ----------
+const spellNorm = w => String(w || '').trim().toLowerCase().replace(/[’']/g, "'");
+const blankWord = (text, w) => text.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '____');
+let spellSaid = -1;
+function wireSpell(q) {
+  const Q = S.qs[S.qi]; if (!Q) return;
+  q = { ...q, w: spellLine(Q.word), d: Q.def, s: Q.sent };
+  const say = text => { if (!playLine(text)) speak(text); };
+  $('#sbHear').onclick = () => { say(q.w); $('#sbHear').classList.remove('pulse'); void $('#sbHear').offsetWidth; $('#sbHear').classList.add('pulse'); };
+  $('#sbDef').onclick = () => { $('#sbHint').textContent = q.db; say(q.d); };
+  $('#sbSent').onclick = () => { $('#sbHint').textContent = q.sb; say(q.s); };
+  // the TV says each word once when it appears, then again a few seconds later
+  const key = S.qi + ':' + q.w, still = () => S.phase === 'q' && S.qs[S.qi]?.word === Q.word;
+  if (spellSaid !== key) { spellSaid = key; setTimeout(() => still() && say(q.w), 700); setTimeout(() => still() && say(q.w), 6000); }
 }
