@@ -12,6 +12,7 @@ import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
+import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 
 const app = $('#app');
 const LS_KEY = 'mr-host';
@@ -41,7 +42,7 @@ let timerRAF = 0, revealTimer = 0;
 
 function fresh(code) {
   return { v: 0, code, phase: 'lobby', mode: 'solo', nTeams: 2, teams: [], players: {}, plan: structuredClone(PRESETS.full),
-    ri: -1, qi: -1, round: null, qs: [], q: null, qStart: 0, ans: {}, prog: {}, reveal: null, buzz: null, teamPts: {}, title: 'Midnight Rounds', game: 'night', maf: mafiaDefaults() };
+    ri: -1, qi: -1, round: null, qs: [], q: null, qStart: 0, ans: {}, prog: {}, reveal: null, buzz: null, teamPts: {}, title: 'Midnight Rounds', game: 'night', maf: mafiaDefaults(), cq: conquestDefaults() };
 }
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify({ ...S, savedAt: Date.now() })); } catch {} }
 function custom() { try { return JSON.parse(localStorage.getItem(CUSTOM_KEY)) || {}; } catch { return {}; } }
@@ -66,7 +67,7 @@ function resumePrompt(saved) {
 
 function begin(state) {
   S = state;
-  S.game ||= 'night'; S.maf ||= mafiaDefaults();
+  S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.cq ||= conquestDefaults();
   window.__code = () => S.code;
   save();
   net?.close?.();
@@ -88,10 +89,11 @@ function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, fact: !!p.fact }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
-    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.game !== 'mafia' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null };
+    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, cq: S.game === 'conquest' ? CQ.pub() : null };
 }
 function push() { if (net && S) { net.send({ t: 'state', s: pub() }); if (S.phase === 'mafia') MF.pushPrivate(); } }
 const MF = createMafia({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
+const CQ = createConquest({ S: () => S, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
 function changed() { save(); push(); pushSecret(); }
 
 function onMsg(m) {
@@ -106,7 +108,7 @@ function onMsg(m) {
     const isNew = !S.players[pid];
     S.players[pid] = p;
     if (isNew) fx.sound('join');
-    changed(); if (S.phase === 'lobby') { renderPlayers(); if (S.game === 'mafia' && isNew) renderLobby(); } else if (S.phase !== 'mafia') renderStatus();
+    changed(); if (S.phase === 'lobby') { renderPlayers(); if (S.game !== 'night' && isNew) renderLobby(); } else if (S.phase !== 'mafia' && S.phase !== 'conquest') renderStatus();
     return;
   }
   if (m.t === 'ctl') { if (m.k === S.rkey) remoteCmd(m.cmd); return; }
@@ -118,6 +120,7 @@ function onMsg(m) {
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'team' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote)$/.test(m.t)) { MF.onMsg(pid, m); return; }
+  if (/^c(place|trade|attack|move|endatk|fort|end|sel)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
   if (!S.q || S.phase !== 'q' || m.qi !== S.qi) return;
   const ms = Date.now() - S.qStart;
   if (m.t === 'prog') { S.prog[pid] = m.p; renderStatus(); return; }
@@ -251,6 +254,7 @@ async function fetchOnline(r, n, lvl) {
 // ---------- flow ----------
 async function startGame() {
   if (S.game === 'mafia') return MF.start();
+  if (S.game === 'conquest') return CQ.start();
   if (!Object.keys(S.players).length && !confirm2()) return;
   Object.values(S.players).forEach(p => p.score = 0);
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
@@ -380,7 +384,7 @@ function render() {
   if (S.phase !== 'q' || S.q?.type !== 'song') { try { audio?.pause(); } catch {} }
   cancelAnimationFrame(timerRAF);
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
-  const f = { lobby: renderLobby, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render }[S.phase];
+  const f = { lobby: renderLobby, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render }[S.phase];
   f && f(); tickMidnight();
 }
 
@@ -394,12 +398,12 @@ function renderLobby() {
       <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button></div>
     </section>
     <section class="crowd">
-      <div class="gamepick" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game !== 'mafia' ? 'on' : ''}">${ic('party-popper', 'big')}Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia</button></div>
+      <div class="gamepick three" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${ic('party-popper', 'big')}Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia</button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${CQI.swords}Conquest</button></div>
       <div class="crowd-head"><h2><span id="pcount">0</span> players</h2>
         <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
       <div id="teamctl" class="teamctl"></div>
       <div id="players" class="players"></div>
-      ${S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : `<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
+      ${S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
       <div id="lineup" class="lineup"></div>`}
     </section></main>`);
   drawQR();
@@ -409,6 +413,7 @@ function renderLobby() {
   $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
   $$('[data-game]').forEach(b => b.onclick = () => { S.game = b.dataset.game; if (S.game === 'mafia' && S.mode === 'teams') setMode('solo'); changed(); renderLobby(); });
+  if (S.game === 'conquest') { CQ.wireSetup(); renderPlayers(); tickMidnight(); return; }
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
   $('#editLineup').onclick = lineupEditor;
   $('#editOwn').onclick = ownEditor;
