@@ -892,3 +892,7 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cq-banner.dicepop .rolling .die{width:clamp(48px,4.6vw,78px);height:clamp(48px,4.6vw,78px)}
 .cq-banner.dicepop.p{top:auto;height:auto}
 .cq-banner.dicepop.p .rolling .die{width:46px;height:46px}
+.cq-map .cq-cty{pointer-events:none}
+.cq-map .cq-cty text{fill:#fff8e8;opacity:.34;font:900 26px Inter,sans-serif;letter-spacing:.32em;text-anchor:middle;paint-order:stroke;stroke:#0b0b0f55;stroke-width:3px}
+.cq-mapwrap .cq-map .cq-b text.nm{font-size:15px;stroke-width:4px}
+.cq-mapwrap .cq-map .cq-cty text{font-size:34px}
