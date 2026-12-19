@@ -58,6 +58,10 @@ const SOUNDS = {
   march: () => [0, .16, .32, .48].forEach((w, i) => noise(.06, .14, w, { f: vary(700 - i * 40), q: 1.2 })),
   card: () => noise(.28, .12, 0, { type: 'bandpass', f: 1800, q: .7, f2: 4200 }),
   out: () => { drum(.4); drum(.3, .28, 90); brass(196, .5, .08, .3); brass(147, .9, .08, .6); },
+  event: () => { tone(98, 1.6, 'sine', .22, 0, 92); tone(196, 1.2, 'sine', .08, .01); tone(294, .9, 'triangle', .05, .02); noise(.9, .05, 0, { type: 'bandpass', f: 900, q: 3 }); },
+  truce: () => [[392, 0], [494, .12], [587, .24]].forEach(([f, w]) => tone(f, 1.1, 'triangle', .09, w)),
+  broken: () => { noise(.35, .35, 0, { type: 'highpass', f: 1800 }); tone(220, .5, 'sawtooth', .07, 0, 110); drum(.35, .05, 80); },
+  capital: () => { drum(.4); drum(.35, .22); brass(262, .4, .1, .3); brass(330, .4, .09, .3); brass(392, 1.3, .11, .6); brass(523, 1.3, .08, .6); },
   hurry: () => { if (gap('hurry', 800)) return; tone(660, .07, 'square', .05); tone(660, .07, 'square', .05, .18); },
   win: () => { [0, .12, .24, .36, .48].forEach((w, i) => drum(.18 + i * .03, w, 120)); [[392, .6], [523, .75], [659, .9], [784, 1.6]].forEach(([f, w], i) => brass(f, i === 3 ? 1.6 : .3, .1, w)); setTimeout(() => SOUNDS.final(), 2300); }
 };

@@ -1,0 +1,630 @@
+[
+ {
+  "text": "Welcome to Midnight Hollow. A quiet town, with a few people who are not who they seem. Look at your phone, and keep your role to yourself.",
+  "file": "audio/narrator/intro-0.mp3"
+ },
+ {
+  "text": "Everyone knows who they are. Let the first night begin.",
+  "file": "audio/narrator/dealt-0.mp3"
+ },
+ {
+  "text": "Night falls over Midnight Hollow. Keep your eyes on your own phone, and act in silence.",
+  "file": "audio/narrator/night-0.mp3"
+ },
+ {
+  "text": "The streetlights flicker off. Night has come. Make your choices quietly.",
+  "file": "audio/narrator/night-1.mp3"
+ },
+ {
+  "text": "Darkness again. The town sleeps, but not everyone is resting.",
+  "file": "audio/narrator/night-2.mp3"
+ },
+ {
+  "text": "The sun rises over Midnight Hollow, and the town wakes up to bad news.",
+  "file": "audio/narrator/kill-0.mp3"
+ },
+ {
+  "text": "Morning comes. The town gathers in the square, and someone is missing.",
+  "file": "audio/narrator/kill-1.mp3"
+ },
+ {
+  "text": "The sun rises, and everyone is still here. Someone was attacked last night, but the doctor got there just in time.",
+  "file": "audio/narrator/saved-0.mp3"
+ },
+ {
+  "text": "A quiet night. The whole town wakes up safe.",
+  "file": "audio/narrator/quiet-0.mp3"
+ },
+ {
+  "text": "Now talk it over. Who is lying? You have a few minutes before the vote.",
+  "file": "audio/narrator/talk-0.mp3"
+ },
+ {
+  "text": "Time to talk. Ask questions, share suspicions, and watch faces closely.",
+  "file": "audio/narrator/talk-1.mp3"
+ },
+ {
+  "text": "Time is up. Vote on your phones. Who should leave town?",
+  "file": "audio/narrator/vote-0.mp3"
+ },
+ {
+  "text": "The town has decided.",
+  "file": "audio/narrator/out-0.mp3"
+ },
+ {
+  "text": "The votes are in.",
+  "file": "audio/narrator/out-1.mp3"
+ },
+ {
+  "text": "The votes are split. Nobody leaves town today.",
+  "file": "audio/narrator/tie-0.mp3"
+ },
+ {
+  "text": "They were Mafia.",
+  "file": "audio/narrator/wasMafia-0.mp3"
+ },
+ {
+  "text": "They were innocent.",
+  "file": "audio/narrator/wasTown-0.mp3"
+ },
+ {
+  "text": "The last of the Mafia is gone. Midnight Hollow is safe again. The town wins!",
+  "file": "audio/narrator/winTown-0.mp3"
+ },
+ {
+  "text": "The Mafia now runs Midnight Hollow. The Mafia wins!",
+  "file": "audio/narrator/winMafia-0.mp3"
+ },
+ {
+  "text": "Hello! I will be your narrator tonight.",
+  "file": "audio/voice/e37817fcba4a.mp3"
+ },
+ {
+  "text": "Narrator is on. I will explain each game before it starts.",
+  "file": "audio/voice/9635143105cc.mp3"
+ },
+ {
+  "text": "Welcome to game night! Everyone plays on their phone, and the scores add up on this screen. Before each round, I will explain how it works. Good luck!",
+  "file": "audio/voice/22a147f1abc2.mp3"
+ },
+ {
+  "text": "Welcome to Mafia. Each of you gets a secret role on your phone. At night the Mafia picks someone to take out, and during the day everyone talks and votes on who they think the Mafia is. The town wins by finding all the Mafia. The Mafia wins by outnumbering the town.",
+  "file": "audio/voice/2abe85e8c038.mp3"
+ },
+ {
+  "text": "Welcome to Midnight Conquest. Each side starts with territories on the map. On your turn, place your new armies, attack neighbouring territories to take them over, then move your armies to strengthen your borders. Holding a whole realm earns bonus armies every turn, and taking a territory earns a card you can trade in for more. When the rounds run out, the side with the most stars wins.",
+  "file": "audio/voice/6e0886a58654.mp3"
+ },
+ {
+  "text": "Trivia Ladder. Four answers appear on the TV and on your phone. Tap the right one. You get more points for answering faster, and harder questions are worth more.",
+  "file": "audio/voice/bb02df82730c.mp3"
+ },
+ {
+  "text": "Higher or Lower. Two things appear. Pick the one that is bigger, or smaller if the question says so. Faster correct answers score more.",
+  "file": "audio/voice/9bc2e8a5a5fc.mp3"
+ },
+ {
+  "text": "Ballpark. Type your best number guess. Nobody needs to be exact: the closest guess gets the most points, the next closest gets a bit less, and so on.",
+  "file": "audio/voice/0a6ec7958dae.mp3"
+ },
+ {
+  "text": "Pin Drop. Read the clue, then drop a pin on the map on your phone. Pinch to zoom in and drag to move around. The closer your pin, the more points you get.",
+  "file": "audio/voice/3be2bac00826.mp3"
+ },
+ {
+  "text": "Emoji Decode. The emojis spell out something. Work out what it is and type your answer. Faster correct answers score more.",
+  "file": "audio/voice/04b10021d0bd.mp3"
+ },
+ {
+  "text": "Gibberish. The words look like nonsense, but say them out loud, fast, and they sound like a real phrase. Type the real phrase as soon as you hear it.",
+  "file": "audio/voice/b50a204a2148.mp3"
+ },
+ {
+  "text": "Letter Lock. Guess the secret five letter word in six tries. Green means the right letter in the right spot, yellow means the letter is in the word but somewhere else, and gray means it is not in the word at all.",
+  "file": "audio/voice/5278df21df94.mp3"
+ },
+ {
+  "text": "Four by Four. Sixteen words hide four groups of four. Pick four words that belong together and submit. You can make four mistakes before you are out.",
+  "file": "audio/voice/9095c2e18d5c.mp3"
+ },
+ {
+  "text": "Letter Wheel. Make as many words as you can from the letters. Every word needs at least four letters and must use the middle letter. Using all seven letters earns a big bonus.",
+  "file": "audio/voice/1f7bc0a07873.mp3"
+ },
+ {
+  "text": "Who's That?. A fun fact appears on the screen. Guess which player wrote it. If it is your fact, keep a straight face: you score for everyone you fool.",
+  "file": "audio/voice/ffabc6dae5ea.mp3"
+ },
+ {
+  "text": "Buzz In. Read the prompt on the TV. The first person to hit the buzzer answers out loud, and the host decides if it is right.",
+  "file": "audio/voice/3058655e4cce.mp3"
+ },
+ {
+  "text": "Guess the Song. A short clip of a song plays, then a longer one, then longer again. Type the song title as soon as you know it. The earlier you get it, the more points you score. Arabic spelling counts too.",
+  "file": "audio/voice/d131e9c2eb7c.mp3"
+ },
+ {
+  "text": "Clue Climb. Clues appear one at a time. Guess what it is as early as you can. You can guess as often as you like, and the fewer clues you need, the more points you get.",
+  "file": "audio/voice/c89aa0679e13.mp3"
+ },
+ {
+  "text": "Street Scout. You are dropped somewhere in the world. Look around and walk along the street on your phone, then tap Guess and drop a pin where you think you are. Closer pins score more.",
+  "file": "audio/voice/6387bf538957.mp3"
+ },
+ {
+  "text": "Culture Trail. Hints about a country appear one by one. Drop a pin on that country as early as you can. Early, accurate pins score the most.",
+  "file": "audio/voice/5d592cbfd8ef.mp3"
+ },
+ {
+  "text": "Tap your own territories on your phone to place them, then press Done placing.",
+  "file": "audio/voice/d9f754bed9ad.mp3"
+ },
+ {
+  "text": "Now attack! Tap one of your territories with two or more armies, then an enemy territory next to it. Roll throws the dice once. Blitz keeps rolling. When you are finished, press Done attacking.",
+  "file": "audio/voice/2b6b10add4e8.mp3"
+ },
+ {
+  "text": "Choose how many armies march in, then press Move.",
+  "file": "audio/voice/a83d888a808a.mp3"
+ },
+ {
+  "text": "Last step. You can move armies between your own connected territories to strengthen a border, or just press End turn.",
+  "file": "audio/voice/8ec905220b39.mp3"
+ },
+ {
+  "text": "Fifteen seconds left.",
+  "file": "audio/voice/5d9832fd0da0.mp3"
+ },
+ {
+  "text": "Everyone, place your starting armies on your phone. Tap your own territories, then press Done.",
+  "file": "audio/voice/f3fd3615a3b1.mp3"
+ },
+ {
+  "text": "You have five cards, so trade three of them first.",
+  "file": "audio/voice/945a511a7444.mp3"
+ },
+ {
+  "text": "Here are all the secret missions. Each side gets one of them, in secret. Look at your phone, and do not show anyone. Finish your mission on your turn and you win at once.",
+  "file": "audio/voice/1028e24e9574.mp3"
+ },
+ {
+  "text": "I will explain each step of every turn out loud.",
+  "file": "audio/voice/d9b343027d95.mp3"
+ },
+ {
+  "text": "Step 1. Place armies. Each turn you get new armies: 1 for every 3 territories you hold (at least 3), plus a bonus for every whole region you own. Tap your own land to drop them, then press Done. Step 2. Attack a neighbour. Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Blitz keeps rolling until someone runs out. Step 3. Move in, then regroup. Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn. Step 4. How to win. Take at least one territory on your turn to earn a card. Trade 3 cards for bonus armies. When the last round ends, the side with the most stars wins: 1 per territory plus the bonus of each whole region. Knocked out? You join the side that beat you.",
+  "file": "audio/voice/8d124ec7c2f0.mp3"
+ },
+ {
+  "text": "All armies placed. Let the conquest begin!",
+  "file": "audio/voice/1c5c723acd52.mp3"
+ },
+ {
+  "text": "Time is up.",
+  "file": "audio/voice/51ecf884e099.mp3"
+ },
+ {
+  "text": "Istanbul falls!",
+  "file": "audio/voice/4938091d29a1.mp3"
+ },
+ {
+  "text": "Istanbul, a capital city, has fallen!",
+  "file": "audio/voice/127d1a00474a.mp3"
+ },
+ {
+  "text": "Ankara falls!",
+  "file": "audio/voice/2b42d577e450.mp3"
+ },
+ {
+  "text": "Ankara, a capital city, has fallen!",
+  "file": "audio/voice/5c707e73b170.mp3"
+ },
+ {
+  "text": "Gaziantep falls!",
+  "file": "audio/voice/a2ca4432e90f.mp3"
+ },
+ {
+  "text": "Gaziantep, a capital city, has fallen!",
+  "file": "audio/voice/b361e6f944b3.mp3"
+ },
+ {
+  "text": "Cyprus falls!",
+  "file": "audio/voice/db3272e2ad26.mp3"
+ },
+ {
+  "text": "Cyprus, a capital city, has fallen!",
+  "file": "audio/voice/7dc9d1ba7983.mp3"
+ },
+ {
+  "text": "Aleppo falls!",
+  "file": "audio/voice/0c376f284015.mp3"
+ },
+ {
+  "text": "Aleppo, a capital city, has fallen!",
+  "file": "audio/voice/ed40d269930f.mp3"
+ },
+ {
+  "text": "Damascus falls!",
+  "file": "audio/voice/1e6d4ed46313.mp3"
+ },
+ {
+  "text": "Damascus, a capital city, has fallen!",
+  "file": "audio/voice/40fceeb0a5a7.mp3"
+ },
+ {
+  "text": "Lebanon falls!",
+  "file": "audio/voice/f0bdc8b24a03.mp3"
+ },
+ {
+  "text": "Lebanon, a capital city, has fallen!",
+  "file": "audio/voice/1095879329fd.mp3"
+ },
+ {
+  "text": "Palestine falls!",
+  "file": "audio/voice/f9a5d5ee9662.mp3"
+ },
+ {
+  "text": "Palestine, a capital city, has fallen!",
+  "file": "audio/voice/82982c9f4aa0.mp3"
+ },
+ {
+  "text": "Jordan falls!",
+  "file": "audio/voice/9a606b0efbbf.mp3"
+ },
+ {
+  "text": "Jordan, a capital city, has fallen!",
+  "file": "audio/voice/d0dfb63ac879.mp3"
+ },
+ {
+  "text": "Mosul falls!",
+  "file": "audio/voice/49a150af2e8e.mp3"
+ },
+ {
+  "text": "Mosul, a capital city, has fallen!",
+  "file": "audio/voice/99e950f17c91.mp3"
+ },
+ {
+  "text": "Baghdad falls!",
+  "file": "audio/voice/996861730382.mp3"
+ },
+ {
+  "text": "Baghdad, a capital city, has fallen!",
+  "file": "audio/voice/3575be261071.mp3"
+ },
+ {
+  "text": "Basra falls!",
+  "file": "audio/voice/9f83dee6dfce.mp3"
+ },
+ {
+  "text": "Basra, a capital city, has fallen!",
+  "file": "audio/voice/6e25500c38d8.mp3"
+ },
+ {
+  "text": "Kuwait falls!",
+  "file": "audio/voice/67d70111ed7d.mp3"
+ },
+ {
+  "text": "Kuwait, a capital city, has fallen!",
+  "file": "audio/voice/9084c537b561.mp3"
+ },
+ {
+  "text": "Jeddah falls!",
+  "file": "audio/voice/49691a4dbdaf.mp3"
+ },
+ {
+  "text": "Jeddah, a capital city, has fallen!",
+  "file": "audio/voice/408db7084c2b.mp3"
+ },
+ {
+  "text": "Riyadh falls!",
+  "file": "audio/voice/5854ee48fdd9.mp3"
+ },
+ {
+  "text": "Riyadh, a capital city, has fallen!",
+  "file": "audio/voice/a3d9ffac4fba.mp3"
+ },
+ {
+  "text": "Abha falls!",
+  "file": "audio/voice/69c75c2e0d96.mp3"
+ },
+ {
+  "text": "Abha, a capital city, has fallen!",
+  "file": "audio/voice/71d576c36166.mp3"
+ },
+ {
+  "text": "Sanaa falls!",
+  "file": "audio/voice/fb65e78ae7bf.mp3"
+ },
+ {
+  "text": "Sanaa, a capital city, has fallen!",
+  "file": "audio/voice/f523082b2b6a.mp3"
+ },
+ {
+  "text": "Aden falls!",
+  "file": "audio/voice/6578d91baa6c.mp3"
+ },
+ {
+  "text": "Aden, a capital city, has fallen!",
+  "file": "audio/voice/65317ade7817.mp3"
+ },
+ {
+  "text": "Dammam falls!",
+  "file": "audio/voice/0dff04be5a61.mp3"
+ },
+ {
+  "text": "Dammam, a capital city, has fallen!",
+  "file": "audio/voice/7e917322edc2.mp3"
+ },
+ {
+  "text": "Qatar & Bahrain falls!",
+  "file": "audio/voice/24c374eef41f.mp3"
+ },
+ {
+  "text": "Qatar & Bahrain, a capital city, has fallen!",
+  "file": "audio/voice/3ea35babf4ae.mp3"
+ },
+ {
+  "text": "UAE falls!",
+  "file": "audio/voice/d8c1bc280e7b.mp3"
+ },
+ {
+  "text": "UAE, a capital city, has fallen!",
+  "file": "audio/voice/2ddb3508404a.mp3"
+ },
+ {
+  "text": "Oman falls!",
+  "file": "audio/voice/afe231b39a0f.mp3"
+ },
+ {
+  "text": "Oman, a capital city, has fallen!",
+  "file": "audio/voice/4f9893853c50.mp3"
+ },
+ {
+  "text": "Cairo falls!",
+  "file": "audio/voice/461e7e993ef2.mp3"
+ },
+ {
+  "text": "Cairo, a capital city, has fallen!",
+  "file": "audio/voice/6dfbd1c7d1bb.mp3"
+ },
+ {
+  "text": "Sinai falls!",
+  "file": "audio/voice/c2816e1ee4e7.mp3"
+ },
+ {
+  "text": "Sinai, a capital city, has fallen!",
+  "file": "audio/voice/8e76738a60bc.mp3"
+ },
+ {
+  "text": "Aswan falls!",
+  "file": "audio/voice/ae2f4700f3b1.mp3"
+ },
+ {
+  "text": "Aswan, a capital city, has fallen!",
+  "file": "audio/voice/dffe67061d05.mp3"
+ },
+ {
+  "text": "Tripoli falls!",
+  "file": "audio/voice/5e6ef3b2b62d.mp3"
+ },
+ {
+  "text": "Tripoli, a capital city, has fallen!",
+  "file": "audio/voice/4e1095272a81.mp3"
+ },
+ {
+  "text": "Benghazi falls!",
+  "file": "audio/voice/4f5f086232e9.mp3"
+ },
+ {
+  "text": "Benghazi, a capital city, has fallen!",
+  "file": "audio/voice/b9d817ab5de8.mp3"
+ },
+ {
+  "text": "Khartoum falls!",
+  "file": "audio/voice/bf96323e7ee0.mp3"
+ },
+ {
+  "text": "Khartoum, a capital city, has fallen!",
+  "file": "audio/voice/a1a06a054cf2.mp3"
+ },
+ {
+  "text": "Tehran falls!",
+  "file": "audio/voice/fb7713405657.mp3"
+ },
+ {
+  "text": "Tehran, a capital city, has fallen!",
+  "file": "audio/voice/60bfef10b076.mp3"
+ },
+ {
+  "text": "Mashhad falls!",
+  "file": "audio/voice/8ddd3fa4000d.mp3"
+ },
+ {
+  "text": "Mashhad, a capital city, has fallen!",
+  "file": "audio/voice/e748ae81bbdb.mp3"
+ },
+ {
+  "text": "Isfahan falls!",
+  "file": "audio/voice/a3dd1f4e43a0.mp3"
+ },
+ {
+  "text": "Isfahan, a capital city, has fallen!",
+  "file": "audio/voice/e5ff8c083dbf.mp3"
+ },
+ {
+  "text": "Ahvaz falls!",
+  "file": "audio/voice/6bc5dd1ebf36.mp3"
+ },
+ {
+  "text": "Ahvaz, a capital city, has fallen!",
+  "file": "audio/voice/1cc337ab0add.mp3"
+ },
+ {
+  "text": "Shiraz falls!",
+  "file": "audio/voice/ae245bfab3c4.mp3"
+ },
+ {
+  "text": "Shiraz, a capital city, has fallen!",
+  "file": "audio/voice/168cf1f8dd05.mp3"
+ },
+ {
+  "text": "Bandar Abbas falls!",
+  "file": "audio/voice/889fa5f2b5e8.mp3"
+ },
+ {
+  "text": "Bandar Abbas, a capital city, has fallen!",
+  "file": "audio/voice/dde9d8ac184d.mp3"
+ },
+ {
+  "text": "Turkey & Cyprus conquered!",
+  "file": "audio/voice/41a505320fc6.mp3"
+ },
+ {
+  "text": "The Levant conquered!",
+  "file": "audio/voice/1299e813f5de.mp3"
+ },
+ {
+  "text": "Iraq & Kuwait conquered!",
+  "file": "audio/voice/385382711270.mp3"
+ },
+ {
+  "text": "Saudi & Yemen conquered!",
+  "file": "audio/voice/d8a6f1e1aab7.mp3"
+ },
+ {
+  "text": "Gulf States conquered!",
+  "file": "audio/voice/fe39e0e50648.mp3"
+ },
+ {
+  "text": "North Africa conquered!",
+  "file": "audio/voice/739938f275a2.mp3"
+ },
+ {
+  "text": "Iran conquered!",
+  "file": "audio/voice/9bb6f40bdd41.mp3"
+ },
+ {
+  "text": "Fireworks, it's your turn.",
+  "file": "audio/voice/0e5f39c961af.mp3"
+ },
+ {
+  "text": "Fireworks is knocked out!",
+  "file": "audio/voice/66c859dab88e.mp3"
+ },
+ {
+  "text": "Fireworks wins Midnight Conquest!",
+  "file": "audio/voice/6c5a04e41529.mp3"
+ },
+ {
+  "text": "Confetti, it's your turn.",
+  "file": "audio/voice/b10efba8afe5.mp3"
+ },
+ {
+  "text": "Confetti is knocked out!",
+  "file": "audio/voice/22afff46b254.mp3"
+ },
+ {
+  "text": "Confetti wins Midnight Conquest!",
+  "file": "audio/voice/3f5994b619e4.mp3"
+ },
+ {
+  "text": "Sparklers, it's your turn.",
+  "file": "audio/voice/3ddf4fe5c79e.mp3"
+ },
+ {
+  "text": "Sparklers is knocked out!",
+  "file": "audio/voice/a549ce82d3c2.mp3"
+ },
+ {
+  "text": "Sparklers wins Midnight Conquest!",
+  "file": "audio/voice/cee828b09005.mp3"
+ },
+ {
+  "text": "Glitter, it's your turn.",
+  "file": "audio/voice/b32a8b7dc5d6.mp3"
+ },
+ {
+  "text": "Glitter is knocked out!",
+  "file": "audio/voice/4983a874113e.mp3"
+ },
+ {
+  "text": "Glitter wins Midnight Conquest!",
+  "file": "audio/voice/c72925501aa9.mp3"
+ },
+ {
+  "text": "Party Hats, it's your turn.",
+  "file": "audio/voice/67cfdd834f36.mp3"
+ },
+ {
+  "text": "Party Hats is knocked out!",
+  "file": "audio/voice/6100f098f8bf.mp3"
+ },
+ {
+  "text": "Party Hats wins Midnight Conquest!",
+  "file": "audio/voice/ef09663c9269.mp3"
+ },
+ {
+  "text": "Noisemakers, it's your turn.",
+  "file": "audio/voice/dff98182ef1a.mp3"
+ },
+ {
+  "text": "Noisemakers is knocked out!",
+  "file": "audio/voice/65cd6ebc0a63.mp3"
+ },
+ {
+  "text": "Noisemakers wins Midnight Conquest!",
+  "file": "audio/voice/c146fb9cbb7d.mp3"
+ },
+ {
+  "text": "Next up. It's your turn.",
+  "file": "audio/voice/133dd9960ea7.mp3"
+ },
+ {
+  "text": "A side is knocked out!",
+  "file": "audio/voice/53f360ab7565.mp3"
+ },
+ {
+  "text": "We have a winner! Well played, everyone.",
+  "file": "audio/voice/37f75cc00ae4.mp3"
+ },
+ {
+  "text": "A secret mission is complete!",
+  "file": "audio/voice/b85f3ba6ce28.mp3"
+ },
+ {
+  "text": "A truce has been broken!",
+  "file": "audio/voice/7fabe1d457b7.mp3"
+ },
+ {
+  "text": "A truce is agreed. No attacks between them for two rounds.",
+  "file": "audio/voice/d007459438f1.mp3"
+ },
+ {
+  "text": "A sandstorm sweeps Saudi & Yemen. Attacks into it roll one die fewer.",
+  "file": "audio/voice/0c6e6a71f355.mp3"
+ },
+ {
+  "text": "A sandstorm sweeps North Africa. Attacks into it roll one die fewer.",
+  "file": "audio/voice/b53da3cf1fb3.mp3"
+ },
+ {
+  "text": "Snow blocks the passes in Turkey & Cyprus. Its defenders roll an extra die.",
+  "file": "audio/voice/515adca20c9a.mp3"
+ },
+ {
+  "text": "Snow blocks the passes in Iran. Its defenders roll an extra die.",
+  "file": "audio/voice/eaae2050b897.mp3"
+ },
+ {
+  "text": "Storm at sea. No attacks along the sea routes this round.",
+  "file": "audio/voice/64aa30c472dc.mp3"
+ },
+ {
+  "text": "Good harvest. Every side gets 2 extra armies on its turn this round.",
+  "file": "audio/voice/b1c1129f287f.mp3"
+ },
+ {
+  "text": "Battle fever. Attackers win ties this round.",
+  "file": "audio/voice/d77b43ca243f.mp3"
+ }
+]

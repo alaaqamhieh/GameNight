@@ -68,7 +68,13 @@ function clip(text) {
   return clips.get(key);
 }
 // Make clips ahead of time so the narrator speaks right away.
-export function pregen(texts) { loadRealVoice().then(t => { if (t) texts.filter(Boolean).forEach(x => clip(x)); }); }
+export function pregen(texts) {
+  recReady.then(() => {
+    texts.filter(Boolean).forEach(t => { const f = recFile(t); if (f) { const a = new Audio(); a.preload = 'auto'; a.src = f; } });
+    const rest = texts.filter(t => t && !recFile(t)); if (rest.length) pregenLive(rest);
+  });
+}
+function pregenLive(texts) { loadRealVoice().then(t => { if (t) texts.filter(Boolean).forEach(x => clip(x)); }); }
 
 let fallback = null;
 function pickFallback() {
@@ -89,6 +95,13 @@ function browserSay(text, done) {
   setTimeout(() => speechSynthesis.speak(u), 60);
 }
 
+// Recorded lines: every fixed line can be recorded ahead of time with a natural voice (tools/voice).
+// audio/voice/index.json lists what has been recorded; those lines play from the file, instantly and on any device.
+let recorded = {};
+const recReady = fetch('audio/voice/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { recorded = j?.lines || {}; }).catch(() => {});
+const recFile = text => recorded[String(text).trim()] || null;
+export const hasRecording = text => !!recFile(text);
+
 export const canSpeak = () => true;
 // Speak one or more parts in order. Uses the realistic voice when it's ready (waiting a little for a clip),
 // otherwise the browser voice.
@@ -96,10 +109,14 @@ export const canSpeak = () => true;
 export async function speak(parts, { onend, late } = {}) {
   const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
   const my = ++token; hush(true);
-  const useReal = !ttsFailed;
+  await Promise.race([recReady, new Promise(r => setTimeout(r, 1500))]);
+  if (my !== token) return;
+  const useReal = !ttsFailed && list.some(t => !recFile(t));
   if (useReal) loadRealVoice();
   for (const text of list) {
     if (my !== token) return;
+    const rec = recFile(text);
+    if (rec) { await new Promise(done => { player = new Audio(rec); player.onended = done; player.onerror = () => browserSay(text, done); player.play().catch(() => browserSay(text, done)); }); continue; }
     let url = null;
     if (useReal && !ttsFailed) url = await Promise.race([clip(text), new Promise(r => setTimeout(() => r(null), late || (tts ? 25000 : 8000)))]).catch(() => null);
     if (my !== token) return;
