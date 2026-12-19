@@ -12,7 +12,7 @@ import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
-import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen } from './narrator.js';
+import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice } from './narrator.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 
 const app = $('#app');
@@ -122,7 +122,7 @@ function onMsg(m) {
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'team' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote)$/.test(m.t)) { MF.onMsg(pid, m); return; }
-  if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel|truce|truceok|cry|spy)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
+  if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel|truce|truceok|cry|spy|ready|cheer)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
   if (!S.q || S.phase !== 'q' || m.qi !== S.qi) return;
   const ms = Date.now() - S.qStart;
   if (m.t === 'prog') { S.prog[pid] = m.p; renderStatus(); return; }
@@ -400,7 +400,7 @@ function renderLobby() {
       <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
       <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}</div>
-      ${S.narr ? `<div class="narrbox"><label>Voice <select id="narrVoice">${VOICES.map(([k, n]) => `<option value="${k}" ${(S.voice || 'af_heart') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
+      ${S.narr ? `<div class="narrbox">${lightDevice ? '' : `<label>Voice <select id="narrVoice">${VOICES.map(([k, n]) => `<option value="${k}" ${(S.voice || 'af_heart') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}<button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
     <section class="crowd">
       <div class="gamepick three" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${ic('party-popper', 'big')}Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia</button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${CQI.swords}Conquest</button></div>

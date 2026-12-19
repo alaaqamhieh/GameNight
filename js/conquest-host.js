@@ -233,7 +233,7 @@ export function createConquest(ctx) {
     const n = alive(c).length;
     c.deploy = {}; c.placed = {}; c.ready = {}; alive(c).forEach(f => { c.deploy[f.id] = DEPLOY[n]; c.cards[f.id] = []; c.placed[f.id] = {}; });
     if (c.cfg.missions !== false) c.missions = dealMissions(c, shuffle);
-    c.phase = 'intro'; c.deadline = Date.now() + 45000;
+    c.phase = 'intro'; c.deadline = 0; c.rdy = {};
     if (voiceOn()) pregen([...Object.values(VO).filter(v => c.missions || v !== VO.missions), ...LINES(c), ...(c.cfg.events !== false ? EVENT_LINES : [])]);
     S.phase = 'conquest';
     log('The land is dealt.');
@@ -241,7 +241,7 @@ export function createConquest(ctx) {
   }
   const afterIntro = () => C().missions ? beginMissions() : beginDeploy();
   function beginMissions() {
-    const c = C(); c.phase = 'missions'; c.misAt = Date.now(); c.deadline = Date.now() + 40000;
+    const c = C(); c.phase = 'missions'; c.misAt = Date.now(); c.deadline = 0; c.rdy = {};
     log('Secret missions are dealt. Check your phone!');
     say(VO.missions, true);
     fx.sound('q'); ctx.changed(); ctx.render();
@@ -465,10 +465,15 @@ export function createConquest(ctx) {
   function onMsg(pid, m) {
     const c = C(); if (ctx.S().phase !== 'conquest') return;
     const fid = fidOf(pid); if (!fid) return;
+    if (m.t === 'cready' && (c.phase === 'intro' || c.phase === 'missions')) { (c.rdy ||= {})[pid] = 1; if (allRead()) { c.phase === 'intro' ? afterIntro() : beginDeploy(); } else { ctx.changed(); ctx.render(); } return; }
     actor = pid;
     if (act(fid, m)) { ctx.changed(); ctx.render(); }
     actor = '';
   }
+  // the how-to and mission screens wait for people to read: they move on when every player taps Ready, or the host taps Next
+  const humans = () => C().factions.flatMap(f => f.out ? [] : f.members).filter(id => !String(id).startsWith('bot'));
+  const allRead = () => { const h = humans(), r = C().rdy || {}; return h.length > 0 && h.every(id => r[id]); };
+  const readyLine = c => { const h = humans(), n = h.filter(id => (c.rdy || {})[id]).length; return h.length ? `<p class="cq-rdy">${ic('check')}<b>${n} of ${h.length}</b> ready</p>` : ''; };
   function act(fid, m) {
     const c = C();
     if (c.phase === 'intro' || c.phase === 'missions') return false;
@@ -543,7 +548,7 @@ export function createConquest(ctx) {
   function pub() {
     const c = C(); if (ctx.S().phase !== 'conquest') return { phase: 'setup', cfg: c.cfg };
     const now = Date.now();
-    return { cries: c.cries, spy: c.spy, daily: c.daily, event: c.event, truces: (c.truces || []).filter(t => c.round < t.until), offers: (c.offers || []).filter(o => now - o.t < 45000), caps: c.caps, phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, busy: Math.max(0, (c.busyUntil || 0) - Date.now()), sel: c.sel, log: c.log, deploy: c.deploy, placed: c.placed, ready: c.ready, end: c.end, paused: !!c.paused, conquered: c.conquered, missionsOn: !!c.missions, leftMs: leftMs() };
+    return { rdy: c.rdy, cries: c.cries, spy: c.spy, daily: c.daily, event: c.event, truces: (c.truces || []).filter(t => c.round < t.until), offers: (c.offers || []).filter(o => now - o.t < 45000), caps: c.caps, phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, busy: Math.max(0, (c.busyUntil || 0) - Date.now()), sel: c.sel, log: c.log, deploy: c.deploy, placed: c.placed, ready: c.ready, end: c.end, paused: !!c.paused, conquered: c.conquered, missionsOn: !!c.missions, leftMs: leftMs() };
   }
   function leftMs() { const c = C(); return c.deadline ? Math.max(0, c.deadline - (c.paused || Date.now())) : 0; }
   function loop() {
@@ -689,7 +694,7 @@ export function createConquest(ctx) {
         <p class="cq-coach">Each side gets one mission, shown only on its own phones. Finish it on your turn and you win at once. If nobody does, stars decide at the end.</p>
         <div class="cq-mgrid">${cards}</div>
         <p class="kicker cq-dealhd" style="${delay(dealT - .4)}">Dealing, face down</p><div class="cq-deal">${deal}</div></section>
-      <footer class="qfoot"><div class="row gap"><p class="muted">Look at your phone and keep it secret.</p></div><div class="ctrls"><div class="cq-clock" id="cqclock">${fmtT(leftMs())}</div><button class="btn big" data-next id="cqmisgo">Start placing armies</button></div></footer></main>`, 'tint-cq');
+      <footer class="qfoot"><div class="row gap"><p class="muted">Look at your phone and keep it secret.</p>${readyLine(c)}</div><div class="ctrls"><button class="btn big" data-next id="cqmisgo">Start placing armies</button></div></footer></main>`, 'tint-cq');
     $('#cqmisgo').onclick = beginDeploy;
     loop();
   }
@@ -710,8 +715,8 @@ export function createConquest(ctx) {
       <section class="cq-introsteps"><p class="kicker">How to play</p><h1 class="cq-h">Midnight Conquest in 4 steps</h1>${howHTML()}</section>
       <aside class="cq-side"><div class="cq-introsmall">${map}</div>
         <p class="cq-coach">Each colour is one side. ${c.factions.filter(f => f.id !== NEUTRAL).map(f => `<b style="color:${f.color}">${esc(f.name)}</b>${f.members.length > 1 ? ` (${f.members.map(id => esc(ps[id]?.name || '')).join(', ')})` : ''}`).join(', ')}${c.factions.some(f => f.id === NEUTRAL) ? ', and grey Wildlands nobody controls' : ''}.</p>
-        <p class="muted">The same steps are on everyone's phone under "How to play".</p>
-        <div class="cq-clock" id="cqclock">${fmtT(leftMs())}</div></aside>
+        <p class="muted">The same steps are on everyone's phone. We start when everyone taps Ready.</p>
+        ${readyLine(c)}</aside>
       <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="cqread">${ic('volume-2')}Read it out</button></div><div class="ctrls"><button class="btn big" data-next id="cqdeploy">${c.missions ? 'Deal secret missions' : 'Start placing armies'}</button></div></footer></main>`, 'tint-cq');
     $('#cqdeploy').onclick = afterIntro;
     $('#cqread').onclick = () => speak(HOWTO.map((h, i) => `Step ${i + 1}. ${h.t}. ${h.d}`).join(' '));

@@ -35,6 +35,12 @@ export const voiceStatus = () => status;
 export function watchVoice(fn) { onStatus = fn || (() => {}); }
 export function setVoice(v) { if (!VOICES.some(x => x[0] === v) || v === voiceId) return; voiceId = v; clips.clear(); }
 
+// Phones and tablets run out of memory loading the 90 MB model (on iPhone the page reloads), so there the narrator
+// uses the recorded lines and the device's own voice only.
+const UA = navigator.userAgent || '';
+export const lightDevice = /iPhone|iPad|iPod|Android|Mobile/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ||
+  (navigator.deviceMemory && navigator.deviceMemory <= 4) || matchMedia('(pointer: coarse)').matches;
+if (lightDevice) { ttsFailed = true; status = 'Recorded voice, with this device\'s voice for the rest'; }
 export function loadRealVoice() {
   if (tts) return Promise.resolve(tts);
   if (ttsFailed) return Promise.resolve(null);
