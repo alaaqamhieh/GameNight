@@ -186,6 +186,9 @@
   "A large, strong building with thick walls and towers, where kings and queens once lived.": "audio/voice/2c634c8fe46b.mp3",
   "The children built a sand castle at the beach.": "audio/voice/1a655529e541.mp3",
   "Rabbit.": "audio/voice/ce4d4791a249.mp3",
-  "Your goal is to win the night. Knock out every other side, finish your secret mission, or hold the most stars when the last round ends.": "audio/voice/947b1b37b626.mp3"
+  "Your goal is to win the night. Knock out every other side, finish your secret mission, or hold the most stars when the last round ends.": "audio/voice/947b1b37b626.mp3",
+  "Your goal is to win the night. Knock out every other side, or hold the most stars when the last round ends.": "audio/voice/b98d53167c8f.mp3",
+  "You will get a secret mission on your phone. Keep it hidden. Finish it on your turn and you win at once.": "audio/voice/193229992459.mp3",
+  "Every territory you hold is one star. Holding a whole region adds bonus stars.": "audio/voice/0a76ef455266.mp3"
  }
 }
