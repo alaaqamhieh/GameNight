@@ -21,10 +21,10 @@ function showGate() {
   gate.onclick = () => { unlock(); tone(880, .12, 'sine', .12); gate.remove(); };
   document.body.append(gate);
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showGate); else setTimeout(showGate, 0);
+if (typeof document === 'undefined') {} else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showGate); else setTimeout(showGate, 0);
 const unlock = () => { const c = ac(); if (!c || c.state === 'running' && unlock.done) return; try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlock.done = true; gate?.remove(); } catch {} };
 ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, unlock, { passive: true }));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx?.state === 'suspended') ctx.resume().catch(() => {}); });
+typeof document !== 'undefined' && document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx?.state === 'suspended') ctx.resume().catch(() => {}); });
 const live = () => { const c = ac(); return c && !muted && vol > 0 ? c : null; };
 function tone(f, d = .12, type = 'sine', v = .15, when = 0, f2 = 0) {
   const c = live(); if (!c) return;

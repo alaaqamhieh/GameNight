@@ -16,6 +16,7 @@ export const HOW = {
   street: 'You are dropped somewhere in the world. Look around and walk along the street on your phone, then tap Guess and drop a pin where you think you are. Closer pins score more.',
   culture: 'Hints about a country appear one by one. Drop a pin on that country as early as you can. Early, accurate pins score the most.'
 };
+export const MIDNIGHT_LINES = ['One minute to midnight! Gather round for the countdown.', 'Happy New Year, everyone!'];
 export const GAME_HOW = {
   night: 'Welcome to game night! Everyone plays on their phone, and the scores add up on this screen. Before each round, I will explain how it works. Good luck!',
   mafia: 'Welcome to Mafia. Each of you gets a secret role on your phone. At night the Mafia picks someone to take out, and during the day everyone talks and votes on who they think the Mafia is. The town wins by finding all the Mafia. The Mafia wins by outnumbering the town.',
