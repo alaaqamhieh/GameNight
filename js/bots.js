@@ -1,6 +1,7 @@
 // Test bots: ?host&bots=3 adds simulated phones that connect through the real live service.
 import { connect } from './net.js';
 import { unhide } from './shared.js';
+import { botMove } from './conquest-rules.js';
 const NAMES = ['Bot Sami', 'Bot Lina', 'Bot Omar', 'Bot Noor', 'Bot Zaid', 'Bot Huda'];
 export function startBots(code, n) {
   for (let i = 0; i < Math.min(n, 6); i++) setTimeout(() => bot(code, i), 800 + i * 500);
@@ -14,6 +15,7 @@ function bot(code, i) {
     if (m?.t !== 'state') return; S = m.s;
     if (!S.players.some(p => p.id === pid)) return join();
     if (S.phase === 'mafia' && S.maf) { const M = S.maf, key = 'm' + M.phase + M.day; if (done === key || !mp) return; done = key; setTimeout(() => mafia(M), 2000 + Math.random() * 4000); return; }
+    if (S.phase === 'conquest' && S.cq) { const C = S.cq, f = C.factions.find(x => !x.out && x.members.includes(pid)); if (!f) return; const mv = botMove(C, f.id), key = 'c' + JSON.stringify(mv) + C.pool + (C.last?.k || 0) + C.step + C.cur; if (!mv || done === key) return; done = key; setTimeout(() => send(mv.t, mv), 700 + Math.random() * 900); return; }
     const q = S.q; if (S.phase !== 'q' || !q) return;
     const key = S.round.n + ':' + q.i; if (done === key) return; done = key;
     setTimeout(() => act(q), 1500 + Math.random() * 4000);

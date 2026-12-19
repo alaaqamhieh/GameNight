@@ -8,6 +8,7 @@ A live party game night: the host screen runs on a TV or laptop, everyone plays 
 - Rounds: Trivia Ladder, Higher or Lower, Ballpark, Pin Drop, Emoji Decode, Gibberish, Letter Lock, Four by Four, Letter Wheel, Who's That?, Buzz In, Guess the Song, Clue Climb, Street Scout, Culture Trail.
 - Street Scout uses Google Street View when there is a Google Maps JavaScript API key: put it in `js/gmaps.js` (`GMAPS_KEY`) or paste it into the Street Scout options in the lineup editor (saved on the host device; phones get it from the host). Restrict the key to this site's address. Without a key it uses open Panoramax street photos.
 - The host screen has a **Host** button during the game: skip or reveal a question, add more questions, end the round, add a round, adjust points, or end the game.
+- Other game modes (pick in the lobby): Mafia, and Midnight Conquest, a territory-conquest strategy game on an original hex map (`js/conquest-*.js`). Solo or teams, 2 to 6 sides, turn timer and round limit so it fits a party.
 - Built-in questions live in `js/content.js`. Hosts can add their own from the lobby (saved on that device).
 
 Credits: map shapes from Natural Earth via world-atlas (ISC), word lists from SCOWL via wordlist-english (MIT), optional online questions from Open Trivia DB (CC BY-SA 4.0), Supabase JS (MIT), qrcode-generator (MIT).
