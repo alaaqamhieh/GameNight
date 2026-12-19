@@ -12,6 +12,7 @@ import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
+import { HOW, GAME_HOW, speak, hush, canSpeak } from './narrator.js';
 
 const app = $('#app');
 const LS_KEY = 'mr-host';
@@ -250,11 +251,12 @@ async function fetchOnline(r, n, lvl) {
 
 // ---------- flow ----------
 async function startGame() {
+  if (S.narr && S.game !== 'night' && S.game !== 'mafia' && GAME_HOW[S.game]) speak(GAME_HOW[S.game]); // Mafia has its own recorded narrator
   if (S.game === 'mafia') return MF.start();
   if (!Object.keys(S.players).length && !confirm2()) return;
   Object.values(S.players).forEach(p => p.score = 0);
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
-  S.ri = -1;
+  S.ri = -1; narrated = '';
   nextRound();
 }
 function confirm2() { toast('Nobody has joined yet. Press Start again to play anyway.'); if (S._warned) return true; S._warned = true; return false; }
@@ -263,7 +265,7 @@ async function nextRound() {
   S.ri++;
   while (S.ri < S.plan.length) {
     const r = S.plan[S.ri];
-    S.round = { n: S.ri + 1, of: S.plan.length, type: r.type, name: ROUNDS[r.type].name, blurb: ROUNDS[r.type].blurb };
+    S.round = { n: S.ri + 1, of: S.plan.length, type: r.type, name: ROUNDS[r.type].name, blurb: ROUNDS[r.type].blurb, how: HOW[r.type] || '' };
     S.phase = 'intro'; S.q = null; S.reveal = null; render(); push();
     S.qs = await buildRound(r);
     if (S.qs.length) break;
@@ -274,6 +276,7 @@ async function nextRound() {
   S.qi = -1; changed(); render();
 }
 function nextQ() {
+  hush();
   S.qi++;
   if (S.qi >= S.qs.length) { S.phase = 'board'; S.q = null; S.reveal = null; changed(); render(); fx.sound('board'); return; }
   const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: ROUNDS[type].dur };
@@ -391,7 +394,7 @@ function renderLobby() {
       <div class="qrwrap"><div id="qr"></div></div>
       <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
-      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button></div>
+      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}</div>
     </section>
     <section class="crowd">
       <div class="gamepick" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game !== 'mafia' ? 'on' : ''}">${ic('party-popper', 'big')}Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia</button></div>
@@ -406,6 +409,7 @@ function renderLobby() {
   $('#start').onclick = startGame;
   $('#mid').onclick = midnight;
   $('#remote').onclick = remoteQR;
+  $('#narr') && ($('#narr').onclick = () => { S.narr = !S.narr; changed(); renderLobby(); if (S.narr) speak('Narrator is on. I will explain each game before it starts.'); else hush(); });
   $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
   $$('[data-game]').forEach(b => b.onclick = () => { S.game = b.dataset.game; if (S.game === 'mafia' && S.mode === 'teams') setMode('solo'); changed(); renderLobby(); });
@@ -569,12 +573,24 @@ function openDialog(title, body) {
   return m;
 }
 
+let narrated = '';
+function narrateRound(force) {
+  const r = S.round; if (!r?.how) return;
+  const key = S.code + ':' + S.ri + ':' + r.type;
+  if (!force && (!S.narr || narrated === key)) return;
+  const first = narrated === '' && S.ri === 0;
+  narrated = key;
+  speak(`${first && S.narr ? GAME_HOW.night + ' ' : ''}Round ${r.n}: ${r.name}. ${r.how}`);
+}
 function renderIntro() {
   const r = S.round;
   app.innerHTML = shell(`<main class="intro"><div class="intro-badge">${badge(r.type, 160)}</div>
     <p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1><p class="lede">${esc(r.blurb)}</p>
-    <button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button></main>`, 'tint-' + r.type);
+    ${r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}
+    <div class="row gap center"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div></main>`, 'tint-' + r.type);
   $('#go').onclick = () => S.qs.length && nextQ();
+  $('#explain') && ($('#explain').onclick = () => narrateRound(true));
+  narrateRound(false);
 }
 
 function timerHTML(dur) { return dur ? `<div class="timer" aria-label="Time left"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="tr-bg"/><circle cx="60" cy="60" r="52" class="tr-fg" id="tring"/></svg><span id="tnum" class="${dur >= 60 ? 'long' : ''}">${dur}</span></div>` : ''; }
@@ -749,6 +765,7 @@ function hostMenu() {
   const dlg = openDialog('Host controls', `<div class="hmenu">
     ${ph === 'q' ? `<button class="btn" data-h="reveal">${ic('eye')}Reveal the answer now</button><button class="btn ghost" data-h="skipq">${ic('skip-forward')}Skip this question (no points)</button>` : ''}
     ${canExtra ? `<button class="btn ghost" data-h="extra1">${ic('plus')}Add 1 more question to this round</button><button class="btn ghost" data-h="extra3">${ic('plus')}Add 3 more</button>` : ''}
+    ${inRound && canSpeak() && S.round?.how ? `<button class="btn ghost" data-h="explain">${ic('volume-2')}Explain this round out loud</button>` : ''}
     ${inRound ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End this round, show the leaderboard</button>` : ''}
     ${t === 'song' ? `<label class="field hadd"><b>Time between clips</b><select id="hGap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${songGapSecs() === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label>` : ''}
     <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${Object.entries(ROUNDS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label>
@@ -764,6 +781,7 @@ function hostMenu() {
     if (h === 'skipq') { close(); skipQuestion(); }
     if (h === 'extra1' || h === 'extra3') { b.disabled = true; msg('Getting questions…'); const n = await addExtra(h === 'extra1' ? 1 : 3); msg(n ? `Added ${n}. This round now has ${S.qs.length}.` : 'No more questions of this kind right now.'); b.disabled = false; }
     if (h === 'endround') { close(); endRound(); }
+    if (h === 'explain') { close(); narrateRound(true); }
     if (h === 'adjust') { adjust(); }
     if (h === 'midnight') { close(); midnight(); }
     if (h === 'end') { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `${ic('flag')}Tap again to end the game`; return; } close(); endGame(); }
