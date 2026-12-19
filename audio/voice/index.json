@@ -172,6 +172,9 @@
   "Storm at sea. No attacks along the sea routes this round.": "audio/voice/64aa30c472dc.mp3",
   "Good harvest. Every side gets 2 extra armies on its turn this round.": "audio/voice/b1c1129f287f.mp3",
   "Battle fever. Attackers win ties this round.": "audio/voice/d77b43ca243f.mp3",
-  "The map is split into territories. Each colour on it is one side.": "audio/voice/0729443bca7a.mp3"
+  "The map is split into territories. Each colour on it is one side.": "audio/voice/0729443bca7a.mp3",
+  "Every turn starts with new armies. Tap your own land to place them.": "audio/voice/1b8fb7613965.mp3",
+  "Then attack a territory next to yours. You roll up to three dice, and they roll up to two.": "audio/voice/8a3d30c75d6b.mp3",
+  "The highest dice face off. The higher one wins, and a tie goes to the defender.": "audio/voice/8da8d7ddb8ab.mp3"
  }
 }

@@ -1,3 +1,6 @@
 180 lines, 10 to record, voice US_Emma
 model ready in 9s (float32, 4 threads)
 ok  28.1s  audio/voice/0729443bca7a.mp3  The map is split into territories. Each colour on it is one side.
+ok  24.7s  audio/voice/1b8fb7613965.mp3  Every turn starts with new armies. Tap your own land to place them.
+ok  32.5s  audio/voice/8a3d30c75d6b.mp3  Then attack a territory next to yours. You roll up to three dice, and 
+ok  33.2s  audio/voice/8da8d7ddb8ab.mp3  The highest dice face off. The higher one wins, and a tie goes to the 
