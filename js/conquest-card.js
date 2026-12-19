@@ -1,6 +1,6 @@
 // Midnight Conquest: the winner picture, a 1080 x 1350 image of the final map and the result,
 // made in the browser so it can be saved or shared to the family chat.
-import { mapSVG } from './conquest-map.js';
+import { mapSVG, VIEW } from './conquest-map.js';
 
 // the map's look without the page's stylesheet (an SVG drawn as an image can't use it)
 const MAP_CSS = `.cq-t{fill:var(--fc);stroke:#0b0b0f;stroke-width:1.3;stroke-linejoin:round;opacity:.9}
@@ -16,7 +16,7 @@ const MAP_CSS = `.cq-t{fill:var(--fc);stroke:#0b0b0f;stroke-width:1.3;stroke-lin
 .cq-b .army{color:var(--fc)}.cq-b .cap{fill:#e9c46a;stroke:var(--cc);stroke-width:1.6}`;
 
 export function svgImage(svg, keepRealms) {
-  const src = svg.replace(/&(?![a-zA-Z]+;|#\d+;)/g, '&amp;').replace(/<image [^>]*\/>/g, '').replace('<svg class="cq-map', `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="971" height="710" class="cq-map`).replace('</defs>', `<style>${MAP_CSS}${keepRealms ? "" : ".cq-realms{display:none}"}</style></defs>`);
+  const src = svg.replace(/&(?![a-zA-Z]+;|#\d+;)/g, '&amp;').replace(/<image [^>]*\/>/g, '').replace('<svg class="cq-map', `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${VIEW.split(' ')[2]}" height="${VIEW.split(' ')[3]}" class="cq-map`).replace('</defs>', `<style>${MAP_CSS}${keepRealms ? "" : ".cq-realms{display:none}"}</style></defs>`);
   return new Promise((ok, no) => { const im = new Image(); const t = setTimeout(() => no(new Error('map image timeout')), 6000); im.onload = () => { clearTimeout(t); ok(im); }; im.onerror = e => { clearTimeout(t); no(e); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); });
 }
 const fit = (g, text, max, size, weight = 800, family = 'Georgia, serif') => { let s = size; do { g.font = `${weight} ${s}px ${family}`; s -= 2; } while (g.measureText(text).width > max && s > 20); };
@@ -48,7 +48,7 @@ export async function winnerCard(q, fac) {
   // the final map
   try {
     const im = await svgImage(mapSVG({ own: q.own, arm: q.arm, color, names: false, figs: false, caps: null, look: 'classic' }));
-    const mw = W - 80, mh = mw * 710 / 971, my = 340;
+    const [, , vw, vh] = VIEW.split(' ').map(Number), mw = W - 80, mh = Math.min(780, mw * vh / vw), my = 340 + (780 - mh) / 2;
     g.save(); g.beginPath(); g.roundRect(40, my, mw, mh, 28); g.clip(); g.drawImage(im, 40, my, mw, mh); g.restore();
     g.strokeStyle = '#e9c46a88'; g.lineWidth = 3; g.beginPath(); g.roundRect(40, my, mw, mh, 28); g.stroke();
   } catch (e) { console.warn('map image failed', e); }
