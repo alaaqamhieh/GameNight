@@ -1273,3 +1273,13 @@ body.is-phone .cq-banner>b{font-size:34px}
 .sb-hbtns .btn.on{border-color:#e9c46a;color:#e9c46a}
 .sb-ans span{display:inline-block;animation:pop .4s both;animation-delay:var(--d)}
 #psbin{text-transform:lowercase;font-size:22px;letter-spacing:.08em}
+
+/* Higher or Lower with pictures: the photo fills the card and the name sits on a plate at the bottom */
+.vs-card.pic{position:relative;min-height:clamp(220px,40vh,420px);background:#000 var(--img) center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;padding:0 12px 18px;overflow:hidden;box-shadow:0 20px 50px #000a}
+.vs-card.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 45%,#000a)}
+.vs-card.pic>span{position:relative;background:#f3ead7;color:#0b0b0f;border-radius:12px;padding:8px 16px;font-weight:800;box-shadow:0 6px 18px #0008;max-width:90%}
+.vs-card.pic.right{outline:4px solid #7fc8a9}.vs-card.pic.dim{filter:grayscale(.7) brightness(.6)}
+.pch.pic{position:relative;background:#000 var(--img) center/cover no-repeat;min-height:150px;display:flex;align-items:flex-end;justify-content:center;padding:0 8px 10px;overflow:hidden}
+.pch.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 40%,#000b)}
+.pch.pic>span{position:relative;background:#f3ead7;color:#0b0b0f;border-radius:10px;padding:6px 10px;font-weight:800;font-size:15px}
+.pcredit{font-size:12px;opacity:.55;margin-top:8px;text-align:center}

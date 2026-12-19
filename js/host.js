@@ -5,6 +5,7 @@ import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_C
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
 import { SPELL, spellLine } from './content-spell.js';
+import { hiloImage } from './hilo-img.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
 import { MAP } from './world.js';
@@ -169,8 +170,8 @@ async function buildRound(r) {
       else list = take('trivia', pool.filter(x => x.L === lvl || x.c === 'Your questions'));
       return list.map(tq);
     }
-    case 'hilo': return take('hilo', HILO).map(h => { const sw = Math.random() < .5; const A = { label: h[0], val: h[1] }, B = { label: h[2], val: h[3] };
-      const [a, b] = sw ? [B, A] : [A, B]; const low = h[6] === 'low'; return { a, b, prompt: h[4], unit: h[5], low, correct: (low ? a.val < b.val : a.val > b.val) ? 0 : 1 }; });
+    case 'hilo': return withPics(take('hilo', HILO).map(h => { const sw = Math.random() < .5; const A = { label: h[0], val: h[1] }, B = { label: h[2], val: h[3] };
+      const [a, b] = sw ? [B, A] : [A, B]; const low = h[6] === 'low'; return { a, b, prompt: h[4], unit: h[5], low, correct: (low ? a.val < b.val : a.val > b.val) ? 0 : 1 }; }));
     case 'ballpark': return take('ballpark', BALLPARK).map(b => ({ text: b[0], ans: b[1], unit: b[2] }));
     case 'pin': { const pool = PINS[r.cat] || Object.values(PINS).flat(); return take('pin', pool).map(p => ({ clue: p[0], name: p[1], lat: p[2], lon: p[3], cat: r.cat || 'Anywhere' })); }
     case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
@@ -296,7 +297,7 @@ function nextQ() {
   const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: ROUNDS[type].dur };
   const P = {
     trivia: () => ({ text: Q.text, choices: Q.choices, cat: Q.cat, level: Q.level }),
-    hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label }),
+    hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label, ai: Q.a.img?.src || '', bi: Q.b.img?.src || '' }),
     ballpark: () => ({ text: Q.text, unit: Q.unit }),
     pin: () => ({ clue: Q.clue, cat: Q.cat }),
     emoji: () => ({ emo: Q.emo, hint: Q.hint }),
@@ -669,7 +670,7 @@ function renderQ() {
   let body = '';
   const head = `<div class="qhead"><span class="qnum">${t === 'lock' || t === 'groups' || t === 'wheel' ? 'Puzzle' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
   if (t === 'trivia') body = `<h1 class="qtext">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i}"><span class="shape s${i}"></span>${esc(c)}</div>`).join('')}</div>`;
-  if (t === 'hilo') body = `<h1 class="qtext">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0">${esc(q.a)}</div><div class="vs">or</div><div class="vs-card c1">${esc(q.b)}</div></div>`;
+  if (t === 'hilo') body = `<h1 class="qtext">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${q.ai ? 'pic' : ''}" ${q.ai ? `style="--img:url('${esc(q.ai)}')"` : ''}><span>${esc(q.a)}</span></div><div class="vs">or</div><div class="vs-card c1 ${q.bi ? 'pic' : ''}" ${q.bi ? `style="--img:url('${esc(q.bi)}')"` : ''}><span>${esc(q.b)}</span></div></div>${q.ai || q.bi ? '<p class="pcredit">Photos: Wikimedia Commons</p>' : ''}`;
   if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1>${q.unit ? `<p class="lede">${esc(q.unit)}</p>` : ''}`;
   if (t === 'pin') body = `<h1 class="qtext">${esc(q.clue)}</h1><div class="mapbox">${mapSVG()}</div>`;
   if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div>${q.hint ? `<p class="lede">${esc(q.hint)}</p>` : ''}`;
@@ -715,7 +716,7 @@ function renderReveal() {
   const q = S.q, t = q.type, R = S.reveal, ps = Object.values(S.players);
   let body = '';
   if (t === 'trivia') body = `<h1 class="qtext small">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i} ${i === R.correct ? 'right' : 'dim'}"><span class="shape s${i}"></span>${esc(c)}<span class="cnt">${Object.values(S.ans).filter(a => a.a === i).length || ''}</span></div>`).join('')}</div>`;
-  else if (t === 'hilo') body = `<h1 class="qtext small">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${R.correct === 0 ? 'right' : 'dim'}">${esc(q.a)}</div><div class="vs">or</div><div class="vs-card c1 ${R.correct === 1 ? 'right' : 'dim'}">${esc(q.b)}</div></div><p class="answer-line">${esc(R.text)}</p>`;
+  else if (t === 'hilo') body = `<h1 class="qtext small">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${q.ai ? 'pic' : ''} ${R.correct === 0 ? 'right' : 'dim'}" ${q.ai ? `style="--img:url('${esc(q.ai)}')"` : ''}><span>${esc(q.a)}</span></div><div class="vs">or</div><div class="vs-card c1 ${q.bi ? 'pic' : ''} ${R.correct === 1 ? 'right' : 'dim'}" ${q.bi ? `style="--img:url('${esc(q.bi)}')"` : ''}><span>${esc(q.b)}</span></div></div><p class="answer-line">${esc(R.text)}</p>`;
   else if (t === 'pin' || t === 'street' || t === 'culture') {
     const [tx, ty] = px(R.truth.lat, R.truth.lon);
     const pins = (R.pins || []).map(p => { const [x, y] = px(p.lat, p.lon); const pl = S.players[p.pid]; return `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" class="pinline"/><g class="ppin" transform="translate(${x},${y})"><circle r="9"/><text y="4" text-anchor="middle">${avi(pl?.av || '')}</text></g>`; }).join('');
@@ -1008,4 +1009,11 @@ function wireSpell(q) {
   // the TV says each word once when it appears, then again a few seconds later
   const key = S.qi + ':' + q.w, still = () => S.phase === 'q' && S.qs[S.qi]?.word === Q.word;
   if (spellSaid !== key) { spellSaid = key; setTimeout(() => still() && say(q.w), 700); setTimeout(() => still() && say(q.w), 6000); }
+}
+
+// Higher or Lower pictures: look them up while the round is built, but never wait more than a few seconds
+async function withPics(items) {
+  const all = Promise.all(items.flatMap(q => [q.a, q.b].map(async x => { x.img = await hiloImage(x.label); })));
+  await Promise.race([all, new Promise(r => setTimeout(r, 4000))]);
+  return items;
 }
