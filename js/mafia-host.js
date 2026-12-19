@@ -12,7 +12,7 @@ export const ROLES = {
 };
 
 // Narrator lines. Fixed lines (no names) so they can later be swapped for recorded audio files.
-const LINES = {
+export const LINES = {
   intro: ['Welcome to Midnight Hollow. A quiet town, with a few people who are not who they seem. Look at your phone, and keep your role to yourself.'],
   dealt: ['Everyone knows who they are. Let the first night begin.'],
   night: ['Night falls over Midnight Hollow. Keep your eyes on your own phone, and act in silence.', 'The streetlights flicker off. Night has come. Make your choices quietly.', 'Darkness again. The town sleeps, but not everyone is resting.'],
