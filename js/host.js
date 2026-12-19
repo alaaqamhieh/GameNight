@@ -12,7 +12,7 @@ import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
-import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice } from './narrator.js';
+import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES } from './narrator.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 
 const app = $('#app');
@@ -834,6 +834,7 @@ function midnight(auto) {
   $('.midnight')?.remove();
   // the game pauses for the countdown and picks up again when it closes
   if (S.phase === 'conquest' && CQ.hold) { midHeld = CQ.hold(true); }
+  if (auto && S.narr) speak(MIDNIGHT_LINES[0]);
   const el = document.createElement('div'); el.className = 'midnight';
   el.innerHTML = `<button class="icon close" aria-label="Close">×</button><p class="kicker" id="mlabel">Until midnight</p><div class="mclock" id="mclock">--:--:--</div><p class="lede" id="msub"></p>`;
   document.body.append(el);
@@ -844,7 +845,7 @@ function midnight(auto) {
     if (!el.isConnected) return;
     const left = target - Date.now();
     if (left <= 0) {
-      if (!done) { done = true; el.classList.add('boom'); $('#mlabel', el).textContent = ''; $('#mclock', el).textContent = `Happy New Year ${year}!`; $('#msub', el).textContent = 'كل عام وأنتم بخير'; fx.confetti(15000); fx.finale(30000); fx.sound('final'); boomSounds(); el.insertAdjacentHTML('beforeend', `<p class="mfoot">${S.phase === 'conquest' ? 'The game carries on in a moment' : ''}</p>`); setTimeout(() => el.isConnected && closeMid(), 40000); }
+      if (!done) { done = true; el.classList.add('boom'); $('#mlabel', el).textContent = ''; $('#mclock', el).textContent = `Happy New Year ${year}!`; $('#msub', el).textContent = 'كل عام وأنتم بخير'; fx.confetti(15000); fx.finale(30000); if (S.narr) setTimeout(() => speak(MIDNIGHT_LINES[1]), 1200); fx.sound('final'); boomSounds(); el.insertAdjacentHTML('beforeend', `<p class="mfoot">${S.phase === 'conquest' ? 'The game carries on in a moment' : ''}</p>`); setTimeout(() => el.isConnected && closeMid(), 40000); }
       return;
     }
     const s = Math.ceil(left / 1000);
