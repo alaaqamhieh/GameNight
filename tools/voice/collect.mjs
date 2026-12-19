@@ -7,7 +7,7 @@ Object.assign(globalThis, { window: globalThis, matchMedia: () => ({ matches: fa
 const { HOW, GAME_HOW } = await import('../../js/narrator.js');
 const { ROUNDS, TEAM_NAMES } = await import('../../js/shared.js');
 const { LINES: MAFIA } = await import('../../js/mafia-host.js');
-const { VO, HOWTO } = await import('../../js/conquest-host.js');
+const { VO, HOWTO, CRIES } = await import('../../js/conquest-host.js');
 const { TERR, REALMS } = await import('../../js/conquest-map.js');
 const { EVENTS, eventText } = await import('../../js/conquest-rules.js');
 
@@ -30,7 +30,7 @@ Object.values(TERR).forEach(t => { add(`${t.name} falls!`); add(`${t.name}, a ca
 Object.values(REALMS).forEach(r => add(`${r.name} conquered!`));
 for (const n of TEAM_NAMES) { add(`${n}, it's your turn.`); add(`${n} is knocked out!`); add(`${n} wins Midnight Conquest!`); }
 add(`Next up. It's your turn.`); add('A side is knocked out!'); add('We have a winner! Well played, everyone.');
-add('A secret mission is complete!'); add('A truce has been broken!'); add('A truce is agreed. No attacks between them for two rounds.');
+add('A secret mission is complete!'); add('Allies to the end!'); add('They win together!'); add('A spy slips behind enemy lines.'); CRIES.forEach(t => add(t)); add('A truce has been broken!'); add('A truce is agreed. No attacks between them for two rounds.');
 for (const [id, E] of Object.entries(EVENTS)) for (const realm of E.realms || [null]) add(eventText({ id, realm }));
 
 writeFileSync(new URL('./lines.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');

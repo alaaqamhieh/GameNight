@@ -147,29 +147,46 @@ export function arrowSVG({ from, to, color }) {
 
 // Two-finger pinch to zoom, drag to pan (when zoomed in), mouse wheel zoom on computers.
 // st keeps the view between re-renders: { vb:[x,y,w,h] | null }. A drag never counts as a tap.
+// The view follows the shape of the element the map sits in: on a TV it is the map's own shape; in a phone's
+// full-screen game view it can be tall and narrow, and the view then shows the map's full width with sea around it.
+function frameOf(st) {
+  const [bx, by, bw, bh] = VIEW.split(' ').map(Number), ar = st.ar || bh / bw;
+  // the whole map, in this shape
+  const full = ar >= bh / bw ? [bx, by - (bw * ar - bh) / 2, bw, bw * ar] : [bx - (bh / ar - bw) / 2, by, bh / ar, bh];
+  const clamp = v => {
+    let [x, y, w] = v; w = Math.max(full[2] / 4, Math.min(full[2], w)); const h = w * ar;
+    const fx = (lo, size, span, base) => span >= size ? lo + (size - span) / 2 : Math.max(lo, Math.min(lo + size - span, base));
+    x = fx(bx, bw, w, x); y = fx(by, bh, h, y);
+    return [x, y, w, h];
+  };
+  return { full, clamp, ar };
+}
 export function attachZoom(svg, st, onChange = () => {}) {
   if (!svg) return;
-  const [bx, by, bw, bh] = VIEW.split(' ').map(Number), minW = bw / 3.5;
-  const clamp = v => { let [x, y, w, h] = v; w = Math.max(minW, Math.min(bw, w)); h = w * bh / bw; x = Math.max(bx, Math.min(bx + bw - w, x)); y = Math.max(by, Math.min(by + bh - h, y)); return [x, y, w, h]; };
-  const apply = () => { svg.setAttribute('viewBox', (st.vb || [bx, by, bw, bh]).map(n => Math.round(n * 10) / 10).join(' ')); svg.classList.toggle('zoomed', !!st.vb); svg.style.touchAction = st.vb ? 'none' : 'pan-y'; };
-  const set = v => { v = clamp(v); st.vb = v[2] >= bw - 1 ? null : v; apply(); onChange(); };
+  const shape = () => { const r = svg.getBoundingClientRect(); if (svg.classList.contains('fill') && r.width > 0 && r.height > 0) st.ar = r.height / r.width; else delete st.ar; };
+  shape();
+  const F = () => frameOf(st);
+  const cur = () => st.vb ? F().clamp(st.vb) : F().full;
+  const apply = () => { svg.setAttribute('viewBox', cur().map(n => Math.round(n * 10) / 10).join(' ')); svg.classList.toggle('zoomed', !!st.vb); svg.style.touchAction = st.vb || svg.classList.contains('fill') ? 'none' : 'pan-y'; };
+  const set = v => { const { clamp, full } = F(); v = clamp(v); st.vb = v[2] >= full[2] - 1 ? null : v; apply(); onChange(); };
   const toSvg = (cx, cy, v) => { const r = svg.getBoundingClientRect(); return [v[0] + (cx - r.left) / r.width * v[2], v[1] + (cy - r.top) / r.height * v[3]]; };
   apply();
+  if (svg.classList.contains('fill')) { const ro = new ResizeObserver(() => { shape(); apply(); }); ro.observe(svg); }
   const pts = new Map(); let g = null, moved = false;
-  const snap = () => { const p = [...pts.values()], v = st.vb || [bx, by, bw, bh];
+  const snap = () => { const p = [...pts.values()], v = cur();
     if (p.length >= 2) { const mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2; g = { v, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, anchor: toSvg(mx, my, v) }; }
     else if (p.length === 1) g = { v, x: p[0].x, y: p[0].y }; else g = null; };
   svg.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = false; snap(); });
   svg.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId) || !g) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const p = [...pts.values()], r = svg.getBoundingClientRect();
+    const p = [...pts.values()], r = svg.getBoundingClientRect(), ar = F().ar;
     if (p.length >= 2 && g.d) {
       moved = true;
-      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, w = g.v[2] * g.d / d, h = w * bh / bw;
+      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, w = g.v[2] * g.d / d, h = w * ar;
       const mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
       set([g.anchor[0] - (mx - r.left) / r.width * w, g.anchor[1] - (my - r.top) / r.height * h, w, h]);
-    } else if (p.length === 1 && g.x != null && st.vb) {
+    } else if (p.length === 1 && g.x != null && (st.vb || svg.classList.contains('fill'))) {
       const dx = p[0].x - g.x, dy = p[0].y - g.y; if (Math.hypot(dx, dy) > 6) moved = true;
       if (moved) set([g.v[0] - dx / r.width * g.v[2], g.v[1] - dy / r.height * g.v[3], g.v[2], g.v[3]]);
     }
@@ -177,12 +194,20 @@ export function attachZoom(svg, st, onChange = () => {}) {
   const up = e => { pts.delete(e.pointerId); snap(); };
   svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
   svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
-  svg.addEventListener('wheel', e => { e.preventDefault(); const v = st.vb || [bx, by, bw, bh], k = Math.exp(e.deltaY * .0015), a = toSvg(e.clientX, e.clientY, v); const w = v[2] * k, h = w * bh / bw; set([a[0] - (a[0] - v[0]) * k, a[1] - (a[1] - v[1]) * k, w, h]); }, { passive: false });
+  svg.addEventListener('wheel', e => { e.preventDefault(); const v = cur(), k = Math.exp(e.deltaY * .0015), a = toSvg(e.clientX, e.clientY, v); const w = v[2] * k, h = w * F().ar; set([a[0] - (a[0] - v[0]) * k, a[1] - (a[1] - v[1]) * k, w, h]); }, { passive: false });
 }
 // zoom buttons: k < 1 zooms in around the middle, null resets
 export function zoomBy(st, k) {
-  const [bx, by, bw, bh] = VIEW.split(' ').map(Number);
   if (k == null) { st.vb = null; return; }
-  const v = st.vb || [bx, by, bw, bh], cx = v[0] + v[2] / 2, cy = v[1] + v[3] / 2, w = Math.max(bw / 3.5, Math.min(bw, v[2] * k)), h = w * bh / bw;
-  st.vb = w >= bw - 1 ? null : [Math.max(bx, Math.min(bx + bw - w, cx - w / 2)), Math.max(by, Math.min(by + bh - h, cy - h / 2)), w, h];
+  const { full, clamp } = frameOf(st), v = st.vb ? clamp(st.vb) : full, cx = v[0] + v[2] / 2, cy = v[1] + v[3] / 2, w = v[2] * k;
+  const n = clamp([cx - w / 2, cy - w * frameOf(st).ar / 2, w]);
+  st.vb = n[2] >= full[2] - 1 ? null : n;
+}
+// a view that frames these territories, in the element's shape
+export function focusOn(st, ids, pad = 120) {
+  const pts = ids.map(id => TERR[id]?.at).filter(Boolean); if (!pts.length) return;
+  const { clamp, ar } = frameOf(st);
+  const x0 = Math.min(...pts.map(p => p[0])) - pad, x1 = Math.max(...pts.map(p => p[0])) + pad, y0 = Math.min(...pts.map(p => p[1])) - pad, y1 = Math.max(...pts.map(p => p[1])) + pad;
+  const w = Math.max(x1 - x0, (y1 - y0) / ar);
+  st.vb = clamp([(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - w * ar / 2, w]);
 }

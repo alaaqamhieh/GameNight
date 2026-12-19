@@ -1088,3 +1088,106 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cq-replay .evic{color:var(--gold)}.cq-replay .evic svg{width:20px;height:20px;vertical-align:-4px}
 .cq-replay b{font-family:var(--disp);font-size:22px}
 .cq-replay #cqrr{font:800 16px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold);min-width:5.5em}
+/* ---- allies, spies, battle cries, daily map, winner picture ---- */
+.cq-chip.on{background:var(--gold);color:#0b0b0f;border-color:transparent}
+.cq-trbox .cq-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cq-daily{display:flex;align-items:center;gap:8px;color:var(--gold);font-size:14px}.cq-daily svg{width:18px;height:18px}
+.cq-cardimg{display:block;width:auto;max-width:min(420px,70vw);max-height:min(56vh,525px);margin:0 auto 12px;border-radius:14px;border:1px solid var(--line)}
+.cq-banner.spy .evic{color:#c3b0f2;border-color:#c3b0f2}
+#cqsave{margin-top:12px}
+
+/* ===== Phone: full-screen game view for players (Conquest deploy and turns) ===== */
+.phone.cqp-game{position:fixed;inset:0;padding:0;min-height:0;height:100dvh;overflow:hidden;background:#081218}
+.phone.cqp-game>.pbar{display:none}
+.cqp-body.game{position:absolute;inset:0;display:block;padding:0;gap:0}
+.cqp-body.game .cq-mapwrap{position:absolute;inset:0;max-height:none;border:0;border-radius:0;background:radial-gradient(ellipse at 45% 40%,#163543,#081218 75%)}
+.cqp-body.game .cq-map.fill{width:100%;height:100%;max-height:none}
+.cqp-body.game .cq-map.fill .cq-sea{display:none}
+.cqp-body.game .cq-pinch{display:none}
+.cqp-body.game .cq-snd{top:auto;bottom:calc(var(--sheet,44dvh) + 12px);right:max(10px,env(safe-area-inset-right))}
+.cqp-body.game .cq-zooms{right:max(10px,env(safe-area-inset-right));bottom:calc(var(--sheet,44dvh) + 64px)}
+.cqp-body.game .cq-fs{left:max(10px,env(safe-area-inset-left));bottom:calc(var(--sheet,44dvh) + 12px)}
+.cqp-body.game .cq-zoom{width:46px;height:46px;box-shadow:0 4px 14px #000a}
+/* top HUD: who you are, your stars, and the side buttons; pop-up panels hang below it */
+.cqp-hud{position:absolute;left:0;right:0;top:0;z-index:3;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none;display:flex;flex-direction:column;gap:8px}
+.cqp-hud>*{pointer-events:auto}
+.cqp-hud .cq-me{background:#0b0b0fd9;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 6px 20px #0009;font-size:12px;gap:8px;padding:6px 10px}
+.cqp-hud .cq-howbtn{margin-left:0;padding:6px 10px;font-size:12px}
+.cqp-hud .cq-howbtn:first-of-type{margin-left:auto}
+.cqp-pop{display:flex;flex-direction:column;gap:8px;max-height:48dvh;overflow:auto;overscroll-behavior:contain}
+.cqp-pop:empty{display:none}
+.cqp-pop>*{background:#0b0b0fee;box-shadow:0 10px 30px #000b}
+/* bottom sheet: the step you're on and its buttons, in thumb reach */
+.cqp-sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;max-height:44dvh;overflow:auto;overscroll-behavior:contain;background:#0b0b0ff0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid #e9c46a55;border-radius:22px 22px 0 0;padding:4px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));box-shadow:0 -10px 30px #000a;display:flex;flex-direction:column;gap:10px}
+.cqp-grab{align-self:center;background:none;border:0;padding:8px 30px 4px;cursor:pointer}.cqp-grab i{display:block;width:44px;height:5px;border-radius:9px;background:#f3ead755}
+.cqp-sheet .cq-head h2{font-size:21px}
+.cqp-sheet .cq-coach{font-size:13px;padding:8px 10px}
+.cqp-sheet .btn.big{min-height:50px}
+.cqp-sheet.min{max-height:none}
+.cqp-sheet.min .cq-coach,.cqp-sheet.min .cq-ev,.cqp-sheet.min .cq-battle,.cqp-sheet.min .cq-log,.cqp-sheet.min .cq-hand,.cqp-sheet.min .muted{display:none}
+/* landscape: map on the left, controls in a side panel on the right */
+@media (orientation:landscape) and (max-height:560px){
+  .cqp-body.game .cq-mapwrap{right:min(340px,42vw)}
+  .cqp-sheet{left:auto;top:0;width:min(340px,42vw);max-height:none;border-radius:0;border-top:0;border-left:1px solid #e9c46a55;padding-top:max(8px,env(safe-area-inset-top))}
+  .cqp-grab{display:none}
+  .cqp-hud{right:min(340px,42vw)}
+  .cqp-body.game .cq-snd,.cqp-body.game .cq-fs{bottom:max(12px,env(safe-area-inset-bottom))}
+  .cqp-body.game .cq-snd{right:calc(min(340px,42vw) + 12px)}
+  .cqp-body.game .cq-zooms{right:calc(min(340px,42vw) + 12px);bottom:72px}
+  .phone.cqp-game{--sheet:0px}
+}
+
+/* ===== Host (TV) screens on a phone ===== */
+@media (max-width:760px){
+  .topbar{padding:max(8px,env(safe-area-inset-top)) 12px 8px;gap:8px}
+  .topbar .midchip,.topbar [class*="midnight"]{font-size:12px}
+  .cq,.cq-intro{grid-template-columns:1fr!important;padding:8px 10px 0;gap:12px;min-height:0}
+  .cq-board{min-height:0}
+  .cq-board.has-bar .cq-map,.cq-map{max-height:none}
+  .cq-tbar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px 8px}
+  .cq-tbar b{font-size:18px}
+  .cq-tbar .st{margin-left:0;order:3;width:100%;justify-content:flex-start}
+  .cq-tbar .st span{font-size:10px;padding:2px 7px}
+  .cq-tbar .tm{margin-left:auto;font-size:16px}
+  .cq-side{padding-top:0;gap:10px}
+  .cq-now b{font-size:22px}
+  .cq-table .cq-row{font-size:13px}
+  .cq-introsteps .cq-h,.cq-h{font-size:clamp(22px,7vw,32px)}
+  .cq .qfoot{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .cq .qfoot .ctrls{display:flex;flex-wrap:wrap;gap:8px}
+  .cq .qfoot .btn{padding:8px 12px;font-size:14px}
+  .cq-vol input{width:90px}
+  .cq-banner{padding:12px 18px;top:12%}
+  .cq-banner>b{font-size:clamp(26px,8vw,40px)}
+  .cq-replay{top:8px;padding:6px 8px 6px 12px;gap:8px}.cq-replay b{font-size:16px}
+  .cq-reset{font-size:12px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .topbar{padding:max(4px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left))}
+  .cq{grid-template-columns:minmax(0,1fr) minmax(220px,30vw)!important;padding:4px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));gap:10px;min-height:0}
+  .cq-board.has-bar .cq-map,.cq-map{max-height:calc(100dvh - 120px)}
+  .cq-tbar{padding:4px 10px 6px}.cq-tbar b{font-size:16px}.cq-tbar .st span{font-size:10px;padding:2px 6px}.cq-tbar .tm{font-size:15px}
+  .cq-side{max-height:calc(100dvh - 120px);overflow:auto;padding-top:0}
+  .cq-side .cq-coach,.cq-side .cq-log{display:none}
+  .cq-now{padding:6px 10px}.cq-now b{font-size:18px}
+  .cq .qfoot{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .cq .qfoot .btn{padding:6px 10px;font-size:13px}
+  .cq-banner{top:6%;padding:10px 18px}.cq-banner>b{font-size:30px}
+}
+/* game view: full width, the map sits between the top bar and the controls */
+.phone.cqp-game{max-width:none;margin:0;width:100%}
+.cqp-body.game .cq-mapwrap{top:var(--hud,0px);bottom:var(--sheet,0px)}
+.cqp-body.game .cq-snd{bottom:12px}
+.cqp-body.game .cq-zooms{bottom:64px}
+.cqp-body.game .cq-fs{bottom:12px}
+.cq-howbtn svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+@media (orientation:landscape) and (max-height:560px){
+  .cqp-body.game .cq-mapwrap{top:0;bottom:0}
+  .cqp-hud .cq-me{font-size:11px;padding:4px 8px;gap:6px;flex-wrap:nowrap;overflow-x:auto}
+  .cqp-hud .cq-howbtn{font-size:0;padding:6px;flex:none}
+  .cqp-hud .cq-howbtn svg{width:18px;height:18px;margin:0}
+  .cqp-body.game .cq-snd{right:12px}
+  .cqp-body.game .cq-zooms{right:12px}
+}
+.btn[hidden]{display:none!important}
+@media (orientation:landscape) and (max-height:560px){.cq-side .cq-h{font-size:22px}.cq-side .cq-clock{font-size:28px}}
