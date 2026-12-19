@@ -20,6 +20,23 @@ def log(*a):
     with open(LOG, 'w') as f: f.write('\n'.join(log_lines) + '\n')
 
 
+def save(msg):
+    """Commit what is recorded so far and push it, so clips show up on the branch while the run goes on."""
+    if not os.environ.get('GITHUB_ACTIONS'): return
+    try:
+        g = lambda *a: subprocess.run(['git', '-C', ROOT, *a], check=False, capture_output=True, text=True)
+        g('config', 'user.name', 'github-actions[bot]'); g('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
+        g('add', 'audio', 'tools/voice/last-run.log')
+        if g('commit', '-m', msg + ' [skip ci]').returncode != 0: return
+        ref = os.environ.get('GITHUB_REF_NAME', '')
+        for _ in range(3):
+            g('pull', '--rebase', 'origin', ref)
+            if g('push', 'origin', 'HEAD:' + ref).returncode == 0: return
+            time.sleep(5)
+    except Exception as e:
+        log('save failed', repr(e)[:200])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ming', required=True, help='folder of the Ming-3.0-tts code')
@@ -42,6 +59,7 @@ def main():
     log(f'{len(lines)} lines, {len(todo)} to record, voice {a.voice}')
     if not todo: return
 
+    save('Narrator recording started')
     sys.path.insert(0, a.ming); os.chdir(a.ming)
     import torch
     torch.set_num_threads(os.cpu_count() or 4)
@@ -57,7 +75,7 @@ def main():
         tts = MingTTS(a.model, device='cpu', text_normalization=False); dtype = 'bfloat16'
     log(f'model ready in {time.time() - t0:.0f}s ({dtype}, {torch.get_num_threads()} threads)')
 
-    done = 0
+    done, last_save = 0, time.time()
     for x in todo:
         if (time.time() - t_start) / 60 > a.budget:
             log('time budget used up, stopping here'); break
@@ -76,6 +94,8 @@ def main():
             log('FAILED', x['text'][:70]); log(traceback.format_exc()[-1500:])
         os.makedirs(os.path.dirname(INDEX), exist_ok=True)
         json.dump(index, open(INDEX, 'w'), indent=1, ensure_ascii=False)
+        if done in (1, 4) or time.time() - last_save > 600:
+            save(f'Record narrator lines with Ming-3.0-tts ({len(index["lines"])} so far)'); last_save = time.time()
     log(f'recorded {done} of {len(todo)} in {(time.time() - t_start) / 60:.1f} min')
 
 
