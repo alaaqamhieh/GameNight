@@ -66,7 +66,7 @@ export function roll(C, from, to, rnd = Math.random) {
 // Returns the next message the side should send ({ t, ... }) or null.
 export function botMove(C, fid, rnd = Math.random) {
   if (C.phase === 'deploy') {
-    if (!(C.deploy?.[fid] > 0)) return null;
+    if (!(C.deploy?.[fid] > 0)) return C.ready?.[fid] ? null : { t: 'cdone' };
     const front = frontline(C, fid);
     return { t: 'cplace', id: front[Math.floor(rnd() * Math.min(2, front.length))] || ownedBy(C, fid)[0], n: Math.min(3, C.deploy[fid]) };
   }
@@ -75,6 +75,7 @@ export function botMove(C, fid, rnd = Math.random) {
   if (C.step === 'reinforce') {
     if (bestSet(hand) && (hand.length >= MAX_CARDS || rnd() < .7)) return { t: 'ctrade' };
     if (C.pool > 0) return { t: 'cplace', id: frontline(C, fid)[0] || ownedBy(C, fid)[0], n: C.pool };
+    return { t: 'cdone' };
   }
   if (C.step === 'move') return { t: 'cmove', n: C.pending.max };
   if (C.step === 'attack') {

@@ -122,7 +122,7 @@ function onMsg(m) {
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'team' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote)$/.test(m.t)) { MF.onMsg(pid, m); return; }
-  if (/^c(place|trade|attack|move|endatk|fort|end|sel)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
+  if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
   if (!S.q || S.phase !== 'q' || m.qi !== S.qi) return;
   const ms = Date.now() - S.qStart;
   if (m.t === 'prog') { S.prog[pid] = m.p; renderStatus(); return; }
