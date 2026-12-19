@@ -71,6 +71,7 @@ export const fx = {
   },
   sound: k => { try { SOUNDS[k]?.(); } catch {} },
   mute: m => muted = m,
+  audio: () => (muted ? null : ac()),
   confetti(ms = 4000) { if (reduce) return; ensure(); until = Date.now() + ms; go(); },
   burst() { if (reduce) return; ensure(); spawn(120, true); go(); }
 };

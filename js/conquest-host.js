@@ -8,6 +8,7 @@ import { fx } from './fx.js';
 import { ic, avi } from './icons.js';
 import { TERR, IDS, REALMS, mapSVG, realmIds, attachZoom, zoomBy } from './conquest-map.js';
 import { speak, pregen } from './narrator.js';
+import { playBattle, battleBusy, skipBattle } from './conquest-battle.js';
 // spoken instructions, fixed wording so the voice can be prepared ahead
 const VO = {
   place: 'Tap your own territories on your phone to place them, then press Done placing.',
@@ -62,7 +63,7 @@ export function coach(Q, name, you) {
 // Short full-width announcement on top of the page (not wiped by re-renders)
 export function banner(html, cls = '', ms = 2600, key = '') {
   // a new turn waits for the dice announcement to finish
-  if (key === 'turn' && !cls.includes('mission') && document.querySelector('.cq-banner.dicepop:not(.out)')) return void setTimeout(() => banner(html, cls, ms, key), 2200);
+  if (key === 'turn' && !cls.includes('mission') && document.querySelector('.cq-banner.dicepop:not(.out), .cqx:not(.out)')) return void setTimeout(() => banner(html, cls, ms, key), 2200);
   if (key) document.querySelectorAll(`.cq-banner[data-k="${key}"]`).forEach(x => x.remove());
   const d = document.createElement('div'); d.className = 'cq-banner ' + cls; d.dataset.k = key; d.innerHTML = html; document.body.append(d);
   setTimeout(() => d.classList.add('out'), ms - 350); setTimeout(() => d.remove(), ms);
@@ -79,6 +80,7 @@ export function battleHTML(L, fac) {
 export const STEP_NAME = { reinforce: 'Reinforce', attack: 'Attack', move: 'Move in', fortify: 'Regroup' };
 
 export function createConquest(ctx) {
+  let fastPlay = false;
   const tvZoom = { vb: null }; // TV map zoom (pinch on a touch screen or the mouse wheel)
   const C = () => ctx.S().cq;
   let tick = 0, animK = -1, prev = null; const fxAt = {};
@@ -131,6 +133,7 @@ export function createConquest(ctx) {
       <div class="mafopts">
         <label>${ic('timer')} Turn <select id="cqturn">${[[60, '1 min'], [90, '90 sec'], [120, '2 min'], [180, '3 min'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${v === c.turn ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('clock-12')} Length <select id="cqrounds">${[[5, '5 rounds (~30 min)'], [8, '8 rounds (~50 min)'], [12, '12 rounds (~75 min)'], [0, 'Until one side rules']].map(([v, l]) => `<option value="${v}" ${v === c.rounds ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>${ic('swords')} Battles <select id="cqbat">${[['full', 'Full scene'], ['short', 'Short scene'], ['off', 'Dice only']].map(([v, l]) => `<option value="${v}" ${v === (c.battles || 'full') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="tick"><input type="checkbox" id="cqmis" ${c.missions !== false ? 'checked' : ''}>${ic('target')} Secret missions</label>
         <label class="tick"><input type="checkbox" id="cqvoice" ${c.voice !== false ? 'checked' : ''}>${ic('volume-2')} Spoken instructions</label>
         <button class="btn small ghost" id="cqhow">${ic('info')}How to play</button>
@@ -142,6 +145,7 @@ export function createConquest(ctx) {
     $('#cqturn').onchange = e => { c.turn = +e.target.value; ctx.changed(); };
     $('#cqrounds').onchange = e => { c.rounds = +e.target.value; ctx.changed(); };
     $('#cqhow').onclick = howTo;
+    $('#cqbat').onchange = e => { c.battles = e.target.value; ctx.changed(); };
     $('#cqmis').onchange = e => { c.missions = e.target.checked; ctx.changed(); };
     $('#cqvoice').onchange = e => { c.voice = e.target.checked; ctx.changed(); if (c.voice) speak('I will explain each step of every turn out loud.'); };
   }
@@ -294,6 +298,8 @@ export function createConquest(ctx) {
   }
   function attack(fid, from, to, blitz) {
     const c = C(); if (c.step !== 'attack' || !canAttack(c, fid, from, to)) return false;
+    if (!fastPlay && battleBusy() && Date.now() < (c.busyUntil || 0)) return false; // one battle scene at a time
+    const snap = { own: { ...c.own }, arm: { ...c.arm } };
     const def = c.own[to], an = c.arm[from] - 1, dn = c.arm[to]; let r, al = 0, dl = 0, rolls = 0;
     do { r = roll(c, from, to); al += r.al; dl += r.dl; rolls++; } while (blitz && c.arm[to] > 0 && c.arm[from] >= 2);
     const won = c.arm[to] === 0, by = ctx.S().players[actor]?.name || '';
@@ -301,7 +307,9 @@ export function createConquest(ctx) {
     c.last = { from, to, att: fid, def, ad: r.ad, dd: r.dd, al, dl, won, an, dn, rolls, by: fac(fid).members.length > 1 ? by : '', k: ++c.k };
     c.sel = { from, to };
     const A = fac(fid).name, D = fac(def)?.name || 'the defenders';
-    banner(battleHTML(c.last, fac), 'dicepop ' + (won ? 'won' : ''), 4200, 'dice');
+    const cine = fastPlay || c.cfg.battles === 'off' ? 0 : playBattle(c.last, snap, fac, color, () => { c.busyUntil = 0; ctx.changed(); }, c.cfg.battles === 'short');
+    if (cine) { c.last.cine = cine; c.busyUntil = Date.now() + cine; if (c.deadline && !c.paused) c.deadline += cine; }
+    else banner(battleHTML(c.last, fac), 'dicepop ' + (won ? 'won' : ''), 4200, 'dice');
     if (won) {
       c.own[to] = fid; c.conquered = true;
       const min = r.ad.length, max = c.arm[from] - 1;
@@ -378,7 +386,8 @@ export function createConquest(ctx) {
   function autoTurn() {
     const c = C(); if (c.phase !== 'turn') return;
     const fid = c.order[c.cur];
-    for (let i = 0; i < 200 && C().phase === 'turn' && C().order[C().cur] === fid; i++) { const m = botMove(C(), fid); if (!m) break; act(fid, m); }
+    skipBattle(); fastPlay = true;
+    try { for (let i = 0; i < 200 && C().phase === 'turn' && C().order[C().cur] === fid; i++) { const m = botMove(C(), fid); if (!m) break; act(fid, m); } } finally { fastPlay = false; }
     ctx.changed(); ctx.render();
   }
 
@@ -396,7 +405,7 @@ export function createConquest(ctx) {
   // ---------- state for phones ----------
   function pub() {
     const c = C(); if (ctx.S().phase !== 'conquest') return { phase: 'setup', cfg: c.cfg };
-    return { phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, sel: c.sel, log: c.log, deploy: c.deploy, placed: c.placed, ready: c.ready, end: c.end, paused: !!c.paused, conquered: c.conquered, missionsOn: !!c.missions, leftMs: leftMs() };
+    return { phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, busy: Math.max(0, (c.busyUntil || 0) - Date.now()), sel: c.sel, log: c.log, deploy: c.deploy, placed: c.placed, ready: c.ready, end: c.end, paused: !!c.paused, conquered: c.conquered, missionsOn: !!c.missions, leftMs: leftMs() };
   }
   function leftMs() { const c = C(); return c.deadline ? Math.max(0, c.deadline - (c.paused || Date.now())) : 0; }
   function loop() {

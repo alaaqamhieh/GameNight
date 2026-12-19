@@ -12,7 +12,7 @@ let sel = { from: null, to: null }, selFor = '', zoomSt = { vb: null }, lastTap 
 export function conquestClock(Q) { endAt = Date.now() + (Q?.leftMs || 0); pausedNow = !!Q?.paused; }
 export function conquestKey(S, me) {
   const Q = S.cq || {};
-  return ['cq', showHow, misOpen, misSeen, myMis && JSON.stringify(myMis), Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
+  return ['cq', !!Q.busy, showHow, misOpen, misSeen, myMis && JSON.stringify(myMis), Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
 }
 
 export function vConquest({ S, me, send, frame, app }) {
@@ -30,7 +30,7 @@ export function vConquest({ S, me, send, frame, app }) {
     if (lastTurn && Q.phase === 'turn') { const cf = fac(Q.order[Q.cur]); if (cf.id === fid) { banner('<b>Your turn!</b><span>Place your new armies first</span>', 'turn mine', 2400, 'turn'); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } else banner(`<b style="color:${cf.color}">${esc(cf.name)}'s turn</b>`, 'turn', 1800, 'turn'); }
     lastTurn = tk; showHow = Q.phase === 'intro'; misOpen = false;
   }
-  const fresh = Q.last && Q.last.k !== lastK; if (fresh && lastK >= 0 && Q.last.att !== fid) banner(battleHTML(Q.last, fac), 'dicepop p ' + (Q.last.won ? 'won' : ''), 3400, 'dice'); if (Q.last) lastK = Q.last.k;
+  const fresh = Q.last && Q.last.k !== lastK; if (fresh && lastK >= 0) { if (Q.last.cine) { const L = Q.last; banner(`<small>Battle</small><b>Watch the TV</b><span>${esc(TERR[L.from].name)} attacks ${esc(TERR[L.to].name)}</span>`, 'turn', Math.min(3200, L.cine), 'tvbattle'); setTimeout(() => banner(battleHTML(L, fac), 'dicepop p ' + (L.won ? 'won' : ''), 3400, 'dice'), Math.round(L.cine * .66)); } else if (Q.last.att !== fid) banner(battleHTML(Q.last, fac), 'dicepop p ' + (Q.last.won ? 'won' : ''), 3400, 'dice'); } if (Q.last) lastK = Q.last.k;
   const now = Date.now(), anim = {};
   if (prev) for (const id in Q.own) { if (prev.own[id] !== Q.own[id]) fxAt[id] = { k: 'cap', t: now }; else if (prev.arm[id] !== Q.arm[id]) fxAt[id] = { k: Q.arm[id] > prev.arm[id] ? 'up' : 'down', t: now }; }
   prev = { own: { ...Q.own }, arm: { ...Q.arm } };
@@ -86,7 +86,7 @@ export function vConquest({ S, me, send, frame, app }) {
       head = `<p class="kicker">Your turn · Attack ${clock}</p><h2>${!a ? 'Tap where to attack from' : !b ? `From ${esc(TERR[a].name)}: tap a target` : `${esc(TERR[a].name)} → ${esc(TERR[b].name)}`}</h2><p class="cq-coach">${!a ? (targets.length ? 'Outlined territories have 2+ armies and an enemy next door. Tap one to attack from it. Or press Done attacking.' : 'None of your territories can attack (you need 2+ armies next to an enemy). Press Done attacking.') : !b ? 'Now tap an enemy territory next to it, or pick one below.' : 'Roll = one throw of the dice. Blitz = keep rolling until you win or run out. More armies than them = better odds.'}</p>`;
       const tchips = a && !b ? `<div class="cq-chips">${targets.map(t => `<button class="cq-chip" data-to="${t}" style="--fc:${color(Q.own[t])}">${esc(TERR[t].name)} <b>${Q.arm[t]}</b></button>`).join('')}</div>` : '';
       body = `${Q.last && Q.last.att === fid ? `<div class="cq-battle">${diceHTML(Q.last)}<p class="cq-res small">${Q.last.won ? 'Taken!' : `You lost ${Q.last.al}, they lost ${Q.last.dl}`}</p></div>` : ''}${tchips}
-        ${b ? `<div class="cq-odds small">${Q.arm[a] - 1} attacking vs ${Q.arm[b]} defending</div><div class="cq-btns two"><button class="btn big" id="cqroll">Roll</button><button class="btn big" id="cqblitz">Blitz</button></div>` : ''}
+        ${b ? `<div class="cq-odds small">${Q.arm[a] - 1} attacking vs ${Q.arm[b]} defending</div>${Q.busy ? '<p class="cq-coach">Battle on the TV. Roll again when it ends.</p>' : ''}<div class="cq-btns two"><button class="btn big" id="cqroll" ${Q.busy ? 'disabled' : ''}>Roll</button><button class="btn big" id="cqblitz" ${Q.busy ? 'disabled' : ''}>Blitz</button></div>` : ''}
         <div class="cq-btns"><button class="btn ghost full" id="cqdone">Done attacking</button></div>${handHTML}`;
     } else if (Q.step === 'move') {
       const p = Q.pending; if (count < p.min || count > p.max) count = p.max;
