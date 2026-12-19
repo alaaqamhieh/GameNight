@@ -125,9 +125,9 @@ let playing = null, queue = [];
 export const battleBusy = () => !!playing;
 
 // L: the battle record. snap: { own, arm } as they were before the dice. fac(fid) -> faction. color(fid) -> css.
-export function playBattle(L, snap, fac, color, onEnd, short = false) {
+export function playBattle(L, snap, fac, color, onEnd, short = false, stage = null) {
   if (reduce) { onEnd?.(); return 0; }
-  if (playing) { queue.push([L, snap, fac, color, onEnd, short]); if (queue.length > 2) queue.splice(0, queue.length - 2); return Math.round(BATTLE_MS * QUICK); }
+  if (playing) { queue.push([L, snap, fac, color, onEnd, short, stage]); if (queue.length > 2) queue.splice(0, queue.length - 2); return Math.round(BATTLE_MS * QUICK); }
   const speed = (queue.length || short ? QUICK : 1) * (window.__cqxSlow || 1), T = ms => Math.round(ms * speed), total = T(BATTLE_MS);
   const A = fac(L.att) || {}, D = fac(L.def) || { name: 'Defenders' }, ac = color(L.att), dc = color(L.def);
   const aArmy = armyHTML(L.an ?? 3, 'atk'), dArmy = armyHTML(L.dn ?? 2, 'def');
@@ -151,12 +151,15 @@ export function playBattle(L, snap, fac, color, onEnd, short = false) {
       <div class="cqx-result"></div>
     </div>
     <button class="btn ghost cqx-skip" type="button">Skip</button>`;
+  // on the 3D table the miniatures fight on the board itself; the overlay keeps the title, dice, result and score
+  const S3 = stage?.(L, snap, T) || null;
+  if (S3) ov.classList.add('b3');
   document.body.append(ov);
   const svg = ov.querySelector('.cq-map'), music = scoreFor(total / 1000), timers = [];
   const at = (ms, f) => timers.push(setTimeout(() => ov.isConnected && f(), T(ms)));
   let ended = false;
   const finish = () => {
-    if (ended) return; ended = true; timers.forEach(clearTimeout); music.stop();
+    if (ended) return; ended = true; timers.forEach(clearTimeout); music.stop(); S3?.end();
     ov.classList.add('out'); setTimeout(() => ov.remove(), 450);
     playing = null; onEnd?.();
     const next = queue.shift(); if (next) setTimeout(() => playBattle(...next), 200);
@@ -168,8 +171,8 @@ export function playBattle(L, snap, fac, color, onEnd, short = false) {
   // 1. camera dive
   requestAnimationFrame(() => ov.classList.add('st1'));
   const box = focusBox(L.from, L.to);
-  animVB(svg, [VX, VY, VW, VH], box, T(1700));
-  at(300, () => marchOnMap(svg, L.from, L.to, L.an ?? 3, ac, T(1900)));
+  if (S3) { S3.dive(T(1500)); at(300, () => S3.march(T(1900))); at(5600, () => S3.clash()); }
+  else { animVB(svg, [VX, VY, VW, VH], box, T(1700)); at(300, () => marchOnMap(svg, L.from, L.to, L.an ?? 3, ac, T(1900))); }
   // 2. battlefield and dice
   at(2100, () => { ov.classList.add('st2'); music.hit(); });
   const cubes = [...ov.querySelectorAll('.cube3')];
@@ -194,7 +197,7 @@ export function playBattle(L, snap, fac, color, onEnd, short = false) {
     const n = p === pairs - 1 ? null : 1; // last pair drops the rest of the losses
     const drop = (units, done, max, k) => { const left = units.filter(u => !u.classList.contains('down')); const c = k == null ? max - done : Math.min(k, max - done); if (c <= 0) return done; left.slice(-c).forEach((u, i) => setTimeout(() => u.classList.add('down'), i * 70)); return done + Math.max(0, c); };
     if (attWins) fd = drop(dUnits(), fd, fallD, n); else fa = drop(aUnits(), fa, fallA, n);
-    if (p === pairs - 1) { fa = drop(aUnits(), fa, fallA, null); fd = drop(dUnits(), fd, fallD, null); }
+    if (p === pairs - 1) { fa = drop(aUnits(), fa, fallA, null); fd = drop(dUnits(), fd, fallD, null); S3?.fall(); }
   });
   // 4. result
   at(6000 + pairs * 450 + 300, () => {
@@ -206,8 +209,9 @@ export function playBattle(L, snap, fac, color, onEnd, short = false) {
     r.innerHTML = `${L.won ? `<svg class="flag" viewBox="0 0 60 80"><path class="pole" d="M8 4 V78"/><path class="cloth" d="M10 6 Q30 0 52 8 Q42 16 52 26 Q30 20 10 26 Z"/></svg>` : `<svg class="shieldup" viewBox="0 0 60 70"><path d="M30 4 L54 12 V34 Q54 56 30 66 Q6 56 6 34 V12 Z"/></svg>`}<div>${msg}</div>`;
     ov.classList.add('st3', L.won ? 'won' : 'held');
     L.won ? (music.win(), fx.burst()) : music.lose();
+    S3?.result();
   });
-  at(BATTLE_MS - 1100, () => { ov.classList.add('pull'); animVB(svg, box, [VX, VY, VW, VH], T(900)); });
+  at(BATTLE_MS - 1100, () => { ov.classList.add('pull'); S3 ? S3.pull(T(1000)) : animVB(svg, box, [VX, VY, VW, VH], T(900)); });
   at(BATTLE_MS - 250, finish);
   return total;
 }

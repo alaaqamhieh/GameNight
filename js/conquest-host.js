@@ -9,6 +9,7 @@ import { ic, avi } from './icons.js';
 import { TERR, IDS, REALMS, LOOKS, VIEW, mapSVG, realmIds, attachZoom, zoomBy } from './conquest-map.js';
 import { speak, pregen } from './narrator.js';
 import { playBattle, battleBusy, skipBattle } from './conquest-battle.js';
+import { can3d, createBoard3D } from './board3d.js';
 import { winnerCard, shareCard } from './conquest-card.js';
 // spoken instructions, fixed wording so the voice can be prepared ahead
 export const CRIES = ['Charge!', 'For glory!', 'Hold nothing back!', 'Forward, together!', 'Victory or nothing!', 'Here we come!', 'Sound the drums!', 'No retreat!'];
@@ -17,6 +18,7 @@ export const todayKey = () => { const d = new Date(); return `${d.getFullYear()}
 function seeded(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
 const shuffleWith = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const VO = {
+  defroll: 'Defenders, tap your phone to roll your dice!',
   place: 'Tap your own territories on your phone to place them, then press Done placing.',
   attack: 'Now attack! Tap one of your territories with two or more armies, then an enemy territory next to it. Roll throws the dice once. Blitz keeps rolling. When you are finished, press Done attacking.',
   movein: 'Choose how many armies march in, then press Move.',
@@ -192,6 +194,8 @@ export function createConquest(ctx) {
       <div class="mafopts">
         <label>${ic('timer')} Turn <select id="cqturn">${[[60, '1 min'], [90, '90 sec'], [120, '2 min'], [180, '3 min'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${v === c.turn ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('clock-12')} Length <select id="cqrounds">${[[5, '5 rounds (~30 min)'], [8, '8 rounds (~50 min)'], [12, '12 rounds (~75 min)'], [0, 'Until one side rules']].map(([v, l]) => `<option value="${v}" ${v === c.rounds ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        ${can3d() ? `<label>${ic('layout-grid')} Board <select id="cqb3">${[['3d', '3D table'], ['flat', 'Flat map']].map(([v, l]) => `<option value="${v}" ${v === (c.board || '3d') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+<label>${ic('hand')} Dice <select id="cqdice">${[['tap', 'Players tap to roll'], ['auto', 'Automatic']].map(([v, l]) => `<option value="${v}" ${v === (c.dice || 'tap') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('swords')} Battles <select id="cqbat">${[['full', 'Full scene'], ['short', 'Short scene'], ['off', 'Dice only']].map(([v, l]) => `<option value="${v}" ${v === (c.battles || 'full') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('palette')} Map <select id="cqlook">${Object.entries(LOOKS).map(([v, l]) => `<option value="${v}" ${v === (c.look || 'classic') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="tick"><input type="checkbox" id="cqmis" ${c.missions !== false ? 'checked' : ''}>${ic('target')} Secret missions</label>
@@ -214,6 +218,8 @@ export function createConquest(ctx) {
     $('#cqrounds').onchange = e => { c.rounds = +e.target.value; ctx.changed(); };
     $('#cqhow').onclick = howTo;
     $('#cqbat').onchange = e => { c.battles = e.target.value; ctx.changed(); };
+    $('#cqdice') && ($('#cqdice').onchange = e => { c.dice = e.target.value; ctx.changed(); });
+    $('#cqb3') && ($('#cqb3').onchange = e => { c.board = e.target.value; ctx.changed(); });
     $('#cqlook').onchange = e => { c.look = e.target.value; ctx.changed(); };
     $('#cqmis').onchange = e => { c.missions = e.target.checked; ctx.changed(); };
     $('#cqev').onchange = e => { c.events = e.target.checked; ctx.changed(); };
@@ -411,9 +417,30 @@ export function createConquest(ctx) {
     log(`${fac(fid).name} traded cards for ${set.value} armies`);
     fx.sound('card'); return true;
   }
-  function attack(fid, from, to, blitz) {
+  // Dice duel: on a single Roll against people (not bots), the defenders throw their own dice from their phones.
+  // The attacker's tap on Roll is their throw. If the defenders don't tap in time, the dice roll for them.
+  const DUEL_MS = 7000; let duelK = 0, duelT = 0;
+  const humanSide = id => { const f = fac(id); return !!f && id !== NEUTRAL && !f.out && f.members.some(m => !String(m).startsWith('bot')); };
+  function resolveDuel(k) {
+    const c = C(), d = c.duel; if (!d || d.k !== k) return;
+    c.duel = null; clearTimeout(duelT); document.querySelectorAll('.cq-banner[data-k="duel"]').forEach(x => x.remove());
+    const left = d.until - Date.now(); if (c.deadline && !c.paused && left > 0) c.deadline -= left;
+    if (c.phase === 'turn' && c.order[c.cur] === d.fid && c.step === 'attack') attack(d.fid, d.from, d.to, false, true);
+    ctx.changed(); ctx.render();
+  }
+  function attack(fid, from, to, blitz, go) {
     const c = C(); if (c.step !== 'attack' || !canAttack(c, fid, from, to)) return false;
     if (!fastPlay && battleBusy() && Date.now() < (c.busyUntil || 0)) return false; // one battle scene at a time
+    if (c.duel) return false;
+    if (!blitz && !go && !fastPlay && (c.cfg.dice || 'tap') === 'tap' && humanSide(c.own[to])) {
+      const k = ++duelK, D = fac(c.own[to]);
+      c.duel = { k, fid, from, to, def: c.own[to], until: Date.now() + DUEL_MS };
+      if (c.deadline && !c.paused) c.deadline += DUEL_MS;
+      clearTimeout(duelT); duelT = setTimeout(() => resolveDuel(k), DUEL_MS);
+      banner(`<small>Dice duel</small><span class="evic">${ic('hand')}</span><b style="color:${D.color}">${esc(D.name)}</b><span>${esc(TERR[from].name)} attacks ${esc(TERR[to].name)}. Tap your phone to roll your defence!</span><i class="duelbar" style="--ms:${DUEL_MS}ms"></i>`, 'turn duel', DUEL_MS, 'duel');
+      fx.sound('nudge'); say(VO.defroll);
+      return true;
+    }
     const snap = { own: { ...c.own }, arm: { ...c.arm }, look: c.cfg.look };
     const tr = truceOf(c, fid, c.own[to]);
     if (tr) {
@@ -434,7 +461,7 @@ export function createConquest(ctx) {
     if (!c.big || al + dl > c.big.score) c.big = { score: al + dl, L: { ...c.last }, snap, round: c.round };
     c.sel = { from, to };
     const A = fac(fid).name, D = fac(def)?.name || 'the defenders';
-    const cine = fastPlay || c.cfg.battles === 'off' ? 0 : playBattle(c.last, snap, fac, color, () => { c.busyUntil = 0; ctx.changed(); }, c.cfg.battles === 'short');
+    const cine = fastPlay || c.cfg.battles === 'off' ? 0 : playBattle(c.last, snap, fac, color, () => { c.busyUntil = 0; ctx.changed(); }, c.cfg.battles === 'short', stage3d);
     if (cine) { c.last.cine = cine; c.busyUntil = Date.now() + cine; if (c.deadline && !c.paused) c.deadline += cine; }
     else banner(battleHTML(c.last, fac), 'dicepop ' + (won ? 'won' : ''), 4200, 'dice');
     if (won) {
@@ -497,6 +524,7 @@ export function createConquest(ctx) {
     const c = C(); if (ctx.S().phase !== 'conquest') return;
     const fid = fidOf(pid); if (!fid) return;
     if (m.t === 'ccheer') return cheer(pid, fid, m.s);
+    if (m.t === 'cdefroll') { const d = c.duel; if (d && d.def === fid) { fx.sound('place'); resolveDuel(d.k); } return; }
     if (m.t === 'cready' && (c.phase === 'intro' || c.phase === 'missions')) { (c.rdy ||= {})[pid] = 1; if (allRead()) { c.phase === 'intro' ? afterIntro() : beginDeploy(); } else { ctx.changed(); ctx.render(); } return; }
     actor = pid;
     if (act(fid, m)) { ctx.changed(); ctx.render(); }
@@ -599,7 +627,7 @@ export function createConquest(ctx) {
   function pub() {
     const c = C(); if (ctx.S().phase !== 'conquest') return { phase: 'setup', cfg: c.cfg };
     const now = Date.now();
-    return { show: c.show && c.phase === 'intro' ? { ...c.show, n: showScenes(c).length } : null, rdy: c.rdy, cries: c.cries, spy: c.spy, daily: c.daily, event: c.event, truces: (c.truces || []).filter(t => c.round < t.until), offers: (c.offers || []).filter(o => now - o.t < 45000), caps: c.caps, phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, busy: Math.max(0, (c.busyUntil || 0) - Date.now()), sel: c.sel, log: c.log, deploy: c.deploy, placed: c.placed, ready: c.ready, end: c.end, paused: !!c.paused, conquered: c.conquered, missionsOn: !!c.missions, leftMs: leftMs() };
+    return { duel: c.duel || null, show: c.show && c.phase === 'intro' ? { ...c.show, n: showScenes(c).length } : null, rdy: c.rdy, cries: c.cries, spy: c.spy, daily: c.daily, event: c.event, truces: (c.truces || []).filter(t => c.round < t.until), offers: (c.offers || []).filter(o => now - o.t < 45000), caps: c.caps, phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, busy: Math.max(0, (c.busyUntil || 0) - Date.now()), sel: c.sel, log: c.log, deploy: c.deploy, placed: c.placed, ready: c.ready, end: c.end, paused: !!c.paused, conquered: c.conquered, missionsOn: !!c.missions, leftMs: leftMs() };
   }
   function leftMs() { const c = C(); return c.deadline ? Math.max(0, c.deadline - (c.paused || Date.now())) : 0; }
   function loop() {
@@ -625,11 +653,12 @@ export function createConquest(ctx) {
   let replaying = false, repT = 0;
   function replay() {
     const c = C(); if (c.phase !== 'end' || replaying || !(c.hist || []).length) return;
+    if (B3 && use3d(c)) { flat2d = true; render(); }
     replaying = true; c.end.replayed = true; cam.manualUntil = 0; glide(null);
     const frames = [...c.hist, { r: c.round, o: IDS.map(id => Math.max(0, c.factions.findIndex(f => f.id === c.own[id]))).join('') }];
     const dt = Math.max(90, Math.min(650, 24000 / frames.length));
     const board = $('.cq-board'); board?.insertAdjacentHTML('beforeend', `<div class="cq-replay"><span class="evic">${ic('film')}</span><b>Midnight replay</b><span id="cqrr">Round 1</span><button class="btn small ghost" id="cqrskip">Skip</button></div>`);
-    const stop = () => { clearTimeout(repT); replaying = false; render(); };
+    const stop = () => { clearTimeout(repT); replaying = false; flat2d = false; render(); };
     $('#cqrskip') && ($('#cqrskip').onclick = () => { skipBattle(); stop(); });
     let i = 0;
     const step = () => {
@@ -648,6 +677,21 @@ export function createConquest(ctx) {
     };
     step();
   }
+  // ---------- 3D table (TV only; phones and the replay keep the flat map) ----------
+  let B3 = null, b3Loading = false, b3Failed = false, flat2d = false, b3Key = '';
+  const use3d = c => !flat2d && !b3Failed && (c.cfg.board || '3d') === '3d' && can3d() && ['deploy', 'turn', 'end'].includes(c.phase);
+  function ensure3d() {
+    if (B3 || b3Loading || b3Failed) return;
+    b3Loading = true;
+    const tmp = document.createElement('div'); tmp.className = 'b3d-park'; document.body.append(tmp);
+    createBoard3D(tmp).then(b => { B3 = b; b3Loading = false; render(); }).catch(e => { console.error('3D board', e); b3Failed = true; b3Loading = false; tmp.remove(); render(); });
+  }
+  function b3State(c, extra = {}) {
+    const fog = c.cfg.fog && c.phase !== 'end';
+    return { own: c.own, arm: c.arm, color, look: c.cfg.look, caps: capMarks(c), fog, ...extra };
+  }
+  // the battle hook: the soldiers on the table act out the fight the overlay narrates
+  const stage3d = (L, snap) => B3 && B3.el.isConnected && use3d(C()) ? B3.battle(L, b3State(C(), { own: snap.own, arm: snap.arm, hot: [L.to], arrow: { from: L.from, to: L.to, color: color(L.att) } })) : null;
   function render() {
     const S = ctx.S(), c = C(), ps = S.players;
     if (replaying && c.phase === 'end') return;
@@ -658,9 +702,11 @@ export function createConquest(ctx) {
     const anim = changes(c);
     const arrow = c.phase === 'turn' && c.sel?.from && c.sel?.to && c.step !== 'reinforce' && c.step !== 'fortify' ? { from: c.sel.from, to: c.sel.to, color: color(c.order[c.cur]) } : null;
     const map = mapSVG({ own: c.own, arm: c.arm, color, sel: c.sel?.from, hot, names: true, arrow, anim, figs: true, look: c.cfg.look, fog: c.cfg.fog && c.phase !== 'end' ? IDS : null, caps: capMarks(c), focus: curF?.id, targets: c.phase === 'turn' && c.step === 'move' && c.pending ? [c.pending.to] : [] });
+    const three = use3d(c); if (three) ensure3d();
+    const board3 = three && B3;
     if (c.phase === 'turn') {
       const ids = [c.sel?.from, c.sel?.to, c.step === 'move' ? c.pending?.to : null].filter(Boolean), key = [...new Set(ids)].join();
-      if (key !== cam.key) { cam.key = key; setTimeout(() => glide(ids.length ? focusVB(ids) : null), 0); }
+      if (key !== cam.key) { cam.key = key; setTimeout(() => board3 ? B3.focusOn(ids) : glide(ids.length ? focusVB(ids) : null), 0); }
     }
     if (c.phase === 'intro') { const first = !c.show.started; c.show.started = true; if (first) return playScene(0); return renderIntro(c); }
     if (c.phase === 'missions') return renderMissions(c);
@@ -690,12 +736,17 @@ export function createConquest(ctx) {
     if (c.phase === 'end') ctrls = `<button class="btn ghost" id="cqcard">${ic('share-2')}Winner picture</button>${(c.hist || []).length ? `<button class="btn ghost" id="cqreplay">${ic('film')}Replay</button>` : ''}<button class="btn ghost" id="cqlobby">Back to lobby</button><button class="btn big" data-next id="cqagain">${ic('rotate-ccw')}Rematch</button>`;
     else ctrls = `<button class="btn ghost" id="cqpause">${c.paused ? 'Resume' : 'Pause'}</button>${c.phase === 'turn' && c.deadline ? '<button class="btn ghost" id="cqplus">+30 sec</button>' : ''}${c.phase === 'turn' ? '<button class="btn ghost" id="cqskip" title="Let the computer finish this turn">Auto-play turn</button>' : '<button class="btn big" data-next id="cqgo">Start now</button>'}<button class="btn ghost" id="cqstop">End game</button>`;
     ctx.app().innerHTML = ctx.shell(`<main class="cq">
-      <section class="cq-board ${curF ? 'has-bar' : ''}">${curF ? tbar(c, curF) : ''}${map}<button class="btn small ghost cq-reset" id="cqreset" ${tvZoom.vb ? '' : 'hidden'}>Show whole map</button></section>
+      <section class="cq-board ${curF ? 'has-bar' : ''}">${curF ? tbar(c, curF) : ''}${board3 ? '<div class="cq-b3slot"></div>' : map}<button class="btn small ghost cq-reset" id="cqreset" ${tvZoom.vb ? '' : 'hidden'}>Show whole map</button></section>
       <aside class="cq-side">${head}${battle}<div class="cq-table"><div class="cq-row th"><span></span><span></span><span>Stars</span><span>Land</span><span>Armies</span><span></span></div>${rows}</div>
         <ul class="cq-log" aria-live="polite">${(c.log || []).slice(0, 4).map((x, i) => `<li class="${i === 0 ? 'new' : ''}">${esc(x)}</li>`).join('')}</ul></aside>
       <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="cqhow2">${ic('info')}Rules</button><span class="cq-vol"><button class="btn ghost" id="cqvolb" aria-expanded="${volOpen}">${ic(fx.vol() ? 'volume-2' : 'volume-x')}Sound</button><input type="range" id="cqvol" min="0" max="1" step="0.05" value="${fx.vol()}" aria-label="Volume" ${volOpen ? '' : 'hidden'}></span>${document.fullscreenEnabled ? `<button class="btn ghost" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}</div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-cq');
     $('#cqhow2').onclick = howTo;
-    attachZoom($('.cq-board .cq-map'), tvZoom, () => { cam.manualUntil = Date.now() + 20000; cancelAnimationFrame(cam.raf); const b = $('#cqreset'); if (b) b.hidden = !tvZoom.vb; });
+    if (board3) {
+      B3.attach($('.cq-b3slot'));
+      const st = b3State(c, { hot, arrow, focus: curF?.id }), k = JSON.stringify([st.own, st.arm, st.hot, st.arrow, st.focus, st.caps, st.fog]);
+      if (k !== b3Key) { b3Key = k; B3.update(st); }
+    }
+    if ($('.cq-board .cq-map')) attachZoom($('.cq-board .cq-map'), tvZoom, () => { cam.manualUntil = Date.now() + 20000; cancelAnimationFrame(cam.raf); const b = $('#cqreset'); if (b) b.hidden = !tvZoom.vb; });
     $('#cqreset').onclick = () => { cam.manualUntil = 0; cancelAnimationFrame(cam.raf); zoomBy(tvZoom, null); render(); };
     $('#cqvolb').onclick = () => { volOpen = !volOpen; $('#cqvol').hidden = !volOpen; $('#cqvolb').setAttribute('aria-expanded', volOpen); };
     $('#cqvol').oninput = e => { fx.setVol(e.target.value); $('#cqvolb').innerHTML = `${ic(fx.vol() ? 'volume-2' : 'volume-x')}Sound`; fx.sound('place'); };

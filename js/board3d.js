@@ -6,9 +6,9 @@ import { svgImage } from './conquest-card.js';
 
 const [VX, VY, VW, VH] = VIEW.split(' ').map(Number);
 const BW = 10, BH = BW * VH / VW; // board size in scene units
-const MTN = .32; // how high the tallest mountains rise
-const lightDevice = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
-export const can3d = () => { if (lightDevice) return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
+const MTN = .42; // how high the tallest mountains rise
+const lightDevice = typeof navigator === 'undefined' || /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
+export const can3d = () => { if (lightDevice || /[?&]flat\b/.test(location.search)) return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
 
 let THREE = null, knightGLB = null;
 async function libs() {
@@ -16,7 +16,7 @@ async function libs() {
   if (!knightGLB) knightGLB = await new THREE.GLTFLoader().loadAsync('models/knight.glb');
   return THREE;
 }
-const figsFor = n => n < 1 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3 : 4;
+const figsFor = n => n < 1 ? 0 : n <= 2 ? 1 : n <= 6 ? 2 : 3;
 const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 export async function createBoard3D(host) {
@@ -25,7 +25,7 @@ export async function createBoard3D(host) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
   el.append(renderer.domElement);
   const labels = document.createElement('div'); labels.className = 'b3d-labels'; el.append(labels);
   host.append(el);
@@ -35,7 +35,7 @@ export async function createBoard3D(host) {
   const camera = new T.PerspectiveCamera(38, 16 / 9, .1, 80);
 
   // lights: warm lamp over the table, cool fill from the sky
-  scene.add(new T.HemisphereLight(0xfff0d8, 0x1a140c, .75));
+  scene.add(new T.HemisphereLight(0xfff0d8, 0x2a2018, 1.0));
   const sun = new T.DirectionalLight(0xffe2b0, 2.2); sun.position.set(-4, 9, 5); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 30 }); sun.shadow.bias = -.0006;
   scene.add(sun);
@@ -74,11 +74,11 @@ export async function createBoard3D(host) {
       if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;
       // cape and shield wear the side's colour; the rest keeps its painted look
       if (/Cape|Shield|Cylinder\.010|Plane\.004/i.test(o.name)) o.material = team;
-      else { o.material = o.material.clone(); o.material.roughness = .55; }
+      else { o.material = o.material.clone(); o.material.roughness = .55; o.material.color.lerp(new T.Color(color), .28); }
     });
     // a round painted base, like a tabletop miniature
     const baseM = new T.Mesh(new T.CylinderGeometry(.42, .46, .08, 24), team); baseM.position.y = .04; baseM.castShadow = baseM.receiveShadow = true; fig.add(baseM);
-    fig.scale.setScalar(.2);
+    fig.scale.setScalar(.12);
     const mixer = new T.AnimationMixer(fig); mixers.add(mixer);
     const idle = mixer.clipAction(clips.Idle); idle.time = Math.random() * clips.Idle.duration; idle.timeScale = .7 + Math.random() * .3; idle.play();
     fig.userData = { mixer, cur: idle };
@@ -93,7 +93,7 @@ export async function createBoard3D(host) {
   const spot = id => { const [x, y] = TERR[id].real || TERR[id].at; return toWorld(x, y); };
   function toWorld(x, y) { const wx = (x - VX) / VW * BW - BW / 2, wz = (y - VY) / VH * BH - BH / 2; return new T.Vector3(wx, heightAt(wx, wz), wz); }
   // where each figure stands: a small arc behind the territory's army number
-  const slot = (c, i, n) => { const a = (i - (n - 1) / 2) * .9; return new T.Vector3(c.x + Math.sin(a) * .18 + (i - (n - 1) / 2) * .05, 0, c.z - .06 + Math.cos(a) * .05); };
+  const slot = (c, i, n) => { const k = i - (n - 1) / 2; return new T.Vector3(c.x + k * .11, 0, c.z - .1 - Math.abs(k) * .03); };
   function placeGroup(id, own, n, color) {
     let G = groups[id];
     if (!G) { G = groups[id] = { g: new T.Group(), figs: [], n: -1, color: null }; scene.add(G.g); }
@@ -102,7 +102,7 @@ export async function createBoard3D(host) {
     while (G.figs.length > want) { const f = G.figs.pop(); G.g.remove(f); mixers.delete(f.userData.mixer); }
     while (G.figs.length < want) { const f = makeFig(color); G.figs.push(f); G.g.add(f); }
     const c = spot(id);
-    G.figs.forEach((f, i) => { const p = slot(c, i, G.figs.length); p.y = heightAt(p.x, p.z); f.position.copy(p); f.rotation.y = Math.PI + (Math.random() - .5) * .5; });
+    G.figs.forEach((f, i) => { const p = slot(c, i, G.figs.length); p.y = heightAt(p.x, p.z); f.position.copy(p); f.rotation.y = f.userData.rot ??= Math.PI * .1 + (Math.random() - .5) * .6; });
     G.n = n;
   }
 
@@ -147,7 +147,7 @@ export async function createBoard3D(host) {
   // ---------- camera ----------
   const camState = { pos: new T.Vector3(0, 9.2, 7.6), look: new T.Vector3(0, 0, .35) };
   const camGoal = { pos: camState.pos.clone(), look: camState.look.clone(), t0: 0, d: 1, from: null };
-  const wide = () => { const asp = el.clientWidth / Math.max(1, el.clientHeight); const k = Math.max(1, 1.62 / asp); return { pos: new T.Vector3(0, 9.4 * k, 7.4 * k), look: new T.Vector3(0, 0, .4) }; };
+  const wide = () => { const asp = el.clientWidth / Math.max(1, el.clientHeight); const k = Math.max(1, 1.62 / asp); return { pos: new T.Vector3(0, 8.3 * k, 8.1 * k), look: new T.Vector3(0, 0, .55) }; };
   function glide(to, ms = 1300) { camGoal.from = { pos: camState.pos.clone(), look: camState.look.clone() }; camGoal.pos = to.pos; camGoal.look = to.look; camGoal.t0 = performance.now(); camGoal.d = ms; }
   function focusOn(ids, close = 1) {
     if (!ids || !ids.length) return glide(wide());
@@ -173,43 +173,78 @@ export async function createBoard3D(host) {
     for (const b of battlers) b(dt, now);
     renderer.render(scene, camera);
     // labels
-    if (frame % 2 === 0) { const w = el.clientWidth, h = el.clientHeight; for (const id in tags) { const t = tags[id], [x, y] = TERR[id].at; v.copy(toWorld(x, y)); v.y += .05; v.project(camera); const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; t.style.transform = `translate(${(v.x * .5 + .5) * w}px,${(-v.y * .5 + .5) * h}px) translate(-50%,-50%)`; t.style.opacity = vis ? '' : 0; } }
+    if (frame % 2 === 0) { const w = el.clientWidth, h = el.clientHeight; for (const id in tags) { const t = tags[id], [x, y] = TERR[id].at; v.copy(toWorld(x, y)); v.z += .1; v.y += .03; v.project(camera); const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; t.style.transform = `translate(${(v.x * .5 + .5) * w}px,${(-v.y * .5 + .5) * h}px) translate(-50%,-50%)`; t.style.opacity = vis ? '' : 0; } }
   }
   const battlers = new Set();
   resize(); raf = requestAnimationFrame(tick);
 
   // ---------- public ----------
-  let state = null;
-  async function update(st) {
-    state = st; await paint(st);
-    for (const id of IDS) { const n = st.arm[id] || 0, col = st.color(st.own[id]); placeGroup(id, st.own[id], n, col); tag(id, n, col, st.caps?.[id]); }
+  let state = null, frozen = false, pendingSt = null;
+  function placeAll(st) {
+    for (const id of IDS) {
+      const n = st.arm[id] || 0, col = st.color(st.own[id]);
+      placeGroup(id, st.own[id], st.fog ? 1 : n, col); tag(id, st.fog ? '?' : n, col, st.caps?.[id]);
+    }
   }
-  // a battle on the table: attackers march over, both sides fight, the losers fall, the winners cheer
-  function battle(L, timeline) {
-    const A = groups[L.from], D = groups[L.to]; if (!A || !D) return;
-    const att = A.figs.slice(0, Math.max(1, Math.min(3, A.figs.length))), def = D.figs.slice();
-    const pa = spot(L.from), pd = spot(L.to), dir = new T.Vector3().subVectors(pd, pa).normalize();
-    const mid = new T.Vector3().lerpVectors(pa, pd, .5);
-    // low camera from the side of the fight
-    const side = new T.Vector3(-dir.z, 0, dir.x);
-    const camAt = { pos: mid.clone().add(side.clone().multiplyScalar(1.6)).add(new T.Vector3(0, .9, 0)).add(dir.clone().multiplyScalar(-.3)), look: mid.clone().add(new T.Vector3(0, .12, 0)) };
-    const start = att.map(f => f.position.clone()), face = Math.atan2(dir.x, dir.z);
+  async function apply(st) { state = st; const first = !land; placeAll(st); await paint(st); if (first) placeAll(st); }
+  function update(st) { if (frozen) { pendingSt = st; return; } return apply(st); }
+  // a battle on the table: the camera drops to the border, the attackers march over, both sides fight,
+  // the losers fall, the winners cheer, then the camera pulls back and the board catches up
+  function battle(L, st) {
+    apply(st); frozen = true; pendingSt = null;
+    el.classList.add('full'); labels.classList.add('dim');
+    const A = groups[L.from], D = groups[L.to];
+    const att = A ? A.figs.slice(0, Math.max(1, Math.min(3, A.figs.length))) : [], def = D ? D.figs.slice() : [];
+    const pa = spot(L.from), pd = spot(L.to), dir = new T.Vector3().subVectors(pd, pa).setY(0).normalize();
+    const mid = new T.Vector3().lerpVectors(pa, pd, .55), side = new T.Vector3(-dir.z, 0, dir.x);
+    const dist = Math.max(2.1, pa.distanceTo(pd) * 1.8);
+    const camAt = { pos: mid.clone().addScaledVector(side, dist * .85).addScaledVector(dir, -dist * .4).add(new T.Vector3(0, dist * .7, 0)), look: mid.clone().add(new T.Vector3(0, .05, 0)) };
+    const face = Math.atan2(dir.x, dir.z);
     att.forEach(f => f.rotation.y = face); def.forEach(f => f.rotation.y = face + Math.PI);
-    const goal = att.map((f, i) => { const p = pd.clone().add(dir.clone().multiplyScalar(-.32)).add(side.clone().multiplyScalar((i - (att.length - 1) / 2) * .14)); p.y = heightAt(p.x, p.z); return p; });
+    const start = att.map(f => f.position.clone());
+    const goal = att.map((f, i) => { const q = pd.clone().addScaledVector(dir, -.2).addScaledVector(side, (i - (att.length - 1) / 2) * .09); q.y = heightAt(q.x, q.z); return q; });
     let march = null;
-    const steps = {
-      dive: () => glide(camAt, 1500),
-      march: ms => { att.forEach(f => act(f, 'Running_A', { loop: true })); const t0 = performance.now(); march = (dt, now) => { const k = Math.min(1, (now - t0) / ms); att.forEach((f, i) => { f.position.lerpVectors(start[i], goal[i], ease(k)); f.position.y = heightAt(f.position.x, f.position.z); }); if (k >= 1) { battlers.delete(march); att.forEach(f => act(f, 'Idle', { loop: true })); } }; battlers.add(march); },
-      clash: () => { att.forEach((f, i) => setTimeout(() => act(f, '1H_Melee_Attack_Chop', { once: () => act(f, 'Idle', { loop: true }) }), i * 120)); def.forEach((f, i) => setTimeout(() => act(f, 'Block', { once: () => act(f, 'Idle', { loop: true }) }), 80 + i * 110)); },
-      fall: (sideK, n) => { const list = (sideK === 'a' ? att : def).filter(f => !f.userData.down); list.slice(0, n).forEach((f, i) => setTimeout(() => { f.userData.down = true; act(f, 'Hit_A', { once: () => act(f, 'Death_A') }); }, i * 160)); },
-      result: won => { const win = (won ? att : def).filter(f => !f.userData.down); win.forEach((f, i) => setTimeout(() => act(f, 'Cheer', { once: () => act(f, 'Idle', { loop: true }) }), i * 90)); },
-      end: () => { battlers.delete(march); glide(wide(), 1400); }
+    const later = (ms, f) => setTimeout(f, ms);
+    return {
+      dive: ms => glide(camAt, ms),
+      march: ms => {
+        att.forEach(f => act(f, 'Running_A', { loop: true }));
+        const t0 = performance.now();
+        march = (dt, now) => {
+          const k = Math.min(1, (now - t0) / ms);
+          att.forEach((f, i) => { f.position.lerpVectors(start[i], goal[i], ease(k)); f.position.y = heightAt(f.position.x, f.position.z); });
+          if (k >= 1) { battlers.delete(march); att.forEach(f => act(f, 'Idle', { loop: true })); }
+        };
+        battlers.add(march);
+        // the camera follows the column in
+        glide({ pos: camAt.pos.clone().addScaledVector(dir, dist * .2).add(new T.Vector3(0, -dist * .18, 0)), look: pd.clone().add(new T.Vector3(0, .05, 0)) }, ms + 400);
+      },
+      clash: () => {
+        const swing = () => { att.forEach((f, i) => later(i * 140, () => act(f, '1H_Melee_Attack_Chop', { once: () => act(f, 'Idle', { loop: true }) }))); def.forEach((f, i) => later(90 + i * 120, () => act(f, 'Block', { once: () => act(f, 'Idle', { loop: true }) }))); };
+        swing(); later(650, swing);
+      },
+      fall: () => {
+        const nA = att.length, nD = def.length;
+        const fa = L.al >= (L.an ?? 0) ? nA : Math.min(nA - 1, Math.round(L.al / Math.max(1, L.an ?? 1) * nA));
+        const fd = L.won ? nD : Math.min(nD - 1, Math.round(L.dl / Math.max(1, L.dn ?? 1) * nD));
+        const drop = (list, n) => list.slice(-n).forEach((f, i) => later(i * 170, () => { f.userData.down = true; act(f, 'Hit_A', { once: () => act(f, 'Death_A') }); }));
+        if (fa > 0) drop(att, fa); if (fd > 0) drop(def, fd);
+      },
+      result: () => { const win = (L.won ? att : def).filter(f => !f.userData.down); win.forEach((f, i) => later(250 + i * 110, () => act(f, 'Cheer', { once: () => act(f, 'Idle', { loop: true }) }))); },
+      pull: ms => glide(wide(), ms),
+      end: () => {
+        battlers.delete(march);
+        el.classList.remove('full'); labels.classList.remove('dim');
+        // fresh figures for the two territories, then catch up with whatever happened meanwhile
+        for (const id of [L.from, L.to]) { const G = groups[id]; if (G) G.color = null; }
+        frozen = false; const next = pendingSt || state; pendingSt = null; apply(next);
+        glide(wide(), 900);
+      }
     };
-    return steps;
   }
   function dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); el.remove(); }
   glide(wide(), 10);
-  return { el, update, focusOn, battle, dispose, resize, attach(parent) { if (el.parentNode !== parent) parent.append(el); resize(); } };
+  return { el, update, focusOn: ids => { if (!frozen) focusOn(ids); }, battle, dispose, resize, attach(parent) { if (el.parentNode !== parent) parent.append(el); resize(); } };
 }
 
 // a simple procedural wood grain for the table and frame

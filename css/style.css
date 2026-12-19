@@ -1302,3 +1302,30 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cq-rb b{font-family:var(--disp);font-size:22px;color:var(--gold)}
 .cq-rb span{font-size:14px;opacity:.85;line-height:1.35}
 .cq-starsum{font-weight:600;margin-left:10px}
+
+/* 3D table */
+.cq-b3slot{position:relative;flex:1;min-height:0;width:100%;height:100%;border-radius:18px;overflow:hidden}
+.cq-board.has-bar .cq-b3slot{height:calc(100vh - 226px)}
+.b3d{position:absolute;inset:0;overflow:hidden;background:#07080b}
+.b3d canvas{display:block;width:100%!important;height:100%!important}
+.b3d.full{position:fixed;inset:0;z-index:119;border-radius:0}
+.b3d-park{position:fixed;left:-9999px;top:0;width:800px;height:450px}
+.b3d-labels{position:absolute;inset:0;pointer-events:none;transition:opacity .4s}
+.b3d-labels.dim{opacity:.35}
+.b3d-tag{position:absolute;left:0;top:0;min-width:21px;height:21px;padding:0 5px;border-radius:99px;display:grid;place-items:center;font:800 12px/1 Inter,system-ui,sans-serif;color:#fff;background:#0b0b0fcc;border:2px solid var(--fc);box-shadow:0 2px 8px #0009;will-change:transform}
+.b3d-tag.cap::after{content:"";position:absolute;top:-7px;right:-7px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid #0b0b0f}
+.cqx.b3{background:transparent}
+.cqx.b3 .cqx-cam,.cqx.b3 .cqx-side,.cqx.b3 .cqx-ground,.cqx.b3 .cqx-dust{display:none}
+.cqx.b3 .cqx-vig{background:radial-gradient(ellipse at 50% 55%,transparent 50%,#000a 100%)}
+.cqx.b3 .cqx-field{height:100%}
+.cqx.b3 .cqx-title{top:2.5%;font-size:clamp(20px,2.6vw,40px)}
+.cqx.b3 .cqx-dice{top:13%}
+.cq-banner.duel .duelbar{display:block;height:4px;border-radius:4px;margin-top:10px;background:var(--gold);transform-origin:left;animation:cqduel var(--ms) linear forwards}
+@keyframes cqduel{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.cq-defroll{position:relative;margin:10px 0;padding:16px;border-radius:20px;background:linear-gradient(160deg,#2a1414,#120c0c);border:2px solid var(--fc);text-align:center;animation:cqdefin .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes cqdefin{from{transform:scale(.9);opacity:0}}
+.cq-defroll p{margin:0 0 10px;font-weight:600}
+.cq-bigdie{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px;border-radius:18px;border:0;background:var(--gold);color:#1a1408;font:800 20px/1.1 Inter,system-ui,sans-serif;cursor:pointer;animation:cqshake 1.1s ease-in-out infinite}
+.cq-bigdie .dd{display:flex;gap:10px}.cq-bigdie .dd .die{width:46px;height:46px}
+@keyframes cqshake{0%,70%,100%{transform:none}75%{transform:rotate(-4deg)}85%{transform:rotate(4deg)}95%{transform:rotate(-2deg)}}
+.cq-defroll small{display:block;margin-top:8px;opacity:.75}

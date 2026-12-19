@@ -4,7 +4,7 @@ import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
 import { TERR, IDS, REALMS, mapSVG, attachZoom, zoomBy, focusOn } from './conquest-map.js';
 import { CARD, MAX_CARDS, NEUTRAL, NEUTRAL_COLOR, ownedBy, income, stars, bestSet, attackFrom, targetsOf, reach, EVENTS, eventText, truceOf } from './conquest-rules.js';
-import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner, battleHTML, CRIES, showList, showExample, showBlitz, showGoal } from './conquest-host.js';
+import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner, battleHTML, CRIES, showList, showExample, showBlitz, showGoal, die } from './conquest-host.js';
 import { winnerCard, shareCard } from './conquest-card.js';
 
 let rulesOpen = false, cheerK = -1, cheerUntil = 0, myTurnNow = false, clockT = 0, endAt = 0, pausedNow = false, myMis = null, misOpen = false, misSeen = false;
@@ -14,7 +14,7 @@ let truceOpen = false, cryOpen = false, spyOpen = false, sheetMin = false, gameF
 export function conquestClock(Q) { endAt = Date.now() + (Q?.leftMs || 0); pausedNow = !!Q?.paused; }
 export function conquestKey(S, me) {
   const Q = S.cq || {};
-  return ['cq', rulesOpen, JSON.stringify(S.cq?.show || null), cheerUntil > Date.now(), !!(S.cq?.rdy || {})[me], sheetMin, truceOpen, cryOpen, spyOpen, JSON.stringify(Q.cries || {}), JSON.stringify(Q.spy || null), JSON.stringify(Q.offers || []), JSON.stringify(Q.truces || []), Q.event?.id, !!Q.busy, showHow, misOpen, misSeen, myMis && JSON.stringify(myMis), Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
+  return ['cq', Q.duel?.k || 0, rulesOpen, JSON.stringify(S.cq?.show || null), cheerUntil > Date.now(), !!(S.cq?.rdy || {})[me], sheetMin, truceOpen, cryOpen, spyOpen, JSON.stringify(Q.cries || {}), JSON.stringify(Q.spy || null), JSON.stringify(Q.offers || []), JSON.stringify(Q.truces || []), Q.event?.id, !!Q.busy, showHow, misOpen, misSeen, myMis && JSON.stringify(myMis), Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
 }
 
 export function vConquest({ S, me, send, frame, app }) {
@@ -94,7 +94,7 @@ export function vConquest({ S, me, send, frame, app }) {
       body = `${handHTML}${set ? `<div class="cq-btns"><button class="btn full ${must ? '' : 'ghost'}" id="cqtrade">Trade 3 cards for +${set.value}</button></div>` : ''}${must ? '' : placeCtl()}`;
     } else if (Q.step === 'attack') {
       const a = sel.from, b = sel.to && targets.includes(sel.to) ? sel.to : null;
-      head = `<p class="kicker">Your turn · Attack ${clock}</p><h2>${!a ? 'Tap where to attack from' : !b ? `From ${esc(TERR[a].name)}: tap a target` : `${esc(TERR[a].name)} → ${esc(TERR[b].name)}`}</h2><p class="cq-coach">${!a ? (targets.length ? 'Outlined territories have 2+ armies and an enemy next door. Tap one to attack from it. Or press Done attacking.' : 'None of your territories can attack (you need 2+ armies next to an enemy). Press Done attacking.') : !b ? 'Now tap an enemy territory next to it, or pick one below.' : 'Roll = one throw of the dice. Blitz = keep rolling until you win or run out. More armies than them = better odds.'}</p>`;
+      head = `<p class="kicker">Your turn · Attack ${clock}</p><h2>${!a ? 'Tap where to attack from' : !b ? `From ${esc(TERR[a].name)}: tap a target` : `${esc(TERR[a].name)} → ${esc(TERR[b].name)}`}</h2><p class="cq-coach">${!a ? (targets.length ? 'Outlined territories have 2+ armies and an enemy next door. Tap one to attack from it. Or press Done attacking.' : 'None of your territories can attack (you need 2+ armies next to an enemy). Press Done attacking.') : !b ? 'Now tap an enemy territory next to it, or pick one below.' : 'Roll = one throw of the dice (or shake your phone). Blitz = keep rolling until you win or run out. More armies than them = better odds.'}</p>`;
       const tchips = a && !b ? `<div class="cq-chips">${targets.map(t => `<button class="cq-chip" data-to="${t}" style="--fc:${color(Q.own[t])}">${esc(TERR[t].name)} <b>${Q.arm[t]}</b></button>`).join('')}</div>` : '';
       body = `${Q.last && Q.last.att === fid ? `<div class="cq-battle">${diceHTML(Q.last)}<p class="cq-res small">${Q.last.won ? 'Taken!' : `You lost ${Q.last.al}, they lost ${Q.last.dl}`}</p></div>` : ''}${tchips}
         ${b ? `<div class="cq-odds small">${Q.arm[a] - 1} attacking vs ${Q.arm[b]} defending</div>${Q.busy ? '<p class="cq-coach">Battle on the TV. Roll again when it ends.</p>' : ''}<div class="cq-btns two">${truceOf(Q, fid, Q.own[b]) ? `<p class="cq-warn small">${ic('handshake')} You have a truce with ${esc(fac(Q.own[b])?.name || '')}. Attacking breaks it and costs you a card.</p>` : ''}<button class="btn big" id="cqroll" ${Q.busy ? 'disabled' : ''}>Roll</button><button class="btn big" id="cqblitz" ${Q.busy ? 'disabled' : ''}>Blitz</button></div>` : ''}
@@ -122,6 +122,12 @@ export function vConquest({ S, me, send, frame, app }) {
   if (LB && LB.cine && Q.busy > 0 && cheerK !== LB.k) { cheerK = LB.k; cheerUntil = Date.now() + Q.busy; setTimeout(() => { if (cheerK === LB.k) vConquest({ S, me, send, frame, app }); }, Q.busy + 250); }
   const cheering = !!(mine && LB && LB.cine && cheerUntil > Date.now() && cheerK === LB.k && !inFight && Q.phase === 'turn');
   const cheerBox = cheering ? `<div class="cq-cheerp"><p>${ic('megaphone')}Cheer them on</p><div class="cq-btns two"><button class="btn" data-cheer="a" style="--fc:${color(LB.att)}">${esc(fac(LB.att)?.name || '')}</button><button class="btn" data-cheer="d" style="--fc:${color(LB.def)}">${esc(fac(LB.def)?.name || 'Defenders')}</button></div></div>` : '';
+  // dice duel: the defenders throw their own dice
+  const D = Q.phase === 'turn' && Q.duel, defending = !!(D && fid && D.def === fid), waitingDef = !!(D && fid && D.fid === fid);
+  if (defending && duelSeen !== D.k) { duelSeen = D.k; if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120]); fx.sound('nudge'); }
+  const duelBox = defending ? `<div class="cq-defroll" style="--fc:${color(D.fid)}"><p><b style="color:${color(D.fid)}">${esc(fac(D.fid)?.name || '')}</b> attacks your ${esc(TERR[D.to].name)}!</p><button class="cq-bigdie" id="cqdefroll"><span class="dd">${die(6, 'def')}${die(3, 'def')}</span>Tap or shake to defend</button><small id="cqdefleft">The dice roll by themselves in a few seconds</small></div>`
+    : waitingDef ? `<div class="cq-defroll" style="--fc:${color(D.def)}"><p>Waiting for <b style="color:${color(D.def)}">${esc(fac(D.def)?.name || '')}</b> to roll their defence…</p></div>` : '';
+  shakeDo = defending ? () => send('cdefroll') : null;
   const offersIn = truceOn ? (Q.offers || []).filter(o => o.to === fid) : [];
   const offerBox = offersIn.slice(0, 1).map(o => `<div class="cq-offer" style="--fc:${color(o.from)}">${ic('handshake')}<div><b>${esc(fac(o.from)?.name || '')} offers a truce</b><span>No attacks between you until round ${Q.round + 2}. Breaking it costs a card.${offersIn.length > 1 ? ` ${offersIn.length - 1} more offer${offersIn.length > 2 ? 's' : ''} after this one.` : ''}</span><div class="cq-btns two"><button class="btn ghost" data-tno="${o.from}">No thanks</button><button class="btn" data-tyes="${o.from}">Accept</button></div></div></div>`).join('');
   const others = truceOn ? Q.factions.filter(f => !f.out && f.id !== fid && f.id !== NEUTRAL) : [];
@@ -144,8 +150,8 @@ export function vConquest({ S, me, send, frame, app }) {
   const mapHTML = game ? map.replace('class="cq-map', 'class="cq-map fill') : map;
   const wrap = `<div class="cq-mapwrap">${mapHTML}${document.fullscreenEnabled ? `<button class="cq-fs" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}<button class="cq-zoom cq-snd" id="cqsnd" aria-label="${fx.vol() ? 'Turn sound off' : 'Turn sound on'}">${ic(fx.vol() ? 'volume-2' : 'volume-x')}</button><div class="cq-zooms"><button class="cq-zoom" id="cqzoom" aria-label="Zoom in">+</button>${zoomSt.vb ? '<button class="cq-zoom" id="cqzoomout" aria-label="Zoom out">−</button>' : ''}</div><p class="cq-pinch">${zoomSt.vb ? 'Drag to move around' : 'Pinch with two fingers to zoom'}</p></div>`;
   app.innerHTML = game
-    ? frame(`<section class="pbody cqp-body game">${wrap}<div class="cqp-hud">${me2}<div class="cqp-pop">${cheerBox}${offerBox}${spyBox}${cryBox}${truceBox}${misBox}${howBox}</div></div><div class="cqp-sheet ${sheetMin ? 'min' : ''}"><button class="cqp-grab" id="cqgrab" aria-label="${sheetMin ? 'Show controls' : 'Hide controls'}"><i></i></button><div class="cq-head">${head}${evChip}</div>${body}</div></section>`, 'cqp cqp-game')
-    : frame(`<section class="pbody cqp-body">${me2}${cheerBox}${offerBox}${spyBox}${cryBox}${truceBox}${misBox}${howBox}<div class="cq-head">${head}${evChip}</div>
+    ? frame(`<section class="pbody cqp-body game">${wrap}<div class="cqp-hud">${me2}<div class="cqp-pop">${duelBox}${cheerBox}${offerBox}${spyBox}${cryBox}${truceBox}${misBox}${howBox}</div></div><div class="cqp-sheet ${sheetMin ? 'min' : ''}"><button class="cqp-grab" id="cqgrab" aria-label="${sheetMin ? 'Show controls' : 'Hide controls'}"><i></i></button><div class="cq-head">${head}${evChip}</div>${body}</div></section>`, 'cqp cqp-game')
+    : frame(`<section class="pbody cqp-body">${me2}${duelBox}${cheerBox}${offerBox}${spyBox}${cryBox}${truceBox}${misBox}${howBox}<div class="cq-head">${head}${evChip}</div>
     ${wrap}${body}</section>`, 'cqp');
 
   // ---------- wiring ----------
@@ -200,7 +206,9 @@ export function vConquest({ S, me, send, frame, app }) {
   $$('[data-to]').forEach(b => b.onclick = () => { sel.to = b.dataset.to; send('csel', sel); rerender(); });
   $$('[data-place]').forEach(b => b.onclick = () => { const n = +b.dataset.place; for (let i = 0; i < n; i++) stack.push(lastTap); send('cplace', { id: lastTap, n }); b.disabled = true; });
   $('#cqtrade') && ($('#cqtrade').onclick = e => { send('ctrade'); e.target.disabled = true; });
-  $('#cqroll') && ($('#cqroll').onclick = e => { send('cattack', { from: sel.from, to: sel.to }); e.target.disabled = true; buzz(); });
+  $('#cqroll') && ($('#cqroll').onclick = e => { askMotion(); send('cattack', { from: sel.from, to: sel.to }); e.target.disabled = true; buzz(); });
+  $('#cqdefroll') && ($('#cqdefroll').onclick = e => { askMotion(); send('cdefroll'); e.currentTarget.disabled = true; buzz(); });
+  if (!shakeDo && $('#cqroll') && !$('#cqroll').disabled) shakeDo = () => $('#cqroll')?.click();
   $('#cqblitz') && ($('#cqblitz').onclick = e => { send('cattack', { from: sel.from, to: sel.to, blitz: true }); e.target.disabled = true; buzz(); });
   $('#cqdone') && ($('#cqdone').onclick = () => send('cendatk'));
   $('#cqend') && ($('#cqend').onclick = e => { send('cend'); e.target.disabled = true; });
@@ -213,6 +221,14 @@ export function vConquest({ S, me, send, frame, app }) {
   if (cl) { const f = () => { const s = Math.max(0, Math.ceil((endAt - Date.now()) / 1000)); cl.textContent = pausedNow ? 'Paused' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; cl.classList.toggle('hurry', s <= 10); }; f(); clockT = setInterval(f, 500); }
 }
 const buzz = () => { if (navigator.vibrate) navigator.vibrate(15); };
+// shake to roll: a hard shake does what the dice button on screen does (defend, or Roll on your turn)
+let duelSeen = 0, shakeDo = null, shakeAt = 0, motionAsked = false;
+function askMotion() { if (motionAsked) return; motionAsked = true; try { const r = window.DeviceMotionEvent?.requestPermission; if (r) r.call(DeviceMotionEvent).catch(() => {}); } catch {} }
+if (typeof window !== 'undefined') addEventListener('devicemotion', e => {
+  const a = e.acceleration?.x != null ? e.acceleration : null, g = e.accelerationIncludingGravity;
+  const m = a ? Math.hypot(a.x || 0, a.y || 0, a.z || 0) : g ? Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.8) : 0;
+  if (m > 17 && shakeDo && Date.now() - shakeAt > 1500) { shakeAt = Date.now(); const f = shakeDo; shakeDo = null; buzz(); f(); }
+});
 // tab title blinks "Your turn" while the phone is on another app or tab
 let titleT = 0; const baseTitle = document.title;
 function flashTitle() { clearInterval(titleT); let on = false; titleT = setInterval(() => { if (!document.hidden) { clearInterval(titleT); document.title = baseTitle; return; } on = !on; document.title = on ? 'Your turn!' : baseTitle; }, 900); }
