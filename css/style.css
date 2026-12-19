@@ -896,3 +896,9 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cq-map .cq-cty text{fill:#fff8e8;opacity:.34;font:900 26px Inter,sans-serif;letter-spacing:.32em;text-anchor:middle;paint-order:stroke;stroke:#0b0b0f55;stroke-width:3px}
 .cq-mapwrap .cq-map .cq-b text.nm{font-size:15px;stroke-width:4px}
 .cq-mapwrap .cq-map .cq-cty text{font-size:34px}
+/* full screen: bigger place and country names so the room can read them */
+:fullscreen .cq-map .cq-b text.nm{font-size:16px;stroke-width:4.5px}
+:fullscreen .cq-map .cq-cty text{font-size:38px;opacity:.42}
+:fullscreen .cq-map .cq-seas text{font-size:18px}
+:fullscreen .cq-mapwrap .cq-map .cq-b text.nm{font-size:21px;stroke-width:5px}
+:fullscreen .cq-mapwrap .cq-map .cq-cty text{font-size:44px}
