@@ -1,0 +1,62 @@
+// Google Street View for Street Scout.
+// Needs a Google Maps JavaScript API key (restrict it to this site's address in Google Cloud).
+// Put it in GMAPS_KEY below, or paste it into the Street Scout options in the host's lineup editor.
+// Without a key, Street Scout falls back to open Panoramax street photos.
+export const GMAPS_KEY = '';
+const LS = 'mr-gkey';
+export function gKey() { try { return localStorage.getItem(LS) || GMAPS_KEY; } catch { return GMAPS_KEY; } }
+export function setGKey(k) { try { k ? localStorage.setItem(LS, k.trim()) : localStorage.removeItem(LS); } catch {} gLoad = null; }
+
+let gLoad = null;
+export function loadGMaps(key = gKey()) {
+  if (!key) return Promise.resolve(null);
+  if (window.google?.maps?.StreetViewPanorama) return Promise.resolve(window.google.maps);
+  return gLoad ||= new Promise(res => {
+    const cb = '__gm' + Math.random().toString(36).slice(2);
+    const done = v => { clearTimeout(t); delete window[cb]; res(v); };
+    const t = setTimeout(() => done(window.google?.maps?.StreetViewPanorama ? window.google.maps : null), 12000);
+    window[cb] = () => done(window.google?.maps || null);
+    window.gm_authFailure = () => { window.__gmAuthFailed = true; };
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&callback=${cb}`;
+    s.async = true; s.onerror = () => { gLoad = null; done(null); };
+    document.head.append(s);
+  });
+}
+
+// Find an outdoor Street View spot near a place. Returns { pano, lat, lon } or null.
+export async function findPano(gm, lat, lon) {
+  const sv = new gm.StreetViewService();
+  for (const radius of [800, 3000, 10000]) {
+    try {
+      const { data } = await sv.getPanorama({ location: { lat, lng: lon }, radius, source: gm.StreetViewSource.OUTDOOR, preference: gm.StreetViewPreference.NEAREST });
+      const loc = data?.location;
+      // Skip user photo spheres with no street links: they are often indoors or a single spot.
+      if (loc?.pano && (data.links?.length || 0) > 0) return { pano: loc.pano, lat: loc.latLng.lat(), lon: loc.latLng.lng() };
+    } catch {}
+  }
+  return null;
+}
+
+// Show a panorama. TV mode turns slowly with no controls. Phone mode has GeoGuessr-style arrows and tap-to-walk.
+// Street names and the address box are hidden in both.
+export async function mountGSV(box, q, opts = {}) {
+  const gm = await loadGMaps(q.gk || gKey());
+  if (!gm || !box.isConnected) return null;
+  box.classList.add('gsv');
+  const pano = new gm.StreetViewPanorama(box, {
+    pano: q.pano, pov: { heading: q.head || 0, pitch: 0 }, zoom: 0,
+    addressControl: false, showRoadLabels: false, fullscreenControl: false, motionTracking: false, motionTrackingControl: false,
+    enableCloseButton: false, imageDateControl: false, panControl: false, zoomControl: false,
+    linksControl: !opts.tv, clickToGo: !opts.tv, scrollwheel: !opts.tv, disableDefaultUI: !!opts.tv, disableDoubleClickZoom: false
+  });
+  let spin = 0, alive = true;
+  if (opts.tv) {
+    let h = q.head || 0;
+    spin = setInterval(() => { if (!alive) return; h = (h + 0.25) % 360; pano.setPov({ heading: h, pitch: 0 }); }, 50);
+  }
+  return {
+    home() { pano.setPano(q.pano); pano.setPov({ heading: q.head || 0, pitch: 0 }); pano.setZoom(0); },
+    destroy() { alive = false; clearInterval(spin); try { pano.setVisible(false); } catch {} box.innerHTML = ''; }
+  };
+}

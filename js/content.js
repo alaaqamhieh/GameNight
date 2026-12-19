@@ -434,6 +434,13 @@ export const CULTURES = [
 ];
 
 // Song Snippet starter list: title, artist. The host plays clips from their own music app or a YouTube link.
+// Other accepted answers per song title: Arabic spelling and common transliterations.
+export const SONG_ALT = {
+  "Tamally Maak": ["تملي معاك", "Tamally Ma'ak", "Tamali Maak", "Tamally Ma3ak", "Tamaly Maak"],
+  "Nour El Ain": ["نور العين", "Nour El Ein", "Nour Al Ain", "Noor El Ain", "Nour Al Ein", "Habibi Ya Nour El Ain", "حبيبي يا نور العين"],
+  "3 Daqat": ["ثلاث دقات", "تلات دقات", "3 دقات", "٣ دقات", "Talat Daqat", "Thalath Daqat", "Three Daqat", "3 Da2at", "Talat Da'at", "Telat Da2at"],
+  "Ya Lili": ["يا ليلي", "Ya Leli", "Ya Lily", "Ya Lili Ya Lila", "يا ليلي ويا ليلة"]
+};
 export const SONGS = [
   ["Happy", "Pharrell Williams"], ["Uptown Funk", "Mark Ronson ft. Bruno Mars"], ["Let It Go", "Idina Menzel (Frozen)"],
   ["Shape of You", "Ed Sheeran"], ["Waka Waka", "Shakira"], ["Wavin' Flag", "K'naan"], ["Hotline Bling", "Drake"],

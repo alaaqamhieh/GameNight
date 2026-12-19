@@ -5,7 +5,9 @@ A live party game night: the host screen runs on a TV or laptop, everyone plays 
 - Static site, no build step. Open `index.html?host` for the host screen.
 - Live updates use Supabase Realtime broadcast (no tables). Settings in `js/net.js`.
 - Add `&local=1` to test with several browser tabs and no network.
-- Rounds: Trivia Ladder, Higher or Lower, Ballpark, Pin Drop, Emoji Decode, Gibberish, Letter Lock, Four by Four, Letter Wheel, Who's That?, Buzz In.
+- Rounds: Trivia Ladder, Higher or Lower, Ballpark, Pin Drop, Emoji Decode, Gibberish, Letter Lock, Four by Four, Letter Wheel, Who's That?, Buzz In, Guess the Song, Clue Climb, Street Scout, Culture Trail.
+- Street Scout uses Google Street View when there is a Google Maps JavaScript API key: put it in `js/gmaps.js` (`GMAPS_KEY`) or paste it into the Street Scout options in the lineup editor (saved on the host device; phones get it from the host). Restrict the key to this site's address. Without a key it uses open Panoramax street photos.
+- The host screen has a **Host** button during the game: skip or reveal a question, add more questions, end the round, add a round, adjust points, or end the game.
 - Built-in questions live in `js/content.js`. Hosts can add their own from the lobby (saved on that device).
 
 Credits: map shapes from Natural Earth via world-atlas (ISC), word lists from SCOWL via wordlist-english (MIT), optional online questions from Open Trivia DB (CC BY-SA 4.0), Supabase JS (MIT), qrcode-generator (MIT).

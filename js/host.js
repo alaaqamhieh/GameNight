@@ -1,12 +1,13 @@
 // Host screen: runs the game, owns the state, shows the big screen.
 import { connect, LOCAL } from './net.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, ballparkPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
-import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, STREETS } from './content.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
+import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
 import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
+import { gKey, setGKey, loadGMaps, findPano, mountGSV } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
 
 const app = $('#app');
@@ -67,6 +68,7 @@ function begin(state) {
     if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); $('[data-next]')?.click(); }
     if (e.key === 'm' || e.key === 'M') midnight();
   });
+  document.addEventListener('click', e => { if (e.target.closest('#hostmenu')) hostMenu(); });
   render(); tickMidnight();
   if (LOCAL) window.__host = { get S() { return S; }, changed, render };
 }
@@ -159,7 +161,7 @@ async function buildRound(r) {
     case 'whos': return shuffle(Object.values(S.players).filter(p => p.fact)).slice(0, n).map(p => ({ fact: p.fact, author: p.id }));
     case 'clues': return take('clues', CLUES).map(c => ({ answers: [c[0], ...c.slice(2)], clues: c[1] }));
     case 'culture': return take('culture', CULTURES).map(c => ({ name: c[0], lat: c[1], lon: c[2], hints: c[3] }));
-    case 'song': { const own = C.song || []; const pool = r.ownOnly && own.length ? own : [...own, ...SONGS]; const list = take('song', pool).map(x => ({ title: x[0], artist: x[1] || '', yt: ytId(x[2] || ''), start: +x[3] || 0, answers: [x[0]] }));
+    case 'song': { const own = C.song || []; const pool = r.ownOnly && own.length ? own : [...own, ...SONGS]; const list = take('song', pool).map(x => { const names = String(x[0]).split(/\s+\/\s+/).filter(Boolean); return { title: names[0], artist: x[1] || '', yt: ytId(x[2] || ''), start: +x[3] || 0, answers: [...names, ...(SONG_ALT[names[0]] || [])] }; });
       return Promise.all(list.map(async q => { if (!q.yt) { const r = await itunes(`${q.title} ${q.artist.replace(/\(.*?\)|\bft\..*$/gi, '')}`, q.artist); if (r?.previewUrl) Object.assign(q, { prev: r.previewUrl, art: (r.artworkUrl100 || '').replace('100x100', '600x600'), link: r.trackViewUrl || '' }); } return q; })); }
     case 'street': return fetchStreets(n);
     case 'buzz': { const pool = [...(C.buzz || []), ...BUZZ]; return Array.from({ length: n }, (_, i) => ({ prompt: pool[i % pool.length] })); }
@@ -181,7 +183,31 @@ async function walkStart([name, lat, lon]) {
     return { score: pano.length ? 2 : 1, name, lat: plat, lon: plon, id: x.id, col: x.collection, sd: x.assets.sd.href, pano: !!pano.length, az: x.properties?.['view:azimuth'] || 0, credit: `${who} · ${x.properties?.license || 'CC-BY-SA-4.0'} · Panoramax` };
   } catch { return null; } finally { clearTimeout(t); }
 }
+// Google Street View first (needs a key), then open Panoramax photos for anything still missing.
+async function googleStreets(n) {
+  const key = gKey(); if (!key) return [];
+  const gm = await loadGMaps(key); if (!gm || window.__gmAuthFailed) return [];
+  let places = shuffle(STREETS.map((x, i) => [x, i]).filter(([, i]) => !used.street.has(i)));
+  if (places.length < n * 2) { used.street.clear(); places = shuffle(STREETS.map((x, i) => [x, i])); }
+  const found = [];
+  for (let k = 0; k < places.length && found.length < n && k < 40; k += 4) {
+    const got = await Promise.all(places.slice(k, k + 4).map(async ([[name, lat, lon], idx]) => { const r = await findPano(gm, lat, lon); return r && { g: 1, name, ...r, head: Math.round(Math.random() * 360), gk: key, idx }; }));
+    found.push(...got.filter(Boolean));
+    if (window.__gmAuthFailed) return [];
+  }
+  const ok = found.slice(0, n); ok.forEach(r => used.street.add(r.idx));
+  return ok.map(({ idx, ...r }) => r);
+}
 async function fetchStreets(n) {
+  if (gKey()) {
+    const g = await googleStreets(n);
+    if (g.length >= n) return g;
+    toast(g.length ? 'Google Street View found only some places, so the rest are open street photos.' : 'Google Street View did not load (check the key), so I used open street photos.');
+    if (g.length) return [...g, ...(await openStreets(n - g.length))];
+  }
+  return openStreets(n);
+}
+async function openStreets(n) {
   let places = shuffle(STREETS.map((x, i) => [x, i]).filter(([, i]) => !used.street.has(i)));
   if (places.length < n * 3) { used.street.clear(); places = shuffle(STREETS.map((x, i) => [x, i])); }
   const found = [];
@@ -252,7 +278,7 @@ function nextQ() {
     clues: () => ({ k: hide(Q.answers), stage: 0, shown: Q.clues.slice(0, 1), stages: 5 }),
     culture: () => ({ stage: 0, shown: Q.hints.slice(0, 1), stages: 5 }),
     song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev) }),
-    street: () => ({ id: Q.id, col: Q.col, sd: Q.sd, pano: Q.pano, az: Q.az, credit: Q.credit })
+    street: () => Q.g ? { g: 1, pano: Q.pano, head: Q.head, gk: Q.gk } : { id: Q.id, col: Q.col, sd: Q.sd, pano: Q.pano, az: Q.az }
   }[type]();
   S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
   S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
@@ -269,7 +295,7 @@ function doReveal() {
   for (const p of all) {
     const a = S.ans[p.id]; let pts = 0, ok = false, txt = '';
     if (type === 'trivia' || type === 'hilo') { ok = a && a.a === Q.correct; pts = a ? timed(ok, a) : 0; txt = a ? (type === 'trivia' ? Q.choices[a.a] : [Q.a.label, Q.b.label][a.a]) : ''; }
-    if (type === 'ballpark' && a) { const g = Number(a.a); pts = ballparkPts(g, Q.ans); ok = pts >= 700; txt = fmt(g); }
+    if (type === 'ballpark' && a) { const g = Number(a.a); txt = fmt(g); }
     if (type === 'pin' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = pinPts(d); ok = d < 500; txt = fmt(Math.round(d)) + ' km away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if ((type === 'emoji' || type === 'gibberish') && a) { ok = matches(a.a, Q.answers); pts = timed(ok, a); txt = String(a.a).slice(0, 60); }
     if ((type === 'clues' || type === 'song') && a) { ok = true; pts = STAGE_PTS[a.stage] || 150; txt = `${type === 'song' ? 'clip' : 'clue'} ${a.stage + 1}`; }
@@ -280,12 +306,12 @@ function doReveal() {
     if (type === 'wheel') { const g = a?.a || S.prog[p.id]; if (g) { const words = (g.words || []).filter(w => Q.w.includes(w)); pts = words.reduce((s, w) => s + wheelPts(w), 0) * 25; ok = pts > 0; txt = `${words.length} words`; } }
     if (a || pts || S.prog[p.id]) res[p.id] = { pts, ok, txt };
   }
-  if (type === 'ballpark') { const best = Object.entries(res).sort((x, y) => y[1].pts - x[1].pts)[0]; if (best && best[1].pts > 0) { best[1].pts += 200; best[1].best = true; } }
+  if (type === 'ballpark') Object.assign(res, ballparkRank(Q.ans));
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
   text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => Q.unit === 'year' ? String(v) : `${fmt(v)} ${Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
     pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]();
   if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
-  stopSong();
+  songAuto = false; songHalt(); stopSong();
   if (type === 'hilo') extra.correct = Q.correct;
   if (type === 'trivia') extra.correct = Q.correct;
   if (type === 'groups') extra.groups = Q.groups;
@@ -301,6 +327,19 @@ function applyPoints(res) {
     const mem = Object.values(S.players).filter(p => p.team === t.id);
     if (mem.length) S.teamPts[t.id] = (S.teamPts[t.id] || 0) + Math.round(mem.reduce((s, p) => s + (res[p.id]?.pts || 0), 0) / mem.length);
   }
+}
+// Ballpark: ranked by how close you were. Closest gets 1000, then it steps down; ties share a place.
+function ballparkRank(ans) {
+  const out = {}, list = Object.entries(S.ans).map(([pid, a]) => ({ pid, g: Number(a.a) })).filter(x => S.players[x.pid] && isFinite(x.g)).map(x => ({ ...x, off: Math.abs(x.g - ans) })).sort((a, b) => a.off - b.off);
+  const ladder = [1000, 750, 600, 500, 400, 300, 250, 200, 150];
+  let place = 0;
+  list.forEach((x, i) => {
+    if (i && x.off > list[i - 1].off) place = i;
+    const pts = x.off === 0 ? 1200 : (ladder[place] ?? 100);
+    const off = x.off === 0 ? 'spot on!' : `off by ${fmt(+x.off.toPrecision(3))}`;
+    out[x.pid] = { pts, ok: place === 0, best: place === 0, txt: `${fmt(x.g)} · ${off} · #${place + 1}` };
+  });
+  return out;
 }
 function onBuzz(pid) {
   if (!S.buzz?.open || S.buzz.out.includes(pid)) return;
@@ -319,7 +358,7 @@ const joinURL = () => location.origin + location.pathname + '?r=' + S.code + (LO
 function shell(inner, cls = '') {
   return `<div class="host ${cls}"><header class="topbar"><div class="brand"><span class="mark"></span>${esc(S.title)}</div>
     ${S.round && S.phase !== 'lobby' && S.phase !== 'final' ? `<div class="roundchip">${badge(S.round.type, 26)} Round ${S.round.n} of ${S.round.of} · ${esc(S.round.name)}</div>` : '<div></div>'}
-    <div class="row gap"><span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span>Join at <b>${esc(location.host)}</b> · code <b class="code">${esc(S.code)}</b></div></div></header>${inner}<div id="toast" class="toast"></div></div>`;
+    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span>Join at <b>${esc(location.host)}</b> · code <b class="code">${esc(S.code)}</b></div></div></header>${inner}<div id="toast" class="toast"></div></div>`;
 }
 let tvWalk = null;
 function render() {
@@ -409,15 +448,27 @@ function summary(r) {
 }
 
 // lineup editor (dialog)
+function newRound(t) { return t === 'trivia' ? { type: t, n: 8, cats: [], level: 'ladder', src: 'built' } : t === 'pin' ? { type: t, n: 5, cat: 'Landmarks' } : { type: t, n: ROUNDS[t].n }; }
 function lineupEditor() {
   const dlg = openDialog('Tonight\'s lineup', `<div class="presets"><span>Start from:</span>
-    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="guess">Guessing games</button></div>
-    <div id="rows" class="rows"></div>
-    <div class="addrow"><label>Add a round <select id="addType"><option value="">Choose…</option>${Object.entries(ROUNDS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label></div>`);
+    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="guess">Guessing games</button><button class="btn small ghost" data-clear>Clear all</button></div>
+    <h3 class="lhead">Tap a game to add it</h3>
+    <div class="rpick" id="rpick"></div>
+    <h3 class="lhead">Tonight, in order <small class="muted">Drag ${ic('grip-vertical')} to reorder</small></h3>
+    <div id="rows" class="rows"></div>`);
+  const after = () => { changed(); renderLineupChips(); };
+  const pick = () => {
+    const cnt = {}; S.plan.forEach(r => cnt[r.type] = (cnt[r.type] || 0) + 1);
+    $('#rpick', dlg).innerHTML = Object.entries(ROUNDS).map(([k, v]) => `<button class="rtile ${cnt[k] ? 'in' : ''}" data-add="${k}">${badge(k, 36)}<b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${cnt[k] ? `<span class="rcount">${cnt[k] > 1 ? cnt[k] + '×' : ic('check')}</span>` : ''}</button>`).join('');
+    $$('[data-add]', dlg).forEach(b => b.onclick = () => {
+      S.plan.push(newRound(b.dataset.add)); after(); draw();
+      const last = $('#rows', dlg).lastElementChild; last?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); last?.classList.add('flash');
+    });
+  };
   const draw = () => {
-    $('#rows', dlg).innerHTML = S.plan.map((r, i) => `<div class="lrow">${badge(r.type, 34)}<div class="lmain"><b>${esc(ROUNDS[r.type].name)}</b>${roundOpts(r, i)}</div>
+    $('#rows', dlg).innerHTML = S.plan.map((r, i) => `<div class="lrow" data-i="${i}"><button class="grip" data-grip="${i}" aria-label="Drag to reorder">${ic('grip-vertical')}</button><span class="lnum">${i + 1}</span>${badge(r.type, 34)}<div class="lmain"><b>${esc(ROUNDS[r.type].name)}</b>${roundOpts(r, i)}</div>
       <label class="num">How many <input type="number" min="1" max="20" value="${r.n}" data-n="${i}"></label>
-      <div class="lbtns"><button class="icon" data-up="${i}" aria-label="Move up">${ic('arrow-up')}</button><button class="icon" data-down="${i}" aria-label="Move down">${ic('arrow-down')}</button><button class="icon" data-del="${i}" aria-label="Remove">×</button></div></div>`).join('') || '<p class="muted">No rounds yet. Add one below.</p>';
+      <div class="lbtns"><button class="icon" data-up="${i}" aria-label="Move up">${ic('arrow-up')}</button><button class="icon" data-down="${i}" aria-label="Move down">${ic('arrow-down')}</button><button class="icon" data-del="${i}" aria-label="Remove">×</button></div></div>`).join('') || '<p class="muted">No rounds yet. Tap a game above.</p>';
     $$('[data-n]', dlg).forEach(x => x.onchange = () => { S.plan[+x.dataset.n].n = Math.max(1, Math.min(20, +x.value || 1)); after(); });
     $$('[data-up]', dlg).forEach(x => x.onclick = () => { const i = +x.dataset.up; if (i) [S.plan[i - 1], S.plan[i]] = [S.plan[i], S.plan[i - 1]]; after(); draw(); });
     $$('[data-down]', dlg).forEach(x => x.onclick = () => { const i = +x.dataset.down; if (i < S.plan.length - 1) [S.plan[i + 1], S.plan[i]] = [S.plan[i], S.plan[i + 1]]; after(); draw(); });
@@ -425,10 +476,36 @@ function lineupEditor() {
     $$('[data-opt]', dlg).forEach(x => x.onchange = () => { const [i, k] = x.dataset.opt.split(':'); const r = S.plan[+i];
       if (k === 'cats') r.cats = $$(`[data-opt="${i}:cats"]`, dlg).filter(c => c.checked).map(c => c.value);
       else if (k === 'ownOnly') r.ownOnly = x.checked; else r[k] = x.value; after(); if (k === 'src') draw(); });
+    $$('[data-grip]', dlg).forEach(g => g.onpointerdown = e => dragRow(e, g.closest('.lrow')));
+    $$('[data-gkey]', dlg).forEach(x => x.onchange = () => { setGKey(x.value); window.__gmAuthFailed = false; draw(); });
+    pick();
   };
-  const after = () => { changed(); renderLineupChips(); };
+  // Drag and drop with mouse or touch: the row follows the pointer, a dashed gap shows where it will land.
+  const dragRow = (e, row) => {
+    e.preventDefault();
+    const box = $('#rows', dlg), scroller = $('.sheet-body', dlg), from = +row.dataset.i, rect = row.getBoundingClientRect();
+    const ph = document.createElement('div'); ph.className = 'lrow-ph'; ph.style.height = rect.height + 'px';
+    row.classList.add('dragging'); Object.assign(row.style, { width: rect.width + 'px', left: rect.left + 'px', top: rect.top + 'px' });
+    box.insertBefore(ph, row); document.body.append(row);
+    const dy = e.clientY - rect.top; let raf = 0, lastY = e.clientY;
+    const move = ev => {
+      lastY = ev.clientY; row.style.top = (ev.clientY - dy) + 'px';
+      const before = [...box.children].filter(x => x !== ph).find(x => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      if (before) { if (ph.nextSibling !== before) box.insertBefore(ph, before); } else if (box.lastElementChild !== ph) box.append(ph);
+    };
+    const edge = () => { const r = scroller.getBoundingClientRect(); if (lastY < r.top + 50) scroller.scrollTop -= 12; else if (lastY > r.bottom - 50) scroller.scrollTop += 12; raf = requestAnimationFrame(edge); };
+    raf = requestAnimationFrame(edge);
+    const up = () => {
+      cancelAnimationFrame(raf); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      const to = [...box.children].indexOf(ph);
+      row.style.display = 'none'; document.body.removeChild(row); box.removeChild(ph);
+      const [it] = S.plan.splice(from, 1); S.plan.splice(to, 0, it); after(); draw();
+      $(`.lrow[data-i="${to}"]`, dlg)?.classList.add('flash');
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  };
   $$('[data-preset]', dlg).forEach(b => b.onclick = () => { S.plan = structuredClone(PRESETS[b.dataset.preset]); after(); draw(); });
-  $('#addType', dlg).onchange = e => { const t = e.target.value; if (!t) return; S.plan.push(t === 'trivia' ? { type: t, n: 8, cats: [], level: 'ladder', src: 'built' } : t === 'pin' ? { type: t, n: 5, cat: 'Landmarks' } : { type: t, n: ROUNDS[t].n }); e.target.value = ''; after(); draw(); };
+  $('[data-clear]', dlg).onclick = () => { S.plan = []; after(); draw(); };
   draw();
 }
 function roundOpts(r, i) {
@@ -441,6 +518,7 @@ function roundOpts(r, i) {
     return `<div class="opts">${src}${lv}</div>${cats}`;
   }
   if (r.type === 'pin') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Pin category"><option value="">Anywhere (mix)</option>${Object.keys(PINS).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
+  if (r.type === 'street') return `<div class="opts gkey"><label>Google Maps key <input type="password" data-gkey value="${esc(gKey())}" placeholder="Paste a key for Google Street View" autocomplete="off" spellcheck="false"></label><small class="muted">${gKey() ? 'Using Google Street View.' : 'No key: uses open street photos instead.'} Saved on this device.</small></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
 }
@@ -451,7 +529,7 @@ function ownEditor() {
     <label class="field"><b>Gibberish</b> <small>nonsense | real phrase</small><textarea id="ownG" rows="5" placeholder="Hap Ee Nu Yeer | Happy New Year">${esc(lines(C.gibberish, x => x.join(' | ')))}</textarea></label>
     <label class="field"><b>Trivia</b> <small>question | right answer | wrong | wrong | wrong</small><textarea id="ownT" rows="5" placeholder="Where did we go on our first trip? | Banff | Paris | Rome | Cairo">${esc(lines(C.trivia, x => x.join(' | ')))}</textarea></label>
     <label class="field"><b>Emoji</b> <small>emojis | answer | hint</small><textarea id="ownE" rows="4" placeholder="🍕🍍 | Hawaiian pizza | Food">${esc(lines(C.emoji, x => [x[0], x[1], x[2] || ''].join(' | ')))}</textarea></label>
-    <label class="field"><b>Songs</b> <small>title | artist | YouTube link (optional) | start second (optional)</small><textarea id="ownS" rows="4" placeholder="Tamally Maak | Amr Diab | https://youtu.be/... | 30">${esc(lines(C.song, x => x.filter(Boolean).join(' | ')))}</textarea></label>
+    <label class="field"><b>Songs</b> <small>title | artist | YouTube link (optional) | start second (optional). Extra accepted titles go after a slash: Tamally Maak / تملي معاك</small><textarea id="ownS" rows="4" placeholder="Tamally Maak / تملي معاك | Amr Diab | https://youtu.be/... | 30">${esc(lines(C.song, x => x.filter(Boolean).join(' | ')))}</textarea></label>
     <label class="field"><b>Buzz In prompts</b> <small>one prompt per line</small><textarea id="ownB" rows="3" placeholder="Name this family photo moment">${esc((C.buzz || []).join('\n'))}</textarea></label>
     <div class="row gap"><button class="btn" id="saveOwn">Save</button><button class="btn ghost" id="copyOwn">Copy all as text</button><span id="ownMsg" class="muted"></span></div>`);
   const parse = (id, min) => $(id, dlg).value.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p.length >= min && p.every((s, i) => i >= min || s));
@@ -543,11 +621,11 @@ function renderQ() {
   if (t === 'whos') body = `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
   if (t === 'clues') body = `<p class="kicker">What am I?</p><div id="stagebox" class="stagebox">${stageHTML()}</div>`;
   if (t === 'culture') body = `<p class="kicker">Which country is this?</p><div class="twocol"><div id="stagebox" class="stagebox">${stageHTML()}</div><div class="mapbox small">${mapSVG()}</div></div>`;
-  if (t === 'street') body = `<figure class="photo walkfig"><div id="tvwalk" class="tvwalk"></div><figcaption><b>Walk around on your phone</b> · Street view: ${esc(q.credit)}</figcaption></figure>`;
+  if (t === 'street') body = `<figure class="photo walkfig"><div id="tvwalk" class="tvwalk"></div><figcaption><b>Walk around on your phone.</b> Where in the world is this?</figcaption></figure>`;
   if (t === 'song') {
     const Q = S.qs[S.qi];
     body = `<div class="vinyl ${songPlaying ? 'spin' : ''}" id="vinyl"><div class="label"></div></div><p class="kicker">Song ${q.i + 1} of ${q.of}</p><div id="stagebox" class="stagebox">${stageHTML()}</div>
-      <div class="row gap center"><button class="btn big" id="playClip">${Q.yt || Q.prev ? `${ic('play')}Play ${SONG_CLIPS[q.stage]}s clip` : 'Play it from your phone'}</button><button class="btn ghost" id="nextClip" ${q.stage >= SONG_CLIPS.length - 1 ? 'disabled' : ''}>Longer clip</button><button class="btn ghost" id="peek">Peek (host only)</button></div>
+      <div class="row gap center" id="songbtns">${songBtns()}</div><p class="lede songnote" id="songnote"></p>
       ${Q.prev && !Q.yt ? '<p class="muted small">Song previews courtesy of Apple Music.</p>' : Q.yt ? '<div id="ytwrap" class="ytwrap"><div id="yt"></div><div class="ytcover">Listening…</div></div>' : `<p class="muted">No link for this song. Use the host remote, or peek, then play ${SONG_CLIPS[q.stage]} seconds from your music app.</p>`}`;
   }
   if (t === 'buzz') {
@@ -561,7 +639,7 @@ function renderQ() {
   $('#skip') && ($('#skip').onclick = () => { S.reveal = { text: 'Skipped', res: {} }; S.phase = 'reveal'; changed(); render(); });
   $('#bOk') && ($('#bOk').onclick = () => judgeBuzz(true));
   if (t === 'song') wireSong();
-  if (t === 'street') tvWalk = mountWalk($('#tvwalk'), q, { auto: true });
+  if (t === 'street') { if (q.g) { const p = mountGSV($('#tvwalk'), q, { tv: true }); tvWalk = { destroy: () => p.then(x => x?.destroy()) }; } else tvWalk = mountWalk($('#tvwalk'), q, { auto: true }); }
   $('#bNo') && ($('#bNo').onclick = () => judgeBuzz(false));
   renderStatus(); runTimer();
 }
@@ -580,7 +658,8 @@ function renderReveal() {
   else if (t === 'pin' || t === 'street' || t === 'culture') {
     const [tx, ty] = px(R.truth.lat, R.truth.lon);
     const pins = (R.pins || []).map(p => { const [x, y] = px(p.lat, p.lon); const pl = S.players[p.pid]; return `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" class="pinline"/><g class="ppin" transform="translate(${x},${y})"><circle r="9"/><text y="4" text-anchor="middle">${avi(pl?.av || '')}</text></g>`; }).join('');
-    body = `${t === 'street' ? `<img class="thumb" src="${esc(q.sd)}" alt="" referrerpolicy="no-referrer">` : `<h1 class="qtext small">${esc(q.clue || 'Which country?')}</h1>`}<div class="mapbox">${mapSVG(pins + `<g class="truth" transform="translate(${tx},${ty})"><circle r="14" class="pulse"/><circle r="7"/></g>`)}</div><p class="answer-line">${esc(R.text)}</p>`;
+    const SQ = S.qs[S.qi];
+    body = `${t === 'street' ? (q.g ? '' : `<img class="thumb" src="${esc(q.sd)}" alt="" referrerpolicy="no-referrer"><p class="muted small">Street view: ${esc(SQ?.credit || '')}</p>`) : `<h1 class="qtext small">${esc(q.clue || 'Which country?')}</h1>`}<div class="mapbox">${mapSVG(pins + `<g class="truth" transform="translate(${tx},${ty})"><circle r="14" class="pulse"/><circle r="7"/></g>`)}</div><p class="answer-line">${esc(R.text)}</p>`;
   } else if (t === 'groups') body = `<h1 class="qtext small">The four groups</h1><div class="gsolved">${R.groups.map((g, i) => `<div class="gband g${i}"><b>${esc(g[0])}</b><span>${g.slice(1).map(esc).join(', ')}</span></div>`).join('')}</div>`;
   else if (t === 'wheel') body = `<h1 class="qtext small">Letter Wheel</h1>${hexHTML(q.l, q.c)}<p class="answer-line">Words using every letter: ${R.top.map(w => esc(w.toUpperCase())).join(', ')}</p>`;
   else if (t === 'clues' || t === 'song') body = `<p class="kicker">${t === 'song' ? 'The song was' : 'The answer was'}</p><p class="answer-big">${esc(R.text)}</p>${t === 'song' && S.qs[S.qi]?.prev ? `<div class="songreveal">${S.qs[S.qi].art ? `<img src="${esc(S.qs[S.qi].art)}" alt="">` : ''}<a href="${esc(S.qs[S.qi].link)}" target="_blank" rel="noopener">Listen on Apple Music</a></div>` : t === 'song' && S.qs[S.qi]?.yt ? '<p class="muted">Playing the full chorus is up to you!</p>' : ''}`;
@@ -644,6 +723,57 @@ function renderFinal() {
   $('#again').onclick = () => { S.phase = 'lobby'; S.ri = -1; S.round = null; Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {}; changed(); render(); };
 }
 
+// ---------- host controls (menu on the big screen) ----------
+const NO_EXTRA = ['whos', 'buzz'];
+function hostMenu() {
+  const ph = S.phase, inRound = ['intro', 'q', 'reveal'].includes(ph), t = S.round?.type;
+  const canExtra = inRound && S.qs.length && !NO_EXTRA.includes(t);
+  const dlg = openDialog('Host controls', `<div class="hmenu">
+    ${ph === 'q' ? `<button class="btn" data-h="reveal">${ic('eye')}Reveal the answer now</button><button class="btn ghost" data-h="skipq">${ic('skip-forward')}Skip this question (no points)</button>` : ''}
+    ${canExtra ? `<button class="btn ghost" data-h="extra1">${ic('plus')}Add 1 more question to this round</button><button class="btn ghost" data-h="extra3">${ic('plus')}Add 3 more</button>` : ''}
+    ${inRound ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End this round, show the leaderboard</button>` : ''}
+    <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${Object.entries(ROUNDS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label>
+    <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
+    <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
+    <button class="btn bad" data-h="end">${ic('flag')}End the game now</button>
+    <p class="muted small" id="hmsg">Rounds left after this: ${Math.max(0, S.plan.length - S.ri - 1)}</p></div>`);
+  const msg = t => { const m = $('#hmsg', dlg); if (m) m.textContent = t; };
+  const close = () => { dlg.classList.add('out'); setTimeout(() => dlg.remove(), 180); };
+  $$('[data-h]', dlg).forEach(b => b.onclick = async () => {
+    const h = b.dataset.h;
+    if (h === 'reveal') { close(); doReveal(); }
+    if (h === 'skipq') { close(); skipQuestion(); }
+    if (h === 'extra1' || h === 'extra3') { b.disabled = true; msg('Getting questions…'); const n = await addExtra(h === 'extra1' ? 1 : 3); msg(n ? `Added ${n}. This round now has ${S.qs.length}.` : 'No more questions of this kind right now.'); b.disabled = false; }
+    if (h === 'endround') { close(); endRound(); }
+    if (h === 'adjust') { adjust(); }
+    if (h === 'midnight') { close(); midnight(); }
+    if (h === 'end') { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `${ic('flag')}Tap again to end the game`; return; } close(); endGame(); }
+  });
+  $('#hAddType', dlg).onchange = e => { const ty = e.target.value; if (!ty) return; addRoundNext(ty); e.target.value = ''; msg(`Added ${ROUNDS[ty].name}. It comes next. Rounds left after this: ${S.plan.length - S.ri - 1}`); };
+}
+function stopQ() { clearTimeout(revealTimer); cancelAnimationFrame(timerRAF); songAuto = false; songHalt(); stopSong(); }
+function skipQuestion() { if (S.phase !== 'q') return; stopQ(); nextQ(); }
+function endRound() { stopQ(); S.qi = S.qs.length; S.phase = 'board'; S.q = null; S.reveal = null; changed(); render(); fx.sound('board'); }
+function endGame() { stopQ(); S.ri = S.plan.length; finish(); }
+function addRoundNext(type) {
+  const r = newRound(type);
+  S.plan.splice(Math.max(0, S.ri + 1), 0, r);
+  if (S.round) S.round.of = S.plan.length;
+  changed(); if (S.phase === 'board') render();
+}
+async function addExtra(k) {
+  const r = S.plan[S.ri]; if (!r) return 0;
+  const more = await buildRound({ ...r, n: k }).catch(() => []);
+  if (!more?.length) return 0;
+  S.qs.push(...more);
+  if (S.q) S.q.of = S.qs.length;
+  changed();
+  const qn = $('.qnum'); if (qn && S.phase === 'q') qn.textContent = qn.textContent.replace(/of \d+/, `of ${S.qs.length}`);
+  if (S.phase === 'reveal') renderReveal();
+  if (S.phase === 'intro') renderIntro();
+  return more.length;
+}
+
 // ---------- midnight ----------
 function midnight() {
   $('.midnight')?.remove();
@@ -698,21 +828,52 @@ function loadYT() {
   });
   return ytReady;
 }
+// Clips play by themselves: each clip, a short pause, then the next longer clip, until someone gets it or the last clip ends.
+let songAuto = false, songGap = 0, songFor = '';
+const SONG_GAP = 3;
+function songHasAudio() { const Q = S.qs[S.qi]; return !!(Q?.yt || Q?.prev); }
+function songBtns() {
+  const q = S.q, last = q.stage >= SONG_CLIPS.length - 1;
+  if (!songHasAudio()) return `<button class="btn big" id="playClip">Play it from your phone</button><button class="btn ghost" id="nextClip" ${last ? 'disabled' : ''}>Longer clip</button><button class="btn ghost" id="peek">Peek (host only)</button>`;
+  return `<button class="btn big" id="playClip">${songAuto ? `${ic('pause')}Pause` : `${ic('play')}${songPlaying ? 'Keep going' : q.stage || songFor === songKey() ? 'Resume' : 'Play'}`}</button><button class="btn ghost" id="replayClip">${ic('rotate-ccw')}Replay ${SONG_CLIPS[q.stage]}s</button><button class="btn ghost" id="nextClip" ${last ? 'disabled' : ''}>${ic('skip-forward')}Longer clip now</button><button class="btn ghost" id="peek">Peek</button>`;
+}
+const songKey = () => S.round?.n + ':' + S.qi;
+function songRefresh() { const b = $('#songbtns'); if (b) { b.innerHTML = songBtns(); wireSong(); } }
+function songNote(t) { const n = $('#songnote'); if (n) n.textContent = t || ''; }
 function wireSong() {
   const Q = S.qs[S.qi];
-  $('#playClip').onclick = () => Q.yt || Q.prev ? playClip() : peek(true);
-  $('#nextClip').onclick = () => { setStage(S.q.stage + 1); render(); };
+  $('#playClip').onclick = () => !songHasAudio() ? peek(true) : songAuto ? songPause() : songGo();
+  $('#replayClip') && ($('#replayClip').onclick = () => { songHalt(); playClip(); });
+  $('#nextClip').onclick = () => { if (songHasAudio()) { songHalt(); songAuto = true; setStage(S.q.stage + 1); playClip(); songRefresh(); } else { setStage(S.q.stage + 1); render(); } };
   $('#peek').onclick = () => peek(false);
+  if (songHasAudio() && songFor !== songKey()) { songFor = songKey(); songAuto = true; clearTimeout(songGap); songGap = setTimeout(() => { if (S.phase === 'q' && S.q?.type === 'song' && songAuto) playClip(); }, 1200); songRefresh(); }
+}
+function songGo() { songAuto = true; clearTimeout(songGap); playClip(); songRefresh(); }
+function songPause() { songAuto = false; clearTimeout(songGap); stopSong(); songNote('Paused'); songRefresh(); }
+function songHalt() { clearTimeout(songGap); clearTimeout(clipTimer); }
+function clipDone() {
+  stopSong();
+  if (!songAuto || S.phase !== 'q' || S.q?.type !== 'song') return;
+  const last = S.q.stage >= SONG_CLIPS.length - 1;
+  let left = last ? 6 : SONG_GAP;
+  const tick = () => {
+    if (!songAuto || S.phase !== 'q') return;
+    if (left <= 0) { songNote(''); if (last) return doReveal(); setStage(S.q.stage + 1); playClip(); songRefresh(); return; }
+    songNote(last ? `Last chance! Answer in ${left}…` : `Longer clip in ${left}…`); left--; songGap = setTimeout(tick, 1000);
+  };
+  tick();
 }
 async function playClip() {
-  const Q = S.qs[S.qi], secs = SONG_CLIPS[S.q.stage];
+  const Q = S.qs[S.qi], secs = SONG_CLIPS[S.q.stage], qi = S.qi;
+  songNote(`Playing ${secs} second${secs > 1 ? 's' : ''}…`);
   if (!Q.yt && Q.prev) {
     audio ||= new Audio(); if (audio.src !== Q.prev) audio.src = Q.prev;
-    try { audio.currentTime = 0; await audio.play(); } catch { return toast('The song did not play. Tap Play again.'); }
-    songPlaying = true; $('#vinyl')?.classList.add('spin'); clearTimeout(clipTimer); clipTimer = setTimeout(stopSong, secs * 1000 + 250); return;
+    try { audio.currentTime = 0; await audio.play(); } catch { songAuto = false; songRefresh(); songNote(''); return toast('The song did not play. Tap Play.'); }
+    if (S.qi !== qi || S.phase !== 'q') return stopSong();
+    songPlaying = true; $('#vinyl')?.classList.add('spin'); clearTimeout(clipTimer); clipTimer = setTimeout(clipDone, secs * 1000 + 250); return;
   }
-  const YT = await loadYT(); if (!YT) return toast('YouTube did not load. Play the song from your phone instead.');
-  const go = () => { yt.seekTo(Q.start, true); yt.playVideo(); songPlaying = true; $('#vinyl')?.classList.add('spin'); clearTimeout(clipTimer); clipTimer = setTimeout(stopSong, secs * 1000 + 350); };
+  const YT = await loadYT(); if (!YT) { songAuto = false; songRefresh(); return toast('YouTube did not load. Play the song from your phone instead.'); }
+  const go = () => { yt.seekTo(Q.start, true); yt.playVideo(); songPlaying = true; $('#vinyl')?.classList.add('spin'); clearTimeout(clipTimer); clipTimer = setTimeout(clipDone, secs * 1000 + 350); };
   if (yt && yt._vid === Q.yt) return go();
   try { yt?.destroy(); } catch {}
   yt = new YT.Player('yt', { width: 200, height: 112, videoId: Q.yt, playerVars: { controls: 0, disablekb: 1, playsinline: 1, start: Q.start }, events: { onReady: go } });
@@ -729,9 +890,13 @@ function peek(withHelp) {
 function remoteCmd(cmd) {
   if (cmd === 'next') $('[data-next]')?.click();
   if (cmd === 'reveal' && S.phase === 'q') doReveal();
-  if (cmd === 'clip' && S.q?.type === 'song') { const Q = S.qs[S.qi]; if (Q.yt || Q.prev) playClip(); }
-  if (cmd === 'longer' && S.q?.stages) { setStage(S.q.stage + 1); render(); }
+  if (cmd === 'clip' && S.q?.type === 'song' && songHasAudio()) songAuto ? songPause() : songGo();
+  if (cmd === 'longer' && S.q?.stages) { if (S.q.type === 'song' && songHasAudio()) $('#nextClip')?.click(); else { setStage(S.q.stage + 1); render(); } }
   if (cmd === 'midnight') midnight();
+  if (cmd === 'skip') skipQuestion();
+  if (cmd === 'extra' && ['intro', 'q', 'reveal'].includes(S.phase) && !NO_EXTRA.includes(S.round?.type)) addExtra(1).then(n => toast(n ? 'Added one more question.' : 'No more questions of this kind.'));
+  if (cmd === 'endround' && ['intro', 'q', 'reveal'].includes(S.phase)) endRound();
+  if (cmd === 'end' && S.phase !== 'lobby' && S.phase !== 'final' && S.game !== 'mafia') endGame();
   pushSecret();
 }
 function pushSecret() {

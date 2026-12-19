@@ -18,7 +18,7 @@ export const TEAM_NAMES = ['Fireworks', 'Confetti', 'Sparklers', 'Glitter', 'Par
 export const ROUNDS = {
   trivia: { name: 'Trivia Ladder', blurb: 'Fast and right wins.', dur: 20, n: 8 },
   hilo: { name: 'Higher or Lower', blurb: 'Pick the winner.', dur: 12, n: 6 },
-  ballpark: { name: 'Ballpark', blurb: 'Closest guess wins.', dur: 25, n: 5 },
+  ballpark: { name: 'Ballpark', blurb: 'Closest guess gets the most points.', dur: 25, n: 5 },
   pin: { name: 'Pin Drop', blurb: 'Pin it on the map.', dur: 30, n: 5 },
   emoji: { name: 'Emoji Decode', blurb: 'Decode the emojis.', dur: 40, n: 6 },
   gibberish: { name: 'Gibberish', blurb: 'Say it out loud.', dur: 45, n: 6 },
@@ -27,7 +27,7 @@ export const ROUNDS = {
   wheel: { name: 'Letter Wheel', blurb: 'Use the middle letter.', dur: 120, n: 1 },
   whos: { name: "Who's That?", blurb: 'Whose fun fact?', dur: 25, n: 6 },
   buzz: { name: 'Buzz In', blurb: 'First to buzz answers.', dur: 0, n: 6 },
-  song: { name: 'Song Snippet', blurb: 'Name that song.', dur: 0, n: 6 },
+  song: { name: 'Guess the Song', blurb: 'Clips get longer. Guess early!', dur: 0, n: 6 },
   clues: { name: 'Clue Climb', blurb: 'Guess early, score big.', dur: 50, n: 5 },
   street: { name: 'Street Scout', blurb: 'Walk around. Where are you?', dur: 90, n: 5 },
   culture: { name: 'Culture Trail', blurb: 'Which country?', dur: 40, n: 5 }
@@ -43,9 +43,14 @@ export function badge(type, size = 64) {
 }
 
 // ---------- matching ----------
+// Arabic: drop harakat and tatweel, fold alef/yaa/taa marbuta variants, Arabic-Indic digits to 0-9.
+function normAr(s) {
+  return s.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A').replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
+    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x6F0));
+}
 export function norm(s) {
-  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/&/g, ' and ').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return normAr(String(s || '').toLowerCase()).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, ' and ').replace(/[^a-z0-9\u0621-\u064A ]/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
 export function lev(a, b) {
   const m = a.length, n = b.length; if (!m) return n; if (!n) return m;

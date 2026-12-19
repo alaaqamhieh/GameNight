@@ -6,6 +6,7 @@ import { MAP } from './world.js';
 import { fx } from './fx.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
+import { mountGSV } from './gmaps.js';
 import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
 
 const app = $('#app');
@@ -131,7 +132,7 @@ function vQ() {
   if (t === 'ballpark') body = `<p class="pq">${esc(q.text)}</p><form id="nf" class="numform"><input id="num" inputmode="decimal" autocomplete="off" placeholder="Your guess" aria-label="Your guess"><span class="unit">${esc(q.unit)}</span><button class="btn big full">Lock in</button></form>`;
   if (t === 'emoji' || t === 'gibberish') body = `${t === 'emoji' ? `<div class="pemoji">${esc(q.emo)}</div>${q.hint ? `<p class="muted center">It's a ${esc(q.hint.toLowerCase())}</p>` : ''}` : `<p class="kicker center">Say it out loud</p><p class="pgib">${esc(q.gib)}</p>`}
     <form id="tf" class="numform"><input id="txt" autocomplete="off" autocapitalize="off" placeholder="Your answer" maxlength="60" aria-label="Your answer"><button class="btn big full">Lock in</button></form>`;
-  if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
+  if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p><div class="pmap wmapbox" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">${ic('zoom-out')}Whole map</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Pinch to zoom, drag to move, tap to drop your pin.</p>`;
   if (t === 'whos') {
     if (q.author === me.pid) body = `<div class="center"><h2>This one's yours!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
     else body = `<p class="pq">“${esc(q.fact)}”</p><div class="plist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="pname" data-a="${esc(p.id)}" data-shown="${esc(p.name)}"><span class="av">${avi(p.av)}</span>${esc(p.name)}</button>`).join('')}</div>`;
@@ -144,10 +145,18 @@ function vQ() {
   }
   if (t === 'clues' || t === 'song') body = `${t === 'song' ? `<p class="kicker center">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div><p class="muted center small">Listen to the TV. Guess as many times as you like.</p>` : '<p class="kicker">What am I?</p><ol class="phints" id="phints"></ol>'}
     <form id="gf" class="numform"><input id="guess" autocomplete="off" autocapitalize="off" placeholder="${t === 'song' ? 'Song title' : 'Your guess'}" maxlength="60" aria-label="Your guess"><p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
-  if (t === 'culture') body = `<ol class="phints" id="phints"></ol><div class="pmap" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">Zoom out</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Tap to zoom in, then tap to drop your pin.</p>`;
-  if (t === 'street') body = `<div class="wtabs" role="tablist"><button class="wtab on" data-tab="look">${ic('eye')}Look around</button><button class="wtab" data-tab="map">${ic('map-pin')}Guess on map</button></div>
-    <div class="wpane" id="wlook"><div id="pwalk" class="pwalk"></div><p class="muted small center">Drag to look around. Walk forward and back along the street.</p></div>
-    <div class="wpane" id="wmap" hidden><div class="lmap" id="lmap"></div><button class="btn full big" id="lockpin" disabled>Lock in pin</button><p class="muted small center" id="pinhelp">Pinch to zoom, tap to drop your pin. Tap again to move it.</p></div>`;
+  if (t === 'culture') body = `<ol class="phints" id="phints"></ol><div class="pmap wmapbox" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">${ic('zoom-out')}Whole map</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Pinch to zoom, drag to move, tap to drop your pin.</p>`;
+  if (t === 'street') body = `<div class="svfull" id="svfull">
+      <div id="pwalk" class="svview"></div>
+      <div class="svtop"><span class="svtitle">Where are you?</span><span class="row gap">${document.fullscreenEnabled ? `<button class="svbtn" id="svfs">Full screen</button>` : ''}<button class="svbtn" id="svhome">${ic('rotate-ccw')}Start</button></span></div>
+      ${q.g ? '<p class="svhint" id="svhint">Drag to look around. Tap the arrows to walk.</p>' : ''}
+      <button class="btn big svguess" id="svguess">${ic('map-pin')}Guess</button>
+      <div class="svmap" id="svmap" hidden>
+        <div class="svmaphead"><b>Where are you?</b><button class="btn small ghost" id="svback">${ic('eye')}Back to street</button></div>
+        <div class="lmap" id="lmap"></div>
+        <button class="btn full big" id="lockpin" disabled>Lock in pin</button>
+        <p class="muted small center" id="pinhelp">Pinch to zoom, drag to move, tap to drop your pin.</p>
+      </div></div>`;
   if (t === 'lock') body = lockUI();
   if (t === 'groups') body = groupsUI();
   if (t === 'wheel') body = wheelUI();
@@ -166,10 +175,7 @@ function vQ() {
       if (matches(g, ans)) { answer({ ok: true }, `You got it: ${ans[0]}`); fx.burst(); }
       else { $('#gmsg2').textContent = 'Not it. Keep guessing!'; $('#guess').value = ''; $('#guess').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); } };
   }
-  if (t === 'street' && $('#pwalk')) {
-    pWalk = mountWalk($('#pwalk'), q, { controls: true });
-    $$('.wtab').forEach(x => x.onclick = () => { $$('.wtab').forEach(y => y.classList.toggle('on', y === x)); $('#wlook').hidden = x.dataset.tab !== 'look'; $('#wmap').hidden = x.dataset.tab !== 'map'; });
-  }
+  if (t === 'street' && $('#pwalk')) streetWire(q);
   updateStage();
   if (t === 'lock') lockWire();
   if (t === 'groups') groupsWire();
@@ -183,6 +189,24 @@ function updateStage() {
   const c = $('#pclip'); if (c && q.type === 'song') c.innerHTML = SONG_CLIPS.map((s, i) => `<span class="${i < q.stage ? 'past' : i === q.stage ? 'now' : ''}">${s}s</span>`).join('');
 }
 
+// ---------- Street Scout: full-screen street view, GeoGuessr style ----------
+function streetWire(q) {
+  if (q.g) {
+    const p = mountGSV($('#pwalk'), q, {});
+    let ctl = null; p.then(x => { ctl = x; if (!x && $('#pwalk')) $('#pwalk').innerHTML = '<p class="center muted" style="padding:40px 16px">Street view did not load. Open the map and take your best guess.</p>'; });
+    pWalk = { destroy: () => p.then(x => x?.destroy()) };
+    $('#svhome').onclick = () => ctl?.home();
+    setTimeout(() => { const h = $('#svhint'); if (h) h.hidden = true; }, 5000);
+  } else {
+    const w = mountWalk($('#pwalk'), q, { controls: true }); pWalk = w;
+    $('#svhome').hidden = true;
+  }
+  const showMap = on => { $('#svmap').hidden = !on; $('#svguess').hidden = on; if (on) setTimeout(() => lmap?.invalidateSize(), 60); };
+  $('#svguess').onclick = () => showMap(true);
+  $('#svback').onclick = () => showMap(false);
+  $('#svfs') && ($('#svfs').onclick = () => document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.().catch(() => {}));
+}
+
 // ---------- real map pin (Leaflet + OpenStreetMap) ----------
 let lfLoad = null, lmap = null;
 function loadLeaflet() {
@@ -194,9 +218,9 @@ function loadLeaflet() {
 }
 async function leafletPin(answer) {
   const L = await loadLeaflet(), box = $('#lmap'); if (!box) return;
-  if (!L) { box.outerHTML = '<div class="pmap" id="pmap"></div><button class="btn ghost" id="zout">Zoom out</button>'; return pinUI(answer); }
+  if (!L) { box.outerHTML = '<div class="pmap" id="pmap"></div><button class="btn ghost" id="zout">Whole map</button>'; return svgPin(answer); }
   try { lmap?.remove(); } catch {}
-  lmap = L.map(box, { worldCopyJump: true, zoomControl: true, attributionControl: true, minZoom: 1 }).setView([25, 10], 1);
+  lmap = L.map(box, { worldCopyJump: true, zoomControl: true, attributionControl: true, minZoom: 1, doubleClickZoom: false, boxZoom: false }).setView([25, 10], 1);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap contributors' }).addTo(lmap);
   let mk = null, pt = null;
   const icon = L.divIcon({ className: 'lpin', html: '<span></span>', iconSize: [26, 26], iconAnchor: [13, 26] });
@@ -205,20 +229,46 @@ async function leafletPin(answer) {
   $('#lockpin').onclick = () => { if (!pt) return; answer({ lat: +pt.lat.toFixed(4), lon: +pt.lng.toFixed(4) }, 'Pin dropped'); };
 }
 
-// ---------- pin ----------
-function pinUI(answer) {
-  const box = $('#pmap');
-  box.innerHTML = `<svg viewBox="0 0 ${MAP.W} ${MAP.H}" id="psvg"><rect width="${MAP.W}" height="${MAP.H}" class="sea"/><path d="${MAP.d}" class="land"/><g id="mypin" style="display:none"><circle r="6" class="pinc"/></g></svg>`;
-  const svg = $('#psvg'); let vb = [0, 0, MAP.W, MAP.H], zoomed = false, pt = null;
-  const setVB = () => { svg.setAttribute('viewBox', vb.join(' ')); const s = vb[2] / MAP.W; $('#mypin circle').setAttribute('r', 7 * s); $('#mypin circle').setAttribute('stroke-width', 2.5 * s); };
+// ---------- pin (blank world map, no place names) ----------
+// Leaflet gives real pinch-zoom and drag-to-pan; the map itself is our own country shapes, so no labels give it away.
+async function pinUI(answer) {
+  const box = $('#pmap'); if (!box) return;
+  const L = await loadLeaflet();
+  if (!L || !$('#pmap')) return svgPin(answer);
+  try { lmap?.remove(); } catch {}
+  const W = MAP.W, H = MAP.H, bounds = [[0, 0], [H, W]];
+  lmap = L.map(box, { crs: L.CRS.Simple, minZoom: -6, maxZoom: 6, zoomControl: true, attributionControl: false, doubleClickZoom: false, boxZoom: false, zoomSnap: 0.25, zoomDelta: 0.5, maxBoundsViscosity: 0.9, inertia: true });
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<rect width="${W}" height="${H}" class="sea"/><path d="${MAP.d}" class="land"/>`;
+  L.svgOverlay(svg, bounds, { interactive: false }).addTo(lmap);
+  const fit = () => { lmap.invalidateSize(); lmap.fitBounds(bounds, { animate: false }); };
+  fit(); const z0 = lmap.getZoom();
+  lmap.setMinZoom(z0); lmap.setMaxZoom(z0 + 6); lmap.setMaxBounds([[-H * 1.2, -W * .1], [H * 2.2, W * 1.1]]);
+  const icon = L.divIcon({ className: 'lpin', html: '<span></span>', iconSize: [26, 26], iconAnchor: [13, 26] });
+  let mk = null, pt = null;
+  lmap.on('click', e => {
+    const x = Math.min(W, Math.max(0, e.latlng.lng)), y = Math.min(H, Math.max(0, H - e.latlng.lat));
+    pt = { x, y };
+    if (mk) mk.setLatLng(e.latlng); else mk = L.marker(e.latlng, { icon, interactive: false }).addTo(lmap);
+    $('#lockpin').disabled = false; $('#pinhelp').textContent = 'Tap again to move it, then lock it in.';
+  });
+  $('#zout').onclick = () => lmap.flyToBounds(bounds, { duration: .35 });
+  $('#lockpin').onclick = () => { if (!pt) return; const lon = pt.x / W * 360 - 180, lat = MAP.LAT0 - pt.y / H * (MAP.LAT0 - MAP.LAT1); answer({ lat: +lat.toFixed(3), lon: +lon.toFixed(3) }, 'Pin dropped'); };
+  setTimeout(() => lmap && box.isConnected && lmap.invalidateSize(), 120);
+}
+// Fallback if the map library can't load: plain tap-to-pin on the whole map.
+function svgPin(answer) {
+  const box = $('#pmap'); if (!box) return;
+  box.innerHTML = `<svg viewBox="0 0 ${MAP.W} ${MAP.H}" id="psvg"><rect width="${MAP.W}" height="${MAP.H}" class="sea"/><path d="${MAP.d}" class="land"/><g id="mypin" style="display:none"><circle r="7" stroke-width="2.5" class="pinc"/></g></svg>`;
+  const svg = $('#psvg'); let pt = null;
   svg.addEventListener('click', e => {
-    const r = svg.getBoundingClientRect(); const x = vb[0] + (e.clientX - r.left) / r.width * vb[2], y = vb[1] + (e.clientY - r.top) / r.height * vb[3];
-    if (!zoomed) { const w = MAP.W / 4, h = MAP.H / 4; vb = [Math.min(Math.max(0, x - w / 2), MAP.W - w), Math.min(Math.max(0, y - h / 2), MAP.H - h), w, h]; zoomed = true; setVB(); $('#pinhelp').textContent = 'Now tap to drop your pin. Tap again to move it.'; return; }
+    const r = svg.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * MAP.W, y = (e.clientY - r.top) / r.height * MAP.H;
     pt = { x, y }; const g = $('#mypin'); g.style.display = ''; g.setAttribute('transform', `translate(${x},${y})`); $('#lockpin').disabled = false;
   });
-  $('#zout').onclick = () => { vb = [0, 0, MAP.W, MAP.H]; zoomed = false; setVB(); $('#pinhelp').textContent = 'Tap to zoom in, then tap to drop your pin.'; };
+  const z = $('#zout'); if (z) z.hidden = true;
+  $('#pinhelp') && ($('#pinhelp').textContent = 'Tap to drop your pin. Tap again to move it.');
   $('#lockpin').onclick = () => { if (!pt) return; const lon = pt.x / MAP.W * 360 - 180, lat = MAP.LAT0 - pt.y / MAP.H * (MAP.LAT0 - MAP.LAT1); answer({ lat: +lat.toFixed(3), lon: +lon.toFixed(3) }, 'Pin dropped'); };
-  setVB();
 }
 
 // ---------- letter lock ----------
