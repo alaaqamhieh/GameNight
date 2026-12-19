@@ -4,7 +4,7 @@ import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
 import { TERR, IDS, REALMS, mapSVG, attachZoom, zoomBy, focusOn } from './conquest-map.js';
 import { CARD, MAX_CARDS, NEUTRAL, NEUTRAL_COLOR, ownedBy, income, stars, bestSet, attackFrom, targetsOf, reach, EVENTS, eventText, truceOf } from './conquest-rules.js';
-import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner, battleHTML, CRIES, SHOW } from './conquest-host.js';
+import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner, battleHTML, CRIES, showList, showExample, showBlitz, showGoal } from './conquest-host.js';
 import { winnerCard, shareCard } from './conquest-card.js';
 
 let rulesOpen = false, cheerK = -1, cheerUntil = 0, myTurnNow = false, clockT = 0, endAt = 0, pausedNow = false, myMis = null, misOpen = false, misSeen = false;
@@ -70,8 +70,8 @@ export function vConquest({ S, me, send, frame, app }) {
     head = `<p class="kicker">Secret mission ${clock}</p><h2>${mis ? (misSeen ? 'Your mission' : 'Your mission is here') : 'Dealing…'}</h2><p class="muted small">Only your side can see this. Keep your phone to yourself!</p>`;
     body = mis ? (misSeen ? `${misCard(true)}<div class="cq-btns two"><button class="btn ghost" id="cqmhide">Hide it</button>${readyBtn}</div>` : `<button class="cq-mflip" id="cqmshow">${ic('target')}<b>Tap to see your secret mission</b><small>Make sure nobody is looking</small></button>`) : '<p class="center muted">Your card is on its way…</p>';
   } else if (Q.phase === 'intro') {
-    const list = SHOW.filter(x => !x.missions || Q.missionsOn), sh = Q.show || { i: 0 }, sc = list[Math.min(sh.i, list.length - 1)];
-    head = `<p class="kicker">How to play · ${sh.i + 1} of ${list.length}</p><div class="cq-pscene"><h2>${esc(sc.t)}</h2><p>${esc(sc.s)}</p></div><div class="cq-sdots small">${list.map((x, k) => `<i class="cq-sdot ${k === sh.i ? 'on' : ''} ${k < sh.i || sh.done ? 'seen' : ''}"></i>`).join('')}</div><p class="muted small">Watch the TV. Your colour is <b style="color:${mine?.color || '#fff'}">${esc(mine?.name || '')}</b>.</p>`;
+    const list = showList(Q.missionsOn), sh = Q.show || { i: 0 }, sc = list[Math.min(sh.i, list.length - 1)];
+    head = `<p class="kicker">How to play · ${sh.i + 1} of ${list.length}</p><div class="cq-pscene"><h2>${esc(sc.t)}</h2><p>${esc(sc.s)}</p>${sc.k === 'example' ? showExample() : sc.k === 'blitz' ? showBlitz() : sc.k === 'goal' ? showGoal(Q) : ''}</div><div class="cq-sdots small">${list.map((x, k) => `<i class="cq-sdot ${k === sh.i ? 'on' : ''} ${k < sh.i || sh.done ? 'seen' : ''}"></i>`).join('')}</div><p class="muted small">Watch the TV. Your colour is <b style="color:${mine?.color || '#fff'}">${esc(mine?.name || '')}</b>.</p>`;
     body = `<button class="btn ghost full" id="cqprules">${ic('list-ordered')}${rulesOpen ? 'Hide full rules' : 'Read the full rules'}</button>${rulesOpen ? howHTML() : ''}<div class="cq-btns">${readyBtn}</div>`;
   } else if (!mine && Q.phase !== 'end') {
     head = `<h2 class="center">Watching</h2><p class="muted center small">You joined after the deal. Enjoy the show, you'll be in next game.</p>`;

@@ -1283,3 +1283,22 @@ body.is-phone .cq-banner>b{font-size:34px}
 .pch.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 40%,#000b)}
 .pch.pic>span{position:relative;background:#f3ead7;color:#0b0b0f;border-radius:10px;padding:6px 10px;font-weight:800;font-size:15px}
 .pcredit{font-size:12px;opacity:.55;margin-top:8px;text-align:center}
+
+/* how-to show: goal list, dice example, roll vs blitz */
+.cq-goals{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.cq-goals li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff1a;font-weight:600}
+.cq-goals li .ic{width:24px;height:24px;color:var(--gold);flex:none}
+.cq-ex{display:grid;gap:10px;margin-top:14px}
+.cq-expair{display:flex;align-items:center;gap:10px;animation:cqexin .5s ease both}
+.cq-expair:nth-child(2){animation-delay:1.6s}.cq-expair:nth-child(3){animation-delay:3.2s}
+.cq-expair .vs{font-size:12px;letter-spacing:.15em;text-transform:uppercase;opacity:.7}
+.cq-expair.dim{opacity:.5}
+.cq-exr{font-weight:700;font-size:14px;padding:4px 10px;border-radius:99px;background:#ffffff12}
+.cq-exr.def{color:#9be39b}.cq-exr.atk{color:#ff9b8a}
+@keyframes cqexin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.cq-expair.dim{animation-name:cqexdim}@keyframes cqexdim{from{opacity:0}to{opacity:.5}}
+.cq-rb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.cq-rb div{padding:12px 14px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff1a;display:flex;flex-direction:column;gap:4px}
+.cq-rb b{font-family:var(--disp);font-size:22px;color:var(--gold)}
+.cq-rb span{font-size:14px;opacity:.85;line-height:1.35}
+.cq-starsum{font-weight:600;margin-left:10px}

@@ -104,6 +104,22 @@
   "file": "audio/voice/106b22ba7604.mp3"
  },
  {
+  "text": "Your goal is to win the night. Knock out every other side, finish your secret mission, or hold the most stars when the last round ends.",
+  "file": "audio/voice/947b1b37b626.mp3"
+ },
+ {
+  "text": "Your goal is to win the night. Knock out every other side, or hold the most stars when the last round ends.",
+  "file": "audio/voice/b98d53167c8f.mp3"
+ },
+ {
+  "text": "You will get a secret mission on your phone. Keep it hidden. Finish it on your turn and you win at once.",
+  "file": "audio/voice/193229992459.mp3"
+ },
+ {
+  "text": "Every territory you hold is one star. Holding a whole region adds bonus stars.",
+  "file": "audio/voice/0a76ef455266.mp3"
+ },
+ {
   "text": "The map is split into territories. Each colour on it is one side.",
   "file": "audio/voice/0729443bca7a.mp3"
  },
@@ -118,6 +134,14 @@
  {
   "text": "The highest dice face off. The higher one wins, and a tie goes to the defender.",
   "file": "audio/voice/8da8d7ddb8ab.mp3"
+ },
+ {
+  "text": "Say you roll six, four and two, and they roll five and five. Your six beats their five, so they lose one army. Your four loses to their five, so you lose one.",
+  "file": "audio/voice/af09b2b61e28.mp3"
+ },
+ {
+  "text": "Roll throws the dice once, so you can stop and think. Blitz keeps rolling for you until you take the land, or you are down to one army.",
+  "file": "audio/voice/9eef7bc81686.mp3"
  },
  {
   "text": "Knock out every defender and the land is yours. Choose how many armies march in.",
@@ -136,12 +160,12 @@
   "file": "audio/voice/a2fd5f668d9e.mp3"
  },
  {
-  "text": "You also get a secret mission. Finish it on your turn and you win at once.",
-  "file": "audio/voice/2c26784273ff.mp3"
+  "text": "That is everything. Grow your side, guard your secret, and good luck, everyone!",
+  "file": "audio/voice/1aa2fb2a5830.mp3"
  },
  {
-  "text": "When the last round ends, the side with the most stars wins. Good luck, everyone!",
-  "file": "audio/voice/14a9b3efa792.mp3"
+  "text": "That is everything. Grow your side, collect stars, and good luck, everyone!",
+  "file": "audio/voice/4ca9a418d684.mp3"
  },
  {
   "text": "Castle.",
@@ -1012,8 +1036,8 @@
   "file": "audio/voice/d9b343027d95.mp3"
  },
  {
-  "text": "Step 1. Place armies. Each turn you get new armies: 1 for every 3 territories you hold (at least 3), plus a bonus for every whole region you own. Tap your own land to drop them, then press Done. Step 2. Attack a neighbour. Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Blitz keeps rolling until someone runs out. Step 3. Move in, then regroup. Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn. Step 4. How to win. Take at least one territory on your turn to earn a card. Trade 3 cards for bonus armies. When the last round ends, the side with the most stars wins: 1 per territory plus the bonus of each whole region. Knocked out? You join the side that beat you.",
-  "file": "audio/voice/8d124ec7c2f0.mp3"
+  "text": "Step 1. The goal. Win the night one of three ways: knock out every other side, finish your secret mission (if missions are on), or hold the most stars when the last round ends. Stars: 1 per territory plus the bonus of each whole region. Knocked out? You join the side that beat you. Step 2. Place armies. Each turn you get new armies: 1 for every 3 territories you hold (at least 3), plus a bonus for every whole region you own. Tap your own land to drop them, then press Done. Step 3. Attack a neighbour. Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Example: you roll 6, 4, 2 and they roll 5, 5. Your 6 beats their 5 (they lose 1), your 4 loses to their 5 (you lose 1), and your 2 is not used. Roll throws once. Blitz keeps rolling until you take the land or have 1 army left. Step 4. Move in, regroup, earn cards. Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn. Take at least one territory on your turn to earn a card, and trade 3 cards for bonus armies.",
+  "file": "audio/voice/e3a8529119d8.mp3"
  },
  {
   "text": "All armies placed. Let the conquest begin!",

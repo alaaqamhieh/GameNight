@@ -44,29 +44,41 @@ export function diceHTML(L) {
 export const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}) || Promise.resolve();
 // The 4-step tutorial, shown on the TV before the game and on phones any time
 export const HOWTO = [
+  { t: 'The goal', ic: 'star', d: 'Win the night one of three ways: knock out every other side, finish your secret mission (if missions are on), or hold the most stars when the last round ends. Stars: 1 per territory plus the bonus of each whole region. Knocked out? You join the side that beat you.' },
   { t: 'Place armies', ic: 'plus', d: 'Each turn you get new armies: 1 for every 3 territories you hold (at least 3), plus a bonus for every whole region you own. Tap your own land to drop them, then press Done.' },
-  { t: 'Attack a neighbour', ic: 'dice', d: 'Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Blitz keeps rolling until someone runs out.' },
-  { t: 'Move in, then regroup', ic: 'move', d: 'Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn.' },
-  { t: 'How to win', ic: 'star', d: 'Take at least one territory on your turn to earn a card. Trade 3 cards for bonus armies. When the last round ends, the side with the most stars wins: 1 per territory plus the bonus of each whole region. Knocked out? You join the side that beat you.' }
+  { t: 'Attack a neighbour', ic: 'dice', d: 'Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Example: you roll 6, 4, 2 and they roll 5, 5. Your 6 beats their 5 (they lose 1), your 4 loses to their 5 (you lose 1), and your 2 is not used. Roll throws once. Blitz keeps rolling until you take the land or have 1 army left.' },
+  { t: 'Move in, regroup, earn cards', ic: 'move', d: 'Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn. Take at least one territory on your turn to earn a card, and trade 3 cards for bonus armies.' }
 ];
 // The narrated how-to show: one idea per scene, each shown on the map and read out, like a short video.
 export const SHOW = [
+  { k: 'goal', t: 'The goal', s: 'Your goal is to win the night. Knock out every other side, finish your secret mission, or hold the most stars when the last round ends.', missions: true },
+  { k: 'goal', t: 'The goal', s: 'Your goal is to win the night. Knock out every other side, or hold the most stars when the last round ends.', missions: false },
+  { k: 'mission', t: 'Your secret mission', s: 'You will get a secret mission on your phone. Keep it hidden. Finish it on your turn and you win at once.', missions: true },
+  { k: 'stars', t: 'Counting stars', s: 'Every territory you hold is one star. Holding a whole region adds bonus stars.' },
   { k: 'sides', t: 'Every colour is a side', s: 'The map is split into territories. Each colour on it is one side.' },
   { k: 'place', t: 'New armies', s: 'Every turn starts with new armies. Tap your own land to place them.' },
   { k: 'attack', t: 'Attack a neighbour', s: 'Then attack a territory next to yours. You roll up to three dice, and they roll up to two.' },
   { k: 'dice', t: 'Highest dice face off', s: 'The highest dice face off. The higher one wins, and a tie goes to the defender.' },
+  { k: 'example', t: 'A dice example', s: 'Say you roll six, four and two, and they roll five and five. Your six beats their five, so they lose one army. Your four loses to their five, so you lose one.' },
+  { k: 'blitz', t: 'Roll or Blitz', s: 'Roll throws the dice once, so you can stop and think. Blitz keeps rolling for you until you take the land, or you are down to one army.' },
   { k: 'capture', t: 'Take the land', s: 'Knock out every defender and the land is yours. Choose how many armies march in.' },
   { k: 'move', t: 'Regroup', s: 'When you are done attacking, make one move between your own lands, then end your turn.' },
   { k: 'cards', t: 'Earn cards', s: 'Take a territory on your turn to earn a card. Trade three cards for extra armies.' },
   { k: 'region', t: 'Hold a whole region', s: 'Hold a whole region, like the Gulf States, to get bonus armies every turn.' },
-  { k: 'mission', t: 'Your secret mission', s: 'You also get a secret mission. Finish it on your turn and you win at once.', missions: true },
-  { k: 'win', t: 'How to win', s: 'When the last round ends, the side with the most stars wins. Good luck, everyone!' }
+  { k: 'win', t: 'Ready?', s: 'That is everything. Grow your side, guard your secret, and good luck, everyone!', missions: true },
+  { k: 'win', t: 'Ready?', s: 'That is everything. Grow your side, collect stars, and good luck, everyone!', missions: false }
 ];
+// the scenes for this game: lines marked missions only play when secret missions are on, and the other way round
+export const showList = on => SHOW.filter(x => x.missions == null || x.missions === !!on);
 export function howIcon(k) {
   if (k === 'dice') return die(5, 'atk') + die(3, 'def');
   if (k === 'move') return '<svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>';
   return ic(k, 'big');
 }
+// the worked dice example, pair by pair
+export const showExample = () => `<div class="cq-ex">${[[6, 5, 'def'], [4, 5, 'atk']].map(([a, d, lose]) => `<div class="cq-expair">${die(a, 'atk')}<span class="vs">vs</span>${die(d, 'def')}<span class="cq-exr ${lose}">${lose === 'def' ? 'They lose 1' : 'You lose 1'}</span></div>`).join('')}<div class="cq-expair dim">${die(2, 'atk')}<span class="cq-exr">Not used: they only rolled 2 dice</span></div></div>`;
+export const showBlitz = () => `<div class="cq-rb"><div><b>Roll</b><span>One throw. Look, then decide again.</span></div><div><b>Blitz</b><span>Keeps throwing until you win the land or have 1 army left.</span></div></div>`;
+export const showGoal = Q => `<ul class="cq-goals"><li>${ic('crown')}<span>Knock out every other side</span></li>${Q.missions || Q.missionsOn ? `<li>${ic('target')}<span>Finish your secret mission</span></li>` : ''}<li>${ic('star')}<span>Most stars when the last round ends</span></li></ul>`;
 export const howHTML = () => `<ol class="cq-steps4">${HOWTO.map((h, i) => `<li><span class="n">${i + 1}</span><span class="hi">${howIcon(h.ic)}</span><div><b>${h.t}</b><p>${h.d}</p></div></li>`).join('')}</ol>`;
 // What is happening right now, in plain words (for the TV and for people waiting)
 export function coach(Q, name, you) {
@@ -750,7 +762,7 @@ export function createConquest(ctx) {
     return out;
   }
   // ---------- how-to show ----------
-  const showScenes = c => SHOW.filter(x => !x.missions || c.missions);
+  const showScenes = c => showList(c.missions);
   let showT = 0, showTok = 0, showVB = null;
   // a demo move on the real map: one of the first side's lands next to an enemy
   function showDemo(c) {
@@ -765,16 +777,17 @@ export function createConquest(ctx) {
     const ac = color(demo.A.id);
     if (sc.k === 'sides') focus = null;
     if (sc.k === 'place') { hot = [demo.from]; arm[demo.from] += Math.min(3, Math.floor(t / 700)); anim[demo.from] = { k: 'add', age: 0 }; }
-    if (sc.k === 'attack' || sc.k === 'dice') { arrow = { from: demo.from, to: demo.to, color: ac }; hot = [demo.to]; arm[demo.from] = Math.max(arm[demo.from], 5); }
+    if (['attack', 'dice', 'example', 'blitz'].includes(sc.k)) { arrow = { from: demo.from, to: demo.to, color: ac }; hot = [demo.to]; arm[demo.from] = Math.max(arm[demo.from], 5); }
     if (sc.k === 'capture') { arm[demo.from] = 2; if (t > 900) { own[demo.to] = demo.A.id; arm[demo.to] = 3; anim[demo.to] = { k: 'cap', age: t - 900 }; } else arrow = { from: demo.from, to: demo.to, color: ac }; }
     if (sc.k === 'move' && demo.back) { arrow = { from: demo.back, to: demo.from, color: ac }; hot = [demo.from]; }
     if (sc.k === 'region') { demo.region.forEach(id => { own[id] = demo.A.id; }); hot = demo.region; }
-    if (sc.k === 'sides' || sc.k === 'win') focus = sc.k === 'sides' ? null : demo.A.id;
+    if (sc.k === 'sides' || sc.k === 'win' || sc.k === 'goal' || sc.k === 'stars') focus = sc.k === 'sides' ? null : demo.A.id;
+    if (sc.k === 'stars') hot = IDS.filter(id => own[id] === demo.A.id);
     return mapSVG({ own, arm, color, names: true, figs: true, look: c.cfg.look, hot, arrow, anim, focus, caps: capMarks(c) });
   }
   // camera for each scene: close on the demo move, wide for the big-picture scenes
   function sceneBox(sc, demo) {
-    const pts = sc.k === 'region' ? demo.region : sc.k === 'move' && demo.back ? [demo.back, demo.from] : ['place', 'attack', 'dice', 'capture'].includes(sc.k) ? [demo.from, demo.to] : null;
+    const pts = sc.k === 'region' ? demo.region : sc.k === 'move' && demo.back ? [demo.back, demo.from] : ['place', 'attack', 'dice', 'example', 'blitz', 'capture'].includes(sc.k) ? [demo.from, demo.to] : null;
     if (!pts) return VB;
     const xy = pts.map(id => TERR[id].at), xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
@@ -806,6 +819,10 @@ export function createConquest(ctx) {
     const sc = list[sh.i], demo = showDemo(c);
     const sides = c.factions.filter(f => f.id !== NEUTRAL).map(f => `<b style="color:${f.color}">${esc(f.name)}</b>${f.members.length > 1 ? ` <small>(${f.members.map(id => esc(ps[id]?.name || '')).join(', ')})</small>` : ''}`).join(', ');
     const extra = sc.k === 'dice' ? `<div class="cq-showx">${diceHTML({ ad: [6, 4, 2], dd: [5, 4], al: 1, dl: 1 })}</div>`
+      : sc.k === 'example' ? showExample()
+      : sc.k === 'blitz' ? showBlitz()
+      : sc.k === 'goal' ? showGoal(c)
+      : sc.k === 'stars' ? `<div class="cq-showx"><span class="cq-bigstar">${ic('star')}</span><span class="cq-starsum">${stars(c, demo.A.id)} stars for <b style="color:${demo.A.color}">${esc(demo.A.name)}</b> right now</span></div>`
       : sc.k === 'cards' ? `<div class="cq-showx cards">${['sun', 'star', 'moon'].map(k => `<span class="cq-card ${k}">${ic(CARD[k].icon)}<small>${CARD[k].name}</small></span>`).join('')}</div>`
       : sc.k === 'mission' ? `<div class="cq-showx"><span class="cq-mback">${ic('target')}</span></div>`
       : sc.k === 'sides' ? `<p class="cq-showsides">${sides}</p>` : sc.k === 'win' ? `<div class="cq-showx"><span class="cq-bigstar">${ic('star')}</span></div>` : '';
