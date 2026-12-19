@@ -1,0 +1,43 @@
+# Records the narrator's lines with Ming-3.0-tts (MIT licence) on GitHub's free runners
+# and commits the mp3 files back to the same branch. Runs when the list of lines changes.
+name: Record narrator voice
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['tools/voice/lines.json', 'tools/voice/record.py', '.github/workflows/voice.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: voice-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Get Ming-3.0-tts
+        run: git clone --depth 1 https://github.com/inclusionAI/Ming-3.0-tts.git /tmp/ming
+      - name: Install (CPU)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          grep -vE '^(torch|torchaudio)==' /tmp/ming/requirements.txt > /tmp/req.txt
+          pip install -r /tmp/req.txt "huggingface_hub[cli]"
+      - name: Download the model
+        run: huggingface-cli download inclusionAI/Ming-3.0-tts-0.5b --local-dir /tmp/ming-model
+      - name: Record
+        continue-on-error: true
+        run: python tools/voice/record.py --ming /tmp/ming --model /tmp/ming-model --budget 290
+      - name: Save the clips to this branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio tools/voice/last-run.log || true
+          git commit -m "Record narrator lines with Ming-3.0-tts [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
