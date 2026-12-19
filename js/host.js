@@ -85,7 +85,7 @@ function begin(state) {
   });
   document.addEventListener('click', e => { if (e.target.closest('#hostmenu')) hostMenu(); });
   render(); tickMidnight();
-  if (LOCAL) window.__host = { get S() { return S; }, changed, render };
+  if (LOCAL) window.__host = { get S() { return S; }, get CQ() { return CQ; }, changed, render };
 }
 
 // ---------- networking ----------
