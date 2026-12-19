@@ -203,7 +203,10 @@ export async function createBoard3D(host) {
     const pa = spot(L.from), pd = spot(L.to), dir = new T.Vector3().subVectors(pd, pa).setY(0).normalize();
     const mid = new T.Vector3().lerpVectors(pa, pd, .55), side = new T.Vector3(-dir.z, 0, dir.x);
     const dist = Math.max(2.1 * FS, pa.distanceTo(pd) * 1.8);
-    const camAt = { pos: mid.clone().addScaledVector(side, dist * .85).addScaledVector(dir, -dist * .4).add(new T.Vector3(0, dist * .7, 0)), look: mid.clone().add(new T.Vector3(0, .05, 0)) };
+    // the camera stays on the near (south) side of the fight, so north is still up and names read the right way
+    const sideS = side.z < 0 ? side.clone().negate() : side.clone();
+    const away = new T.Vector3().addScaledVector(sideS, .55).add(new T.Vector3(0, 0, .85)).normalize();
+    const camAt = { pos: mid.clone().addScaledVector(away, dist * .95).add(new T.Vector3(0, dist * .72, 0)), look: mid.clone().add(new T.Vector3(0, .05, 0)) };
     const face = Math.atan2(dir.x, dir.z);
     att.forEach(f => f.rotation.y = face); def.forEach(f => f.rotation.y = face + Math.PI);
     const start = att.map(f => f.position.clone());
@@ -222,7 +225,7 @@ export async function createBoard3D(host) {
         };
         battlers.add(march);
         // the camera follows the column in
-        glide({ pos: camAt.pos.clone().addScaledVector(dir, dist * .2).add(new T.Vector3(0, -dist * .18, 0)), look: pd.clone().add(new T.Vector3(0, .05, 0)) }, ms + 400);
+        glide({ pos: camAt.pos.clone().addScaledVector(away, -dist * .18).add(new T.Vector3(0, -dist * .16, 0)), look: pd.clone().add(new T.Vector3(0, .05, 0)) }, ms + 400);
       },
       clash: () => {
         const swing = () => { att.forEach((f, i) => later(i * 140, () => act(f, '1H_Melee_Attack_Chop', { once: () => act(f, 'Idle', { loop: true }) }))); def.forEach((f, i) => later(90 + i * 120, () => act(f, 'Block', { once: () => act(f, 'Idle', { loop: true }) }))); };
