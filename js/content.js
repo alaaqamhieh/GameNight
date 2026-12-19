@@ -1,4 +1,5 @@
 // Midnight Rounds built-in content. All questions written for this app.
+import { MORE_TRIVIA, MORE_HILO, MORE_BALLPARK, MORE_PINS, MORE_EMOJI, MORE_CLUES, MORE_CULTURES, MORE_GROUPS, MORE_SONGS, MORE_SONG_ALT, MORE_BUZZ } from './content-more.js';
 // Trivia format: [question, correct, wrong1, wrong2, wrong3]
 export const TRIVIA = {
   "General knowledge": {
@@ -389,31 +390,44 @@ export const EMOJI = {
 };
 
 // Gibberish: [nonsense phrase, real phrase, ...alt answers]
-// Mad Gab style: every chunk is a real word, and the boundaries move so it only clicks out loud.
-// Roughly easy to hard.
+// Written like Mad Gab cards: real (or nearly real) words whose boundaries are moved,
+// so it reads as nonsense but clicks when said out loud, fast. Answers are well-known
+// sayings, titles and party phrases. Roughly easy to hard.
 export const GIBBERISH = [
   ["Olive Ewe", "I love you"],
   ["Aisle Bee Back", "I'll be back"],
   ["Hoe Lee Cow", "Holy cow"],
-  ["Oar Inch Juice", "Orange juice"],
-  ["Sir Prize Par Tea", "Surprise party"],
-  ["Hum Pity Dumb Tea", "Humpty Dumpty"],
-  ["Tie Tan Neck", "Titanic"],
+  ["Juss Dew Wit", "Just do it"],
+  ["Sell Feast Tick", "Selfie stick"],
+  ["Eye Scream Sand Witch", "Ice cream sandwich"],
+  ["Lead Dig Oh", "Let it go"],
   ["Hap Pea Bird Day", "Happy birthday"],
   ["Hot Chalk Lit", "Hot chocolate"],
-  ["Hum Moose", "Hummus", "Hommus", "Houmous"],
-  ["Fall Awful", "Falafel"],
-  ["Mans Off", "Mansaf"],
-  ["Shaw Wear Ma", "Shawarma", "Shwarma"],
-  ["Buck Love Ah", "Baklava", "Baklawa"],
-  ["Hub Bee Bee", "Habibi"],
-  ["Yell La", "Yalla", "Yallah", "Yala"],
-  ["Sew Far Sew Good", "So far so good"],
+  ["Oar Inch Juice", "Orange juice"],
+  ["Pole Lure Bare", "Polar bear"],
+  ["May Pull Leaves", "Maple Leafs", "Toronto Maple Leafs"],
+  ["Sofa Sew Good", "So far so good"],
   ["Ape Ease Off Cake", "A piece of cake", "Piece of cake"],
   ["Thyme Ease Money", "Time is money"],
-  ["Coal Turk Key", "Cold turkey"],
   ["Bray Kale Egg", "Break a leg"],
   ["Spill Thump Beans", "Spill the beans"],
+  ["Coal Turk Key", "Cold turkey"],
+  ["Hove Earth A Moon", "Over the moon"],
+  ["Won Sup On A Thyme", "Once upon a time"],
+  ["Prack Tiss Make Spur Fact", "Practice makes perfect"],
+  ["Hits Reign Ink Cat Sand Dawgs", "It's raining cats and dogs", "Raining cats and dogs"],
+  ["Coo Lazy Queue Come Bur", "Cool as a cucumber"],
+  ["Ease He Peas He Lemon Squeeze He", "Easy peasy lemon squeezy"],
+  ["Sea Ewe Lay Tur Ally Gator", "See you later alligator", "See you later, alligator"],
+  ["Inner Wile Crock Odd Isle", "In a while crocodile", "In a while, crocodile"],
+  ["Bet Her Lay Thin Never", "Better late than never"],
+  ["Ape Any Four Yore Thoughts", "A penny for your thoughts", "Penny for your thoughts"],
+  ["Act Shuns Speak Loud Earth An Words", "Actions speak louder than words"],
+  ["Curry Oss Sit Tea Killed Thick At", "Curiosity killed the cat"],
+  ["Wear Their Sea Will Theirs Away", "Where there's a will there's a way"],
+  ["Dome Count Yore Chick Inns", "Don't count your chickens"],
+  ["Ann Apple Lay Day Keeps Thud Rock Tar Way", "An apple a day keeps the doctor away"],
+  ["Hope Hen Says Ah Me", "Open sesame"],
   ["Knew Ears Ease", "New Year's Eve", "New Years Eve"],
   ["Mitt Nigh Kiss", "Midnight kiss"],
   ["Count Doughnut Mid Night", "Countdown at midnight"],
@@ -424,23 +438,35 @@ export const GIBBERISH = [
   ["Eyes Sky Ting", "Ice skating"],
   ["Toe Bog In", "Toboggan"],
   ["Jing Gull Bells", "Jingle bells"],
+  ["Win Tear Is Come Ming", "Winter is coming"],
   ["Lee Dur Bored", "Leaderboard"],
+  ["Wife Eye Pass Word", "Wi-Fi password", "Wifi password"],
+  ["Net Flicks Sand Chill", "Netflix and chill"],
+  ["So Shell Me Dee Ah", "Social media"],
   ["Fern Chef Rise", "French fries"],
-  ["Cease Her Salad", "Caesar salad"],
-  ["Spa Get Tea Hand Meet Bulls", "Spaghetti and meatballs"],
+  ["Grill Ditch Ease Hand Witch", "Grilled cheese sandwich", "Grilled cheese"],
+  ["Pine Hap Pull Peat Suh", "Pineapple pizza"],
   ["Chalk Lit Chip Cook Key", "Chocolate chip cookie"],
   ["Mach Arrow Knee And Cheese", "Macaroni and cheese", "Mac and cheese"],
-  ["Peen Ought Butt Ran Jelly", "Peanut butter and jelly"],
+  ["Fall Awful", "Falafel"],
+  ["Shaw Wear Ma", "Shawarma", "Shwarma"],
+  ["Mans Off", "Mansaf"],
+  ["Buck Love Ah", "Baklava", "Baklawa"],
   ["Tim Hurt Inns", "Tim Hortons", "Tim Horton's"],
   ["Sea Ann Tower", "CN Tower"],
   ["Nigh Agra Fawls", "Niagara Falls"],
   ["Tour On Toe Rap Tours", "Toronto Raptors"],
   ["Hock Key Knight Inn Can Add A", "Hockey Night in Canada"],
+  ["Tie Tan Neck", "Titanic"],
   ["Fine Ding Knee Mow", "Finding Nemo"],
+  ["Hack Coon Ah Mat Ah Tah", "Hakuna Matata"],
   ["Strange Earth Inks", "Stranger Things"],
   ["We Love Four Tune", "Wheel of Fortune"],
-  ["Bet Her Lay Thin Never", "Better late than never"],
-  ["Ape Hen Knee For Your Thoughts", "A penny for your thoughts", "Penny for your thoughts"],
+  ["Bow He Me In Rap Sod He", "Bohemian Rhapsody"],
+  ["Shay Kit Tough", "Shake it off"],
+  ["Mate The Fours Bee With Chew", "May the force be with you"],
+  ["Two Inn Fin Knit Tea Ann Bee Yawned", "To infinity and beyond"],
+  ["Hue Stun We Have Up Rob Lamb", "Houston we have a problem", "Houston, we have a problem"],
   ["Mass Edge Inn A Bot Hull", "Message in a bottle"],
   ["Rude Off The Red Knows Rain Deer", "Rudolph the red-nosed reindeer", "Rudolph the red nosed reindeer"],
   ["Thug Hood Thub Add Andy Ugly", "The good, the bad and the ugly", "Good bad and ugly"]
@@ -552,3 +578,19 @@ export const STREETS = [
   ["Hong Kong", 22.3193, 114.1694], ["Singapore", 1.2838, 103.8591], ["Sydney", -33.8688, 151.2093], ["Wellington", -41.2865, 174.7762],
   ["Cape Town", -33.9249, 18.4241], ["Zanzibar", -6.1659, 39.2026], ["Nairobi", -1.2864, 36.8172], ["Tunis", 36.8065, 10.1815]
 ];
+
+// ---------- merge in the extra questions from content-more.js ----------
+for (const [cat, levels] of Object.entries(MORE_TRIVIA)) {
+  TRIVIA[cat] ||= { easy: [], medium: [], hard: [] };
+  for (const [L, qs] of Object.entries(levels)) (TRIVIA[cat][L] ||= []).push(...qs);
+}
+for (const [cat, list] of Object.entries(MORE_PINS)) (PINS[cat] ||= []).push(...list);
+for (const [cat, list] of Object.entries(MORE_EMOJI)) (EMOJI[cat] ||= []).push(...list);
+HILO.push(...MORE_HILO);
+BALLPARK.push(...MORE_BALLPARK);
+CLUES.push(...MORE_CLUES);
+CULTURES.push(...MORE_CULTURES);
+GROUPS.push(...MORE_GROUPS);
+SONGS.push(...MORE_SONGS);
+Object.assign(SONG_ALT, MORE_SONG_ALT);
+BUZZ.push(...MORE_BUZZ);
