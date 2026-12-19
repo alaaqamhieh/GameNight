@@ -1191,3 +1191,8 @@ body.is-phone .cq-banner>b{font-size:34px}
 }
 .btn[hidden]{display:none!important}
 @media (orientation:landscape) and (max-height:560px){.cq-side .cq-h{font-size:22px}.cq-side .cq-clock{font-size:28px}}
+
+/* phones: keep the map still between moves so it stays smooth and saves battery */
+@media (pointer:coarse),(prefers-reduced-motion:reduce){.cq-map .cq-rg.held .rim,.cq-map .cq-flag .cl{animation:none}}
+/* the main move button stays in reach while the sheet scrolls */
+.cqp-sheet .cq-btns:has(>.btn.big){position:sticky;bottom:0;z-index:2;margin-bottom:0;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:linear-gradient(#0b0b0f00,#0b0b0f 14px)}
