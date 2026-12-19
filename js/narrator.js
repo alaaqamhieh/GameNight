@@ -138,12 +138,13 @@ function playUrl(url) {
 }
 // Speak one or more parts in order with the realistic voice, falling back to the browser voice.
 // test: true (the "Hear it" button) waits for the download instead of falling back, so you hear the real voice.
-export async function speak(parts, { onend, test } = {}) {
+// late: for live commentary, skip a line whose realistic clip isn't ready within this many ms (instead of waiting).
+export async function speak(parts, { onend, test, late } = {}) {
   const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
   const my = ++token; hush(true);
   if (!ttsFailed) {
     const loading = !tts;
-    const t = await (test ? loadRealVoice() : wait(loadRealVoice(), 15000));
+    const t = await (test ? loadRealVoice() : wait(loadRealVoice(), late || 15000));
     if (my !== token) return;
     if (t && loading) setStatus('Realistic voice ready');
   }
@@ -153,10 +154,11 @@ export async function speak(parts, { onend, test } = {}) {
     if (tts) {
       const c = clip(text, true);
       if (test) setStatus('Getting the voice ready…');
-      url = await wait(c, test ? 60000 : 25000);
+      url = await wait(c, test ? 60000 : late || 25000);
       if (test && my === token) setStatus('Realistic voice ready');
     }
     if (my !== token) return;
+    if (late && !url && tts) continue; // realistic voice is on but this clip is too slow to still be news: skip it
     const ok = url && await playUrl(url);
     if (my !== token) return;
     if (!ok) {

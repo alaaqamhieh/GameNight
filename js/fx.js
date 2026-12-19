@@ -1,15 +1,43 @@
-// Sounds (synthesized, no files) and confetti
-let ctx = null, muted = false;
+// Sounds (synthesized in the browser, no audio files) and confetti
+let ctx = null, master = null, muted = false, noiseBuf = null;
+const VOL_KEY = 'gn-vol';
+let vol = (() => { try { const v = parseFloat(localStorage.getItem(VOL_KEY)); return isNaN(v) ? .8 : Math.max(0, Math.min(1, v)); } catch { return .8; } })();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function ac() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } } if (ctx.state === 'suspended') ctx.resume(); return ctx; }
-addEventListener('pointerdown', () => ac(), { once: true });
-function tone(f, d = .12, type = 'sine', vol = .15, when = 0) {
-  const c = ac(); if (!c || muted) return;
-  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + when;
-  o.type = type; o.frequency.setValueAtTime(f, t);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05);
+function ac() {
+  if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = vol; master.connect(ctx.destination); } catch { return null; } }
+  if (ctx.state === 'suspended') ctx.resume(); return ctx;
 }
+addEventListener('pointerdown', () => ac(), { once: true });
+const live = () => { const c = ac(); return c && !muted && vol > 0 ? c : null; };
+function tone(f, d = .12, type = 'sine', v = .15, when = 0, f2 = 0) {
+  const c = live(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + when;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(master); o.start(t); o.stop(t + d + .05);
+}
+// filtered noise: thuds, snaps, footsteps, paper
+function noise(d = .08, v = .2, when = 0, { type = 'lowpass', f = 900, q = .8, f2 = 0 } = {}) {
+  const c = live(); if (!c) return;
+  if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+  const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + when;
+  s.buffer = noiseBuf; fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q; if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  s.connect(fl).connect(g).connect(master); s.start(t, Math.random() * .5); s.stop(t + d + .05);
+}
+// brass-like note: two detuned saws through a filter that opens then closes
+function brass(f, d = .5, v = .1, when = 0) {
+  const c = live(); if (!c) return;
+  const t = c.currentTime + when, fl = c.createBiquadFilter(), g = c.createGain();
+  fl.type = 'lowpass'; fl.Q.value = 2; fl.frequency.setValueAtTime(f * 1.2, t); fl.frequency.linearRampToValueAtTime(f * 5, t + .08); fl.frequency.exponentialRampToValueAtTime(f * 1.5, t + d);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .05); g.gain.setValueAtTime(v, t + d * .6); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  fl.connect(g).connect(master);
+  for (const k of [1, 1.006]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * k; o.connect(fl); o.start(t); o.stop(t + d + .05); }
+}
+const drum = (v = .35, when = 0, f = 110) => { tone(f, .35, 'sine', v, when, f * .45); noise(.12, v * .5, when, { f: 500 }); };
+const vary = (f, p = .06) => f * (1 + (Math.random() * 2 - 1) * p);
+const last = {};
+const gap = (k, ms) => { const n = performance.now(); if (n - (last[k] || 0) < ms) return true; last[k] = n; return false; };
 const SOUNDS = {
   join: () => { tone(660, .1, 'triangle'); tone(990, .14, 'triangle', .12, .08); },
   tick: () => tone(1200, .05, 'square', .05),
@@ -19,7 +47,19 @@ const SOUNDS = {
   wrong: () => { tone(220, .25, 'sawtooth', .08); },
   buzz: () => { tone(140, .4, 'sawtooth', .15); tone(146, .4, 'square', .08); },
   board: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', .13, i * .09)),
-  final: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .25, 'triangle', .14, i * .12))
+  final: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .25, 'triangle', .14, i * .12)),
+  // Conquest: one short, distinct cue per event, with a little pitch variety so repeats don't grate
+  place: () => { if (gap('place', 70)) return; const f = vary(170, .1); tone(f, .14, 'sine', .22, 0, f * .55); noise(.05, .16, 0, { f: vary(1400), q: 1.5 }); },
+  unplace: () => { if (gap('place', 70)) return; tone(vary(120), .1, 'sine', .14, 0, 90); },
+  capture: () => { noise(.06, .25, 0, { type: 'highpass', f: 2500 }); brass(392, .22, .09, .02); brass(523, .45, .1, .2); },
+  hold: () => { drum(.3); brass(262, .9, .07, .05); brass(330, .9, .06, .05); brass(392, 1, .07, .05); },
+  turn: () => { const c = live(); if (!c) return; brass(110, 1.1, .12); brass(165, .9, .06, .12); },
+  myturn: () => { tone(988, .16, 'triangle', .13); tone(1319, .3, 'triangle', .13, .12); },
+  march: () => [0, .16, .32, .48].forEach((w, i) => noise(.06, .14, w, { f: vary(700 - i * 40), q: 1.2 })),
+  card: () => noise(.28, .12, 0, { type: 'bandpass', f: 1800, q: .7, f2: 4200 }),
+  out: () => { drum(.4); drum(.3, .28, 90); brass(196, .5, .08, .3); brass(147, .9, .08, .6); },
+  hurry: () => { if (gap('hurry', 800)) return; tone(660, .07, 'square', .05); tone(660, .07, 'square', .05, .18); },
+  win: () => { [0, .12, .24, .36, .48].forEach((w, i) => drum(.18 + i * .03, w, 120)); [[392, .6], [523, .75], [659, .9], [784, 1.6]].forEach(([f, w], i) => brass(f, i === 3 ? 1.6 : .3, .1, w)); setTimeout(() => SOUNDS.final(), 2300); }
 };
 
 let canvas, parts = [], raf = 0, until = 0;
@@ -71,6 +111,10 @@ export const fx = {
   },
   sound: k => { try { SOUNDS[k]?.(); } catch {} },
   mute: m => muted = m,
+  audio: () => live(),
+  out: () => (ac(), master),
+  vol: () => vol,
+  setVol(v) { vol = Math.max(0, Math.min(1, +v || 0)); try { localStorage.setItem(VOL_KEY, String(vol)); } catch {} if (master) master.gain.setTargetAtTime(vol, ctx.currentTime, .03); },
   confetti(ms = 4000) { if (reduce) return; ensure(); until = Date.now() + ms; go(); },
   burst() { if (reduce) return; ensure(); spawn(120, true); go(); }
 };
