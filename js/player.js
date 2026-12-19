@@ -119,7 +119,7 @@ function vLobby() {
 function lobbyCount() { const el = $('#lcount'); if (el) el.textContent = `${S.players.length} player${S.players.length === 1 ? '' : 's'} here`; }
 function vIntro() {
   const r = S.round;
-  app.innerHTML = frame(`<section class="pbody center intro-p">${badge(r.type, 96)}<p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="ptitle">${esc(r.name)}</h1><p>${esc(r.blurb)}</p></section>`, 'tint-' + r.type);
+  app.innerHTML = frame(`<section class="pbody center intro-p">${badge(r.type, 96)}<p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="ptitle">${esc(r.name)}</h1><p>${esc(r.blurb)}</p>${r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}</section>`, 'tint-' + r.type);
 }
 function vLocked() {
   app.innerHTML = frame(`<section class="pbody center"><div class="lockedin"><div class="check"></div><h2>Locked in</h2>${local.shown ? `<p class="muted">${esc(local.shown)}</p>` : ''}<p class="muted small">Eyes on the TV.</p><button class="btn ghost" id="unlock">Change my answer</button></div></section>`, 'tint-' + S.q.type);

@@ -661,6 +661,10 @@ html:has(body.is-phone),body.is-phone{touch-action:manipulation;overscroll-behav
 .gkey input{border:2px solid #16130d22;border-radius:10px;padding:6px 10px;background:var(--cream);color:var(--ink);font-size:16px;min-height:40px}
 .sheet .num input,.sheet input[type=number]{color:var(--ink);background:var(--cream)}
 .svbtn[hidden]{display:none}
+.howto{max-width:58ch;margin:6px auto 22px;font-size:clamp(17px,1.5vw,24px);line-height:1.5;color:var(--cream);background:#1b1914cc;border:1px solid var(--line);border-radius:18px;padding:14px 20px}
+.howto b{color:var(--gold)}
+.phow{max-width:34ch;margin:10px auto 0;line-height:1.45}
+.btn.narr-on{border-color:var(--gold);color:var(--gold)}
 /* ===== Midnight Conquest ===== */
 .gamepick.three{grid-template-columns:repeat(3,1fr)}
 .tint-cq{background:radial-gradient(ellipse at 40% 0%,#14202a 0%,#0b0b0f 70%)}
