@@ -92,17 +92,28 @@ const LANE_SVG = LANES.map(laneLine).join('');
 const LABEL_AT = { frost: [5, 0], thorn: [20.5, 0], ember: [12.3, 5.75], salt: [2.8, 15.9], sun: [10.6, 15.8], dusk: [25, 14.9] };
 const REALM_LABEL = Object.entries(REALMS).map(([k, R]) => { const [c, r] = LABEL_AT[k], x = HW * c + HW / 2, y = 1.5 * S * r + S; return `<text x="${f1(x)}" y="${f1(y + 2.5)}">${R.name.toUpperCase()} +${R.bonus}</text>`; }).join('');
 
-// Draw the board. view: { big: larger army badges (phones), own:{id:fid}, arm:{id:n}, color:fid=>css, sel, targets:[ids], hot:[ids], names:bool, dim:[ids] }
+// Draw the board. view: { plus:{id:n} armies just placed, big: larger army badges (phones), own:{id:fid}, arm:{id:n}, color:fid=>css, sel, targets:[ids], hot:[ids], names:bool, dim:[ids] }
 export function mapSVG(v) {
   const col = id => v.own?.[id] != null ? v.color(v.own[id]) : '#3a3122';
   const tg = new Set(v.targets || []), hot = new Set(v.hot || []), dim = new Set(v.dim || []);
-  const land = IDS.map(id => `<g class="cq-t ${v.sel === id ? 'sel' : ''} ${tg.has(id) ? 'tgt' : ''} ${hot.has(id) ? 'hot' : ''} ${dim.has(id) ? 'dim' : ''}" data-t="${id}" style="--fc:${col(id)}">${HEX[id].map(p => `<polygon points="${p}"/>`).join('')}</g>`).join('');
+  const an = v.anim || {};
+  const land = IDS.map(id => `<g class="cq-t ${v.sel === id ? 'sel' : ''} ${tg.has(id) ? 'tgt' : ''} ${hot.has(id) ? 'hot' : ''} ${dim.has(id) ? 'dim' : ''}${an[id]?.k === 'cap' ? ' a-cap' : ''}" data-t="${id}" style="--fc:${col(id)}">${HEX[id].map(p => `<polygon points="${p}"/>`).join('')}</g>`).join('');
   const badges = IDS.map(id => {
     const t = TERR[id], [x, y] = t.at, n = v.arm?.[id] ?? 0;
-    return `<g class="cq-b ${v.sel === id ? 'sel' : ''}" data-t="${id}" transform="translate(${f1(x)} ${f1(y)})${v.big ? ' scale(1.45)' : ''}"><circle r="${n >= 10 ? 8.2 : 7.2}" style="--fc:${col(id)}"/><text y="3.3">${n}</text>${v.names ? `<text class="nm" y="${f1(15.5)}">${t.name}</text>` : ''}</g>`;
+    return `<g class="cq-b ${v.sel === id ? 'sel' : ''}${an[id] ? ' a-' + an[id].k : ''}" data-t="${id}" transform="translate(${f1(x)} ${f1(y)})${v.big ? ' scale(1.45)' : ''}"><circle r="${n >= 10 ? 8.2 : 7.2}" style="--fc:${col(id)}"/><text y="3.3">${n}</text>${v.plus?.[id] ? `<text class="plus" y="-9.5">+${v.plus[id]}</text>` : ''}${v.names ? `<text class="nm" y="${f1(15.5)}">${t.name}</text>` : ''}</g>`;
   }).join('');
   return `<svg class="cq-map" viewBox="${VIEW}" role="img" aria-label="Map of the Lantern Isles">
     <g class="cq-lanes">${LANE_SVG}</g>${land}
     <path class="cq-inner" d="${inner.join('')}"/><path class="cq-coast" d="${coast.join('')}"/>
-    <g class="cq-realms">${REALM_LABEL}</g>${badges}</svg>`;
+    <g class="cq-realms">${REALM_LABEL}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${badges}</svg>`;
+}
+
+// curved attack arrow between two territories
+export function arrowSVG({ from, to, color }) {
+  const [x1, y1] = TERR[from].at, [x2, y2] = TERR[to].at, dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
+  const ux = dx / d, uy = dy / d, sx = x1 + ux * 9, sy = y1 + uy * 9, ex = x2 - ux * 11, ey = y2 - uy * 11;
+  const mx = (sx + ex) / 2 - uy * d * .22, my = (sy + ey) / 2 + ux * d * .22;
+  const ang = Math.atan2(ey - my, ex - mx), h = 6;
+  const head = [[ex + Math.cos(ang) * 2, ey + Math.sin(ang) * 2], [ex - Math.cos(ang - .5) * h, ey - Math.sin(ang - .5) * h], [ex - Math.cos(ang + .5) * h, ey - Math.sin(ang + .5) * h]].map(p => p.map(f1).join(',')).join(' ');
+  return `<g class="cq-arrow" style="--ac:${color}"><path class="halo" d="M${f1(sx)} ${f1(sy)}Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}"/><path class="shaft" d="M${f1(sx)} ${f1(sy)}Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}"/><polygon points="${head}"/></g>`;
 }

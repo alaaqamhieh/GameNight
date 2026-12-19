@@ -5,7 +5,8 @@
 import { $, $$, esc, shuffle } from './shared.js';
 import { fx } from './fx.js';
 import { ic, avi } from './icons.js';
-import { TERR, IDS, REALMS, mapSVG } from './conquest-map.js';
+import { TERR, IDS, REALMS, mapSVG, realmIds } from './conquest-map.js';
+import { speak } from './narrator.js';
 import { CARD, MIXED_SET, MAX_CARDS, NEUTRAL, NEUTRAL_COLOR, FACTION_COLORS, DEPLOY, ownedBy, alive, income, stars, armiesOf, bestSet, canAttack, reach, roll, botMove, realmsHeld } from './conquest-rules.js';
 
 export { conquestDefaults } from './conquest-rules.js';
@@ -21,15 +22,49 @@ export function diceHTML(L) {
   const pairs = Math.min(L.ad.length, L.dd.length), aLost = L.ad.map((d, i) => i < pairs && d <= L.dd[i]), dLost = L.dd.map((d, i) => i < pairs && L.ad[i] > d);
   return `<div class="cq-dice"><div>${L.ad.map((d, i) => die(d, 'atk', aLost[i])).join('')}</div><span class="vs">vs</span><div>${L.dd.map((d, i) => die(d, 'def', dLost[i])).join('')}</div></div>`;
 }
+export const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}) || Promise.resolve();
+// The 4-step tutorial, shown on the TV before the game and on phones any time
+export const HOWTO = [
+  { t: 'Place armies', ic: 'plus', d: 'Each turn you get new armies: 1 for every 3 territories you hold (at least 3), plus a bonus for every whole realm you own. Tap your own land to drop them, then press Done.' },
+  { t: 'Attack a neighbour', ic: 'dice', d: 'Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Blitz keeps rolling until someone runs out.' },
+  { t: 'Move in, then regroup', ic: 'move', d: 'Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn.' },
+  { t: 'How to win', ic: 'star', d: 'Take at least one territory on your turn to earn a card. Trade 3 cards for bonus armies. When the last round ends, the side with the most stars wins: 1 per territory plus the bonus of each whole realm. Knocked out? You join the side that beat you.' }
+];
+export function howIcon(k) {
+  if (k === 'dice') return die(5, 'atk') + die(3, 'def');
+  if (k === 'move') return '<svg class="ic big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>';
+  return ic(k, 'big');
+}
+export const howHTML = () => `<ol class="cq-steps4">${HOWTO.map((h, i) => `<li><span class="n">${i + 1}</span><span class="hi">${howIcon(h.ic)}</span><div><b>${h.t}</b><p>${h.d}</p></div></li>`).join('')}</ol>`;
+// What is happening right now, in plain words (for the TV and for people waiting)
+export function coach(Q, name, you) {
+  const who = you ? 'You' : name, p = Q.pending;
+  if (Q.phase === 'deploy') return 'Everyone is placing their starting armies at the same time. Put them where you want to attack from or where you need to defend.';
+  if (Q.phase !== 'turn') return '';
+  if (Q.step === 'reinforce') return `${who} ${you ? 'get' : 'gets'} ${Q.pool} new armies to place on ${you ? 'your' : 'their'} land. Armies left on a territory defend it.`;
+  if (Q.step === 'attack') return Q.sel?.from && Q.sel?.to && !you ? `${name} is lining up an attack: ${TERR[Q.sel.from].name} against ${TERR[Q.sel.to].name}.` : `${who} ${you ? 'pick' : 'picks'} a territory with 2+ armies and ${you ? 'attack' : 'attacks'} a neighbour. Dice decide each fight.`;
+  if (Q.step === 'move' && p) return `${who} captured ${TERR[p.to].name}! Now choosing how many armies move in from ${TERR[p.from].name}.`;
+  if (Q.step === 'fortify') return `${who} ${you ? 'have' : 'has'} finished attacking and can make one last move between ${you ? 'your' : 'their'} own territories.`;
+  return '';
+}
+// Short full-width announcement on top of the page (not wiped by re-renders)
+export function banner(html, cls = '', ms = 2600, key = '') {
+  if (key) document.querySelectorAll(`.cq-banner[data-k="${key}"]`).forEach(x => x.remove());
+  const d = document.createElement('div'); d.className = 'cq-banner ' + cls; d.dataset.k = key; d.innerHTML = html; document.body.append(d);
+  setTimeout(() => d.classList.add('out'), ms - 350); setTimeout(() => d.remove(), ms);
+}
 export const STEP_NAME = { reinforce: 'Reinforce', attack: 'Attack', move: 'Move in', fortify: 'Regroup' };
 
 export function createConquest(ctx) {
   const C = () => ctx.S().cq;
-  let tick = 0, animK = -1;
+  let tick = 0, animK = -1, prev = null; const fxAt = {};
   const fac = fid => C().factions.find(f => f.id === fid);
   const color = fid => fac(fid)?.color || NEUTRAL_COLOR;
   const fidOf = pid => C().factions.find(f => !f.out && f.members.includes(pid))?.id;
-  const log = msg => { const c = C(); c.log = [msg, ...(c.log || [])].slice(0, 7); };
+  const log = msg => { const c = C(); c.log = [msg, ...(c.log || [])].slice(0, 8); };
+  const say = t => { if (ctx.S().narr) speak(t); };
+  const nm = fid => esc(fac(fid)?.name || '');
+  const tag = fid => `<b style="color:${color(fid)}">${nm(fid)}</b>`;
 
   // ---------- sides ----------
   function planFactions() {
@@ -83,16 +118,23 @@ export function createConquest(ctx) {
     Object.assign(c, { phase: 'deploy', factions, own: {}, arm: {}, cards: {}, order: [], cur: 0, round: 1, step: null, pool: 0, pending: null, last: null, sel: null, log: [], end: null, paused: 0, k: 0, conquered: false });
     deal.forEach((id, i) => { const fid = order[i % order.length]; c.own[id] = fid; c.arm[id] = fid === NEUTRAL ? 2 : 1; });
     const n = alive(c).length;
-    c.deploy = {}; alive(c).forEach(f => { c.deploy[f.id] = DEPLOY[n]; c.cards[f.id] = []; });
-    c.deadline = Date.now() + 75000;
+    c.deploy = {}; c.placed = {}; c.ready = {}; alive(c).forEach(f => { c.deploy[f.id] = DEPLOY[n]; c.cards[f.id] = []; c.placed[f.id] = {}; });
+    c.phase = 'intro'; c.deadline = Date.now() + 45000;
     S.phase = 'conquest';
-    log('The land is dealt. Everyone deploys at once.');
+    log('The land is dealt.');
     fx.sound('q'); ctx.changed(); ctx.render(); loop();
+  }
+  function beginDeploy() {
+    const c = C(); c.phase = 'deploy'; c.deadline = Date.now() + 75000;
+    log('Everyone is placing their starting armies.');
+    banner(`<small>Opening move</small><b>Place your armies</b><span>Everyone at once, on your phones</span>`, 'turn', 3000, 'turn');
+    say('Everyone, place your starting armies on your phone. Tap your own territories, then press Done.');
+    fx.sound('q'); ctx.changed(); ctx.render();
   }
   function finishDeploy() {
     const c = C();
     for (const f of alive(c)) autoPlace(f.id, c.deploy[f.id] || 0);
-    c.deploy = {};
+    c.deploy = {}; c.placed = {}; c.ready = {};
     c.order = shuffle(alive(c).map(f => f.id)); c.cur = 0; c.round = 1;
     log('Deployment done. Let the conquest begin!');
     beginTurn();
@@ -106,8 +148,11 @@ export function createConquest(ctx) {
   // ---------- turns ----------
   function beginTurn() {
     const c = C(), fid = c.order[c.cur], inc = income(c, fid);
-    Object.assign(c, { phase: 'turn', step: 'reinforce', pool: inc.total, conquered: false, pending: null, sel: null, paused: 0, deadline: c.cfg.turn ? Date.now() + c.cfg.turn * 1000 : 0 });
-    log(`${fac(fid).name}: +${inc.total} armies${inc.realms.length ? ` (${inc.realms.map(k => REALMS[k].name).join(', ')})` : ''}`);
+    Object.assign(c, { phase: 'turn', step: 'reinforce', placed: { [fid]: {} }, pool: inc.total, conquered: false, pending: null, sel: null, paused: 0, deadline: c.cfg.turn ? Date.now() + c.cfg.turn * 1000 : 0 });
+    log(`${fac(fid).name}'s turn: +${inc.total} armies${inc.realms.length ? ` (bonus for ${inc.realms.map(k => REALMS[k].name).join(', ')})` : ''}`);
+    const f = fac(fid);
+    banner(`<small>Round ${c.round}${c.cfg.rounds ? ` of ${c.cfg.rounds}` : ''}</small><b style="color:${f.color}">${esc(f.name)}'s turn</b><span>${inc.total} new armies to place, then attack</span>`, 'turn', 2800, 'turn');
+    say(`${f.name}'s turn. ${inc.total} new armies.`);
     fx.sound('q'); ctx.changed(); ctx.render();
   }
   function endTurn() {
@@ -124,6 +169,7 @@ export function createConquest(ctx) {
     const c = C(), rank = alive(c).map(f => ({ id: f.id, stars: stars(c, f.id), armies: armiesOf(c, f.id), terr: ownedBy(c, f.id).length })).sort((a, b) => b.stars - a.stars || b.armies - a.armies);
     Object.assign(c, { phase: 'end', end: { why, winner: rank[0].id, rank }, deadline: 0, step: null, sel: null });
     log(`${fac(rank[0].id).name} wins!`);
+    say(`${fac(rank[0].id).name} wins Midnight Conquest!`);
     fx.sound('final'); fx.confetti(6000);
     ctx.changed(); ctx.render();
   }
@@ -132,18 +178,39 @@ export function createConquest(ctx) {
   function place(fid, id, n) {
     const c = C();
     if (c.own[id] !== fid || !(n > 0)) return false;
-    if (c.phase === 'deploy') { n = Math.min(n, c.deploy[fid] || 0); if (!n) return false; c.deploy[fid] -= n; c.arm[id] += n; if (alive(c).every(f => !c.deploy[f.id])) setTimeout(() => C().phase === 'deploy' && finishDeploy(), 900); return true; }
+    const mark = k => { const P = (c.placed ||= {})[fid] ||= {}; P[id] = (P[id] || 0) + k; };
+    if (c.phase === 'deploy') { if (c.ready?.[fid]) return false; n = Math.min(n, c.deploy[fid] || 0); if (!n) return false; c.deploy[fid] -= n; c.arm[id] += n; mark(n); return true; }
     if (c.step !== 'reinforce' || (c.cards[fid] || []).length >= MAX_CARDS) return false;
     n = Math.min(n, c.pool); if (!n) return false;
-    c.pool -= n; c.arm[id] += n;
-    if (!c.pool) c.step = 'attack';
+    c.pool -= n; c.arm[id] += n; mark(n);
     return true;
+  }
+  // take back armies placed this phase (until you press Done)
+  function unplace(fid, id, n) {
+    const c = C(), P = c.placed?.[fid] || {}; n = Math.min(n || 1, P[id] || 0);
+    if (!n) return false;
+    if (c.phase === 'deploy') { if (c.ready?.[fid]) return false; c.deploy[fid] += n; }
+    else if (c.step === 'reinforce') c.pool += n; else return false;
+    P[id] -= n; c.arm[id] -= n; return true;
+  }
+  function placeDone(fid) {
+    const c = C();
+    if (c.phase === 'deploy') {
+      if (c.deploy[fid] || c.ready[fid]) return false;
+      c.ready[fid] = true;
+      if (alive(c).every(f => c.ready[f.id])) setTimeout(() => C().phase === 'deploy' && finishDeploy(), 700);
+      return true;
+    }
+    if (c.step !== 'reinforce' || c.pool) return false;
+    const P = c.placed?.[fid] || {}, list = Object.entries(P).filter(([, n]) => n > 0).map(([id, n]) => `+${n} ${TERR[id].name}`);
+    if (list.length) log(`${fac(fid).name} placed ${list.join(', ')}`);
+    c.step = 'attack'; c.placed = {}; return true;
   }
   function trade(fid) {
     const c = C(), hand = c.cards[fid] || [], set = bestSet(hand);
     if (c.step !== 'reinforce' || !set) return false;
     c.cards[fid] = hand.filter((_, i) => !set.idx.includes(i));
-    c.pool += set.value; if (c.step === 'attack') c.step = 'reinforce';
+    c.pool += set.value;
     log(`${fac(fid).name} traded cards for ${set.value} armies`);
     fx.sound('reveal'); return true;
   }
@@ -154,15 +221,20 @@ export function createConquest(ctx) {
     const won = c.arm[to] === 0;
     c.last = { from, to, att: fid, def, ad: r.ad, dd: r.dd, al, dl, won, k: ++c.k };
     c.sel = { from, to };
+    const A = fac(fid).name, D = fac(def)?.name || 'the defenders';
+    banner(`<p class="dh">${tag(fid)} ${esc(TERR[from].name)} <span class="sw">${CQI.swords}</span> ${esc(TERR[to].name)} ${tag(def)}</p>${diceHTML(c.last)}<p class="dr">${won ? `${esc(TERR[to].name)} captured!` : `Attacker lost ${al} · Defender lost ${dl}`}</p>${blitz ? '<p class="dsub">Blitz: rolled until the end</p>' : ''}`, 'dicepop ' + (won ? 'won' : ''), 2600, 'dice');
     if (won) {
       c.own[to] = fid; c.conquered = true;
       const min = r.ad.length, max = c.arm[from] - 1;
-      log(`${fac(fid).name} took ${TERR[to].name}`);
+      log(`${A} attacked ${TERR[to].name} from ${TERR[from].name} and captured it (lost ${al}, ${D} lost ${dl})`);
+      say(`${A} captures ${TERR[to].name}!`);
+      const realm = TERR[to].realm;
+      if (realmIds(realm).every(id => c.own[id] === fid)) { log(`${A} now holds all of ${REALMS[realm].name}: +${REALMS[realm].bonus} armies every turn`); setTimeout(() => { banner(`<small>Realm conquered</small><b style="color:${color(fid)}">${esc(REALMS[realm].name)}</b><span>${esc(A)} gets +${REALMS[realm].bonus} armies every turn</span>`, 'turn', 3000, 'turn'); say(`${A} now holds all of ${REALMS[realm].name}.`); }, 2600); }
       fx.sound('reveal');
       if (!ownedBy(c, def).length && def !== NEUTRAL) knockOut(def, fid);
       if (alive(c).length <= 1) { moveIn(from, to, max); endGame('rule'); return true; }
       if (min >= max) moveIn(from, to, max); else { c.pending = { from, to, min, max }; c.step = 'move'; }
-    } else fx.sound(al > dl ? 'wrong' : 'tick2');
+    } else { log(`${A} attacked ${TERR[to].name} from ${TERR[from].name}: lost ${al}, ${D} lost ${dl}`); fx.sound(al > dl ? 'wrong' : 'tick2'); }
     return true;
   }
   function moveIn(from, to, n) { const c = C(); c.arm[from] -= n; c.arm[to] += n; c.pending = null; c.step = 'attack'; }
@@ -170,7 +242,8 @@ export function createConquest(ctx) {
     const c = C(), L = fac(loser), W = fac(winner);
     L.out = true; W.members.push(...L.members.filter(m => !W.members.includes(m)));
     (c.cards[winner] ||= []).push(...(c.cards[loser] || [])); c.cards[loser] = [];
-    log(`${L.name} is out and joins ${W.name}!`);
+    log(`${L.name} is knocked out and joins ${W.name}!`);
+    setTimeout(() => { banner(`<small>Knocked out</small><b style="color:${L.color}">${esc(L.name)}</b><span>They now play with ${esc(W.name)}</span>`, 'turn', 3200, 'turn'); say(`${L.name} is knocked out, and joins ${W.name}.`); }, 2700);
     fx.burst();
   }
   function fortify(fid, from, to, n) {
@@ -183,6 +256,7 @@ export function createConquest(ctx) {
   }
   function timeUp() {
     const c = C();
+    if (c.phase === 'intro') return beginDeploy();
     if (c.phase === 'deploy') return finishDeploy();
     if (c.phase !== 'turn') return;
     const fid = c.order[c.cur];
@@ -200,10 +274,13 @@ export function createConquest(ctx) {
   }
   function act(fid, m) {
     const c = C();
-    if (m.t === 'cplace' && c.phase === 'deploy') return place(fid, m.id, +m.n || 1);
+    if (c.phase === 'intro') return false;
+    if (c.phase === 'deploy') { if (m.t === 'cplace') return place(fid, m.id, +m.n || 1); if (m.t === 'cunplace') return unplace(fid, m.id, +m.n || 1); if (m.t === 'cdone') return placeDone(fid); return false; }
     if (c.phase !== 'turn' || c.order[c.cur] !== fid || c.paused) return false;
     if (m.t === 'csel') { c.sel = { from: TERR[m.from] ? m.from : null, to: TERR[m.to] ? m.to : null }; return true; }
     if (m.t === 'cplace') return place(fid, m.id, +m.n || 1);
+    if (m.t === 'cunplace') return unplace(fid, m.id, +m.n || 1);
+    if (m.t === 'cdone') return placeDone(fid);
     if (m.t === 'ctrade') return trade(fid);
     if (m.t === 'cattack') return attack(fid, m.from, m.to, !!m.blitz);
     if (m.t === 'cmove' && c.step === 'move' && c.pending) { const p = c.pending; moveIn(p.from, p.to, Math.max(p.min, Math.min(p.max, +m.n | 0))); return true; }
@@ -223,7 +300,7 @@ export function createConquest(ctx) {
   // ---------- state for phones ----------
   function pub() {
     const c = C(); if (ctx.S().phase !== 'conquest') return { phase: 'setup', cfg: c.cfg };
-    return { phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, sel: c.sel, log: c.log, deploy: c.deploy, end: c.end, paused: !!c.paused, conquered: c.conquered, leftMs: leftMs() };
+    return { phase: c.phase, cfg: c.cfg, factions: c.factions, own: c.own, arm: c.arm, order: c.order, cur: c.cur, round: c.round, step: c.step, pool: c.pool, cards: c.cards, pending: c.pending, last: c.last, sel: c.sel, log: c.log, deploy: c.deploy, placed: c.placed, ready: c.ready, end: c.end, paused: !!c.paused, conquered: c.conquered, leftMs: leftMs() };
   }
   function leftMs() { const c = C(); return c.deadline ? Math.max(0, c.deadline - (c.paused || Date.now())) : 0; }
   function loop() {
@@ -246,17 +323,20 @@ export function createConquest(ctx) {
     const members = f => f.members.map(id => ps[id]).filter(Boolean);
     const L = c.last, fresh = L && L.k !== animK; if (L) animK = L.k;
     const hot = [c.sel?.to, fresh && L.won ? L.to : null].filter(Boolean);
-    const map = mapSVG({ own: c.own, arm: c.arm, color, sel: c.sel?.from, hot, names: true, targets: c.phase === 'turn' && c.step === 'move' && c.pending ? [c.pending.to] : [] });
+    const anim = changes(c);
+    const arrow = c.phase === 'turn' && c.sel?.from && c.sel?.to && c.step !== 'reinforce' && c.step !== 'fortify' ? { from: c.sel.from, to: c.sel.to, color: color(c.order[c.cur]) } : null;
+    const map = mapSVG({ own: c.own, arm: c.arm, color, sel: c.sel?.from, hot, names: true, arrow, anim, targets: c.phase === 'turn' && c.step === 'move' && c.pending ? [c.pending.to] : [] });
+    if (c.phase === 'intro') return renderIntro(c, map);
     let head = '';
     if (c.phase === 'deploy') {
       const left = alive(c).reduce((s, f) => s + (c.deploy[f.id] || 0), 0);
-      head = `<p class="kicker">Opening move</p><h2 class="cq-h">Deploy on your phones</h2><p class="muted">${left} armies still to place</p><div class="cq-clock" id="cqclock">${fmtT(leftMs())}</div>`;
+      head = `<p class="kicker">Opening move</p><h2 class="cq-h">Place armies on your phones</h2><p class="cq-coach">${coach(c)}</p><p class="muted">${left} armies still to place · ${alive(c).filter(f => c.ready?.[f.id]).length}/${alive(c).length} ready</p><div class="cq-clock" id="cqclock">${fmtT(leftMs())}</div>`;
     } else if (c.phase === 'turn') {
       const fid = curF.id;
       head = `<p class="kicker">Round ${c.round}${c.cfg.rounds ? ` of ${c.cfg.rounds}` : ''}</p>
         <div class="cq-now" style="--fc:${curF.color}"><span class="cq-dot"></span><div><b>${esc(curF.name)}</b><small>${members(curF).map(p => `<span class="av">${avi(p.av)}</span>${esc(p.name)}`).join(' ')}</small></div></div>
         <div class="cq-steps">${['reinforce', 'attack', 'fortify'].map(s => `<span class="${c.step === s || (s === 'attack' && c.step === 'move') ? 'on' : ''}">${STEP_NAME[s]}</span>`).join('')}</div>
-        ${c.step === 'reinforce' ? `<p class="cq-pool"><b>${c.pool}</b> armies to place</p>` : ''}
+        <p class="cq-coach">${coach(c, esc(curF.name), false)}</p>
         <div class="cq-clock" id="cqclock">${c.deadline ? fmtT(leftMs()) : ''}</div>${c.paused ? '<p class="cq-paused">Paused</p>' : ''}`;
     } else if (c.phase === 'end') {
       const w = fac(c.end.winner);
@@ -275,9 +355,10 @@ export function createConquest(ctx) {
     ctx.app().innerHTML = ctx.shell(`<main class="cq">
       <section class="cq-board">${map}</section>
       <aside class="cq-side">${head}${battle}<div class="cq-table"><div class="cq-row th"><span></span><span></span><span>Stars</span><span>Land</span><span>Armies</span><span></span></div>${rows}</div>
-        <ul class="cq-log">${(c.log || []).slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('')}</ul></aside>
-      <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="cqhow2">${ic('info')}Rules</button></div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-cq');
+        <ul class="cq-log" aria-live="polite">${(c.log || []).slice(0, 4).map((x, i) => `<li class="${i === 0 ? 'new' : ''}">${esc(x)}</li>`).join('')}</ul></aside>
+      <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="cqhow2">${ic('info')}Rules</button>${document.fullscreenEnabled ? `<button class="btn ghost" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}</div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-cq');
     $('#cqhow2').onclick = howTo;
+    $('#cqfs') && ($('#cqfs').onclick = () => toggleFull().then(() => setTimeout(render, 150)));
     $('#cqpause') && ($('#cqpause').onclick = () => { if (c.paused) { if (c.deadline) c.deadline += Date.now() - c.paused; c.paused = 0; } else c.paused = Date.now(); ctx.changed(); render(); });
     $('#cqplus') && ($('#cqplus').onclick = () => { c.deadline += 30000; ctx.changed(); });
     $('#cqskip') && ($('#cqskip').onclick = autoTurn);
@@ -285,6 +366,30 @@ export function createConquest(ctx) {
     $('#cqstop') && ($('#cqstop').onclick = () => { if ($('#cqstop').dataset.sure) endGame('time'); else { $('#cqstop').dataset.sure = 1; $('#cqstop').textContent = 'Sure? Score now'; } });
     $('#cqlobby') && ($('#cqlobby').onclick = () => { S.phase = 'lobby'; c.phase = 'setup'; ctx.changed(); ctx.render(); });
     $('#cqagain') && ($('#cqagain').onclick = start);
+    loop();
+  }
+  // which badges/territories changed since the last frame (kept for 900ms so re-renders don't cut the animation)
+  function changes(c) {
+    const now = Date.now(), out = {};
+    if (prev && c.phase !== 'intro') for (const id of IDS) {
+      if (prev.own[id] !== c.own[id]) fxAt[id] = { k: 'cap', t: now };
+      else if (prev.arm[id] !== c.arm[id]) fxAt[id] = { k: c.arm[id] > prev.arm[id] ? 'up' : 'down', t: now };
+    }
+    prev = { own: { ...c.own }, arm: { ...c.arm } };
+    for (const [id, a] of Object.entries(fxAt)) { const age = now - a.t; if (age < 900) out[id] = { k: a.k, age }; else delete fxAt[id]; }
+    return out;
+  }
+  function renderIntro(c, map) {
+    const ps = ctx.S().players;
+    ctx.app().innerHTML = ctx.shell(`<main class="cq cq-intro">
+      <section class="cq-introsteps"><p class="kicker">How to play</p><h1 class="cq-h">Midnight Conquest in 4 steps</h1>${howHTML()}</section>
+      <aside class="cq-side"><div class="cq-introsmall">${map}</div>
+        <p class="cq-coach">Each colour is one side. ${c.factions.filter(f => f.id !== NEUTRAL).map(f => `<b style="color:${f.color}">${esc(f.name)}</b>${f.members.length > 1 ? ` (${f.members.map(id => esc(ps[id]?.name || '')).join(', ')})` : ''}`).join(', ')}${c.factions.some(f => f.id === NEUTRAL) ? ', and grey Wildlands nobody controls' : ''}.</p>
+        <p class="muted">The same steps are on everyone's phone under "How to play".</p>
+        <div class="cq-clock" id="cqclock">${fmtT(leftMs())}</div></aside>
+      <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="cqread">${ic('volume-2')}Read it out</button></div><div class="ctrls"><button class="btn big" data-next id="cqdeploy">Start placing armies</button></div></footer></main>`, 'tint-cq');
+    $('#cqdeploy').onclick = beginDeploy;
+    $('#cqread').onclick = () => speak(HOWTO.map((h, i) => `Step ${i + 1}. ${h.t}. ${h.d}`).join(' '));
     loop();
   }
   return { setupHTML, wireSetup, start, onMsg, pub, render };
