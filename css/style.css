@@ -678,7 +678,7 @@ html:has(body.is-phone),body.is-phone{touch-action:manipulation;overscroll-behav
 .cq-map .cq-t.hot{animation:cqhot 1s ease-in-out infinite alternate}
 .cq-map .cq-t.dim{opacity:.35}
 @keyframes cqhot{from{opacity:1;filter:brightness(1)}to{opacity:1;filter:brightness(1.6)}}
-.cq-map .cq-bg{fill:#2a261f;stroke:#4a4234;stroke-width:.8;pointer-events:none}
+.cq-map .cq-bg{fill:var(--land,#2a261f);stroke:var(--landline,#4a4234);stroke-width:.8;pointer-events:none}
 .cq-map .cq-seas text{fill:#7fa7b8;font:italic 600 14px Georgia,serif;letter-spacing:.12em;text-anchor:middle;opacity:.55;pointer-events:none}
 .cq-map .cq-ptr line{stroke:#f3ead7;stroke-width:1.5;opacity:.7}.cq-map .cq-ptr circle{fill:#f3ead7}.cq-map .cq-ptr{pointer-events:none}
 .cq-map .cq-lanes line{stroke:#e9c46a;stroke-width:2;stroke-dasharray:5 6;opacity:.7}
@@ -898,7 +898,6 @@ body.is-phone .cq-banner>b{font-size:34px}
 :fullscreen .cq-map .cq-seas text{font-size:18px}
 :fullscreen .cq-mapwrap .cq-map .cq-b text.nm{font-size:21px;stroke-width:5px}
 /* regions: a gap and a coloured rim around each region, slightly raised */
-.cq-map .cq-rg{filter:drop-shadow(0 3px 3px #000b)}
 .cq-map .cq-rg .rim{fill:none;stroke:var(--rc);stroke-width:7;stroke-linejoin:round;opacity:.95;pointer-events:none}
 /* pinch zoom on the map */
 .cq-mapwrap{overflow:hidden}
@@ -1002,3 +1001,59 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cqx.won .cqx-side.a .unit:not(.down){animation:cqxcheer .5s ease-in-out infinite alternate}
 @keyframes cqxcheer{to{transform:translateY(-12%)}}
 .cqx-skip{position:absolute;right:24px;bottom:22px;z-index:2}
+
+/* ---- Conquest board: relief, shores, living board, themes ---- */
+.cq-map{--sea1:#163543;--sea2:#081218;--land:#2b2720;--landline:#4a4234;--shallow:#7fd3e0;--texa:.85;--texb:.6;--terra:.84;--seatext:#7fa7b8}
+.cq-map[data-look=desert]{--sea1:#1b5a63;--sea2:#0a252b;--land:#7a5d38;--landline:#9a7a4c;--shallow:#9fe6dc;--texa:1;--texb:.9;--terra:.78;--seatext:#a8d8d4}
+.cq-map[data-look=parchment]{--sea1:#cdb88d;--sea2:#9c8357;--land:#b39a6c;--landline:#6b5434;--shallow:#5b4528;--texa:.7;--texb:.8;--terra:.74;--seatext:#5b4528}
+.cq-map[data-look=night]{--sea1:#0b1430;--sea2:#02040b;--land:#141722;--landline:#2a2f44;--shallow:#6f8cff;--texa:.55;--texb:.35;--terra:.72;--seatext:#7f8fc8}
+.cq-map .cq-sea{pointer-events:none}
+.cq-map #cqsea .s1{stop-color:var(--sea1)}.cq-map #cqsea .s2{stop-color:var(--sea2)}
+.cq-map .cq-coast{fill:none;stroke:var(--shallow);stroke-width:9;opacity:.1;pointer-events:none}
+.cq-map .cq-seas text{fill:var(--seatext)}
+.cq-map .cq-t{opacity:var(--terra)}
+.cq-map .cq-tex{pointer-events:none;opacity:var(--texa)}
+.cq-map .cq-tex.b{opacity:var(--texb)}
+.cq-map .cq-rg .sh{fill:#000;opacity:.55;pointer-events:none}
+.cq-map[data-look=parchment] .cq-rg .sh{opacity:.3}
+.cq-map .cq-rg .shore{fill:none;stroke:var(--shallow);stroke-width:16;stroke-linejoin:round;opacity:.09;pointer-events:none}
+/* a region held whole glows in its owner's colour */
+.cq-map .cq-rg.held .rim{stroke:var(--hc);stroke-width:8;animation:cqheld 2.2s ease-in-out infinite alternate}
+@keyframes cqheld{from{stroke-opacity:.65}to{stroke-opacity:1}}
+.cq-map .cq-realms circle.own{stroke:#0b0b0f;stroke-width:1.5}
+/* spotlight: the side whose turn it is (TV), or your own lands (phone) */
+.cq-map.spot .cq-t.nf{opacity:calc(var(--terra) - .2)}
+.cq-map.spot .cq-t.fo{opacity:.97;stroke:#f3ead7;stroke-opacity:.55;stroke-width:1.6}
+.cq-map .cq-t.dim{opacity:.35!important}
+.cq-map.spot .cq-t.sel,.cq-map.spot .cq-t.tgt,.cq-map.spot .cq-t.hot,.cq-map.spot .cq-t.a-cap{opacity:1}
+/* soldier figures by each army count */
+.cq-map .cq-b .army{color:var(--fc);pointer-events:none}
+.cq-map .cq-b.a-up .army use:last-child{animation:cqsoldin .5s ease-out both}
+@keyframes cqsoldin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+/* animations resume where they were if the board redraws mid-way */
+.cq-map .cq-b circle,.cq-map .cq-t.a-cap,.cq-map .cq-flag,.cq-map .cq-flag .cl{animation-delay:var(--age,0ms)!important}
+/* capture flag: planted on the badge, waves, then fades */
+.cq-map .cq-flag{pointer-events:none;transform-box:fill-box;transform-origin:50% 100%;animation:cqflag 2.6s cubic-bezier(.2,1.5,.4,1) both}
+.cq-map .cq-flag .pole{stroke:#f3ead7;stroke-width:2.2;stroke-linecap:round}.cq-map .cq-flag .tip{fill:#e9c46a}
+.cq-map .cq-flag .cl{fill:var(--fc);stroke:#0b0b0f;stroke-width:1;transform-box:fill-box;transform-origin:0 50%;animation:cqwave .5s ease-in-out infinite alternate}
+@keyframes cqflag{0%{transform:scaleY(0);opacity:0}14%{transform:scaleY(1.08);opacity:1}22%{transform:scaleY(1)}82%{opacity:1}100%{opacity:0}}
+@keyframes cqwave{from{transform:skewY(-6deg) scaleX(.94)}to{transform:skewY(5deg) scaleX(1)}}
+/* TV: slim turn bar across the top of the board */
+.cq-board.has-bar{flex-direction:column;gap:8px;align-items:stretch}
+.cq-board.has-bar .cq-map{max-height:calc(100vh - 226px)}
+.cq-tbar{position:relative;z-index:3;display:flex;align-items:center;gap:12px;padding:7px 14px 9px;border-radius:14px;background:#0b0b0fd9;border:1px solid var(--fc);box-shadow:0 0 0 1px #0006,0 6px 20px #0008;pointer-events:none;overflow:hidden}
+.cq-tbar .cq-dot{flex:none}
+.cq-tbar b{font-family:var(--disp);font-size:clamp(18px,1.6vw,28px);color:var(--fc)}
+.cq-tbar .st{display:flex;gap:6px;margin-left:auto}
+.cq-tbar .st span{font:700 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:99px;opacity:.45;border:1px solid #f3ead733}
+.cq-tbar .st span.on{opacity:1;background:var(--fc);color:#0b0b0f;border-color:transparent}
+.cq-tbar .tm{font:800 18px Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+.cq-tbar .tm.hurry{color:#ff7a5c}
+.cq-tbar .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--fc);transition:width .3s linear}
+/* volume */
+.cq-vol{display:inline-flex;align-items:center;gap:8px}
+.cq-vol input{width:110px;accent-color:#e9c46a}
+.cq-vol input[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.cq-map .cq-rg.held .rim,.cq-map .cq-flag,.cq-map .cq-flag .cl{animation:none!important}}
+.cq-mapwrap .cq-snd{position:absolute;right:8px;top:8px;margin:0;float:none;display:grid;place-items:center;z-index:2}.cq-mapwrap .cq-snd svg{width:20px;height:20px}
+.cq-board .cq-reset{top:auto;bottom:12px}

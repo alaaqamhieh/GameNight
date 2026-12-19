@@ -58,7 +58,7 @@ function settle(el, n, spins) {
 // ---------- suspense score: generated with Web Audio ----------
 function scoreFor(total) {
   const a = fx.audio?.(); if (!a) return { hit() {}, clash() {}, win() {}, lose() {}, stop() {} };
-  const out = a.createGain(); out.gain.value = .55; out.connect(a.destination);
+  const out = a.createGain(); out.gain.value = .55; out.connect(fx.out() || a.destination);
   const t0 = a.currentTime, nodes = [];
   // low drone that swells and opens up
   const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(220, t0); lp.frequency.exponentialRampToValueAtTime(1400, t0 + total * .55);
@@ -139,7 +139,7 @@ export function playBattle(L, snap, fac, color, onEnd, short = false) {
   const ov = document.createElement('div');
   ov.className = 'cqx';
   ov.style.setProperty('--ac', ac); ov.style.setProperty('--dc', dc); ov.style.setProperty('--spd', speed);
-  ov.innerHTML = `<div class="cqx-cam"><div class="cqx-plane">${mapSVG({ own: snap.own, arm: snap.arm, color, names: true, arrow: { from: L.from, to: L.to, color: ac }, hot: [L.to] })}</div></div>
+  ov.innerHTML = `<div class="cqx-cam"><div class="cqx-plane">${mapSVG({ own: snap.own, arm: snap.arm, color, names: true, figs: true, look: snap.look, arrow: { from: L.from, to: L.to, color: ac }, hot: [L.to] })}</div></div>
     <div class="cqx-vig"></div>
     <div class="cqx-title"><span class="where">${esc(TERR[L.from].name)}</span><span class="vs">attacks</span><span class="where">${esc(TERR[L.to].name)}</span></div>
     <div class="cqx-field">
