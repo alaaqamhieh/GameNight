@@ -153,8 +153,8 @@ async function buildRound(r) {
       const [a, b] = sw ? [B, A] : [A, B]; const low = h[6] === 'low'; return { a, b, prompt: h[4], unit: h[5], low, correct: (low ? a.val < b.val : a.val > b.val) ? 0 : 1 }; });
     case 'ballpark': return take('ballpark', BALLPARK).map(b => ({ text: b[0], ans: b[1], unit: b[2] }));
     case 'pin': { const pool = PINS[r.cat] || Object.values(PINS).flat(); return take('pin', pool).map(p => ({ clue: p[0], name: p[1], lat: p[2], lon: p[3], cat: r.cat || 'Anywhere' })); }
-    case 'emoji': { const pool = [...EMOJI, ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
-    case 'gibberish': { const own = C.gibberish || []; const pool = r.ownOnly && own.length ? own : [...GIBBERISH, ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: [g[1]] })); }
+    case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
+    case 'gibberish': { const own = C.gibberish || []; const pool = r.ownOnly && own.length ? own : [...GIBBERISH, ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
     case 'lock': return take('lock', ANSWERS5).map(w => ({ word: w }));
     case 'groups': return take('groups', GROUPS).map(g => ({ groups: g, words: shuffle(g.flatMap(x => x.slice(1))) }));
     case 'wheel': return take('wheel', WHEELS.filter(w => w.l !== 'adimnot')).map(w => ({ l: shuffle([...w.l.replace(w.c, '')]).join(''), c: w.c, w: w.w }));
@@ -518,6 +518,7 @@ function roundOpts(r, i) {
     return `<div class="opts">${src}${lv}</div>${cats}`;
   }
   if (r.type === 'pin') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Pin category"><option value="">Anywhere (mix)</option>${Object.keys(PINS).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
+  if (r.type === 'emoji') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Emoji topic"><option value="">All topics (mix)</option>${Object.keys(EMOJI).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'street') return `<div class="opts gkey"><label>Google Maps key <input type="password" data-gkey value="${esc(gKey())}" placeholder="Paste a key for Google Street View" autocomplete="off" spellcheck="false"></label><small class="muted">${gKey() ? 'Using Google Street View.' : 'No key: uses open street photos instead.'} Saved on this device.</small></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
