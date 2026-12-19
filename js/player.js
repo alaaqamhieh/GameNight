@@ -8,6 +8,7 @@ import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
 import { mountGSV } from './gmaps.js';
 import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
+import { vConquest, conquestKey, conquestClock } from './conquest-phone.js';
 
 const app = $('#app');
 const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get('p') || '') : '');
@@ -69,6 +70,7 @@ function onMsg(m) {
   if (!mine) { sendJoin(); return; }
   joined = true;
   if (LOCAL) window.__player = { S, unhide };
+  if (S.phase === 'conquest') conquestClock(S.cq);
   if (S.phase === 'mafia') mafiaClock(S.maf); else if (mp && S.phase === 'lobby') { mp = null; mpRaw = ''; }
   if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; } }
   render();
@@ -81,10 +83,11 @@ function rankOf() {
 }
 function render() {
   const answered = S.answered.includes(me.pid);
-  const key = S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
+  const key = S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null;
   cancelAnimationFrame(barRAF);
+  if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
