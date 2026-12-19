@@ -50,7 +50,7 @@ export function vConquest({ S, me, send, frame, app }) {
   const mis = myMis && myMis.fid === fid ? myMis : null;
   if (misOpen && mis && !placing && !myTurn) targets = mis.spots || [];
   const arrow = Q.phase === 'turn' && !myTurn && Q.sel?.from && Q.sel?.to && Q.step !== 'fortify' ? { from: Q.sel.from, to: Q.sel.to, color: color(Q.order[Q.cur]) } : myTurn && sel.from && sel.to && Q.step === 'attack' ? { from: sel.from, to: sel.to, color: color(fid) } : null;
-  const map = mapSVG({ big: true, anim, arrow, plus: placing ? placed : null, own: Q.own, arm: Q.arm, color, sel: sel.from || (myTurn ? null : Q.sel?.from), hot: [sel.to || (!myTurn && Q.sel?.to)].filter(Boolean), targets, dim });
+  const map = mapSVG({ big: true, names: true, anim, arrow, plus: placing ? placed : null, own: Q.own, arm: Q.arm, color, sel: sel.from || (myTurn ? null : Q.sel?.from), hot: [sel.to || (!myTurn && Q.sel?.to)].filter(Boolean), targets, dim });
 
   let head = '', body = '';
   const placeCtl = () => `<div class="cq-btns two"><button class="btn ghost" id="cqundo" ${anyPlaced ? '' : 'disabled'}>Undo</button><button class="btn ghost ${removing ? 'on' : ''}" id="cqrem" ${anyPlaced ? '' : 'disabled'}>${removing ? 'Tap one to take back' : 'Remove'}</button></div>${!removing && left > 1 && lastTap && Q.own[lastTap] === fid ? `<div class="cq-btns"><button class="btn full ghost" data-place="${left}">Put all ${left} on ${esc(TERR[lastTap].name)}</button></div>` : ''}<div class="cq-btns"><button class="btn big full" id="cqdone2" ${left ? 'disabled' : ''}>${left ? `${left} left to place` : Q.phase === 'deploy' ? "Done, I'm ready" : 'Done placing'}</button></div>`;

@@ -45,6 +45,9 @@ const spot = id => TERR[id].real || TERR[id].at;
 const LANE_SVG = LANES.map(([a, b]) => { const [x1, y1] = spot(a), [x2, y2] = spot(b); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join('');
 const SEA_SVG = GEO.seas.filter(([n]) => n !== 'The Gulf').map(([n, x, y]) => `<text x="${x}" y="${y}">${n}</text>`).join('');
 const PTR_SVG = IDS.filter(id => TERR[id].real).map(id => `<line x1="${TERR[id].real[0]}" y1="${TERR[id].real[1]}" x2="${TERR[id].at[0]}" y2="${TERR[id].at[1]}"/><circle cx="${TERR[id].real[0]}" cy="${TERR[id].real[1]}" r="2.5"/>`).join('');
+// big faint country names underneath, so everyone knows which country a region is in
+const COUNTRIES = [['TURKEY', 380, 125], ['IRAN', 855, 214], ['SAUDI ARABIA', 640, 392], ['EGYPT', 360, 338], ['LIBYA', 160, 352], ['SUDAN', 372, 560], ['YEMEN', 690, 560]];
+const COUNTRY_SVG = COUNTRIES.map(([n, x, y]) => `<text x="${x}" y="${y}">${n}</text>`).join('');
 // legend in the empty Sahara corner: realm colour (used for place names) and its bonus
 const REALM_SVG = `<rect x="14" y="478" width="244" height="${30 + Object.keys(REALMS).length * 24}" rx="12"/><text class="hd" x="28" y="502">REGIONS · BONUS ARMIES</text>` +
   Object.values(REALMS).map((R, i) => `<g transform="translate(28 ${526 + i * 24})" style="--rc:${R.tone}"><circle cx="6" cy="-5" r="6"/><text x="20" y="0">${R.name}</text><text class="b" x="226" y="0">+${R.bonus}</text></g>`).join('');
@@ -61,7 +64,7 @@ export function mapSVG(v) {
   }).join('');
   return `<svg class="cq-map" viewBox="${VIEW}" role="img" aria-label="Map of the Middle East">
     <path class="cq-bg" d="${GEO.bg}"/><g class="cq-seas">${SEA_SVG}</g><g class="cq-lanes">${LANE_SVG}</g>${land}
-    <g class="cq-ptr">${PTR_SVG}</g><g class="cq-realms">${REALM_SVG}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${badges}</svg>`;
+    <g class="cq-cty">${COUNTRY_SVG}</g><g class="cq-ptr">${PTR_SVG}</g><g class="cq-realms">${REALM_SVG}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${badges}</svg>`;
 }
 
 // curved attack arrow between two territories
