@@ -1516,3 +1516,7 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cq-tip.on{border-color:#e9c46a55;color:#eee}
 .cq-tip .ic{flex:none;margin-top:2px;color:var(--gold,#e9c46a)}
 .cq-tip.inl{grid-column:1/-1;margin:2px 0 6px}
+
+/* Street Scout's own English-labelled world map */
+svg.wlab .wl text{font:600 calc(var(--fs, 2) * 1px)/1 Inter,system-ui,sans-serif;fill:#3b2f1e;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#f3ead6;stroke-width:calc(var(--fs, 2) * .28px);pointer-events:none}
+#lmap.leaflet-container{background:#0d0f14}
