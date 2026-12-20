@@ -14,8 +14,21 @@ export const FACTION_COLORS = ['#e07a5f', '#e9c46a', '#7fb8a4', '#b7a3e0', '#e7a
 // extra armies each side places at the start, by number of sides (territories already hold 1 each)
 const DEPLOY = { 2: 13, 3: 12, 4: 9, 5: 7, 6: 6 };
 
+// Extras on top of the classic rules. Every one starts off, so a new game is the classic game.
+export const EXTRAS = [
+  ['missions', 'target', 'Secret missions', 'Each side gets a secret goal on its phones, like holding two regions or knocking out a rival. Finish it on your turn and you win at once.'],
+  ['events', 'cloud-lightning', 'Event each round', 'Each round, one event changes the rules for that round: a sandstorm (attacks into a region roll one die fewer), snow in the passes (that region\'s defenders roll an extra die), a storm at sea (no attacks along sea routes), a good harvest (2 extra armies for everyone) or battle fever (attackers win ties).'],
+  ['capitals', 'crown', 'Capitals', 'Your strongest land at the start becomes your capital, with 3 extra armies. Holding it gives 2 extra armies each turn. Take a rival\'s capital to win a card.'],
+  ['castles', 'castle', 'Castles on capitals', 'A stone castle stands on each capital on the 3D table and crumbles when the capital falls. It only changes the look, not the rules. Needs Capitals.'],
+  ['hero', 'shield-check', 'Hero knight', 'Once per game, each side can call its golden hero into one attack from the phone. For that attack, the hero rolls your lowest die again and keeps the better number.'],
+  ['truces', 'handshake', 'Truces', 'Offer a truce to another side on your phone. If they accept, you can\'t attack each other for 2 rounds. Breaking it costs a card.'],
+  ['fog', 'eye-off', 'Fog of war', 'You only see army counts on your own land and on the land right next to it.'],
+  ['daily', 'calendar', 'Daily map', 'Everyone who plays today with the same number of sides gets the same starting deal, so you can compare results with other families.'],
+  ['tour', 'eye', 'Round fly-over', 'At each new round, the camera sweeps over the lands of the side in the lead on the 3D table. It only changes the look, not the rules.']
+];
+export const classicCfg = cfg => { for (const [k] of EXTRAS) cfg[k] = false; cfg.rules2 = true; return cfg; };
 export function conquestDefaults() {
-  return { cfg: { turn: 90, rounds: 8, missions: true }, phase: 'setup' };
+  return { cfg: classicCfg({ turn: 90, rounds: 8 }), phase: 'setup' };
 }
 
 export const ownedBy = (C, fid) => IDS.filter(id => C.own[id] === fid);

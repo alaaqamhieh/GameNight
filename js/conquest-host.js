@@ -30,7 +30,7 @@ export const VO = {
   hero: 'The hero rides into battle!',
   missions: 'Here are all the secret missions. Each side gets one of them, in secret. Look at your phone, and do not show anyone. Finish your mission on your turn and you win at once.'
 };
-import { CARD, MIXED_SET, MAX_CARDS, NEUTRAL, NEUTRAL_COLOR, FACTION_COLORS, DEPLOY, ownedBy, alive, income, stars, armiesOf, bestSet, canAttack, reach, roll, botMove, realmsHeld, EVENTS, eventText, drawEvent, truceOf } from './conquest-rules.js';
+import { CARD, MIXED_SET, MAX_CARDS, NEUTRAL, NEUTRAL_COLOR, FACTION_COLORS, DEPLOY, ownedBy, alive, income, stars, armiesOf, bestSet, canAttack, reach, roll, botMove, realmsHeld, EVENTS, eventText, drawEvent, truceOf, EXTRAS } from './conquest-rules.js';
 
 export { conquestDefaults } from './conquest-rules.js';
 // Lucide (ISC) shapes not in the shared icon set
@@ -192,7 +192,7 @@ export function createConquest(ctx) {
     const warn = sides.length > 6 ? `<p class="cq-warn">${sides.length} sides is too many. Switch to Teams (up to 6).</p>` : sides.length < 2 ? '<p class="muted">Needs at least 2 players or teams. Play in Teams for big groups.</p>' : sides.length === 2 ? '<p class="muted small">With 2 sides, neutral wildlands hold a third of the map.</p>' : '';
     return `<div class="cqsetup">
       <h3>Midnight Conquest</h3>
-      <p class="muted small">Take ${MAP_TITLE[c.map || 'me']} with dice. Hold whole regions for bonus armies, finish your secret mission or lead on stars when time runs out.</p>
+      <p class="muted small">Take ${MAP_TITLE[c.map || 'me']} with dice. Hold whole regions for bonus armies${c.missions === true ? ', finish your secret mission' : ''} or lead on stars when time runs out.</p>
       ${warn}
       <div class="mafopts">
         <label>${ic('timer')} Turn <select id="cqturn">${[[60, '1 min'], [90, '90 sec'], [120, '2 min'], [180, '3 min'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${v === c.turn ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -202,42 +202,36 @@ export function createConquest(ctx) {
         <label>${ic('swords')} Battles <select id="cqbat">${[['full', 'Full scene'], ['short', 'Short scene'], ['off', 'Dice only']].map(([v, l]) => `<option value="${v}" ${v === (c.battles || 'full') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('globe')} Map <select id="cqmap">${Object.entries(MAPS).map(([v, l]) => `<option value="${v}" ${v === (c.map || 'me') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('palette')} Style <select id="cqlook">${Object.entries(LOOKS).map(([v, l]) => `<option value="${v}" ${v === (c.look || 'classic') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label class="tick"><input type="checkbox" id="cqmis" ${c.missions !== false ? 'checked' : ''}>${ic('target')} Secret missions</label>
-      </div>
-      <p class="kicker cq-twhd">Twists</p>
-      <div class="mafopts cq-twists">
-        <label class="tick"><input type="checkbox" id="cqev" ${c.events !== false ? 'checked' : ''}>${ic('cloud-lightning')} Event each round</label>
-        <label class="tick"><input type="checkbox" id="cqcap" ${c.capitals !== false ? 'checked' : ''}>${ic('crown')} Capitals</label>
-        <label class="tick ${c.capitals === false ? 'off' : ''}"><input type="checkbox" id="cqcas" ${c.castles !== false ? 'checked' : ''} ${c.capitals === false ? 'disabled' : ''}>${ic('castle')} Castles on capitals</label>
-        <label class="tick"><input type="checkbox" id="cqhero" ${c.hero !== false ? 'checked' : ''}>${ic('shield-check')} Hero knight</label>
-        <label class="tick"><input type="checkbox" id="cqtour" ${c.tour !== false ? 'checked' : ''}>${ic('eye')} Round fly-over</label>
-        <label class="tick"><input type="checkbox" id="cqtru" ${c.truces !== false ? 'checked' : ''}>${ic('handshake')} Truces</label>
-        <label class="tick"><input type="checkbox" id="cqdaily" ${c.daily ? 'checked' : ''}>${ic('calendar')} Daily map</label>
-        <label class="tick"><input type="checkbox" id="cqfog" ${c.fog ? 'checked' : ''}>${ic('eye-off')} Fog of war</label>
         <label class="tick"><input type="checkbox" id="cqvoice" ${c.voice !== false ? 'checked' : ''}>${ic('volume-2')} Spoken instructions</label>
-        <button class="btn small ghost" id="cqhow">${ic('info')}How to play</button>
       </div>
+      ${extrasHTML(c)}
       <p class="muted small">${S.mode === 'teams' ? 'Each team is one side. Anyone on the team can make the moves, so talk it over.' : 'Everyone is their own side. For more than 6 players, switch to Teams.'}</p></div>`;
+  }
+  // the extras on top of the classic rules, each with its description
+  function extrasHTML(c) {
+    const on = EXTRAS.filter(([k]) => c[k] === true).length;
+    const row = ([k, icn, name, d]) => { const off = k === 'castles' && c.capitals !== true; return `<div class="cq-x${off ? ' off' : ''}" data-x="${k}"><label class="tick" title="${esc(d)}"><input type="checkbox" data-xk="${k}" ${c[k] === true ? 'checked' : ''} ${off ? 'disabled' : ''}>${ic(icn)} ${esc(name)}</label><button type="button" class="cq-xi" data-x="${k}" aria-label="What does ${esc(name)} do?">${ic('info')}</button></div>`; };
+    return `<div class="cq-xhd"><p class="kicker">Rules</p><span class="cq-xsum">${on ? `Classic + ${on} extra${on > 1 ? 's' : ''}` : 'Classic rules'}</span>${on ? `<button type="button" class="btn small ghost" id="cqclassic">${ic('rotate-ccw')}Back to classic</button>` : ''}<button class="btn small ghost" id="cqhow">${ic('info')}How to play</button></div>
+      <p class="muted small">The game starts as classic Risk-style rules. Add any extras you like. Hover over one, or tap its i, to see what it does.</p>
+      <div class="cq-xlist">${EXTRAS.map(row).join('')}</div>
+      <p class="cq-tip" id="cqtip" aria-live="polite">${ic('info')}<span>Hover over an extra, or tap its i, to read what it does.</span></p>`;
   }
   function wireSetup() {
     const c = C().cfg;
     $('#cqturn').onchange = e => { c.turn = +e.target.value; ctx.changed(); };
     $('#cqrounds').onchange = e => { c.rounds = +e.target.value; ctx.changed(); };
     $('#cqhow').onclick = howTo;
+    // extras: tick to add one, hover or tap the i to read what it does
+    const tip = $('#cqtip'), show = k => { const x = EXTRAS.find(e => e[0] === k); if (x && tip) { tip.innerHTML = `${ic(x[1])}<span><b>${esc(x[2])}.</b> ${esc(x[3])}</span>`; tip.classList.add('on'); document.querySelectorAll('.cq-x').forEach(r => r.classList.toggle('tipped', r.dataset.x === k)); } };
+    document.querySelectorAll('.cq-x').forEach(r => { r.onpointerenter = e => { if (e.pointerType === 'mouse') show(r.dataset.x); }; });
+    document.querySelectorAll('.cq-xi').forEach(b => { b.onclick = e => { e.preventDefault(); show(b.dataset.x); if (tip) { b.closest('.cq-x').after(tip); tip.classList.add('inl'); } }; b.onfocus = () => show(b.dataset.x); });
+    document.querySelectorAll('[data-xk]').forEach(i => i.onchange = e => { c[i.dataset.xk] = e.target.checked; if (i.dataset.xk === 'capitals' && !e.target.checked) c.castles = false; ctx.changed(); ctx.render(); });
+    $('#cqclassic') && ($('#cqclassic').onclick = () => { for (const [k] of EXTRAS) c[k] = false; ctx.changed(); ctx.render(); });
     $('#cqbat').onchange = e => { c.battles = e.target.value; ctx.changed(); };
     $('#cqmap') && ($('#cqmap').onchange = e => { c.map = e.target.value; ctx.changed(); loadMap(c.map).catch(err => console.error('map', err)); });
     $('#cqdice') && ($('#cqdice').onchange = e => { c.dice = e.target.value; ctx.changed(); });
     $('#cqb3') && ($('#cqb3').onchange = e => { c.board = e.target.value; ctx.changed(); });
     $('#cqlook').onchange = e => { c.look = e.target.value; ctx.changed(); };
-    $('#cqmis').onchange = e => { c.missions = e.target.checked; ctx.changed(); };
-    $('#cqev').onchange = e => { c.events = e.target.checked; ctx.changed(); };
-    $('#cqcap').onchange = e => { c.capitals = e.target.checked; ctx.changed(); ctx.render(); };
-    $('#cqcas').onchange = e => { c.castles = e.target.checked; ctx.changed(); };
-    $('#cqhero').onchange = e => { c.hero = e.target.checked; ctx.changed(); };
-    $('#cqtour').onchange = e => { c.tour = e.target.checked; ctx.changed(); };
-    $('#cqtru').onchange = e => { c.truces = e.target.checked; ctx.changed(); };
-    $('#cqfog').onchange = e => { c.fog = e.target.checked; ctx.changed(); };
-    $('#cqdaily').onchange = e => { c.daily = e.target.checked; ctx.changed(); };
     $('#cqvoice').onchange = e => { c.voice = e.target.checked; ctx.changed(); if (c.voice) speak('I will explain each step of every turn out loud.'); };
   }
   function howTo() {
