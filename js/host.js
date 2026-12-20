@@ -17,6 +17,7 @@ import { createMafia, mafiaDefaults } from './mafia-host.js';
 import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile } from './narrator.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
+import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
 
 const app = $('#app');
 const LS_KEY = 'mr-host';
@@ -46,7 +47,7 @@ let timerRAF = 0, revealTimer = 0;
 
 function fresh(code) {
   return { v: 0, code, phase: 'lobby', mode: 'solo', nTeams: 2, teams: [], players: {}, plan: structuredClone(PRESETS.full),
-    ri: -1, qi: -1, round: null, qs: [], q: null, qStart: 0, ans: {}, prog: {}, reveal: null, buzz: null, teamPts: {}, title: 'Midnight Rounds', game: 'night', maf: mafiaDefaults(), cq: conquestDefaults() };
+    ri: -1, qi: -1, round: null, qs: [], q: null, qStart: 0, ans: {}, prog: {}, reveal: null, buzz: null, teamPts: {}, title: 'Midnight Rounds', game: 'night', maf: mafiaDefaults(), cq: conquestDefaults(), pg: partyDefaults() };
 }
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify({ ...S, savedAt: Date.now() })); } catch {} }
 function custom() { try { return JSON.parse(localStorage.getItem(CUSTOM_KEY)) || {}; } catch { return {}; } }
@@ -72,7 +73,7 @@ function resumePrompt(saved) {
 function begin(state) {
   S = state;
   if (state.voice) setVoice(state.voice);
-  S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.maf.cfg = { ...mafiaDefaults().cfg, ...S.maf.cfg }; S.cq ||= conquestDefaults(); if (S.cq.cfg && !S.cq.cfg.rules2) classicCfg(S.cq.cfg);
+  S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.maf.cfg = { ...mafiaDefaults().cfg, ...S.maf.cfg }; S.cq ||= conquestDefaults(); { const d = partyDefaults(); S.pg ||= d; for (const k of Object.keys(PARTY)) S.pg[k] = { ...d[k], ...S.pg[k] }; if (S.phase === 'party' && !S.pg.run) S.phase = 'lobby'; } if (S.cq.cfg && !S.cq.cfg.rules2) classicCfg(S.cq.cfg);
   window.__code = () => S.code;
   save();
   net?.close?.();
@@ -86,7 +87,7 @@ function begin(state) {
   });
   document.addEventListener('click', e => { if (e.target.closest('#hostmenu')) hostMenu(); });
   render(); tickMidnight();
-  if (LOCAL) window.__host = { get S() { return S; }, get CQ() { return CQ; }, changed, render };
+  if (LOCAL) window.__host = { get S() { return S; }, get CQ() { return CQ; }, get PG() { return PG; }, changed, render };
 }
 
 // ---------- networking ----------
@@ -94,10 +95,11 @@ function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, fact: !!p.fact }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
-    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, cq: S.game === 'conquest' ? CQ.pub() : null };
+    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null };
 }
-function push() { if (net && S) { net.send({ t: 'state', s: pub() }); if (S.phase === 'mafia') MF.pushPrivate(); if (S.phase === 'conquest') CQ.pushPrivate(); } }
+function push() { if (net && S) { net.send({ t: 'state', s: pub() }); if (S.phase === 'mafia') MF.pushPrivate(); if (S.phase === 'conquest') CQ.pushPrivate(); if (S.phase === 'party') PG.pushPrivate(); } }
 const MF = createMafia({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
+const PG = createParty({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m) });
 const CQ = createConquest({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
 function changed() { save(); push(); pushSecret(); }
 
@@ -113,7 +115,7 @@ function onMsg(m) {
     const isNew = !S.players[pid];
     S.players[pid] = p;
     if (isNew) fx.sound('join');
-    changed(); if (S.phase === 'lobby') { renderPlayers(); if (S.game !== 'night' && isNew) renderLobby(); } else if (S.phase !== 'mafia' && S.phase !== 'conquest') renderStatus();
+    changed(); if (S.phase === 'lobby') { renderPlayers(); if (S.game !== 'night' && isNew) renderLobby(); } else if (S.phase !== 'mafia' && S.phase !== 'conquest' && S.phase !== 'party') renderStatus();
     return;
   }
   if (m.t === 'ctl') { if (m.k === S.rkey) remoteCmd(m.cmd); return; }
@@ -125,6 +127,7 @@ function onMsg(m) {
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'team' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote|accuse)$/.test(m.t)) { MF.onMsg(pid, m); return; }
+  if (/^p(need|ready|clue|vote|guess|pick|sub|fav|start|lvl|got|skip|done)$/.test(m.t)) { PG.onMsg(pid, m); return; }
   if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel|truce|truceok|cry|spy|ready|cheer|defroll)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
   if (!S.q || S.phase !== 'q' || m.qi !== S.qi) return;
   const ms = Date.now() - S.qStart;
@@ -269,6 +272,7 @@ async function startGame() {
   if (S.narr && S.game !== 'night' && S.game !== 'mafia' && GAME_HOW[S.game]) speak(GAME_HOW[S.game]); // Mafia has its own recorded narrator
   if (S.game === 'mafia') return MF.start();
   if (S.game === 'conquest') return CQ.start();
+  if (isParty(S.game)) return PG.start();
   if (!Object.keys(S.players).length && !confirm2()) return;
   Object.values(S.players).forEach(p => p.score = 0);
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
@@ -402,7 +406,7 @@ function render() {
   if (S.phase !== 'q' || S.q?.type !== 'song') { try { audio?.pause(); } catch {} }
   cancelAnimationFrame(timerRAF);
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
-  const f = { lobby: renderLobby, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render }[S.phase];
+  const f = { lobby: renderLobby, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render }[S.phase];
   f && f(); tickMidnight();
 }
 
@@ -417,12 +421,12 @@ function renderLobby() {
       ${S.narr ? `<div class="narrbox"><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
     <section class="crowd">
-      <div class="gamepick three" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${ic('party-popper', 'big')}Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia</button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${CQI.swords}Conquest</button></div>
+      <div class="gamepick many" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${ic('party-popper', 'big')}Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia</button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${CQI.swords}Conquest</button>${Object.entries(PARTY).map(([k, g]) => `<button data-game="${k}" class="${S.game === k ? 'on' : ''}">${ic(g.icon, 'big')}${g.name}<small>${g.blurb}</small></button>`).join('')}</div>
       <div class="crowd-head"><h2><span id="pcount">0</span> players</h2>
         <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
       <div id="teamctl" class="teamctl"></div>
       <div id="players" class="players"></div>
-      ${S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
+      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
       <div id="lineup" class="lineup"></div>`}
     </section></main>`);
   drawQR();
@@ -435,8 +439,9 @@ function renderLobby() {
   if (S.narr) pregenAll();
   $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
-  $$('[data-game]').forEach(b => b.onclick = () => { S.game = b.dataset.game; if (S.game === 'mafia' && S.mode === 'teams') setMode('solo'); changed(); renderLobby(); });
+  $$('[data-game]').forEach(b => b.onclick = () => { S.game = b.dataset.game; if ((S.game === 'mafia' || (isParty(S.game) && !PARTY[S.game].teams)) && S.mode === 'teams') setMode('solo'); changed(); renderLobby(); });
   if (S.game === 'conquest') { CQ.wireSetup(); renderPlayers(); tickMidnight(); return; }
+  if (isParty(S.game)) { if (!PARTY[S.game].teams) { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; } const re = () => { $('#pgsetup').innerHTML = PG.setupHTML(S.game); PG.wireSetup(S.game, re); }; PG.wireSetup(S.game, re); renderPlayers(); tickMidnight(); return; }
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
   $('#editLineup').onclick = lineupEditor;
   $('#editOwn').onclick = ownEditor;
@@ -480,7 +485,28 @@ function renderPlayers() {
 }
 function renderLineupChips() {
   const box = $('#lineup'); if (!box) return;
-  box.innerHTML = S.plan.map((r, i) => `<div class="lchip" style="--d:${i * 40}ms">${badge(r.type, 30)}<span>${esc(ROUNDS[r.type].name)}</span><small>${summary(r)}</small></div>`).join('');
+  box.innerHTML = S.plan.map((r, i) => `<div class="lchip" data-i="${i}" style="--d:${i * 40}ms" title="Drag to reorder, tap to edit">${badge(r.type, 30)}<span>${esc(ROUNDS[r.type].name)}</span><small>${summary(r)}</small></div>`).join('');
+  // drag the chips on the home screen to change the order; a plain tap opens the editor
+  $$('.lchip', box).forEach(ch => ch.onpointerdown = e => {
+    if (e.button > 0) return;
+    const from = +ch.dataset.i, x0 = e.clientX, y0 = e.clientY; let dragging = false, ghost = null, dx = 0, dy = 0;
+    const kids = () => $$('.lchip', box).filter(x => x !== ch);
+    const move = ev => {
+      if (!dragging) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return; dragging = true; const r = ch.getBoundingClientRect(); dx = x0 - r.left; dy = y0 - r.top; ghost = ch.cloneNode(true); ghost.classList.add('lchip-ghost'); Object.assign(ghost.style, { width: r.width + 'px', left: r.left + 'px', top: r.top + 'px' }); document.body.append(ghost); ch.classList.add('lchip-hole'); }
+      ev.preventDefault(); ghost.style.left = (ev.clientX - dx) + 'px'; ghost.style.top = (ev.clientY - dy) + 'px';
+      const over = kids().find(x => { const r = x.getBoundingClientRect(); return ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom; });
+      if (over) { const r = over.getBoundingClientRect(), after = ev.clientY > r.top + r.height / 2 || ev.clientX > r.left + r.width * .66; box.insertBefore(ch, after ? over.nextSibling : over); }
+    };
+    const noScroll = ev => { if (dragging) ev.preventDefault(); };
+    const up = () => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('touchmove', noScroll);
+      if (!dragging) return lineupEditor();
+      ghost.remove(); ch.classList.remove('lchip-hole');
+      const to = $$('.lchip', box).indexOf(ch); if (to !== from) { const [it] = S.plan.splice(from, 1); S.plan.splice(to, 0, it); changed(); }
+      renderLineupChips();
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('touchmove', noScroll, { passive: false });
+  });
 }
 function summary(r) {
   if (r.type === 'trivia') return `${r.n} Qs · ${r.src === 'online' ? 'online' : (r.cats?.length ? r.cats.length + ' categories' : 'all categories')} · ${r.level}`;
@@ -494,16 +520,19 @@ function newRound(t) { return t === 'trivia' ? { type: t, n: 8, cats: [], level:
 function lineupEditor() {
   const dlg = openDialog('Tonight\'s lineup', `<div class="presets"><span>Start from:</span>
     <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="guess">Guessing games</button><button class="btn small ghost" data-clear>Clear all</button></div>
-    <h3 class="lhead">Tap a game to add it</h3>
+    <h3 class="lhead">Tap a game to add it, tap again to remove it</h3>
     <div class="rpick" id="rpick"></div>
-    <h3 class="lhead">Tonight, in order <small class="muted">Drag ${ic('grip-vertical')} to reorder</small></h3>
+    <h3 class="lhead">Tonight, in order <small class="muted">Drag any row to reorder</small></h3>
     <div id="rows" class="rows"></div>`);
   const after = () => { changed(); renderLineupChips(); };
   const pick = () => {
     const cnt = {}; S.plan.forEach(r => cnt[r.type] = (cnt[r.type] || 0) + 1);
-    $('#rpick', dlg).innerHTML = Object.entries(ROUNDS).map(([k, v]) => `<button class="rtile ${cnt[k] ? 'in' : ''}" data-add="${k}">${badge(k, 36)}<b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${cnt[k] ? `<span class="rcount">${cnt[k] > 1 ? cnt[k] + '×' : ic('check')}</span>` : ''}</button>`).join('');
+    $('#rpick', dlg).innerHTML = Object.entries(ROUNDS).map(([k, v]) => `<button class="rtile ${cnt[k] ? 'in' : ''}" data-add="${k}" aria-pressed="${!!cnt[k]}" title="${cnt[k] ? 'Tap to remove' : 'Tap to add'}">${badge(k, 36)}<b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${cnt[k] ? `<span class="rcount">${cnt[k] > 1 ? cnt[k] + '×' : ic('check')}</span>` : ''}</button>`).join('');
+    // tap to add, tap again to take it out (the same game more than once: use "How many" instead)
     $$('[data-add]', dlg).forEach(b => b.onclick = () => {
-      S.plan.push(newRound(b.dataset.add)); after(); draw();
+      const k = b.dataset.add;
+      if (S.plan.some(r => r.type === k)) { S.plan = S.plan.filter(r => r.type !== k); after(); draw(); return; }
+      S.plan.push(newRound(k)); after(); draw();
       const last = $('#rows', dlg).lastElementChild; last?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); last?.classList.add('flash');
     });
   };
@@ -518,7 +547,16 @@ function lineupEditor() {
     $$('[data-opt]', dlg).forEach(x => x.onchange = () => { const [i, k] = x.dataset.opt.split(':'); const r = S.plan[+i];
       if (k === 'cats') r.cats = $$(`[data-opt="${i}:cats"]`, dlg).filter(c => c.checked).map(c => c.value);
       else if (k === 'ownOnly') r.ownOnly = x.checked; else r[k] = x.value; after(); if (k === 'src') draw(); });
-    $$('[data-grip]', dlg).forEach(g => g.onpointerdown = e => dragRow(e, g.closest('.lrow')));
+    // mouse: drag a row from anywhere; touch: the grip, or press and hold anywhere on the row
+    $$('.lrow', dlg).forEach(row => row.onpointerdown = e => {
+      if (e.button > 0 || e.target.closest('input,select,label,.lbtns,.cats,.opts')) return;
+      if (e.pointerType === 'mouse' || e.target.closest('[data-grip]')) return dragRow(e, row);
+      const x0 = e.clientX, y0 = e.clientY; let t = setTimeout(() => { t = 0; cleanup(); navigator.vibrate?.(15); dragRow(e, row); }, 280);
+      const mv = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { clearTimeout(t); cleanup(); } };
+      const cleanup = () => { row.removeEventListener('pointermove', mv); row.removeEventListener('pointerup', cancel); row.removeEventListener('pointercancel', cancel); };
+      const cancel = () => { clearTimeout(t); cleanup(); };
+      row.addEventListener('pointermove', mv); row.addEventListener('pointerup', cancel); row.addEventListener('pointercancel', cancel);
+    });
     $$('[data-gkey]', dlg).forEach(x => x.onchange = () => { setGKey(x.value); window.__gmAuthFailed = false; draw(); });
     pick();
   };
@@ -530,6 +568,7 @@ function lineupEditor() {
     row.classList.add('dragging'); Object.assign(row.style, { width: rect.width + 'px', left: rect.left + 'px', top: rect.top + 'px' });
     box.insertBefore(ph, row); document.body.append(row);
     const dy = e.clientY - rect.top; let raf = 0, lastY = e.clientY;
+    const noScroll = ev => ev.preventDefault(); window.addEventListener('touchmove', noScroll, { passive: false });
     const move = ev => {
       lastY = ev.clientY; row.style.top = (ev.clientY - dy) + 'px';
       const before = [...box.children].filter(x => x !== ph).find(x => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
@@ -538,7 +577,7 @@ function lineupEditor() {
     const edge = () => { const r = scroller.getBoundingClientRect(); if (lastY < r.top + 50) scroller.scrollTop -= 12; else if (lastY > r.bottom - 50) scroller.scrollTop += 12; raf = requestAnimationFrame(edge); };
     raf = requestAnimationFrame(edge);
     const up = () => {
-      cancelAnimationFrame(raf); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      cancelAnimationFrame(raf); window.removeEventListener('touchmove', noScroll); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       const to = [...box.children].indexOf(ph);
       row.style.display = 'none'; document.body.removeChild(row); box.removeChild(ph);
       const [it] = S.plan.splice(from, 1); S.plan.splice(to, 0, it); after(); draw();
@@ -979,6 +1018,7 @@ function remoteCmd(cmd) {
   if (cmd === 'skip') skipQuestion();
   if (cmd === 'extra' && ['intro', 'q', 'reveal'].includes(S.phase) && !NO_EXTRA.includes(S.round?.type)) addExtra(1).then(n => toast(n ? 'Added one more question.' : 'No more questions of this kind.'));
   if (cmd === 'endround' && ['intro', 'q', 'reveal'].includes(S.phase)) endRound();
+  if (cmd === 'end' && S.phase === 'party') { PG.end(); return pushSecret(); }
   if (cmd === 'end' && S.phase !== 'lobby' && S.phase !== 'final' && S.game !== 'mafia') endGame();
   pushSecret();
 }

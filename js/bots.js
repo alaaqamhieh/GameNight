@@ -8,12 +8,14 @@ export function startBots(code, n) {
 }
 function bot(code, i) {
   const pid = 'bot' + i + Math.random().toString(36).slice(2, 6);
-  let S = null, done = '', mp = null; const answered = new Set();
+  let S = null, done = '', mp = null, pp = null, pdone = ''; const answered = new Set();
   const net = connect(code, m => {
     if (m?.t === 'who' && m.pid === pid) join();
     if (m?.t === 'mpriv' && m.to === pid) { try { mp = unhide(m.d); } catch {} return; }
+    if (m?.t === 'ppriv' && m.to === pid) { try { pp = unhide(m.d); } catch {} if (S?.phase === 'party') party(S.pg); return; }
     if (m?.t !== 'state') return; S = m.s;
     if (!S.players.some(p => p.id === pid)) return join();
+    if (S.phase === 'party' && S.pg) { party(S.pg); return; }
     if (S.phase === 'mafia' && S.maf) { const M = S.maf, key = 'm' + M.phase + M.day; if (done === key || !mp) return; done = key; setTimeout(() => mafia(M), 2000 + Math.random() * 4000); return; }
     if (S.phase === 'conquest' && S.cq) { const C = S.cq, f = C.factions.find(x => !x.out && x.members.includes(pid)); if (!f) return; if (C.phase === 'turn' && C.cfg?.truces !== false) { const o = (C.offers || []).find(x => x.to === f.id); if (o && !answered.has(o.from + o.t)) { answered.add(o.from + o.t); setTimeout(() => send('ctruceok', { from: o.from, yes: Math.random() < .6 }), 1500 + Math.random() * 2000); } else if (Math.random() < .04 && !(C.offers || []).some(x => x.from === f.id)) { const others = C.factions.filter(x => !x.out && x.id !== f.id && x.id !== 'wild' && !(C.truces || []).some(t => t.a === x.id || t.b === x.id)); const to = others[Math.floor(Math.random() * others.length)]; if (to) send('ctruce', { to: to.id }); } } if (C.phase === 'turn' && C.cries?.[f.id] == null && !answered.has('cry')) { answered.add('cry'); send('ccry', { i: Math.floor(Math.random() * 8) }); } if (C.phase === 'turn' && C.order[C.cur] === f.id && C.step === 'attack' && (C.cards[f.id] || []).length && (C.missionsOn || C.cfg?.fog) && !(C.spy?.by === f.id && C.spy.round === C.round) && !answered.has('spy' + C.round) && Math.random() < .3) { answered.add('spy' + C.round); send('cspy', { on: (C.factions.find(x => !x.out && x.id !== f.id && x.id !== 'wild') || {}).id }); } const mv = botMove(C, f.id), key = 'c' + JSON.stringify(mv) + C.pool + (C.last?.k || 0) + C.step + C.cur + (C.busy ? 'b' : ''); if (!mv || done === key || (C.busy && mv.t === 'cattack')) return; done = key; setTimeout(() => send(mv.t, mv), 700 + Math.random() * 900); return; }
     const q = S.q; if (S.phase !== 'q' || !q) return;
@@ -42,6 +44,35 @@ function bot(code, i) {
     if (!M.alive[pid] || !alive.length) return;
     if (M.phase === 'night') { const mates = (mp.mates || []).map(x => x.id); send('mact', { target: pickOne(mp.role === 'mafia' ? alive.filter(id => !mates.includes(id)) : alive) }); }
     if (M.phase === 'vote') send('mvote', { target: Math.random() < .15 ? 'skip' : pickOne(alive) });
+  }
+  // party games: play along with random but valid moves
+  function party(G) {
+    if (!G) return;
+    const later = (k, f, ms = 1200 + Math.random() * 2500) => { if (pdone === k) return; pdone = k; setTimeout(f, ms); };
+    const one = a => a[Math.floor(Math.random() * a.length)];
+    const others = S.players.map(p => p.id).filter(id => id !== pid);
+    if (G.kind === 'imposter') {
+      if (!pp || pp.round !== G.round) return;
+      if (G.phase === 'deal' && !G.ready.includes(pid)) later('d' + G.round, () => send('pready'));
+      if (G.phase === 'clue' && G.order[G.turn] === pid) later('c' + G.round + G.lap + G.turn, () => send('pclue', { text: one(['Big', 'Yummy', 'Loud', 'Round', 'Fast', 'Warm', 'Home', 'Fun', 'Old', 'Shiny']) }));
+      if (G.phase === 'vote' && !G.voted.includes(pid)) later('v' + G.round, () => send('pvote', { target: Math.random() < .1 ? 'skip' : one(others) }));
+      if (G.phase === 'guess' && pp.opts) later('g' + G.round, () => send('pguess', { w: one(pp.opts) }));
+    } else if (G.kind === 'sketch') {
+      if (G.phase === 'pick' && pp?.phase === 'pick' && !pp.picked) later('p', () => send('ppick', { w: one(pp.opts) }));
+      if (G.phase === 'step' && pp?.phase === 'step' && pp.step === G.step && !G.done.includes(pid)) later('s' + G.step, () => {
+        if (pp.kind === 'draw') { const strokes = Array.from({ length: 3 + (Math.random() * 4 | 0) }, () => { let x = 100 + Math.random() * 600, y = 100 + Math.random() * 400; const p = []; for (let i = 0; i < 40; i++) { x = Math.max(0, Math.min(800, x + (Math.random() - .5) * 60)); y = Math.max(0, Math.min(600, y + (Math.random() - .5) * 60)); p.push(x | 0, y | 0); } return { c: Math.random() * 8 | 0, w: 5 + (Math.random() * 15 | 0), p }; }); send('psub', { step: G.step, d: strokes }); }
+        else send('psub', { step: G.step, d: one(['A cat', 'Pizza', 'A rocket', 'Something blue', 'A house', 'A dog on a skateboard']) });
+      }, 2000 + Math.random() * 4000);
+      if (G.phase === 'fav' && !G.faved.includes(pid)) { const opts = (G.drawers || []).filter(id => id !== pid); if (opts.length) later('f' + G.rb, () => send('pfav', { target: one(opts) })); }
+    } else {
+      if (G.actor !== pid) return;
+      if (G.phase === 'ready') later('r' + G.t, () => send('pstart'));
+      if (G.phase === 'play') {
+        if (!pp?.card && G.choose) later('l' + G.t + ':' + Math.floor(Date.now() / 2500), () => send('plvl', { level: one(['easy', 'medium', 'hard']) }), 900);
+        else if (pp?.card && G.picking) later('w' + G.t + pp.card.text, () => send('pgot', { guesser: one(others) }), 800);
+        else if (pp?.card) later('a' + G.t + pp.card.text, () => Math.random() < .2 ? send('pskip') : send('pgot'), 2500 + Math.random() * 3000);
+      }
+    }
   }
   setInterval(() => net.send({ t: 'hi', pid }), 5000);
 }

@@ -1,0 +1,424 @@
+// Four quick party games, host (TV) side: Imposter (one player does not know the secret word),
+// Sketch Relay (draw, guess, draw... then the TV replays every chain), Charades and Hum It
+// (one player acts or hums a card, the room guesses, cards are worth 1 to 3 points).
+import { $, $$, esc, shuffle, hide } from './shared.js';
+import { fx } from './fx.js';
+import { ic, avi } from './icons.js';
+import { IMPOSTER, SKETCH, CHARADES, HUM, LEVEL_PTS } from './party-content.js';
+
+export const PARTY = {
+  imposter: { name: 'Imposter', icon: 'scan-eye', blurb: 'One of you is faking it', min: 3, teams: false },
+  sketch: { name: 'Sketch Relay', icon: 'paintbrush', blurb: 'Draw, guess, draw, laugh', min: 3, teams: false },
+  charades: { name: 'Charades', icon: 'drama', blurb: 'Act it out, no talking', min: 2, teams: true },
+  hum: { name: 'Hum It', icon: 'music', blurb: 'Hum the song, they guess', min: 2, teams: true }
+};
+export const isParty = g => !!PARTY[g];
+export const PALETTE = ['#141210', '#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#3a86ff', '#8338ec', '#8d5524', '#ffffff'];
+
+export function partyDefaults() {
+  return {
+    imposter: { cats: [], rounds: 3, clues: 2, typed: true, hint: false, two: false, talk: 90 },
+    sketch: { draw: 75, guess: 35, choose: true, fav: true },
+    charades: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false },
+    hum: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false },
+    run: null
+  };
+}
+
+const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\b(a|an|the)\b/g, '').replace(/[^a-z0-9]+/g, '');
+const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+export function createParty(ctx) {
+  const S = () => ctx.S();
+  const P = () => S().pg;
+  const R = () => P().run;
+  const ps = () => S().players;
+  const name = id => ps()[id]?.name || 'Someone';
+  const ids = () => Object.keys(ps());
+  let tickT = 0, lastPriv = {}, anim = '';
+
+  // ---------- lobby setup ----------
+  const tick = (id, on, label) => `<label class="tick"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}>${label}</label>`;
+  const sel = (id, val, opts, label) => `<label>${label} <select id="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+  const catChips = (all, on) => `<div class="pgcats">${Object.keys(all).map(c => `<button class="pgcat ${on.includes(c) ? 'on' : ''}" data-pgcat="${esc(c)}" aria-pressed="${on.includes(c)}">${esc(c)}</button>`).join('')}</div><p class="muted small">${on.length ? on.length + ' picked' : 'None picked means all of them'}</p>`;
+  function setupHTML(kind) {
+    const c = P()[kind], n = ids().length, g = PARTY[kind];
+    const need = n < g.min ? `<p class="pgwarn">${ic('users')} ${g.name} needs at least ${g.min} players. ${n ? `You have ${n}.` : ''}</p>` : '';
+    if (kind === 'imposter') return `<div class="pgsetup">${need}<h3>Word topics</h3>${catChips(IMPOSTER, c.cats)}
+      <div class="pgopts">${sel('pgrounds', c.rounds, [[3, '3'], [5, '5'], [8, '8']], `${ic('repeat')} Rounds`)}${sel('pgclues', c.clues, [[1, '1 lap'], [2, '2 laps'], [3, '3 laps']], `${ic('message-circle')} Clues`)}${sel('pgtalk', c.talk, [[60, '1 min'], [90, '1.5 min'], [120, '2 min'], [180, '3 min']], `${ic('timer')} Talk`)}</div>
+      <h3>Extras</h3><div class="pgopts">${tick('pgtyped', c.typed, 'Type clues on phones (off: say them out loud)')}${tick('pghint', c.hint, 'Imposter gets a hint word')}${tick('pgtwo', c.two, 'Two imposters with 7 or more players')}</div>
+      <p class="muted small">Everyone gets the same secret word except the imposter, who only sees the topic. Give one-word clues, talk, then vote.</p></div>`;
+    if (kind === 'sketch') return `<div class="pgsetup">${need}<div class="pgopts">${sel('pgdraw', c.draw, [[45, '45 s'], [60, '1 min'], [75, '75 s'], [90, '1.5 min'], [120, '2 min']], `${ic('paintbrush')} Draw time`)}${sel('pgguess', c.guess, [[25, '25 s'], [35, '35 s'], [50, '50 s']], `${ic('pencil-line')} Guess time`)}</div>
+      <h3>Extras</h3><div class="pgopts">${tick('pgchoose', c.choose, 'Pick your own word from two')}${tick('pgfav', c.fav, 'Vote for the best sketch in each chain')}</div>
+      <p class="muted small">Everyone draws their word at the same time. Phones pass along: guess the drawing, draw the guess. The TV replays every chain at the end.</p></div>`;
+    const all = kind === 'hum' ? HUM : CHARADES;
+    return `<div class="pgsetup">${need}<h3>Categories</h3>${catChips(all, c.cats)}
+      <div class="pgopts">${sel('pglevel', c.level, [['choose', 'Player picks each card (1, 2 or 3 points)'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['mixed', 'Mixed']], `${ic('target')} Level`)}${sel('pgturn', c.turn, [[45, '45 s'], [60, '1 min'], [90, '1.5 min']], `${ic('timer')} Turn`)}${sel('pgturns', c.turns, [[1, '1'], [2, '2'], [3, '3']], `${ic('repeat')} Turns each`)}</div>
+      <h3>Extras</h3><div class="pgopts">${tick('pgskip', c.skipCost, 'Skipping a card costs a point')}</div>
+      <p class="muted small">${kind === 'hum' ? 'The hummer sees a song on their phone and hums it, no words. Teams or everyone for themselves.' : 'The actor sees a card on their phone and acts it out, no talking. Teams or everyone for themselves.'} Easy cards are 1 point, medium 2, hard 3.</p></div>`;
+  }
+  function wireSetup(kind, rerender) {
+    const c = P()[kind], ch = () => { ctx.changed(); };
+    $$('[data-pgcat]').forEach(b => b.onclick = () => { const k = b.dataset.pgcat; c.cats = c.cats.includes(k) ? c.cats.filter(x => x !== k) : [...c.cats, k]; ch(); rerender(); });
+    const num = (id, k) => { const e = $('#' + id); if (e) e.onchange = () => { c[k] = isNaN(+e.value) ? e.value : +e.value; ch(); }; };
+    const bool = (id, k) => { const e = $('#' + id); if (e) e.onchange = () => { c[k] = e.checked; ch(); }; };
+    num('pgrounds', 'rounds'); num('pgclues', 'clues'); num('pgtalk', 'talk'); num('pgdraw', 'draw'); num('pgguess', 'guess'); num('pglevel', 'level'); num('pgturn', 'turn'); num('pgturns', 'turns');
+    bool('pgtyped', 'typed'); bool('pghint', 'hint'); bool('pgtwo', 'two'); bool('pgchoose', 'choose'); bool('pgfav', 'fav'); bool('pgskip', 'skipCost');
+  }
+
+  // ---------- shared flow ----------
+  const left = () => { const r = R(); return r?.deadline ? Math.max(0, r.deadline - (r.paused || Date.now())) : 0; };
+  const setT = s => { R().deadline = s ? Date.now() + s * 1000 : 0; };
+  const add = (id, n) => { if (ps()[id]) ps()[id].score = (ps()[id].score || 0) + n; const r = R(); r.gain[id] = (r.gain[id] || 0) + n; };
+  function start() {
+    const kind = S().game, g = PARTY[kind];
+    if (ids().length < g.min) { ctx.toast(`${g.name} needs at least ${g.min} players.`); return; }
+    Object.values(ps()).forEach(p => p.score = 0);
+    S().teamPts = {}; S().teams.forEach(t => S().teamPts[t.id] = 0);
+    P().run = { kind, gain: {}, deadline: 0 };
+    lastPriv = {}; anim = '';
+    S().phase = 'party';
+    ({ imposter: impRound, sketch: skStart, charades: actStart, hum: actStart })[kind]();
+    fx.sound?.('start'); ctx.changed(); ctx.render(); loop();
+  }
+  function loop() {
+    clearInterval(tickT);
+    tickT = setInterval(() => {
+      if (S().phase !== 'party' || !R()) return clearInterval(tickT);
+      const r = R(), el = $('#pgclock');
+      if (el) { const s = Math.ceil(left() / 1000); el.textContent = r.deadline ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : ''; el.classList.toggle('hurry', r.deadline && s <= 10); }
+      if (r.deadline && !r.paused && Date.now() >= r.deadline) { r.deadline = 0; timeUp(); }
+    }, 250);
+  }
+  function timeUp() {
+    const r = R();
+    if (r.kind === 'imposter') { if (r.phase === 'clue') impClue(r.order[r.turn], r.cfg.typed ? '(no clue)' : ''); else if (r.phase === 'talk') impVote(); else if (r.phase === 'vote') impTally(); else if (r.phase === 'guess') impGuess(r.imps[0], ''); else if (r.phase === 'deal') impClues(); }
+    else if (r.kind === 'sketch') { if (r.phase === 'pick') skPickAll(); else if (r.phase === 'step') skNext(); else if (r.phase === 'fav') skFavDone(); }
+    else { if (r.phase === 'play') actEndTurn(); }
+  }
+  function next() {
+    const r = R(); if (!r) return;
+    if (r.kind === 'imposter') { if (r.phase === 'deal') impClues(); else if (r.phase === 'clue') impClue(r.order[r.turn], r.cfg.typed ? '(skipped)' : ''); else if (r.phase === 'talk') impVote(); else if (r.phase === 'vote') impTally(); else if (r.phase === 'guess') impGuess(r.imps[0], ''); else if (r.phase === 'result') r.round >= r.of ? finish() : impRound(); else if (r.phase === 'end') toLobby(); }
+    else if (r.kind === 'sketch') { if (r.phase === 'pick') skPickAll(); else if (r.phase === 'step') skNext(); else if (r.phase === 'reveal') skReveal(); else if (r.phase === 'fav') skFavDone(); else if (r.phase === 'end') toLobby(); }
+    else { if (r.phase === 'ready') actGo(); else if (r.phase === 'play') actEndTurn(); else if (r.phase === 'between') actNextTurn(); else if (r.phase === 'end') toLobby(); }
+    ctx.changed(); ctx.render();
+  }
+  function finish() { R().phase = 'end'; R().deadline = 0; fx.sound?.('win'); }
+  function toLobby() { clearInterval(tickT); P().run = null; S().phase = 'lobby'; ctx.changed(); ctx.render(); }
+  function pause() { const r = R(); if (!r) return; if (r.paused) { if (r.deadline) r.deadline += Date.now() - r.paused; r.paused = 0; } else r.paused = Date.now(); ctx.changed(); ctx.render(); }
+
+  // ---------- Imposter ----------
+  function impRound() {
+    const r = R(), c = P().imposter, all = ids();
+    r.cfg = { ...c }; r.of = c.rounds; r.round = (r.round || 0) + 1;
+    const cats = c.cats.length ? c.cats : Object.keys(IMPOSTER);
+    r.used ||= [];
+    let cat, pair, tries = 0;
+    do { cat = cats[Math.floor(Math.random() * cats.length)]; pair = IMPOSTER[cat][Math.floor(Math.random() * IMPOSTER[cat].length)]; } while (r.used.includes(pair[0]) && ++tries < 40);
+    r.used.push(pair[0]);
+    const nImp = c.two && all.length >= 7 ? 2 : 1;
+    r.imps = shuffle(all).slice(0, nImp);
+    const crew = shuffle(all.filter(id => !r.imps.includes(id)));
+    r.order = [crew[0], ...shuffle([...crew.slice(1), ...r.imps])];
+    Object.assign(r, { phase: 'deal', cat, word: pair[0], hint: pair[1], turn: 0, lap: 1, clues: [], ready: {}, votes: {}, out: null, guess: null, guessOpts: null, won: null, gain: {} });
+    setT(0);
+  }
+  function impClues() { const r = R(); r.phase = 'clue'; r.turn = 0; r.lap = 1; setT(r.cfg.typed ? 35 : 25); }
+  function impClue(pid, text) {
+    const r = R(); if (r.phase !== 'clue' || r.order[r.turn] !== pid) return;
+    r.clues.push({ id: pid, lap: r.lap, text: clip(text, 24) });
+    r.turn++;
+    if (r.turn >= r.order.length) { if (r.lap < r.cfg.clues) { r.lap++; r.turn = 0; } else { r.phase = 'talk'; setT(r.cfg.talk); return; } }
+    setT(r.cfg.typed ? 35 : 25);
+  }
+  function impVote() { const r = R(); r.phase = 'vote'; r.votes = {}; setT(45); }
+  function impTally() {
+    const r = R(), n = {};
+    Object.values(r.votes).forEach(t => { if (t !== 'skip') n[t] = (n[t] || 0) + 1; });
+    const top = Math.max(0, ...Object.values(n)), lead = Object.keys(n).filter(k => n[k] === top);
+    r.out = top > 0 && lead.length === 1 ? lead[0] : null;
+    r.tally = n;
+    if (r.out && r.imps.includes(r.out)) {
+      const pool = IMPOSTER[r.cat].map(x => x[0]).filter(w => w !== r.word);
+      r.guessOpts = shuffle([r.word, ...shuffle(pool).slice(0, 7)]);
+      r.phase = 'guess'; setT(30); return;
+    }
+    impResolve();
+  }
+  function impGuess(pid, w) {
+    const r = R(); if (r.phase !== 'guess' || pid !== r.out) return;
+    r.guess = w || ''; impResolve();
+  }
+  function impResolve() {
+    const r = R(), caught = r.out && r.imps.includes(r.out), right = caught && norm(r.guess) === norm(r.word);
+    Object.entries(r.votes).forEach(([v, t]) => { if (r.imps.includes(t) && !r.imps.includes(v)) add(v, 1); });
+    if (!caught) { r.imps.forEach(id => add(id, 3)); r.won = 'imp'; }
+    else if (right) { add(r.out, 2); r.won = 'steal'; }
+    else { ids().filter(id => !r.imps.includes(id)).forEach(id => add(id, 1)); r.won = 'crew'; }
+    r.phase = 'result'; setT(0); fx.sound?.(r.won === 'crew' ? 'right' : 'wrong');
+  }
+
+  // ---------- Sketch Relay ----------
+  function skStart() {
+    const r = R(), c = P().sketch, order = shuffle(ids()), n = order.length;
+    let T = Math.min(n, 8); if (T >= 4 && T % 2 === 1) T--;
+    const deck = shuffle(SKETCH);
+    r.cfg = { ...c };
+    Object.assign(r, { phase: 'pick', order, T, step: 0, done: {}, rb: 0, re: 0, favs: {},
+      books: order.map((owner, i) => ({ owner, opts: c.choose ? [deck[(i * 2) % deck.length], deck[(i * 2 + 1) % deck.length]] : [deck[i % deck.length]], entries: [] })) });
+    if (!c.choose) { skPickAll(); return; }
+    setT(25);
+  }
+  const skBookOf = (pid, step) => { const r = R(), i = r.order.indexOf(pid); return i < 0 ? -1 : (i - step + r.order.length) % r.order.length; };
+  function skPick(pid, w) {
+    const r = R(); if (r.phase !== 'pick') return;
+    const b = r.books[skBookOf(pid, 0)]; if (!b || b.entries.length || !b.opts.includes(w)) return;
+    b.entries.push({ by: pid, kind: 'word', v: w });
+    if (r.books.every(x => x.entries.length)) skPickAll();
+  }
+  function skPickAll() { const r = R(); r.books.forEach(b => { if (!b.entries.length) b.entries.push({ by: b.owner, kind: 'word', v: b.opts[0] }); }); r.phase = 'step'; r.step = 0; r.done = {}; setT(r.cfg.draw); }
+  const skKind = step => step % 2 === 0 ? 'draw' : 'guess';
+  function skSub(pid, step, d) {
+    const r = R(); if (r.phase !== 'step' || step !== r.step || r.done[pid]) return;
+    const b = r.books[skBookOf(pid, step)]; if (!b) return;
+    const kind = skKind(step);
+    let v;
+    if (kind === 'draw') { if (!Array.isArray(d)) return; v = d.slice(0, 400).map(s => ({ c: Math.max(0, Math.min(PALETTE.length - 1, s.c | 0)), w: Math.max(2, Math.min(40, s.w | 0)), p: Array.isArray(s.p) ? s.p.slice(0, 3000).map(x => Math.max(0, Math.min(800, x | 0))) : [] })); }
+    else v = clip(d, 40) || '(no guess)';
+    b.entries[step + 1] = { by: pid, kind, v };
+    r.done[pid] = 1;
+    if (r.order.every(id => r.done[id])) skNext();
+  }
+  function skNext() {
+    const r = R();
+    r.order.forEach(pid => { const b = r.books[skBookOf(pid, r.step)]; if (b && !b.entries[r.step + 1]) b.entries[r.step + 1] = { by: pid, kind: skKind(r.step), v: skKind(r.step) === 'draw' ? [] : '(no guess)' }; });
+    if (r.step + 1 < r.T) { r.step++; r.done = {}; setT(skKind(r.step) === 'draw' ? r.cfg.draw : r.cfg.guess); return; }
+    // chains that came back right: everyone in them gets a point
+    r.books.forEach(b => { const last = b.entries[b.entries.length - 1]; b.survived = last.kind === 'guess' && norm(last.v) === norm(b.entries[0].v); if (b.survived) new Set(b.entries.map(e => e.by)).forEach(id => add(id, 1)); });
+    r.phase = 'reveal'; r.rb = 0; r.re = 0; setT(0); anim = '';
+  }
+  function skReveal() {
+    const r = R(), b = r.books[r.rb];
+    if (r.re < b.entries.length - 1) { r.re++; return; }
+    const drawers = [...new Set(b.entries.filter(e => e.kind === 'draw' && e.v.length).map(e => e.by))];
+    if (r.cfg.fav && drawers.length > 1 && !r.favs[r.rb]) { r.favs[r.rb] = {}; r.phase = 'fav'; setT(20); return; }
+    skBookDone();
+  }
+  function skFav(pid, target) {
+    const r = R(); if (r.phase !== 'fav') return;
+    const b = r.books[r.rb]; if (target === pid || !b.entries.some(e => e.kind === 'draw' && e.by === target)) return;
+    r.favs[r.rb][pid] = target;
+    if (Object.keys(r.favs[r.rb]).length >= r.order.length - 1) skFavDone();
+  }
+  function skFavDone() { const r = R(), v = r.favs[r.rb] || {}; Object.values(v).forEach(t => add(t, 1)); r.phase = 'reveal'; setT(0); skBookDone(); }
+  function skBookDone() { const r = R(); if (r.rb + 1 < r.books.length) { r.rb++; r.re = 0; anim = ''; } else finish(); }
+
+  // ---------- Charades and Hum It ----------
+  function actStart() {
+    const r = R(), kind = r.kind, c = P()[kind], S0 = S(), all = ids();
+    r.cfg = { ...c };
+    let turns = [];
+    if (S0.mode === 'teams') {
+      const teams = S0.teams.map(t => ({ id: t.id, m: shuffle(all.filter(id => ps()[id].team === t.id)) })).filter(t => t.m.length);
+      const per = Math.max(...teams.map(t => t.m.length)) * c.turns;
+      for (let k = 0; k < per; k++) teams.forEach(t => turns.push({ actor: t.m[k % t.m.length], team: t.id }));
+    } else { for (let k = 0; k < c.turns; k++) shuffle(all).forEach(id => turns.push({ actor: id, team: null })); }
+    Object.assign(r, { turns, t: 0, phase: 'ready', card: null, got: [], skips: 0, used: [], solo: S0.mode !== 'teams' });
+    setT(0);
+  }
+  const deckOf = kind => kind === 'hum' ? HUM : CHARADES;
+  function actDraw(level) {
+    const r = R(), all = deckOf(r.kind), cats = r.cfg.cats.length ? r.cfg.cats : Object.keys(all);
+    let lv = r.cfg.level === 'choose' ? level : r.cfg.level;
+    if (!LEVEL_PTS[lv]) lv = ['easy', 'medium', 'hard'][Math.floor(Math.random() * 3)];
+    const pool = cats.flatMap(cat => (all[cat][lv] || []).map(x => ({ cat, x }))).filter(o => !r.used.includes(JSON.stringify(o.x)));
+    const pickFrom = pool.length ? pool : cats.flatMap(cat => (all[cat][lv] || []).map(x => ({ cat, x })));
+    const o = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+    r.used.push(JSON.stringify(o.x));
+    r.card = { text: Array.isArray(o.x) ? o.x[0] : o.x, by: Array.isArray(o.x) ? o.x[1] : '', cat: o.cat, level: lv, pts: LEVEL_PTS[lv] };
+  }
+  function actGo() { const r = R(); r.phase = 'play'; r.got = []; r.skips = 0; r.card = null; r.picking = false; if (r.cfg.level !== 'choose') actDraw(); setT(r.cfg.turn); fx.sound?.('start'); }
+  const cur = () => R().turns[R().t];
+  function actGot(pid, guesser) {
+    const r = R(); if (r.phase !== 'play' || pid !== cur().actor || !r.card) return;
+    if (r.solo && !guesser) { r.picking = true; return; }
+    const pts = r.card.pts;
+    if (r.solo) { add(pid, pts); if (guesser && guesser !== pid && ps()[guesser]) add(guesser, pts); }
+    else { S().teamPts[cur().team] = (S().teamPts[cur().team] || 0) + pts; add(pid, pts); }
+    r.got.push({ text: r.card.text, by: r.card.by, level: r.card.level, pts, guesser: guesser || null });
+    r.picking = false; r.card = null; fx.sound?.('right');
+    if (r.cfg.level !== 'choose') actDraw();
+  }
+  function actSkip(pid) {
+    const r = R(); if (r.phase !== 'play' || pid !== cur().actor || !r.card) return;
+    r.skips++; r.got.push({ text: r.card.text, by: r.card.by, level: r.card.level, pts: 0, skipped: true });
+    if (r.cfg.skipCost) { if (r.solo) add(pid, -1); else { S().teamPts[cur().team] = (S().teamPts[cur().team] || 0) - 1; } }
+    r.card = null; r.picking = false; if (r.cfg.level !== 'choose') actDraw();
+  }
+  function actEndTurn() { const r = R(); r.phase = 'between'; r.card = null; r.picking = false; setT(0); fx.sound?.('reveal'); }
+  function actNextTurn() { const r = R(); if (r.t + 1 >= r.turns.length) return finish(); r.t++; r.phase = 'ready'; r.got = []; setT(0); }
+
+  // ---------- messages from phones ----------
+  function onMsg(pid, m) {
+    const r = R(); if (!r || S().phase !== 'party') return;
+    if (m.t === 'pneed') { delete lastPriv[pid]; pushPrivate(); return; }
+    if (r.kind === 'imposter') {
+      if (m.t === 'pready' && r.phase === 'deal') { r.ready[pid] = 1; if (ids().every(id => r.ready[id])) impClues(); }
+      else if (m.t === 'pclue') impClue(pid, r.cfg.typed ? m.text : '');
+      else if (m.t === 'pvote' && r.phase === 'vote' && (m.target === 'skip' || (ps()[m.target] && m.target !== pid))) { r.votes[pid] = m.target; if (ids().every(id => r.votes[id])) impTally(); }
+      else if (m.t === 'pguess') impGuess(pid, clip(m.w, 40));
+      else return;
+    } else if (r.kind === 'sketch') {
+      if (m.t === 'ppick') skPick(pid, m.w);
+      else if (m.t === 'psub') skSub(pid, m.step, m.d);
+      else if (m.t === 'pfav') skFav(pid, m.target);
+      else return;
+    } else {
+      if (m.t === 'pstart' && r.phase === 'ready' && pid === cur().actor) actGo();
+      else if (m.t === 'plvl' && r.phase === 'play' && pid === cur().actor && !r.card && r.cfg.level === 'choose' && LEVEL_PTS[m.level]) actDraw(m.level);
+      else if (m.t === 'pgot') actGot(pid, m.guesser && ps()[m.guesser] ? m.guesser : null);
+      else if (m.t === 'pskip') actSkip(pid);
+      else if (m.t === 'pdone' && r.phase === 'play' && pid === cur().actor) actEndTurn();
+      else return;
+    }
+    ctx.changed(); ctx.render();
+  }
+
+  // ---------- what phones may see ----------
+  function pub() {
+    const r = R(); if (!r || S().phase !== 'party') return null;
+    const base = { kind: r.kind, phase: r.phase, leftMs: left(), paused: !!r.paused, gain: r.gain };
+    if (r.kind === 'imposter') return { ...base, round: r.round, of: r.of, typed: r.cfg.typed, order: r.order, turn: r.turn, lap: r.lap, laps: r.cfg.clues, cat: r.cat, clues: r.clues, ready: Object.keys(r.ready), voted: Object.keys(r.votes),
+      ...(['result', 'end'].includes(r.phase) ? { word: r.word, imps: r.imps, out: r.out, votes: r.votes, guess: r.guess, won: r.won } : r.phase === 'guess' ? { out: r.out } : {}) };
+    if (r.kind === 'sketch') {
+      const b = r.books[r.rb];
+      return { ...base, step: r.step, T: r.T, done: Object.keys(r.done), order: r.order, rb: r.rb, nb: r.books.length,
+        drawers: r.phase === 'fav' ? [...new Set(b.entries.filter(e => e.kind === 'draw' && e.v.length).map(e => e.by))] : null, faved: r.phase === 'fav' ? Object.keys(r.favs[r.rb] || {}) : [] };
+    }
+    const t = cur();
+    return { ...base, actor: t?.actor, team: t?.team, t: r.t, of: r.turns.length, solo: r.solo, count: r.got.filter(g => !g.skipped).length, pts: r.got.reduce((s, g) => s + g.pts, 0), picking: !!r.picking, choose: r.cfg.level === 'choose', got: r.phase === 'between' || r.phase === 'end' ? r.got : null, nextActor: r.turns[r.t + 1]?.actor || null };
+  }
+  // the secret parts go to one phone each, and only when they change
+  function pushPrivate() {
+    const r = R(), net = ctx.net(); if (!r || !net || S().phase !== 'party') return;
+    const out = {};
+    if (r.kind === 'imposter') ids().forEach(id => {
+      const imp = r.imps.includes(id);
+      out[id] = imp ? { role: 'imp', cat: r.cat, hint: r.cfg.hint ? r.hint : null, mates: r.imps.filter(x => x !== id).map(name), opts: r.phase === 'guess' && r.out === id ? r.guessOpts : null } : { role: 'crew', cat: r.cat, word: r.word };
+      out[id].round = r.round;
+    });
+    else if (r.kind === 'sketch') r.order.forEach(id => {
+      if (r.phase === 'pick') { const b = r.books[skBookOf(id, 0)]; out[id] = { phase: 'pick', opts: b.opts, picked: b.entries[0]?.v || null }; }
+      else if (r.phase === 'step') { const b = r.books[skBookOf(id, r.step)], prev = b.entries[r.step]; out[id] = { phase: 'step', step: r.step, kind: skKind(r.step), input: prev?.v ?? '', from: prev && prev.kind !== 'word' ? name(prev.by) : null }; }
+      else out[id] = { phase: r.phase };
+    });
+    else { const t = cur(); if (t && r.card && r.phase === 'play') out[t.actor] = { card: r.card, t: r.t }; ids().forEach(id => { out[id] ||= { card: null, t: r.t }; }); }
+    for (const [id, d] of Object.entries(out)) { const h = hide(d); if (lastPriv[id] === h) continue; lastPriv[id] = h; net.send({ t: 'ppriv', to: id, d: h }); }
+  }
+
+  // ---------- TV ----------
+  const pill = id => { const p = ps()[id] || { name: '?', av: '' }; return `<span class="pgp">${avi(p.av)}${esc(p.name)}</span>`; };
+  const board = () => {
+    const S0 = S();
+    if (R()?.kind && PARTY[R().kind].teams && S0.mode === 'teams') return `<div class="pgboard">${S0.teams.map(t => ({ t, s: S0.teamPts[t.id] || 0 })).sort((a, b) => b.s - a.s).map(({ t, s }) => `<div class="pgrow" style="--tc:${t.color}"><i></i><b>${esc(t.name)}</b><span>${s}</span></div>`).join('')}</div>`;
+    return `<div class="pgboard">${Object.values(ps()).sort((a, b) => (b.score || 0) - (a.score || 0)).map(p => `<div class="pgrow">${avi(p.av)}<b>${esc(p.name)}</b>${R()?.gain?.[p.id] ? `<em>+${R().gain[p.id]}</em>` : ''}<span>${p.score || 0}</span></div>`).join('')}</div>`;
+  };
+  const head = (title, sub = '') => { const r = R(), g = PARTY[r.kind]; return `<div class="pghead"><span class="pgicon">${ic(g.icon)}</span><div><small>${esc(g.name)}${sub ? ' · ' + sub : ''}</small><h2>${title}</h2></div><span class="pgclock" id="pgclock"></span></div>`; };
+  const ctrls = (label, extra = '') => `<footer class="qfoot pgfoot"><div class="row gap">${extra}<button class="btn ghost" id="pgpause">${R().paused ? 'Resume' : 'Pause'}</button><button class="btn ghost" id="pgend">End game</button></div>${label ? `<button class="btn big" id="pgnext" data-next>${label}</button>` : ''}</footer>`;
+  function render() {
+    const r = R(); if (!r) return toLobby();
+    const html = r.kind === 'imposter' ? tvImp(r) : r.kind === 'sketch' ? tvSketch(r) : tvAct(r);
+    ctx.app().innerHTML = ctx.shell(`<main class="pg pg-${r.kind}">${html}</main>`, 'tint-pg');
+    $('#pgnext') && ($('#pgnext').onclick = next);
+    $('#pgpause') && ($('#pgpause').onclick = pause);
+    $('#pgend') && ($('#pgend').onclick = () => { if (r.phase === 'end') toLobby(); else { finish(); ctx.changed(); ctx.render(); } });
+    $('#pglobby') && ($('#pglobby').onclick = toLobby);
+    $('#pgagain') && ($('#pgagain').onclick = () => { P().run = null; start(); });
+    if (r.kind === 'sketch') paintTV(r);
+    const el = $('#pgclock'); if (el && !r.deadline) el.textContent = '';
+  }
+  const endScreen = () => `<section class="pgstage pgend"><h2>${ic('trophy')} Final scores</h2>${board()}</section><footer class="qfoot pgfoot"><div class="row gap"><button class="btn ghost" id="pglobby">Back to lobby</button></div><button class="btn big" id="pgagain" data-next>Play again</button></footer>`;
+
+  function tvImp(r) {
+    if (r.phase === 'end') return head('Game over') + endScreen();
+    const sub = `Round ${r.round} of ${r.of}`;
+    const clueList = `<ol class="pgclues">${r.order.map((id, i) => { const mine = r.clues.filter(c => c.id === id); const now = r.phase === 'clue' && r.turn === i; return `<li class="${now ? 'now' : ''}">${pill(id)}<span class="cl">${mine.map(c => `<b>${esc(c.text || 'said it')}</b>`).join('') || (now ? `<em>${r.cfg.typed ? 'typing' : 'speaking'}…</em>` : '')}</span></li>`; }).join('')}</ol>`;
+    if (r.phase === 'deal') return head('Check your phone', sub) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic('smartphone')}</span><p class="pgbig">Topic: <b>${esc(r.cat)}</b></p><p class="pgsub">Everyone has the secret word except the imposter. Look at your phone, then tap Ready.</p><div class="pgready">${ids().map(id => `<span class="${r.ready[id] ? 'ok' : ''}">${pill(id)}${r.ready[id] ? ic('check') : ''}</span>`).join('')}</div></section>` + ctrls('Start clues');
+    if (r.phase === 'clue') return head(`${esc(name(r.order[r.turn]))}, give a clue`, `${sub} · Lap ${r.lap} of ${r.cfg.clues}`) + `<section class="pgstage"><p class="pgsub">One word about the secret word. Not too obvious, not too vague. Topic: <b>${esc(r.cat)}</b></p>${clueList}</section>` + ctrls('Skip this player');
+    if (r.phase === 'talk') return head('Who is faking it?', sub) + `<section class="pgstage"><p class="pgsub">Talk it over. Whose clue felt off?</p>${clueList}</section>` + ctrls('Vote now');
+    if (r.phase === 'vote') return head('Vote on your phones', sub) + `<section class="pgstage">${clueList}<p class="pgsub">${r.voted ? '' : ''}${Object.keys(r.votes).length} of ${ids().length} voted</p></section>` + ctrls('Count the votes');
+    if (r.phase === 'guess') return head(`${esc(name(r.out))} was caught!`, sub) + `<section class="pgstage pgcenter"><span class="pgbadge bad">${ic('scan-eye')}</span><p class="pgbig">${pill(r.out)} is the imposter.</p><p class="pgsub">One last chance: if they can guess the secret word, they still score.</p></section>` + ctrls('Skip the guess');
+    const tallies = Object.entries(r.tally || {}).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<span class="pgtally">${pill(id)}<b>${n}</b></span>`).join('') || '<span class="muted">Nobody voted.</span>';
+    const verdict = r.won === 'crew' ? `Caught! The crew wins.` : r.won === 'steal' ? `Caught, but they guessed the word!` : r.out ? `Wrong person! ${esc(name(r.out))} was innocent.` : 'No one was voted out. The imposter escapes!';
+    return head(verdict, sub) + `<section class="pgstage pgresult"><div class="pgreveal"><div><small>The secret word</small><b>${esc(r.word)}</b></div><div><small>${r.imps.length > 1 ? 'The imposters' : 'The imposter'}</small><b>${r.imps.map(pill).join(' ')}</b></div>${r.won === 'steal' || (r.guess !== null && r.out) ? `<div><small>Their guess</small><b>${esc(r.guess || 'no guess')}</b></div>` : ''}</div><div class="pgtallies">${tallies}</div>${board()}</section>` + ctrls(r.round >= r.of ? 'Final scores' : 'Next round');
+  }
+
+  function tvSketch(r) {
+    if (r.phase === 'end') return head('Game over') + endScreen();
+    if (r.phase === 'pick') return head('Pick a word to draw') + `<section class="pgstage"><p class="pgsub">Everyone chooses one of two words on their phone. Keep it secret!</p><div class="pgready">${r.order.map(id => { const ok = r.books[skBookOf(id, 0)].entries.length; return `<span class="${ok ? 'ok' : ''}">${pill(id)}${ok ? ic('check') : ''}</span>`; }).join('')}</div></section>` + ctrls('Start drawing');
+    if (r.phase === 'step') {
+      const k = skKind(r.step);
+      return head(k === 'draw' ? (r.step === 0 ? 'Draw your word' : 'Draw what you read') : 'Guess the drawing', `Step ${r.step + 1} of ${r.T}`) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic(k === 'draw' ? 'paintbrush' : 'pencil-line')}</span><p class="pgsub">${k === 'draw' ? 'No letters or numbers. Just draw!' : 'Type what you think the drawing shows.'}</p><div class="pgready">${r.order.map(id => `<span class="${r.done[id] ? 'ok' : ''}">${pill(id)}${r.done[id] ? ic('check') : ''}</span>`).join('')}</div><div class="pgsteps">${Array.from({ length: r.T }, (_, i) => `<i class="${i < r.step ? 'd' : i === r.step ? 'n' : ''}">${ic(skKind(i) === 'draw' ? 'paintbrush' : 'pencil-line')}</i>`).join('')}</div></section>` + ctrls('Move on');
+    }
+    const b = r.books[r.rb], shown = b.entries.slice(0, r.re + 1);
+    const card = (e, i) => e.kind === 'word' ? `<div class="pgcard word"><small>${pill(b.owner)} started with</small><b>${esc(e.v)}</b></div>`
+      : e.kind === 'draw' ? `<div class="pgcard draw ${i === r.re ? 'new' : ''}"><small>${pill(e.by)} drew</small><canvas width="800" height="600" data-ent="${i}"></canvas></div>`
+      : `<div class="pgcard guess ${i === r.re ? 'new' : ''}"><small>${pill(e.by)} guessed</small><b>${esc(e.v)}</b></div>`;
+    const lastShown = r.re === b.entries.length - 1;
+    const fav = r.phase === 'fav' ? `<p class="pgsub">${ic('thumbs-up')} Vote on your phones for the best sketch in this chain. ${Object.keys(r.favs[r.rb] || {}).length} voted.</p>` : '';
+    const done = lastShown && b.survived ? `<p class="pgwin">${ic('sparkles')} The word made it all the way! +1 for everyone in this chain.</p>` : '';
+    return head(`${esc(name(b.owner))}'s chain`, `Chain ${r.rb + 1} of ${r.books.length}`) + `<section class="pgstage pgchain"><div class="pgcards">${shown.map(card).join('')}</div>${done}${fav}</section>` + ctrls(r.phase === 'fav' ? 'Count the votes' : !lastShown ? 'Show next' : r.rb + 1 < r.books.length ? 'Next chain' : 'Final scores');
+  }
+  // replay the newest drawing stroke by stroke; older ones appear at once
+  function paintTV(r) {
+    if (r.phase !== 'reveal' && r.phase !== 'fav') return;
+    const b = r.books[r.rb];
+    $$('canvas[data-ent]').forEach(cv => {
+      const i = +cv.dataset.ent, e = b.entries[i], key = r.rb + ':' + i, fresh = i === r.re && anim !== key;
+      if (fresh) anim = key;
+      drawStrokes(cv, e.v, fresh ? 2600 : 0);
+      cv.closest('.pgcard')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    });
+  }
+
+  function tvAct(r) {
+    if (r.phase === 'end') return head('Game over') + endScreen();
+    const t = cur(), team = S().teams.find(x => x.id === t?.team), verb = r.kind === 'hum' ? 'hum' : 'act';
+    const who = `${pill(t.actor)}${team ? `<span class="pgteam" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}`;
+    const sub = `Turn ${r.t + 1} of ${r.turns.length}`;
+    if (r.phase === 'ready') return head(`${esc(name(t.actor))}, you're up`, sub) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic(PARTY[r.kind].icon)}</span><p class="pgbig">${who}</p><p class="pgsub">${team ? `${esc(team.name)}, get ready to guess. Everyone else, stay quiet!` : 'Everyone guesses out loud. Whoever gets it first scores too.'} Tap Start on your phone when ready.</p>${board()}</section>` + ctrls('Start the turn');
+    if (r.phase === 'play') {
+      const pts = r.got.reduce((s, g) => s + g.pts, 0);
+      return head(r.kind === 'hum' ? 'Hum it! No words' : 'Act it out! No talking', sub) + `<section class="pgstage pgcenter"><p class="pgbig">${who}</p><div class="pgcount"><div><b>${r.got.filter(g => !g.skipped).length}</b><small>guessed</small></div><div><b>${pts}</b><small>points</small></div><div><b>${r.skips}</b><small>skipped</small></div></div><p class="pgsub">${r.picking ? 'Picking who guessed it…' : r.card ? `${verb === 'hum' ? 'Humming' : 'Acting'} a ${r.card.level} card (${r.card.pts} point${r.card.pts > 1 ? 's' : ''}) from ${esc(r.card.cat)}` : 'Picking the next card…'}</p></section>` + ctrls('End turn');
+    }
+    const list = r.got.length ? `<ul class="pggot">${r.got.map(g => `<li class="${g.skipped ? 'skip' : ''}"><b>${esc(g.text)}</b>${g.by ? `<small>${esc(g.by)}</small>` : ''}<span class="lv lv-${g.level}">${g.skipped ? 'skipped' : '+' + g.pts}</span>${g.guesser ? pill(g.guesser) : ''}</li>`).join('')}</ul>` : '<p class="pgsub">No cards this turn.</p>';
+    return head(`Time! ${r.got.reduce((s, g) => s + g.pts, 0)} points`, sub) + `<section class="pgstage pgsplit"><div>${list}</div>${board()}</section>` + ctrls(r.t + 1 >= r.turns.length ? 'Final scores' : `Next: ${esc(name(r.turns[r.t + 1].actor))}`);
+  }
+
+  return { setupHTML, wireSetup, start, onMsg, pub, pushPrivate, render, next, toLobby, end: () => { if (R()) { finish(); ctx.changed(); ctx.render(); } } };
+}
+
+// draw a stroke list on a canvas (800 by 600 space); ms > 0 replays it over that time
+export function drawStrokes(cv, strokes, ms = 0) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, k = W / 800;
+  g.fillStyle = '#fffdf6'; g.fillRect(0, 0, W, H); g.lineCap = 'round'; g.lineJoin = 'round';
+  strokes = Array.isArray(strokes) ? strokes : [];
+  const total = strokes.reduce((s, x) => s + x.p.length / 2, 0);
+  const dot = (s, n) => {
+    const p = s.p; g.strokeStyle = PALETTE[s.c] || '#000'; g.fillStyle = g.strokeStyle; g.lineWidth = s.w * k;
+    if (p.length <= 2 || n <= 1) { g.beginPath(); g.arc(p[0] * k, p[1] * k, s.w * k / 2, 0, 7); g.fill(); return; }
+    g.beginPath(); g.moveTo(p[0] * k, p[1] * k);
+    for (let i = 2; i < Math.min(p.length, n * 2) - 2; i += 2) { const mx = (p[i] + p[i + 2]) / 2, my = (p[i + 1] + p[i + 3]) / 2; g.quadraticCurveTo(p[i] * k, p[i + 1] * k, mx * k, my * k); }
+    const e = Math.min(p.length, n * 2) - 2; g.lineTo(p[e] * k, p[e + 1] * k); g.stroke();
+  };
+  if (!ms || !total) { strokes.forEach(s => s.p.length && dot(s, s.p.length / 2)); if (!total) { g.fillStyle = '#9a8f7a'; g.font = `${28 * k}px Inter, sans-serif`; g.textAlign = 'center'; g.fillText('(nothing drawn)', W / 2, H / 2); } return; }
+  const t0 = performance.now(), id = cv.dataset.anim = Math.random();
+  const frame = () => {
+    if (cv.dataset.anim != id || !cv.isConnected) return;
+    const want = Math.min(total, total * (performance.now() - t0) / ms);
+    g.fillStyle = '#fffdf6'; g.fillRect(0, 0, W, H);
+    let n = want; for (const s of strokes) { if (n <= 0) break; const m = s.p.length / 2; if (m) dot(s, Math.min(m, Math.ceil(n))); n -= m; }
+    if (want < total) requestAnimationFrame(frame);
+  };
+  frame();
+}
