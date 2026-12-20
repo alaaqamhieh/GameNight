@@ -2,7 +2,7 @@
 import { $, $$, esc } from './shared.js';
 import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
-import { TERR, IDS, REALMS, MAP, mapSVG, attachZoom, zoomBy, focusOn, mapReady, loadMap } from './conquest-map.js';
+import { TERR, IDS, REALMS, MAP, mapSVG, attachZoom, zoomBy, focusOn, mapReady, loadMap, gestureActive, onGestureEnd } from './conquest-map.js';
 import { CARD, MAX_CARDS, NEUTRAL, NEUTRAL_COLOR, ownedBy, income, stars, bestSet, attackFrom, targetsOf, reach, EVENTS, eventText, truceOf } from './conquest-rules.js';
 import { diceHTML, STEP_NAME, toggleFull, howHTML, coach, banner, battleHTML, CRIES, showList, showExample, showBlitz, showGoal, die } from './conquest-host.js';
 import { winnerCard, shareCard } from './conquest-card.js';
@@ -17,7 +17,14 @@ export function conquestKey(S, me) {
   return ['cq', Q.duel?.k || 0, rulesOpen, JSON.stringify(S.cq?.show || null), cheerUntil > Date.now(), !!(S.cq?.rdy || {})[me], sheetMin, truceOpen, cryOpen, spyOpen, JSON.stringify(Q.cries || {}), JSON.stringify(Q.spy || null), JSON.stringify(Q.offers || []), JSON.stringify(Q.truces || []), Q.event?.id, !!Q.busy, showHow, misOpen, misSeen, myMis && JSON.stringify(myMis), Q.phase, Q.sel?.from, Q.sel?.to, (Q.log || [])[0], Q.cur, Q.round, Q.step, Q.pool, Q.last?.k, JSON.stringify(Q.arm), JSON.stringify(Q.own), JSON.stringify(Q.cards), JSON.stringify(Q.deploy), JSON.stringify(Q.placed), JSON.stringify(Q.ready), JSON.stringify(Q.pending), Q.paused, (Q.factions || []).map(f => f.out + f.members.join()).join(), me.pid].join('|');
 }
 
+// while a finger is panning or pinching the map, hold any redraw until it lifts, so the view never jumps
+let heldArgs = null, heldSince = 0;
 export function vConquest(args) {
+  if (gestureActive() && document.querySelector('.cq-mapwrap svg') && (!heldArgs || Date.now() - heldSince < 4000)) {
+    if (!heldArgs) { heldSince = Date.now(); onGestureEnd(() => { const a = heldArgs; heldArgs = null; if (a) vConquest(a); }); }
+    heldArgs = args; return;
+  }
+  heldArgs = null;
   const { S, me, send, frame, app } = args;
   const Q = S.cq; clearInterval(clockT);
   // the map is loaded the first time this game uses it

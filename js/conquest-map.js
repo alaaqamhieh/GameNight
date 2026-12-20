@@ -187,6 +187,10 @@ function frameOf(st) {
   };
   return { full, clamp, ar };
 }
+// fingers currently down on a map; a screen can wait for them to lift before it redraws
+let touching = 0; const lifted = new Set();
+export const gestureActive = () => touching > 0;
+export const onGestureEnd = f => lifted.add(f);
 export function attachZoom(svg, st, onChange = () => {}) {
   if (!svg) return;
   const shape = () => { const r = svg.getBoundingClientRect(); if (svg.classList.contains('fill') && r.width > 0 && r.height > 0) st.ar = r.height / r.width; else delete st.ar; };
@@ -202,11 +206,12 @@ export function attachZoom(svg, st, onChange = () => {}) {
   const snap = () => { const p = [...pts.values()], v = cur();
     if (p.length >= 2) { const mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2; g = { v, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, anchor: toSvg(mx, my, v) }; }
     else if (p.length === 1) g = { v, x: p[0].x, y: p[0].y }; else g = null; };
-  svg.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = false; snap(); });
+  svg.addEventListener('pointerdown', e => { if (!pts.has(e.pointerId)) touching++; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = false; snap(); });
   svg.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId) || !g) return;
+    if (!pts.has(e.pointerId) || !g || !svg.isConnected) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const p = [...pts.values()], r = svg.getBoundingClientRect(), ar = F().ar;
+    if (!r.width || !r.height) return;
     if (p.length >= 2 && g.d) {
       moved = true;
       const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, w = g.v[2] * g.d / d, h = w * ar;
@@ -217,7 +222,7 @@ export function attachZoom(svg, st, onChange = () => {}) {
       if (moved) set([g.v[0] - dx / r.width * g.v[2], g.v[1] - dy / r.height * g.v[3], g.v[2], g.v[3]]);
     }
   });
-  const up = e => { pts.delete(e.pointerId); snap(); };
+  const up = e => { if (pts.delete(e.pointerId)) touching = Math.max(0, touching - 1); snap(); if (!touching) { const fs = [...lifted]; lifted.clear(); fs.forEach(f => setTimeout(f, 0)); } };
   svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
   svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
   svg.addEventListener('wheel', e => { e.preventDefault(); const v = cur(), k = Math.exp(e.deltaY * .0015), a = toSvg(e.clientX, e.clientY, v); const w = v[2] * k, h = w * F().ar; set([a[0] - (a[0] - v[0]) * k, a[1] - (a[1] - v[1]) * k, w, h]); }, { passive: false });
