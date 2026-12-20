@@ -4,7 +4,7 @@ import ME from './maps/me.js';
 
 export const REALMS = {}, TERR = {}, IDS = [], LANES = [], REALM_OFF = {};
 export let VIEW = '0 0 100 100', MAP = null;
-let GEO = null, NAME_LEFT = new Set();
+let GEO = null, NAME_LEFT = new Set(), LAB = [{}, {}];
 // other modules keep things that depend on the map (missions, events, camera bounds) and refresh them here
 const hooks = [];
 export const onMap = f => { hooks.push(f); if (MAP) f(MAP); };
@@ -43,6 +43,7 @@ export function useMap(cfg) {
   }
   LANES.length = 0; LANES.push(...(cfg.LANES || []));
   LANES.forEach(([a, b]) => { TERR[a].adj.add(b); TERR[b].adj.add(a); });
+  LAB = [placeNames(1, 13, true), placeNames(1.3, 14, false)];
   for (const t of Object.values(TERR)) t.adj = [...t.adj].sort();
   IDS.length = 0; IDS.push(...Object.keys(TERR));
   LANE_SVG = LANES.map(([a, b]) => laneSVG(a, b)).join('');
@@ -52,6 +53,30 @@ export function useMap(cfg) {
   LEG = cfg.legend || [14, VH - 30 - Object.keys(REALMS).length * 24 - 14, 1];
   DEFS = makeDefs(); TEX = null; RELIEF = null;
   hooks.forEach(f => f(cfg));
+}
+// Place each territory's name where it overlaps the fewest other names, army numbers and soldiers.
+// Worked out once per map: s is the badge scale (phones draw badges 1.3x), fs the font size, figs whether soldiers stand to the right.
+function placeNames(s, fs, figs) {
+  const ids = Object.keys(TERR), at = id => TERR[id].at;
+  const C = [[0, 28, 'middle'], [0, -23, 'middle'], [-17, 4, 'end'], [17, 4, 'start'], [11, 26, 'start'], [-11, 26, 'end'], [11, -21, 'start'], [-11, -21, 'end'], [0, 40, 'middle'], [0, -35, 'middle']];
+  const box = (id, [dx, dy, an]) => { const [x, y] = at(id), w = TERR[id].name.length * fs * .58, X = x + s * dx, Y = y + s * dy, x0 = an === 'middle' ? X - w / 2 : an === 'end' ? X - w : X; return [x0, Y - fs * .8, x0 + w, Y + fs * .25]; };
+  const ov = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const fixed = ids.flatMap(id => { const [x, y] = at(id), r = 15 * s, o = [[x - r, y - r, x + r, y + r]]; if (figs) o.push([x + 10 * s, y - 19 * s, x + 42 * s, y + 5 * s]); return o; });
+  const crowd = id => ids.filter(o => o !== id && Math.hypot(at(o)[0] - at(id)[0], at(o)[1] - at(id)[1]) < 90 * s).length;
+  const placed = [], out = {};
+  for (const id of [...ids].sort((a, b) => crowd(b) - crowd(a))) {
+    const cands = NAME_LEFT.has(id) ? [C[2], ...C.filter(c => c !== C[2])] : C;
+    let best = null, bs = Infinity;
+    cands.forEach((c, i) => {
+      const b = box(id, c); let sc = i * 4;
+      for (const f of fixed) sc += ov(b, f) * 3;
+      for (const p of placed) sc += ov(b, p) * 4;
+      sc += (Math.max(0, VX - b[0]) + Math.max(0, b[2] - VX - VW) + Math.max(0, VY - b[1]) + Math.max(0, b[3] - VY - VH)) * fs * 3;
+      if (sc < bs) { bs = sc; best = c; }
+    });
+    placed.push(box(id, best)); out[id] = best;
+  }
+  return out;
 }
 // switch to a map; the Middle East is built in, the others load the first time they are picked
 export const mapReady = key => (MAP?.key || 'me') === (MAPS[key] ? key : 'me');
@@ -137,7 +162,7 @@ export function mapSVG(v) {
     const t = TERR[id], [x, y] = t.at, n = v.arm?.[id] ?? 0, a = an[id], hid = fog.has(id), cap = v.caps?.[id];
     const army = v.figs && !hid ? Array.from({ length: figs(n) }, (_, i) => `<use href="#cqsol" x="${13 + i * 8}" y="${-18 + (i % 2) * 3}" width="12" height="20.7"/>`).join('') : '';
     const flag = a?.k === 'cap' ? `<g class="cq-flag"><path class="pole" d="M0 -12V-54"/><circle class="tip" cy="-55" r="2"/><path class="cl" d="M.8 -53h24l-5.5 7.5 5.5 7.5H.8z"/></g>` : '';
-    return `<g class="cq-b ${v.sel === id ? 'sel' : ''}${hid ? ' fog' : ''}${cap ? ' capital' : ''}${a ? ' a-' + a.k : ''}" data-t="${id}" transform="translate(${x} ${y})${v.big ? ' scale(1.3)' : ''}" style="--fc:${col(id)}${a ? `;--age:-${a.age | 0}ms` : ''}">${army ? `<g class="army">${army}</g>` : ''}${flag}${cap ? `<path class="cap" style="--cc:${cap}" d="M-9 -13.5l-2-9 5.5 4 5.5-7 5.5 7 5.5-4-2 9z"/>` : ''}<circle r="${n >= 10 && !hid ? 15 : 13}"/><text y="5.3">${hid ? '?' : n}</text>${v.plus?.[id] ? `<text class="plus" y="-19">+${v.plus[id]}</text>` : ''}${v.names ? `<text class="nm" ${NAME_LEFT.has(id) ? 'x="-17" y="4"' : 'y="28"'} style="fill:${REALMS[t.realm].tone}${NAME_LEFT.has(id) ? ';text-anchor:end' : ''}">${t.name}</text>` : ''}</g>`;
+    return `<g class="cq-b ${v.sel === id ? 'sel' : ''}${hid ? ' fog' : ''}${cap ? ' capital' : ''}${a ? ' a-' + a.k : ''}" data-t="${id}" transform="translate(${x} ${y})${v.big ? ' scale(1.3)' : ''}" style="--fc:${col(id)}${a ? `;--age:-${a.age | 0}ms` : ''}">${army ? `<g class="army">${army}</g>` : ''}${flag}${cap ? `<path class="cap" style="--cc:${cap}" d="M-9 -13.5l-2-9 5.5 4 5.5-7 5.5 7 5.5-4-2 9z"/>` : ''}<circle r="${n >= 10 && !hid ? 15 : 13}"/><text y="5.3">${hid ? '?' : n}</text>${v.plus?.[id] ? `<text class="plus" y="-19">+${v.plus[id]}</text>` : ''}${v.names ? (([nx, ny, na]) => `<text class="nm" x="${nx}" y="${ny}" style="fill:${REALMS[t.realm].tone}${na !== 'middle' ? ';text-anchor:' + na : ''}">${t.name}</text>`)(LAB[v.big ? 1 : 0][id] || [0, 28, 'middle']) : ''}</g>`;
   }).join('');
   return `<svg class="cq-map${foc ? ' spot' : ''}" data-look="${LOOKS[v.look] ? v.look : 'classic'}" viewBox="${VIEW}" role="img" aria-label="Map of ${MAP.title}">${DEFS}
     <rect class="cq-sea" x="${VX}" y="${VY}" width="${VW}" height="${VH}" rx="16" fill="url(#cqsea)"/>
