@@ -288,7 +288,7 @@ export function createConquest(ctx) {
     fx.sound('q'); ctx.changed(); ctx.render();
   }
   function beginDeploy() {
-    const c = C(); c.phase = 'deploy'; c.deadline = Date.now() + 75000;
+    const c = C(); c.phase = 'deploy'; c.deadline = 0; // no clock: the game starts when everyone is ready, or when the host presses Start now
     log('Everyone is placing their starting armies.');
     banner(`<small>Opening move</small><b>Place your armies</b><span>Everyone at once, on your phones</span>`, 'turn', 3000, 'turn');
     say(VO.deploy, true);
@@ -731,7 +731,7 @@ export function createConquest(ctx) {
     let head = '';
     if (c.phase === 'deploy') {
       const left = alive(c).reduce((s, f) => s + (c.deploy[f.id] || 0), 0);
-      head = `<p class="kicker">Opening move</p><h2 class="cq-h">Place armies on your phones</h2><p class="cq-coach">${coach(c)}</p><p class="muted">${left} armies still to place · ${alive(c).filter(f => c.ready?.[f.id]).length}/${alive(c).length} ready</p><div class="cq-clock" id="cqclock">${fmtT(leftMs())}</div>`;
+      head = `<p class="kicker">Opening move</p><h2 class="cq-h">Place armies on your phones</h2><p class="cq-coach">${coach(c)}</p><p class="muted">${left} armies still to place · ${alive(c).filter(f => c.ready?.[f.id]).length}/${alive(c).length} ready</p>`;
     } else if (c.phase === 'turn') {
       const fid = curF.id;
       head = `<p class="kicker">Round ${c.round}${c.cfg.rounds ? ` of ${c.cfg.rounds}` : ''}</p>
