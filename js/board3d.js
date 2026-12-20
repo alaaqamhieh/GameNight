@@ -58,7 +58,8 @@ export async function createBoard3D(host) {
   const segX = 220, segZ = Math.round(segX * BH / BW);
   const geo = new T.PlaneGeometry(BW, BH, segX, segZ); geo.rotateX(-Math.PI / 2);
   const boardTex = new T.CanvasTexture(document.createElement('canvas')); boardTex.colorSpace = T.SRGBColorSpace; boardTex.anisotropy = 8;
-  const board = new T.Mesh(geo, new T.MeshStandardMaterial({ map: boardTex, roughness: .78, metalness: 0 }));
+  const board = new T.Mesh(geo, new T.MeshStandardMaterial({ map: boardTex, emissive: 0xffffff, emissiveMap: boardTex, emissiveIntensity: .62, roughness: .85, metalness: 0 }));
+  board.material.toneMapped = false;
   board.receiveShadow = true; scene.add(board);
   let heightAt = () => 0, land = null;
 
@@ -207,9 +208,9 @@ export async function createBoard3D(host) {
   // ---------- board picture ----------
   let lastKey = '';
   async function paint(st) {
-    const key = JSON.stringify([st.own, st.look, st.held, st.hot, st.arrow, st.focus]);
+    const key = JSON.stringify([st.own, st.look, st.held, st.hot, st.arrow, st.focus, st.legend]);
     if (key === lastKey) return; lastKey = key;
-    const svg = mapSVG({ own: st.own, arm: {}, color: st.color, names: true, figs: false, look: st.look, bare: true, hot: st.hot, arrow: st.arrow, focus: st.focus });
+    const svg = mapSVG({ own: st.own, arm: {}, color: st.color, names: true, figs: false, look: st.look, bare: true, hot: st.hot, arrow: st.arrow, focus: st.focus, legend: st.legend !== false });
     const im = await svgImage(svg, true);
     const cv = boardTex.image.width ? boardTex.image : document.createElement('canvas');
     const W = 2048, H = Math.round(W * VH / VW); cv.width = W; cv.height = H;
@@ -239,9 +240,13 @@ export async function createBoard3D(host) {
   const camState = { pos: new T.Vector3(0, 9.2, 7.6), look: new T.Vector3(0, 0, .35) };
   const camGoal = { pos: camState.pos.clone(), look: camState.look.clone(), t0: 0, d: 1, from: null };
   // the whole table in view, whatever the shape of the screen and of the map
+  let frozen = false, ins = { l: 0, r: 0, t: 0, b: 0 };
+  const cur = () => frozen ? { l: 0, r: 0, t: 0, b: 0 } : ins;
+  function view() { const w = el.clientWidth || 1, h = el.clientHeight || 1, i = cur(); if (i.l || i.r || i.t || i.b) camera.setViewOffset(w, h, (i.r - i.l) / 2, (i.b - i.t) / 2, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
   const wide = () => {
-    const asp = el.clientWidth / Math.max(1, el.clientHeight), tv = Math.tan(19 * Math.PI / 180), th = tv * asp, el50 = 50 * Math.PI / 180;
-    const d = Math.max((BW / 2 + .7) / th, (BH / 2 + .7) * Math.sin(el50) / tv + (BH / 2) * Math.cos(el50)) * 1.12;
+    const i = cur(), W0 = el.clientWidth || 1, H0 = Math.max(1, el.clientHeight), aw = Math.max(200, W0 - i.l - i.r), ah = Math.max(150, H0 - i.t - i.b);
+    const tv = Math.tan(19 * Math.PI / 180) * ah / H0, th = Math.tan(19 * Math.PI / 180) * aw / H0, el50 = 64 * Math.PI / 180;
+    const d = Math.max((BW / 2 + .45) / th, (BH / 2 + .45) * Math.sin(el50) / tv + (BH / 2) * Math.cos(el50)) * 1.04;
     return { pos: new T.Vector3(0, d * Math.sin(el50), d * Math.cos(el50) + .2), look: new T.Vector3(0, 0, .2) };
   };
   function glide(to, ms = 1300) { camGoal.from = { pos: camState.pos.clone(), look: camState.look.clone() }; camGoal.pos = to.pos; camGoal.look = to.look; camGoal.t0 = performance.now(); camGoal.d = ms; }
@@ -256,7 +261,7 @@ export async function createBoard3D(host) {
   // ---------- loop ----------
   let raf = 0, last = performance.now(), alive = true, frame = 0;
   const v = new T.Vector3();
-  function resize() { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  function resize() { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; view(); }
   const ro = new ResizeObserver(resize); ro.observe(el);
   function tick(now) {
     if (!alive) return; raf = requestAnimationFrame(tick);
@@ -277,7 +282,7 @@ export async function createBoard3D(host) {
   resize(); raf = requestAnimationFrame(tick);
 
   // ---------- public ----------
-  let state = null, frozen = false, pendingSt = null;
+  let state = null, pendingSt = null;
   function placeAll(st) {
     for (const id of IDS) {
       const n = st.arm[id] || 0, col = st.color(st.own[id]);
@@ -290,7 +295,7 @@ export async function createBoard3D(host) {
   // a battle on the table: the camera drops to the border, the attackers march over, both sides fight,
   // the losers fall, the winners cheer, then the camera pulls back and the board catches up
   function battle(L, st) {
-    apply(st); frozen = true; pendingSt = null; touring = 0; cap.classList.remove('on');
+    apply(st); frozen = true; pendingSt = null; touring = 0; cap.classList.remove('on'); view();
     el.classList.add('full'); labels.classList.add('dim');
     const A = groups[L.from], D = groups[L.to];
     const att = A ? A.figs.slice(0, Math.max(1, Math.min(3, A.figs.length))) : [], def = D ? D.figs.slice() : [];
@@ -342,7 +347,7 @@ export async function createBoard3D(host) {
         el.classList.remove('full'); labels.classList.remove('dim');
         // fresh figures for the two territories, then catch up with whatever happened meanwhile
         for (const id of [L.from, L.to]) { const G = groups[id]; if (G) G.color = null; }
-        frozen = false; const next = pendingSt || state; pendingSt = null; apply(next);
+        frozen = false; view(); const next = pendingSt || state; pendingSt = null; apply(next);
         glide(wide(), 900);
       }
     };
@@ -362,7 +367,7 @@ export async function createBoard3D(host) {
   }
   function dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); el.remove(); }
   glide(wide(), 10);
-  return { mapKey: MAP?.key, el, update, focusOn: ids => { if (!frozen && performance.now() > touring) focusOn(ids); }, battle, tour, dispose, resize, attach(parent) { if (el.parentNode !== parent) parent.append(el); resize(); } };
+  return { mapKey: MAP?.key, el, update, focusOn: ids => { if (!frozen && performance.now() > touring) focusOn(ids); }, battle, tour, setInsets(n) { const k = JSON.stringify(n); if (k === JSON.stringify(ins)) return; ins = n; view(); if (!frozen && performance.now() > touring && !camGoal.from) glide(wide(), 500); }, dispose, resize, attach(parent) { if (el.parentNode !== parent) parent.append(el); resize(); } };
 }
 
 // a simple procedural wood grain for the table and frame

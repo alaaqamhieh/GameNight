@@ -13,6 +13,7 @@ const MAP_CSS = `.cq-t{fill:var(--fc);stroke:#0b0b0f;stroke-width:1.3;stroke-lin
 .cq-tex{display:none}
 .cq-realms rect{fill:#0b0b0fcc;stroke:#e9c46a55}.cq-realms text{fill:#f3ead7;font:700 11px Arial,sans-serif}.cq-realms .hd{fill:#e9c46a;font-size:9px;letter-spacing:.1em}
 .cq-b circle{fill:#141210;stroke:var(--fc);stroke-width:3.4}.cq-b text{fill:#f3ead7;font:800 15px Arial,sans-serif;text-anchor:middle}
+.cq-names3 text{fill:#fff8e6;font:800 15px Arial,sans-serif;stroke:#0b0b0f;stroke-width:3.6px;stroke-linejoin:round;paint-order:stroke;letter-spacing:.02em}
 .cq-b .army{color:var(--fc)}.cq-b .cap{fill:#e9c46a;stroke:var(--cc);stroke-width:1.6}`;
 
 export function svgImage(svg, keepRealms) {

@@ -168,7 +168,7 @@ export function mapSVG(v) {
     <rect class="cq-sea" x="${VX}" y="${VY}" width="${VW}" height="${VH}" rx="16" fill="url(#cqsea)"/>
     <use class="cq-coast" href="#cqbgp"/><use class="cq-bg" href="#cqbgp"/>${tex('b', 'cqc-bg')}<g class="cq-seas">${SEA_SVG}</g><g class="cq-lanes">${LANE_SVG}</g>${land}
 ${v.weather && !v.bare ? weatherSVG(v.weather) : ''}
-    <g class="cq-ptr">${v.bare ? '' : PTR_SVG}</g><g class="cq-realms">${legend(held)}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${v.bare ? '' : badges}</svg>`;
+    <g class="cq-ptr">${v.bare ? '' : PTR_SVG}</g>${v.legend === false ? '' : `<g class="cq-realms">${legend(held)}</g>`}${v.arrow ? arrowSVG(v.arrow) : ''}${v.bare ? (v.names ? namesOnly() : '') : badges}</svg>`;
 }
 
 // Weather over one region: snow drifting down or sand blowing across, clipped to the region's land
@@ -186,6 +186,10 @@ function weatherSVG({ kind, realm }) {
   return `<g class="cq-wx wx-${kind}" transform="translate(${off.join(' ')})"><clipPath id="cqwx-${realm}"><path d="${RIM[realm]}"/></clipPath><g clip-path="url(#cqwx-${realm})"><rect class="haze" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>${bits}</g></g>`;
 }
 
+// names alone, for the 3D table's picture (its army numbers and soldiers are drawn in 3D)
+function namesOnly() {
+  return `<g class="cq-names3">${IDS.map(id => { const t = TERR[id], [x, y] = t.at, [nx, ny, na] = LAB[0][id] || [0, 28, 'middle']; return `<text x="${f1(x + nx)}" y="${f1(y + ny)}" style="fill:${REALMS[t.realm].tone}${na !== 'middle' ? ';text-anchor:' + na : ''}">${t.name}</text>`; }).join('')}</g>`;
+}
 export function arrowSVG({ from, to, color }) {
   const [x1, y1] = TERR[from].at, [x2, y2] = TERR[to].at, dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
   const ux = dx / d, uy = dy / d, sx = x1 + ux * 16, sy = y1 + uy * 16, ex = x2 - ux * 19, ey = y2 - uy * 19;
