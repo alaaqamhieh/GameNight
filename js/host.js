@@ -16,6 +16,7 @@ import { gKey, setGKey, loadGMaps, findPano, mountGSV } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
 import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile } from './narrator.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
+import { classicCfg } from './conquest-rules.js';
 
 const app = $('#app');
 const LS_KEY = 'mr-host';
@@ -71,7 +72,7 @@ function resumePrompt(saved) {
 function begin(state) {
   S = state;
   if (state.voice) setVoice(state.voice);
-  S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.maf.cfg = { ...mafiaDefaults().cfg, ...S.maf.cfg }; S.cq ||= conquestDefaults();
+  S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.maf.cfg = { ...mafiaDefaults().cfg, ...S.maf.cfg }; S.cq ||= conquestDefaults(); if (S.cq.cfg && !S.cq.cfg.rules2) classicCfg(S.cq.cfg);
   window.__code = () => S.code;
   save();
   net?.close?.();

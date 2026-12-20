@@ -1499,3 +1499,20 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cq-herob.on{background:linear-gradient(180deg,#f6d27a,#c9962e);color:#1b1206;border-color:#f6d27a;box-shadow:0 0 18px #f2c14e88}
 .mafopts .tick.off{opacity:.45}
 .cq-herol{display:flex;align-items:center;gap:6px;color:#f2c14e;font-weight:700}
+
+/* Conquest setup: classic rules plus extras, each with its description */
+.cq-xhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.cq-xhd .kicker{margin:0}
+.cq-xsum{font-weight:700;color:var(--gold,#e9c46a);padding:3px 10px;border:1px solid #e9c46a55;border-radius:99px;font-size:13px}
+.cq-xhd #cqhow{margin-left:auto}
+.cq-xlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 12px;margin:8px 0}
+.cq-x{display:flex;align-items:center;gap:4px;border-radius:12px;padding:2px 4px;transition:background .2s}
+.cq-x .tick{flex:1}
+.cq-x.tipped{background:#ffffff0d}
+.cq-x.off{opacity:.45}
+.cq-xi{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:99px;border:1px solid #ffffff26;background:transparent;color:inherit;cursor:pointer}
+.cq-xi:hover,.cq-xi:focus-visible,.cq-x.tipped .cq-xi{border-color:var(--gold,#e9c46a);color:var(--gold,#e9c46a)}
+.cq-tip{display:flex;gap:10px;align-items:flex-start;min-height:3.2em;padding:10px 14px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff14;color:#cfcfcf;font-size:14px;line-height:1.45}
+.cq-tip.on{border-color:#e9c46a55;color:#eee}
+.cq-tip .ic{flex:none;margin-top:2px;color:var(--gold,#e9c46a)}
+.cq-tip.inl{grid-column:1/-1;margin:2px 0 6px}
