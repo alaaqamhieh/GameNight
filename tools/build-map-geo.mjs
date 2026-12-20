@@ -70,8 +70,9 @@ function labelAt(polys) {
 }
 const terr = {}, segs = {};
 for (const [id, def] of Object.entries(DEF)) {
-  const base = polysOf(def.c);
-  const polys = def.p ? def.p.flatMap(hps => clipPolys(base, hps)) : base;
+  // a territory is one or more parts, each a set of countries, optionally cut by straight lines
+  const partPolys = d => { const base = polysOf(d.c); return d.p ? d.p.flatMap(hps => clipPolys(base, hps)) : base; };
+  const polys = (def.parts || [def]).flatMap(partPolys);
   if (!polys.length) throw new Error('empty ' + id);
   const real = labelAt(polys);
   terr[id] = { d: pathOf(polys, TOL, .3), at: BADGE_AT[id] ? pr(BADGE_AT[id]).map(r1) : real, real: BADGE_AT[id] ? real : null };

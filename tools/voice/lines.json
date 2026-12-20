@@ -1356,6 +1356,10 @@
   "file": "audio/voice/945a511a7444.mp3"
  },
  {
+  "text": "The hero rides into battle!",
+  "file": "audio/voice/3d5871786a80.mp3"
+ },
+ {
   "text": "Here are all the secret missions. Each side gets one of them, in secret. Look at your phone, and do not show anyone. Finish your mission on your turn and you win at once.",
   "file": "audio/voice/1028e24e9574.mp3"
  },
@@ -1840,6 +1844,318 @@
   "file": "audio/voice/76be09067dc3.mp3"
  },
  {
+  "text": "Ireland falls!",
+  "file": "audio/voice/29525998b9b1.mp3"
+ },
+ {
+  "text": "Ireland, a capital city, has fallen!",
+  "file": "audio/voice/43298becc540.mp3"
+ },
+ {
+  "text": "Scotland falls!",
+  "file": "audio/voice/665b0dc3f324.mp3"
+ },
+ {
+  "text": "Scotland, a capital city, has fallen!",
+  "file": "audio/voice/68deb64ee3a5.mp3"
+ },
+ {
+  "text": "York falls!",
+  "file": "audio/voice/f6cfaaf9959a.mp3"
+ },
+ {
+  "text": "York, a capital city, has fallen!",
+  "file": "audio/voice/37ad2282a10c.mp3"
+ },
+ {
+  "text": "London falls!",
+  "file": "audio/voice/df494d960243.mp3"
+ },
+ {
+  "text": "London, a capital city, has fallen!",
+  "file": "audio/voice/bc73ddac2812.mp3"
+ },
+ {
+  "text": "Iceland falls!",
+  "file": "audio/voice/17daf705cc9b.mp3"
+ },
+ {
+  "text": "Iceland, a capital city, has fallen!",
+  "file": "audio/voice/d212040c0661.mp3"
+ },
+ {
+  "text": "Norway falls!",
+  "file": "audio/voice/4d45419b1fe5.mp3"
+ },
+ {
+  "text": "Norway, a capital city, has fallen!",
+  "file": "audio/voice/abe29a693c60.mp3"
+ },
+ {
+  "text": "Sweden falls!",
+  "file": "audio/voice/e4644a02b7c6.mp3"
+ },
+ {
+  "text": "Sweden, a capital city, has fallen!",
+  "file": "audio/voice/ce14e52921c4.mp3"
+ },
+ {
+  "text": "Finland falls!",
+  "file": "audio/voice/c615f4f73007.mp3"
+ },
+ {
+  "text": "Finland, a capital city, has fallen!",
+  "file": "audio/voice/9c55874fc76a.mp3"
+ },
+ {
+  "text": "Denmark falls!",
+  "file": "audio/voice/747b7228f5c1.mp3"
+ },
+ {
+  "text": "Denmark, a capital city, has fallen!",
+  "file": "audio/voice/68dc421c8877.mp3"
+ },
+ {
+  "text": "Paris falls!",
+  "file": "audio/voice/0a5400965693.mp3"
+ },
+ {
+  "text": "Paris, a capital city, has fallen!",
+  "file": "audio/voice/eaf55042f1bf.mp3"
+ },
+ {
+  "text": "Lyon falls!",
+  "file": "audio/voice/d67a29f509fd.mp3"
+ },
+ {
+  "text": "Lyon, a capital city, has fallen!",
+  "file": "audio/voice/476d469056af.mp3"
+ },
+ {
+  "text": "Bordeaux falls!",
+  "file": "audio/voice/6414b99de697.mp3"
+ },
+ {
+  "text": "Bordeaux, a capital city, has fallen!",
+  "file": "audio/voice/12f84434c316.mp3"
+ },
+ {
+  "text": "Low Countries falls!",
+  "file": "audio/voice/5f0dff0807a6.mp3"
+ },
+ {
+  "text": "Low Countries, a capital city, has fallen!",
+  "file": "audio/voice/b613fa8f02c0.mp3"
+ },
+ {
+  "text": "Lisbon falls!",
+  "file": "audio/voice/2bb9956d399a.mp3"
+ },
+ {
+  "text": "Lisbon, a capital city, has fallen!",
+  "file": "audio/voice/9aa28995b08a.mp3"
+ },
+ {
+  "text": "Madrid falls!",
+  "file": "audio/voice/48a377e39022.mp3"
+ },
+ {
+  "text": "Madrid, a capital city, has fallen!",
+  "file": "audio/voice/1cdabadbfe8c.mp3"
+ },
+ {
+  "text": "Seville falls!",
+  "file": "audio/voice/ea6db150034e.mp3"
+ },
+ {
+  "text": "Seville, a capital city, has fallen!",
+  "file": "audio/voice/5e53df697ff7.mp3"
+ },
+ {
+  "text": "Barcelona falls!",
+  "file": "audio/voice/c45f87e369e9.mp3"
+ },
+ {
+  "text": "Barcelona, a capital city, has fallen!",
+  "file": "audio/voice/f1f2d088835f.mp3"
+ },
+ {
+  "text": "Berlin falls!",
+  "file": "audio/voice/f002571ab6f2.mp3"
+ },
+ {
+  "text": "Berlin, a capital city, has fallen!",
+  "file": "audio/voice/e3c9f7d03eb5.mp3"
+ },
+ {
+  "text": "Munich falls!",
+  "file": "audio/voice/319a94a7889e.mp3"
+ },
+ {
+  "text": "Munich, a capital city, has fallen!",
+  "file": "audio/voice/e67d72f82224.mp3"
+ },
+ {
+  "text": "Warsaw falls!",
+  "file": "audio/voice/0355bed9a0a1.mp3"
+ },
+ {
+  "text": "Warsaw, a capital city, has fallen!",
+  "file": "audio/voice/632278c2d353.mp3"
+ },
+ {
+  "text": "Prague falls!",
+  "file": "audio/voice/e3394226f9f0.mp3"
+ },
+ {
+  "text": "Prague, a capital city, has fallen!",
+  "file": "audio/voice/a34d290e7c65.mp3"
+ },
+ {
+  "text": "Budapest falls!",
+  "file": "audio/voice/b0098fdc12ea.mp3"
+ },
+ {
+  "text": "Budapest, a capital city, has fallen!",
+  "file": "audio/voice/83d2a8ef2dfd.mp3"
+ },
+ {
+  "text": "Milan falls!",
+  "file": "audio/voice/9a886b79e017.mp3"
+ },
+ {
+  "text": "Milan, a capital city, has fallen!",
+  "file": "audio/voice/76c9ddf72ebd.mp3"
+ },
+ {
+  "text": "Rome falls!",
+  "file": "audio/voice/935761cbe616.mp3"
+ },
+ {
+  "text": "Rome, a capital city, has fallen!",
+  "file": "audio/voice/9335c3574cfe.mp3"
+ },
+ {
+  "text": "The Alps falls!",
+  "file": "audio/voice/8743becb905e.mp3"
+ },
+ {
+  "text": "The Alps, a capital city, has fallen!",
+  "file": "audio/voice/92ea12d02a1a.mp3"
+ },
+ {
+  "text": "Belgrade falls!",
+  "file": "audio/voice/e3b376ca47ec.mp3"
+ },
+ {
+  "text": "Belgrade, a capital city, has fallen!",
+  "file": "audio/voice/3413be51e9a4.mp3"
+ },
+ {
+  "text": "Athens falls!",
+  "file": "audio/voice/3194bf2c4e48.mp3"
+ },
+ {
+  "text": "Athens, a capital city, has fallen!",
+  "file": "audio/voice/8efe29df892a.mp3"
+ },
+ {
+  "text": "Sofia falls!",
+  "file": "audio/voice/68754fd00e12.mp3"
+ },
+ {
+  "text": "Sofia, a capital city, has fallen!",
+  "file": "audio/voice/ca767b18cf8c.mp3"
+ },
+ {
+  "text": "Bucharest falls!",
+  "file": "audio/voice/0648cf693647.mp3"
+ },
+ {
+  "text": "Bucharest, a capital city, has fallen!",
+  "file": "audio/voice/06255930c939.mp3"
+ },
+ {
+  "text": "Anatolia falls!",
+  "file": "audio/voice/16ab58d08816.mp3"
+ },
+ {
+  "text": "Anatolia, a capital city, has fallen!",
+  "file": "audio/voice/c20d171f5eae.mp3"
+ },
+ {
+  "text": "Lviv falls!",
+  "file": "audio/voice/3d3312c13729.mp3"
+ },
+ {
+  "text": "Lviv, a capital city, has fallen!",
+  "file": "audio/voice/61cd9281d1f0.mp3"
+ },
+ {
+  "text": "Kyiv falls!",
+  "file": "audio/voice/2a1bdd9cc287.mp3"
+ },
+ {
+  "text": "Kyiv, a capital city, has fallen!",
+  "file": "audio/voice/f54ac3d200d3.mp3"
+ },
+ {
+  "text": "Minsk falls!",
+  "file": "audio/voice/acf85d7b3a85.mp3"
+ },
+ {
+  "text": "Minsk, a capital city, has fallen!",
+  "file": "audio/voice/2780c2c6af8e.mp3"
+ },
+ {
+  "text": "The Baltics falls!",
+  "file": "audio/voice/2351bf176e11.mp3"
+ },
+ {
+  "text": "The Baltics, a capital city, has fallen!",
+  "file": "audio/voice/4796aef48c87.mp3"
+ },
+ {
+  "text": "Moscow falls!",
+  "file": "audio/voice/bdb46d49b281.mp3"
+ },
+ {
+  "text": "Moscow, a capital city, has fallen!",
+  "file": "audio/voice/c3811ec96d34.mp3"
+ },
+ {
+  "text": "The British Isles conquered!",
+  "file": "audio/voice/831d18c7ca03.mp3"
+ },
+ {
+  "text": "The North conquered!",
+  "file": "audio/voice/f1a384b8c614.mp3"
+ },
+ {
+  "text": "France & Benelux conquered!",
+  "file": "audio/voice/1955f293c339.mp3"
+ },
+ {
+  "text": "Iberia conquered!",
+  "file": "audio/voice/7f1d87ca95e3.mp3"
+ },
+ {
+  "text": "Central Europe conquered!",
+  "file": "audio/voice/090aaed54973.mp3"
+ },
+ {
+  "text": "Italy & the Alps conquered!",
+  "file": "audio/voice/bd2525874fac.mp3"
+ },
+ {
+  "text": "The Balkans & Anatolia conquered!",
+  "file": "audio/voice/b424f41c044d.mp3"
+ },
+ {
+  "text": "The East conquered!",
+  "file": "audio/voice/451f5cae3e4b.mp3"
+ },
+ {
   "text": "Alaska falls!",
   "file": "audio/voice/ddea68adfb1c.mp3"
  },
@@ -1974,14 +2290,6 @@
  {
   "text": "Eastern Europe, a capital city, has fallen!",
   "file": "audio/voice/6d826a95f2f4.mp3"
- },
- {
-  "text": "Moscow falls!",
-  "file": "audio/voice/bdb46d49b281.mp3"
- },
- {
-  "text": "Moscow, a capital city, has fallen!",
-  "file": "audio/voice/c3811ec96d34.mp3"
  },
  {
   "text": "North Africa falls!",
@@ -2362,6 +2670,22 @@
  {
   "text": "Snow blocks the passes in The Levant. Its defenders roll an extra die.",
   "file": "audio/voice/e60bb7042adb.mp3"
+ },
+ {
+  "text": "A sandstorm sweeps Iberia. Attacks into it roll one die fewer.",
+  "file": "audio/voice/046c754f43a4.mp3"
+ },
+ {
+  "text": "A sandstorm sweeps The Balkans & Anatolia. Attacks into it roll one die fewer.",
+  "file": "audio/voice/80144d4196a3.mp3"
+ },
+ {
+  "text": "Snow blocks the passes in The North. Its defenders roll an extra die.",
+  "file": "audio/voice/37506f15c573.mp3"
+ },
+ {
+  "text": "Snow blocks the passes in The East. Its defenders roll an extra die.",
+  "file": "audio/voice/b3c20e1b4a67.mp3"
  },
  {
   "text": "A sandstorm sweeps Africa. Attacks into it roll one die fewer.",

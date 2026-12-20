@@ -113,6 +113,97 @@ export async function createBoard3D(host) {
     t.textContent = n; t.style.setProperty('--fc', color); t.classList.toggle('cap', !!cap); t.dataset.id = id;
   }
 
+  // ---------- capital castles ----------
+  // a small stone castle beside each capital; its roofs and flag wear the side's colour, and it crumbles when taken
+  const stoneM = new T.MeshStandardMaterial({ color: 0xc9bea8, roughness: .88 }), darkM = new T.MeshStandardMaterial({ color: 0x3b2a1c, roughness: .8 });
+  const castles = {}, flags = new Set();
+  function makeCastle(color) {
+    const g = new T.Group(), team = tint[color] ||= new T.MeshStandardMaterial({ color, roughness: .45, metalness: .25 });
+    const flagM = new T.MeshStandardMaterial({ color, roughness: .6, side: T.DoubleSide });
+    const add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+    add(new T.BoxGeometry(.46, .5, .46), stoneM, 0, .25, 0); // keep
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = .21; if (i % 3 === 1) continue; add(new T.BoxGeometry(.08, .08, .08), stoneM, Math.cos(a) * r * 1.05, .54, Math.sin(a) * r * 1.05); }
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { add(new T.CylinderGeometry(.1, .115, .62, 12), stoneM, sx * .34, .31, sz * .34); add(new T.ConeGeometry(.145, .26, 12), team, sx * .34, .75, sz * .34); }
+    add(new T.BoxGeometry(.68, .28, .07), stoneM, 0, .14, .34); add(new T.BoxGeometry(.68, .28, .07), stoneM, 0, .14, -.34);
+    add(new T.BoxGeometry(.07, .28, .68), stoneM, .34, .14, 0); add(new T.BoxGeometry(.07, .28, .68), stoneM, -.34, .14, 0);
+    add(new T.BoxGeometry(.15, .19, .03), darkM, 0, .095, .38); // gate
+    add(new T.CylinderGeometry(.012, .012, .42, 6), darkM, 0, .7, 0);
+    const flag = add(new T.PlaneGeometry(.22, .13), flagM, .11, .83, 0); flag.geometry.translate(0, 0, 0); flags.add(flag);
+    g.scale.setScalar(.3 * FS); g.rotation.y = -.25;
+    return g;
+  }
+  function castleAt(id) { const c = spot(id), p = new T.Vector3(c.x + .2 * FS, 0, c.z - .17 * FS); p.y = heightAt(p.x, p.z) - .01; return p; }
+  function crumble(id) {
+    const K = castles[id]; if (!K || K.dying) return; K.dying = true;
+    const parts = K.g.children.slice(), t0 = performance.now();
+    parts.forEach(m => { m.userData.v = new T.Vector3((Math.random() - .5) * 1.6, .6 + Math.random() * 1.4, (Math.random() - .5) * 1.6); m.userData.w = new T.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6); flags.delete(m); });
+    // a puff of dust
+    const N = 60, pos = new Float32Array(N * 3), vel = [];
+    for (let i = 0; i < N; i++) { vel.push(new T.Vector3((Math.random() - .5) * .9, Math.random() * .5, (Math.random() - .5) * .9)); }
+    const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const dust = new T.Points(dg, new T.PointsMaterial({ color: 0xb8ab94, size: .07, map: dot(), transparent: true, depthWrite: false, opacity: .8 }));
+    dust.position.copy(K.g.position).add(new T.Vector3(0, .05, 0)); scene.add(dust);
+    const f = (dt, now) => {
+      const k = (now - t0) / 1900;
+      parts.forEach(m => { const u = m.userData; u.v.y -= 4.5 * dt; m.position.addScaledVector(u.v, dt); if (m.position.y < .02) { m.position.y = .02; u.v.multiplyScalar(.4); } m.rotation.x += u.w.x * dt; m.rotation.z += u.w.z * dt; });
+      for (let i = 0; i < N; i++) { pos[i * 3] = vel[i].x * k * .5; pos[i * 3 + 1] = vel[i].y * k * .4; pos[i * 3 + 2] = vel[i].z * k * .5; }
+      dg.attributes.position.needsUpdate = true; dust.material.opacity = .8 * (1 - k); K.g.scale.setScalar(.3 * FS * (1 - Math.max(0, k - .55) / .45));
+      if (k >= 1) { battlers.delete(f); scene.remove(K.g); scene.remove(dust); if (castles[id] === K) delete castles[id]; }
+    };
+    battlers.add(f);
+  }
+  function placeCastles(st) {
+    const want = st.castles && st.caps ? st.caps : {};
+    for (const id in castles) if (!want[id]) crumble(id);
+    for (const id in want) {
+      const K = castles[id];
+      if (K && !K.dying && K.col === want[id]) { K.g.position.copy(castleAt(id)); continue; }
+      if (K && !K.dying) { scene.remove(K.g); }
+      const g = makeCastle(want[id]); g.position.copy(castleAt(id)); scene.add(g); castles[id] = { g, col: want[id] };
+    }
+  }
+  let dotTex = null;
+  function dot() { if (dotTex) return dotTex; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.5, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return dotTex = new T.CanvasTexture(c); }
+
+  // ---------- the hero ----------
+  // a tall golden knight who leads one attack per side per game
+  const goldM = new T.MeshStandardMaterial({ color: 0xf2c14e, roughness: .28, metalness: .85, emissive: 0x3a2400 });
+  function makeHero(color) {
+    const fig = makeFig(color);
+    fig.traverse(o => { if (o.isMesh && !/Cape|Shield|Cylinder\.010|Plane\.004/i.test(o.name) && o.geometry?.type !== 'CylinderGeometry') o.material = goldM; });
+    fig.scale.setScalar(.17 * FS);
+    const glow = new T.PointLight(0xffd27a, 1.4, 1.2 * FS); glow.position.y = 3; fig.add(glow);
+    return fig;
+  }
+
+  // ---------- weather ----------
+  // drifting snow or blowing sand over the region that the round's event falls on
+  let wx = null, wxKey = '';
+  function setWeather(w) {
+    const key = w ? w.kind + w.realm : ''; if (key === wxKey) return; wxKey = key;
+    if (wx) { scene.remove(wx.pts); wx.pts.geometry.dispose(); wx = null; }
+    if (!w || (w.kind !== 'snow' && w.kind !== 'sand')) return;
+    const ids = IDS.filter(id => TERR[id].realm === w.realm); if (!ids.length) return;
+    const snow = w.kind === 'snow', per = snow ? 70 : 110, N = Math.min(1600, ids.length * per), R = .5 * Math.max(.7, FS);
+    const pos = new Float32Array(N * 3), home = [];
+    for (let i = 0; i < N; i++) {
+      const c = spot(ids[i % ids.length]), a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R;
+      home.push({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, y: snow ? Math.random() * 1.1 : .03 + Math.random() * .3, s: .6 + Math.random() * .8, ph: Math.random() * 6.3, run: Math.random() * 2 * R });
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const pts = new T.Points(g, new T.PointsMaterial({ color: snow ? 0xffffff : 0xe2b878, size: snow ? .1 : .07, map: dot(), transparent: true, depthWrite: false, opacity: snow ? .95 : .8 }));
+    pts.frustumCulled = false; scene.add(pts); wx = { pts, home, snow, R, pos };
+  }
+  function weatherTick(dt, now) {
+    if (!wx) return; const { home, snow, R, pos } = wx, t = now / 1000;
+    for (let i = 0; i < home.length; i++) {
+      const h = home[i];
+      if (snow) { h.y -= dt * .22 * h.s; if (h.y < 0) h.y = 1.1; pos[i * 3] = h.x + Math.sin(t * .8 + h.ph) * .05; pos[i * 3 + 1] = heightAt(h.x, h.z) + h.y; pos[i * 3 + 2] = h.z + Math.cos(t * .6 + h.ph) * .04; }
+      else { h.run = (h.run + dt * 1.1 * h.s) % (2 * R); const x = h.x - R + h.run; pos[i * 3] = x; pos[i * 3 + 1] = heightAt(x, h.z) + h.y + Math.sin(t * 3 + h.ph) * .03; pos[i * 3 + 2] = h.z + Math.sin(t * 1.3 + h.ph) * .06; }
+    }
+    wx.pts.geometry.attributes.position.needsUpdate = true;
+  }
+
   // ---------- board picture ----------
   let lastKey = '';
   async function paint(st) {
@@ -176,6 +267,8 @@ export async function createBoard3D(host) {
     camera.position.set(camState.pos.x + sway, camState.pos.y, camState.pos.z); camera.lookAt(camState.look);
     for (const m of mixers) m.update(dt);
     for (const b of battlers) b(dt, now);
+    for (const f of flags) f.rotation.y = Math.sin(now / 260 + f.id) * .35;
+    weatherTick(dt, now);
     renderer.render(scene, camera);
     // labels
     if (frame % 2 === 0) { const w = el.clientWidth, h = el.clientHeight; for (const id in tags) { const t = tags[id], [x, y] = TERR[id].at; v.copy(toWorld(x, y)); v.z += .1; v.y += .03; v.project(camera); const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; t.style.transform = `translate(${(v.x * .5 + .5) * w}px,${(-v.y * .5 + .5) * h}px) translate(-50%,-50%)`; t.style.opacity = vis ? '' : 0; } }
@@ -190,16 +283,19 @@ export async function createBoard3D(host) {
       const n = st.arm[id] || 0, col = st.color(st.own[id]);
       placeGroup(id, st.own[id], st.fog ? 1 : n, col); tag(id, st.fog ? '?' : n, col, st.caps?.[id]);
     }
+    placeCastles(st); setWeather(st.weather);
   }
   async function apply(st) { state = st; const first = !land; placeAll(st); await paint(st); if (first) placeAll(st); }
   function update(st) { if (frozen) { pendingSt = st; return; } return apply(st); }
   // a battle on the table: the camera drops to the border, the attackers march over, both sides fight,
   // the losers fall, the winners cheer, then the camera pulls back and the board catches up
   function battle(L, st) {
-    apply(st); frozen = true; pendingSt = null;
+    apply(st); frozen = true; pendingSt = null; touring = 0; cap.classList.remove('on');
     el.classList.add('full'); labels.classList.add('dim');
     const A = groups[L.from], D = groups[L.to];
     const att = A ? A.figs.slice(0, Math.max(1, Math.min(3, A.figs.length))) : [], def = D ? D.figs.slice() : [];
+    let hero = null;
+    if (L.hero && A) { hero = makeHero(A.color); const p = spot(L.from); p.y = heightAt(p.x, p.z); hero.position.copy(p); hero.userData.hero = true; scene.add(hero); att.unshift(hero); }
     const pa = spot(L.from), pd = spot(L.to), dir = new T.Vector3().subVectors(pd, pa).setY(0).normalize();
     const mid = new T.Vector3().lerpVectors(pa, pd, .55), side = new T.Vector3(-dir.z, 0, dir.x);
     const dist = Math.max(2.1 * FS, pa.distanceTo(pd) * 1.8);
@@ -235,13 +331,14 @@ export async function createBoard3D(host) {
         const nA = att.length, nD = def.length;
         const fa = L.al >= (L.an ?? 0) ? nA : Math.min(nA - 1, Math.round(L.al / Math.max(1, L.an ?? 1) * nA));
         const fd = L.won ? nD : Math.min(nD - 1, Math.round(L.dl / Math.max(1, L.dn ?? 1) * nD));
-        const drop = (list, n) => list.slice(-n).forEach((f, i) => later(i * 170, () => { f.userData.down = true; act(f, 'Hit_A', { once: () => act(f, 'Death_A') }); }));
+        const drop = (list, n) => list.filter(f => !f.userData.hero).slice(-n).forEach((f, i) => later(i * 170, () => { f.userData.down = true; act(f, 'Hit_A', { once: () => act(f, 'Death_A') }); }));
         if (fa > 0) drop(att, fa); if (fd > 0) drop(def, fd);
       },
-      result: () => { const win = (L.won ? att : def).filter(f => !f.userData.down); win.forEach((f, i) => later(250 + i * 110, () => act(f, 'Cheer', { once: () => act(f, 'Idle', { loop: true }) }))); },
+      result: () => { if (L.won && castles[L.to]) later(350, () => crumble(L.to)); const win = (L.won ? att : def).filter(f => !f.userData.down); win.forEach((f, i) => later(250 + i * 110, () => act(f, 'Cheer', { once: () => act(f, 'Idle', { loop: true }) }))); },
       pull: ms => glide(wide(), ms),
       end: () => {
         battlers.delete(march);
+        if (hero) { scene.remove(hero); mixers.delete(hero.userData.mixer); hero = null; }
         el.classList.remove('full'); labels.classList.remove('dim');
         // fresh figures for the two territories, then catch up with whatever happened meanwhile
         for (const id of [L.from, L.to]) { const G = groups[id]; if (G) G.color = null; }
@@ -250,9 +347,22 @@ export async function createBoard3D(host) {
       }
     };
   }
+  let touring = 0;
+  const cap = document.createElement('div'); cap.className = 'b3d-cap'; el.append(cap);
+  function tour(ids, caption) {
+    if (frozen || !ids?.length) return 0;
+    const pts = ids.map(spot).sort((a, b) => a.x - b.x), n = Math.min(4, Math.max(1, Math.ceil(pts.length / 3)));
+    const stops = Array.from({ length: n }, (_, i) => { const ch = pts.slice(Math.floor(i * pts.length / n), Math.floor((i + 1) * pts.length / n)), c = new T.Vector3(); ch.forEach(p => c.add(p)); return c.divideScalar(ch.length); });
+    const leg = 1600, d = 3.9 * Math.max(.75, FS), ms = n * leg + 700;
+    touring = performance.now() + ms;
+    stops.forEach((c, i) => setTimeout(() => { if (!frozen) glide({ pos: new T.Vector3(c.x - .6 + i * .2, c.y + d * .75, c.z + d * .9), look: c.clone() }, i ? leg : 1100); }, i * leg));
+    setTimeout(() => { touring = 0; cap.classList.remove('on'); if (!frozen) glide(wide(), 1200); }, ms);
+    cap.innerHTML = caption || ''; cap.classList.toggle('on', !!caption);
+    return ms + 1200;
+  }
   function dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); el.remove(); }
   glide(wide(), 10);
-  return { mapKey: MAP?.key, el, update, focusOn: ids => { if (!frozen) focusOn(ids); }, battle, dispose, resize, attach(parent) { if (el.parentNode !== parent) parent.append(el); resize(); } };
+  return { mapKey: MAP?.key, el, update, focusOn: ids => { if (!frozen && performance.now() > touring) focusOn(ids); }, battle, tour, dispose, resize, attach(parent) { if (el.parentNode !== parent) parent.append(el); resize(); } };
 }
 
 // a simple procedural wood grain for the table and frame

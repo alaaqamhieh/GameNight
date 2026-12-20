@@ -1477,3 +1477,25 @@ body.is-phone .cq-banner>b{font-size:34px}
 .rcard .rwho{font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin:0}
 .mpick small{display:block;font-size:12px;opacity:.65;font-weight:600}
 .mafia.ph-end{grid-template-columns:1fr}.mafia.ph-end .mring{display:none}
+
+/* weather over a region on the flat map */
+.cq-wx{pointer-events:none}
+.cq-wx .haze{fill:rgba(255,255,255,.06)}
+.cq-wx.wx-sand .haze{fill:rgba(222,176,110,.22);animation:wxhaze 3.2s ease-in-out infinite alternate}
+.cq-wx.wx-snow circle{fill:#fff;opacity:.85;animation:wxfall var(--d) linear var(--del) infinite}
+.cq-wx.wx-sand path{stroke:#f1cf96;stroke-width:1.6;stroke-linecap:round;opacity:.75;animation:wxblow var(--d) linear var(--del) infinite}
+@keyframes wxfall{0%{transform:translate(-14px,-70px);opacity:0}15%{opacity:.9}100%{transform:translate(18px,70px);opacity:0}}
+@keyframes wxblow{0%{transform:translateX(-90px);opacity:0}20%{opacity:.8}100%{transform:translateX(90px);opacity:0}}
+@keyframes wxhaze{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cq-wx circle,.cq-wx path{animation:none}}
+
+/* round fly-over caption on the 3D table */
+.b3d-cap{position:absolute;left:50%;top:7%;transform:translate(-50%,-12px);display:grid;justify-items:center;gap:2px;padding:12px 26px;border-radius:16px;background:#0b0b0fd0;border:1px solid #ffffff22;box-shadow:0 10px 40px #000a;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;text-align:center}
+.b3d-cap.on{opacity:1;transform:translate(-50%,0)}
+.b3d-cap small{font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold,#e9c46a)}
+.b3d-cap b{font:800 30px/1.1 Inter,system-ui,sans-serif}
+.b3d-cap span{font-size:15px;color:#ddd}
+.cq-herob{gap:8px}
+.cq-herob.on{background:linear-gradient(180deg,#f6d27a,#c9962e);color:#1b1206;border-color:#f6d27a;box-shadow:0 0 18px #f2c14e88}
+.mafopts .tick.off{opacity:.45}
+.cq-herol{display:flex;align-items:center;gap:6px;color:#f2c14e;font-weight:700}

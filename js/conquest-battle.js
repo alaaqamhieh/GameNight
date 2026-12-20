@@ -145,7 +145,7 @@ export function playBattle(L, snap, fac, color, onEnd, short = false, stage = nu
     <div class="cqx-title"><span class="where">${esc(TERR[L.from].name)}</span><span class="vs">attacks</span><span class="where">${esc(TERR[L.to].name)}</span></div>
     <div class="cqx-field">
       <div class="cqx-ground"></div>
-      <div class="cqx-side a"><div class="lbl"><b>${esc(A.name || '')}</b><small>${L.by ? esc(L.by) + ' · ' : ''}${L.an ?? ''} armies</small></div><div class="army">${aArmy.html}</div></div>
+      <div class="cqx-side a"><div class="lbl"><b>${esc(A.name || '')}</b><small>${L.by ? esc(L.by) + ' · ' : ''}${L.an ?? ''} armies${L.hero ? ' · with the hero' : ''}</small></div><div class="army">${aArmy.html}</div></div>
       <div class="cqx-side d"><div class="lbl"><b>${esc(D.name || '')}</b><small>${L.dn ?? ''} armies</small></div><div class="army">${dArmy.html}</div></div>
       <div class="cqx-dust"></div>
       <div class="cqx-dice"><div class="dset a">${L.ad.map(() => cube('atk')).join('')}</div><div class="dset d">${L.dd.map(() => cube('def')).join('')}</div>${L.rolls > 1 ? `<div class="blitz">Blitz <b>×<span>1</span></b></div>` : ''}</div>
