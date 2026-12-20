@@ -28,8 +28,8 @@ function laneSVG(a, b) {
 
 // ---------- maps ----------
 // Each map lives in js/maps/: its shapes (GEO), names, regions, sea lanes and a few layout tweaks.
-export const MAPS = { me: 'Middle East', arab: 'Arab world', world: 'World' };
-const loaders = { arab: () => import('./maps/arab.js'), world: () => import('./maps/world.js') };
+export const MAPS = { me: 'Middle East', arab: 'Arab world', europe: 'Europe', world: 'World' };
+const loaders = { arab: () => import('./maps/arab.js'), world: () => import('./maps/world.js'), europe: () => import('./maps/europe.js') };
 export function useMap(cfg) {
   MAP = cfg; GEO = cfg.GEO; VIEW = GEO.view; [VX, VY, VW, VH] = VIEW.split(' ').map(Number);
   for (const o of [REALMS, TERR, REALM_OFF]) for (const k in o) delete o[k];
@@ -142,7 +142,23 @@ export function mapSVG(v) {
   return `<svg class="cq-map${foc ? ' spot' : ''}" data-look="${LOOKS[v.look] ? v.look : 'classic'}" viewBox="${VIEW}" role="img" aria-label="Map of ${MAP.title}">${DEFS}
     <rect class="cq-sea" x="${VX}" y="${VY}" width="${VW}" height="${VH}" rx="16" fill="url(#cqsea)"/>
     <use class="cq-coast" href="#cqbgp"/><use class="cq-bg" href="#cqbgp"/>${tex('b', 'cqc-bg')}<g class="cq-seas">${SEA_SVG}</g><g class="cq-lanes">${LANE_SVG}</g>${land}
+${v.weather && !v.bare ? weatherSVG(v.weather) : ''}
     <g class="cq-ptr">${v.bare ? '' : PTR_SVG}</g><g class="cq-realms">${legend(held)}</g>${v.arrow ? arrowSVG(v.arrow) : ''}${v.bare ? '' : badges}</svg>`;
+}
+
+// Weather over one region: snow drifting down or sand blowing across, clipped to the region's land
+function weatherSVG({ kind, realm }) {
+  if (!RIM[realm] || (kind !== 'snow' && kind !== 'sand')) return '';
+  const pts = realmIds(realm).map(id => TERR[id].at), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs) - 90, x1 = Math.max(...xs) + 90, y0 = Math.min(...ys) - 90, y1 = Math.max(...ys) + 90;
+  let seed = realm.length * 977 + kind.length * 31; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const n = Math.min(90, Math.round((x1 - x0) * (y1 - y0) / 1400));
+  const bits = Array.from({ length: n }, () => {
+    const x = f1(x0 + rnd() * (x1 - x0)), y = f1(y0 + rnd() * (y1 - y0)), d = (kind === 'snow' ? 5 + rnd() * 5 : 1.4 + rnd() * 1.6).toFixed(2), del = (-rnd() * 10).toFixed(2);
+    return kind === 'snow' ? `<circle cx="${x}" cy="${y}" r="${(1.2 + rnd() * 2).toFixed(1)}" style="--d:${d}s;--del:${del}s"/>` : `<path d="M${x} ${y}h${f1(8 + rnd() * 16)}" style="--d:${d}s;--del:${del}s"/>`;
+  }).join('');
+  const off = REALM_OFF[realm] || [0, 0];
+  return `<g class="cq-wx wx-${kind}" transform="translate(${off.join(' ')})"><clipPath id="cqwx-${realm}"><path d="${RIM[realm]}"/></clipPath><g clip-path="url(#cqwx-${realm})"><rect class="haze" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>${bits}</g></g>`;
 }
 
 export function arrowSVG({ from, to, color }) {

@@ -71,16 +71,19 @@ export function reach(C, fid, from) {
 }
 
 // One roll: attacker up to 3 dice, defender up to 2, highest pairs compared, ties go to the defender.
-export function roll(C, from, to, rnd = Math.random) {
+export function roll(C, from, to, rnd = Math.random, hero = false) {
   const d = () => 1 + Math.floor(rnd() * 6);
   const ev = C.event, inR = ev?.realm && TERR[to].realm === ev.realm;
   const na = Math.max(1, Math.min(3, C.arm[from] - 1) - (ev?.id === 'sand' && inR ? 1 : 0)), nd = Math.min(ev?.id === 'snow' && inR ? 3 : 2, C.arm[to]);
   const ad = Array.from({ length: na }, d).sort((a, b) => b - a);
   const dd = Array.from({ length: nd }, d).sort((a, b) => b - a);
+  // the hero rolls your lowest die again and keeps the better number
+  let hr = null;
+  if (hero) { const i = ad.length - 1, again = d(); hr = [ad[i], again]; if (again > ad[i]) { ad[i] = again; ad.sort((a, b) => b - a); } }
   let al = 0, dl = 0;
   for (let i = 0; i < Math.min(ad.length, dd.length); i++) (ad[i] > dd[i] || (ev?.id === 'fever' && ad[i] === dd[i])) ? dl++ : al++;
   C.arm[from] -= al; C.arm[to] -= dl;
-  return { ad, dd, al, dl };
+  return { ad, dd, al, dl, hr };
 }
 
 // ---------- simple AI, used by test bots and by the host for an empty seat ----------
@@ -105,7 +108,7 @@ export function botMove(C, fid, rnd = Math.random) {
       const edge = C.arm[from] - C.arm[to] - (truceOf(C, fid, C.own[to]) ? 4 : 0);
       if (edge >= 2 && (!best || edge > best.edge)) best = { from, to, edge };
     }
-    if (best) return { t: 'cattack', from: best.from, to: best.to, blitz: true };
+    if (best) return { t: 'cattack', from: best.from, to: best.to, blitz: true, hero: C.heroes?.[fid] === 1 && (Object.values(C.caps || {}).includes(best.to) || rnd() < .12) };
     return { t: 'cendatk' };
   }
   if (C.step === 'fortify') {
