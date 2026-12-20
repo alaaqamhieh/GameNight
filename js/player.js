@@ -7,7 +7,8 @@ import { fx } from './fx.js';
 import { playLine } from './narrator.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
-import { mountGSV } from './gmaps.js';
+import { mountGSV, mountGPin, gKey } from './gmaps.js';
+import { LABELS } from './world-labels.js';
 import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
 import { vConquest, conquestKey, conquestClock, conquestMission } from './conquest-phone.js';
 
@@ -175,7 +176,7 @@ function vQ() {
   $('#tf') && ($('#tf').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v) return; answer(v, v); });
   $('#buzzer') && ($('#buzzer').onpointerdown = () => { send('buzz'); $('#buzzer').classList.add('hit'); if (navigator.vibrate) navigator.vibrate(80); });
   if (t === 'pin' || t === 'culture') pinUI(answer);
-  if (t === 'street') leafletPin(answer);
+  if (t === 'street') streetPin(answer, q);
   if (t === 'clues' || t === 'song') {
     const ans = unhide(q.k);
     $('#gf').onsubmit = e => { e.preventDefault(); const g = $('#guess').value.trim(); if (!g) return;
@@ -223,6 +224,44 @@ function loadLeaflet() {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/leaflet.css'; document.head.append(l);
     const sc = document.createElement('script'); sc.src = 'vendor/leaflet.js'; sc.onload = () => res(window.L || null); sc.onerror = () => res(null); document.head.append(sc);
   });
+}
+// Street Scout's guessing map, always in English: Google Maps when the host has a key,
+// otherwise our own world map with English country names that grow in as you zoom.
+async function streetPin(answer, q) {
+  const box = $('#lmap'); if (!box) return;
+  let pt = null;
+  const key = q.gk || gKey();
+  if (key) {
+    const g = await mountGPin(box, key, p => { pt = p; $('#lockpin').disabled = false; });
+    if (g) { lmap = null; $('#lockpin').onclick = () => { if (pt) answer(pt, 'Pin dropped'); }; return; }
+  }
+  const L = await loadLeaflet(); if (!L || !$('#lmap')) return;
+  try { lmap?.remove(); } catch {}
+  const W = MAP.W, H = MAP.H, bounds = [[0, 0], [H, W]];
+  lmap = L.map(box, { crs: L.CRS.Simple, minZoom: -6, maxZoom: 7, zoomControl: true, attributionControl: false, doubleClickZoom: false, boxZoom: false, zoomSnap: 0.25, zoomDelta: 0.5, maxBoundsViscosity: 0.9, inertia: true });
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.classList.add('wlab');
+  svg.innerHTML = `<rect width="${W}" height="${H}" class="sea"/><path d="${MAP.d}" class="land"/><g class="wl">${LABELS.map(([n, x, y]) => `<text x="${x}" y="${y}">${esc(n)}</text>`).join('')}</g>`;
+  L.svgOverlay(svg, bounds, { interactive: false }).addTo(lmap);
+  const texts = [...svg.querySelectorAll('.wl text')];
+  // keep names the same size on screen, and show a country's name once it is wide enough to hold it
+  const relabel = () => { const k = 2 ** lmap.getZoom(); svg.style.setProperty('--fs', (11 / k).toFixed(3)); texts.forEach((t, i) => { const [n, , , size] = LABELS[i]; t.style.display = size / 4 * k > n.length * 6.2 ? '' : 'none'; }); };
+  const fit = () => { lmap.invalidateSize(); lmap.fitBounds(bounds, { animate: false }); };
+  // the map starts hidden behind the street view, so fit it to the world the first time it has a size
+  let ready = false; const m = lmap;
+  const setup = () => { if (ready || m !== lmap || !box.clientWidth) return; ready = true; fit(); const z0 = m.getZoom(); m.setMinZoom(z0); m.setMaxZoom(z0 + 7); m.setMaxBounds([[-H * 1.2, -W * .1], [H * 2.2, W * 1.1]]); relabel(); };
+  new ResizeObserver(setup).observe(box); setup();
+  lmap.on('zoomend', relabel);
+  const icon = L.divIcon({ className: 'lpin', html: '<span></span>', iconSize: [26, 26], iconAnchor: [13, 26] });
+  let mk = null;
+  lmap.on('click', e => {
+    const x = Math.min(W, Math.max(0, e.latlng.lng)), y = Math.min(H, Math.max(0, H - e.latlng.lat));
+    pt = { x, y }; if (mk) mk.setLatLng(e.latlng); else mk = L.marker(e.latlng, { icon, interactive: false }).addTo(lmap);
+    $('#lockpin').disabled = false;
+  });
+  $$('.wtab').forEach(x => x.addEventListener('click', () => setTimeout(() => lmap?.invalidateSize(), 60)));
+  $('#lockpin').onclick = () => { if (!pt) return; const lon = pt.x / W * 360 - 180, lat = MAP.LAT0 - pt.y / H * (MAP.LAT0 - MAP.LAT1); answer({ lat: +lat.toFixed(3), lon: +lon.toFixed(3) }, 'Pin dropped'); };
+  setTimeout(() => { if (lmap === m && box.isConnected) { lmap.invalidateSize(); setup(); } }, 150);
 }
 async function leafletPin(answer) {
   const L = await loadLeaflet(), box = $('#lmap'); if (!box) return;

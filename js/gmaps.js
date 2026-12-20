@@ -18,7 +18,7 @@ export function loadGMaps(key = gKey()) {
     window[cb] = () => done(window.google?.maps || null);
     window.gm_authFailure = () => { window.__gmAuthFailed = true; };
     const s = document.createElement('script');
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&callback=${cb}`;
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&language=en&region=US&callback=${cb}`;
     s.async = true; s.onerror = () => { gLoad = null; done(null); };
     document.head.append(s);
   });
@@ -59,4 +59,24 @@ export async function mountGSV(box, q, opts = {}) {
     home() { pano.setPano(q.pano); pano.setPov({ heading: q.head || 0, pitch: 0 }); pano.setZoom(0); },
     destroy() { alive = false; clearInterval(spin); try { pano.setVisible(false); } catch {} box.innerHTML = ''; }
   };
+}
+
+// The guessing map for Street Scout: a Google map in English, with shops, transit and other pins hidden.
+// onPick({ lat, lon }) runs on every tap. Returns null when Google Maps can't load.
+export async function mountGPin(box, key, onPick) {
+  const gm = await loadGMaps(key);
+  if (!gm || window.__gmAuthFailed || !box.isConnected) return null;
+  box.innerHTML = '';
+  const map = new gm.Map(box, {
+    center: { lat: 25, lng: 10 }, zoom: 1, minZoom: 1, gestureHandling: 'greedy', clickableIcons: false,
+    disableDefaultUI: true, zoomControl: true, keyboardShortcuts: false,
+    styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }]
+  });
+  let mk = null;
+  map.addListener('click', e => {
+    const p = e.latLng; if (!p) return;
+    if (mk) mk.setPosition(p); else mk = new gm.Marker({ position: p, map, clickable: false });
+    onPick({ lat: +p.lat().toFixed(4), lon: +(((p.lng() + 540) % 360) - 180).toFixed(4) });
+  });
+  return { map, whole() { map.setCenter({ lat: 25, lng: 10 }); map.setZoom(1); } };
 }
