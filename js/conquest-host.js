@@ -701,9 +701,23 @@ export function createConquest(ctx) {
     const tmp = document.createElement('div'); tmp.className = 'b3d-park'; document.body.append(tmp);
     createBoard3D(tmp).then(b => { B3 = b; b3Loading = false; render(); }).catch(e => { console.error('3D board', e); b3Failed = true; b3Loading = false; tmp.remove(); render(); });
   }
+  const tvWide = () => matchMedia('(min-width:1000px) and (min-height:560px)').matches;
   function b3State(c, extra = {}) {
     const fog = c.cfg.fog && c.phase !== 'end';
-    return { own: c.own, arm: c.arm, color, look: c.cfg.look, caps: capMarks(c), castles: c.cfg.castles !== false, weather: wxOf(c), fog, ...extra };
+    return { own: c.own, arm: c.arm, color, look: c.cfg.look, caps: capMarks(c), castles: c.cfg.castles !== false, weather: wxOf(c), fog, legend: !tvWide(), ...extra };
+  }
+  // the regions at a glance: who holds each one, or who is closest, and the bonus it pays
+  function regsHTML(c) {
+    const fog = c.cfg.fog && c.phase !== 'end';
+    const rows = Object.entries(REALMS).map(([k, R]) => {
+      const ids = realmIds(k), n = {};
+      ids.forEach(id => { const o = c.own[id]; if (o != null && o !== NEUTRAL) n[o] = (n[o] || 0) + 1; });
+      const [top, cnt] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [null, 0];
+      const held = cnt === ids.length, f = top != null ? fac(top) : null;
+      const who = fog ? `${ids.length} lands` : held ? `${esc(f?.name || '')} holds it` : f ? `${esc(f.name)} ${cnt} of ${ids.length}` : `${ids.length} lands`;
+      return `<div class="rg${held && !fog ? ' held' : ''}" style="--rc:${R.tone};--hc:${f && !fog ? f.color : 'transparent'}"><i></i><span class="nm">${esc(R.name)}</span><span class="who"><u></u>${who}</span><b>+${R.bonus}</b></div>`;
+    }).join('');
+    return `<div class="cq-regs"><div class="hd">Regions · bonus armies</div>${rows}</div>`;
   }
   // the battle hook: the soldiers on the table act out the fight the overlay narrates
   const stage3d = (L, snap) => B3 && B3.el.isConnected && use3d(C()) ? B3.battle(L, b3State(C(), { own: snap.own, arm: snap.arm, hot: [L.to], arrow: { from: L.from, to: L.to, color: color(L.att) } })) : null;
@@ -721,8 +735,13 @@ export function createConquest(ctx) {
     const board3 = three && B3;
     if (c.phase === 'turn') {
       const ids = [c.sel?.from, c.sel?.to, c.step === 'move' ? c.pending?.to : null].filter(Boolean), key = [...new Set(ids)].join();
-      if (key !== cam.key) { cam.key = key; setTimeout(() => board3 ? B3.focusOn(ids) : glide(ids.length ? focusVB(ids) : null), 0); }
-    }
+      if (key !== cam.key) {
+        cam.key = key; clearTimeout(cam.back);
+        setTimeout(() => board3 ? B3.focusOn(ids) : glide(ids.length ? focusVB(ids) : null), 0);
+        // never sit zoomed in between plays: once a move goes quiet, show the whole map again
+        if (ids.length) cam.back = setTimeout(() => { if (cam.key !== key) return; const b = B3 && B3.el.isConnected && use3d(C()); if (b) B3.focusOn([]); else glide(null); }, 6000);
+      }
+    } else if (cam.key) { cam.key = ''; clearTimeout(cam.back); setTimeout(() => B3 && B3.el.isConnected && use3d(C()) ? B3.focusOn([]) : glide(null), 0); }
     if (c.phase === 'intro') { const first = !c.show.started; c.show.started = true; if (first) return playScene(0); return renderIntro(c); }
     if (c.phase === 'missions') return renderMissions(c);
     let head = '';
@@ -751,14 +770,19 @@ export function createConquest(ctx) {
     if (c.phase === 'end') ctrls = `<button class="btn ghost" id="cqcard">${ic('share-2')}Winner picture</button>${(c.hist || []).length ? `<button class="btn ghost" id="cqreplay">${ic('film')}Replay</button>` : ''}<button class="btn ghost" id="cqlobby">Back to lobby</button><button class="btn big" data-next id="cqagain">${ic('rotate-ccw')}Rematch</button>`;
     else ctrls = `<button class="btn ghost" id="cqpause">${c.paused ? 'Resume' : 'Pause'}</button>${c.phase === 'turn' && c.deadline ? '<button class="btn ghost" id="cqplus">+30 sec</button>' : ''}${c.phase === 'turn' ? '<button class="btn ghost" id="cqskip" title="Let the computer finish this turn">Auto-play turn</button>' : '<button class="btn big" data-next id="cqgo">Start now</button>'}<button class="btn ghost" id="cqstop">End game</button>`;
     ctx.app().innerHTML = ctx.shell(`<main class="cq">
-      <section class="cq-board ${curF ? 'has-bar' : ''}">${curF ? tbar(c, curF) : ''}${board3 ? '<div class="cq-b3slot"></div>' : map}<button class="btn small ghost cq-reset" id="cqreset" ${tvZoom.vb ? '' : 'hidden'}>Show whole map</button></section>
+      <section class="cq-board ${curF ? 'has-bar' : ''}">${curF ? tbar(c, curF) : ''}${board3 ? '<div class="cq-b3slot"></div>' + regsHTML(c) : map}<button class="btn small ghost cq-reset" id="cqreset" ${tvZoom.vb ? '' : 'hidden'}>Show whole map</button></section>
       <aside class="cq-side">${head}${battle}<div class="cq-table"><div class="cq-row th"><span></span><span></span><span>Stars</span><span>Land</span><span>Armies</span><span></span></div>${rows}</div>
         <ul class="cq-log" aria-live="polite">${(c.log || []).slice(0, 4).map((x, i) => `<li class="${i === 0 ? 'new' : ''}">${esc(x)}</li>`).join('')}</ul></aside>
       <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="cqhow2">${ic('info')}Rules</button><span class="cq-vol"><button class="btn ghost" id="cqvolb" aria-expanded="${volOpen}">${ic(fx.vol() ? 'volume-2' : 'volume-x')}Sound</button><input type="range" id="cqvol" min="0" max="1" step="0.05" value="${fx.vol()}" aria-label="Volume" ${volOpen ? '' : 'hidden'}></span>${document.fullscreenEnabled ? `<button class="btn ghost" id="cqfs">${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</button>` : ''}</div><div class="ctrls">${ctrls}</div></footer></main>`, 'tint-cq');
     $('#cqhow2').onclick = howTo;
     if (board3) {
       B3.attach($('.cq-b3slot'));
-      const st = b3State(c, { hot, arrow, focus: curF?.id }), k = JSON.stringify([st.own, st.arm, st.hot, st.arrow, st.focus, st.caps, st.fog, st.weather, st.castles]);
+      // on a TV the map fills the screen: keep the table centred in the part the panels leave free
+      if (matchMedia('(min-width:1000px) and (min-height:560px)').matches && B3.setInsets) {
+        const W = innerWidth, H = innerHeight, sd = $('.cq-side')?.getBoundingClientRect(), ft = $('.qfoot')?.getBoundingClientRect(), tp = ($('.cq-tbar') || $('.topbar'))?.getBoundingClientRect();
+        B3.setInsets({ l: 0, r: sd ? Math.max(0, W - sd.left + 8) : 0, t: tp ? Math.max(0, tp.bottom + 6) : 0, b: ft ? Math.max(0, H - ft.top + 4) : 0 });
+      } else B3.setInsets?.({ l: 0, r: 0, t: 0, b: 0 });
+      const st = b3State(c, { hot, arrow, focus: curF?.id }), k = JSON.stringify([st.own, st.arm, st.hot, st.arrow, st.focus, st.caps, st.fog, st.weather, st.castles, st.legend]);
       if (k !== b3Key) { b3Key = k; B3.update(st); }
     }
     if ($('.cq-board .cq-map')) attachZoom($('.cq-board .cq-map'), tvZoom, () => { cam.manualUntil = Date.now() + 20000; cancelAnimationFrame(cam.raf); const b = $('#cqreset'); if (b) b.hidden = !tvZoom.vb; });

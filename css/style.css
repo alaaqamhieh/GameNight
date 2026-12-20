@@ -1050,6 +1050,7 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cq-tbar .tm{font:800 18px Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
 .cq-tbar .tm.hurry{color:#ff7a5c}
 .cq-tbar .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--fc);transition:width .3s linear}
+.cq-tbar .bar{display:block;padding:0;border-radius:0;font-size:0;grid-template-columns:none}
 /* volume */
 .cq-vol{display:inline-flex;align-items:center;gap:8px}
 .cq-vol input{width:110px;accent-color:#e9c46a}
@@ -1520,3 +1521,31 @@ body.is-phone .cq-banner>b{font-size:34px}
 /* Street Scout's own English-labelled world map */
 svg.wlab .wl text{font:600 calc(var(--fs, 2) * 1px)/1 Inter,system-ui,sans-serif;fill:#3b2f1e;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#f3ead6;stroke-width:calc(var(--fs, 2) * .28px);pointer-events:none}
 #lmap.leaflet-container{background:#0d0f14}
+
+/* Conquest on a TV: the map fills the whole screen; the score panel, turn bar and buttons float over it */
+@media (min-width:1000px) and (min-height:560px){
+  .host.tint-cq:has(main.cq:not(.cq-mis)) > .topbar{position:relative;z-index:5;background:linear-gradient(#0b0b0fe6,#0b0b0f00)}
+  .host.tint-cq main.cq:not(.cq-mis){display:block;min-height:0;padding:0}
+  .host.tint-cq main.cq:not(.cq-mis) .cq-board{position:fixed;inset:0;z-index:0;display:block;padding:0}
+  .host.tint-cq main.cq:not(.cq-mis) .cq-b3slot,.host.tint-cq main.cq:not(.cq-mis) .cq-board.has-bar .cq-b3slot{position:absolute;inset:0;height:auto;border-radius:0}
+  .host.tint-cq main.cq:not(.cq-mis) .cq-board > .cq-map{position:absolute;top:136px;left:12px;right:396px;bottom:78px;width:calc(100% - 408px);height:calc(100% - 214px)}
+  .host.tint-cq main.cq:not(.cq-mis) .cq-tbar{position:fixed;top:72px;left:24px;right:400px;z-index:4}
+  .host.tint-cq main.cq:not(.cq-mis) .cq-side{position:fixed;top:72px;right:16px;bottom:78px;width:364px;z-index:4;overflow:auto;padding:14px 16px;background:#0b0b0fd0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #ffffff14;border-radius:18px}
+  .host.tint-cq main.cq:not(.cq-mis) .qfoot{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:10px 24px 14px;background:linear-gradient(#0b0b0f00,#0b0b0fe6 45%)}
+  .host.tint-cq main.cq:not(.cq-mis) .cq-reset{position:fixed;left:24px;bottom:84px;top:auto}
+}
+
+/* the regions panel that sits in the bottom-left corner of the TV */
+.cq-regs{display:none}
+@media (min-width:1000px) and (min-height:560px){
+  .host.tint-cq main.cq:not(.cq-mis) .cq-regs{display:block;position:fixed;left:20px;bottom:80px;z-index:4;width:300px;padding:10px 12px 8px;background:#0b0b0fd6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #ffffff17;border-radius:16px;pointer-events:none}
+  .cq-regs .hd{font:700 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--sun,#e9c46a);margin:0 0 6px}
+  .cq-regs .rg{display:grid;grid-template-columns:12px minmax(0,1fr) auto 30px;align-items:center;gap:8px;padding:3px 6px;border-radius:8px;font:600 14px/1.25 Inter,sans-serif}
+  .cq-regs .rg i{width:11px;height:11px;border-radius:50%;background:var(--rc)}
+  .cq-regs .rg .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cq-regs .rg .who{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:500;opacity:.75;white-space:nowrap}
+  .cq-regs .rg .who u{width:8px;height:8px;border-radius:50%;background:var(--hc)}
+  .cq-regs .rg b{text-align:right;color:var(--sun,#e9c46a)}
+  .cq-regs .rg.held{background:color-mix(in srgb,var(--hc) 22%,transparent);box-shadow:inset 3px 0 0 var(--hc)}
+  .cq-regs .rg.held .who{opacity:1;font-weight:700}
+}
