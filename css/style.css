@@ -687,7 +687,7 @@ html:has(body.is-phone),body.is-phone{touch-action:manipulation;overscroll-behav
 .cq-map .cq-b circle{fill:#141210;stroke:var(--fc);stroke-width:3.4}
 .cq-map .cq-b.sel circle{stroke:#fff;stroke-width:4}
 .cq-map .cq-b text{fill:#f3ead7;font:800 15px Inter,sans-serif;text-anchor:middle;pointer-events:none}
-.cq-map .cq-b text.nm{font:700 10px Inter,sans-serif;fill:#f3ead7;paint-order:stroke;stroke:#0b0b0f;stroke-width:3px;opacity:.95}
+.cq-map .cq-b text.nm{font:700 11px Inter,sans-serif;fill:#f3ead7;paint-order:stroke;stroke:#0b0b0f;stroke-width:3px;opacity:.95}
 .cq-map .cq-t{cursor:pointer}
 .cq-side{display:flex;flex-direction:column;gap:14px;min-width:0;padding-top:8px}
 .cq-h{font-size:clamp(26px,2.6vw,44px);margin:0}
@@ -892,11 +892,11 @@ body.is-phone .cq-banner>b{font-size:34px}
 .cq-banner.dicepop .rolling .die{width:clamp(48px,4.6vw,78px);height:clamp(48px,4.6vw,78px)}
 .cq-banner.dicepop.p{top:auto;height:auto}
 .cq-banner.dicepop.p .rolling .die{width:46px;height:46px}
-.cq-mapwrap .cq-map .cq-b text.nm{font-size:15px;stroke-width:4px}
+.cq-mapwrap .cq-map .cq-b text.nm{font-size:13px;stroke-width:3.5px}
 /* full screen: bigger place and country names so the room can read them */
 :fullscreen .cq-map .cq-b text.nm{font-size:16px;stroke-width:4.5px}
 :fullscreen .cq-map .cq-seas text{font-size:18px}
-:fullscreen .cq-mapwrap .cq-map .cq-b text.nm{font-size:21px;stroke-width:5px}
+:fullscreen .cq-mapwrap .cq-map .cq-b text.nm{font-size:15px;stroke-width:4px}
 /* regions: a gap and a coloured rim around each region, slightly raised */
 .cq-map .cq-rg .rim{fill:none;stroke:var(--rc);stroke-width:7;stroke-linejoin:round;opacity:.95;pointer-events:none}
 /* pinch zoom on the map */

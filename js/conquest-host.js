@@ -198,7 +198,6 @@ export function createConquest(ctx) {
         <label>${ic('timer')} Turn <select id="cqturn">${[[60, '1 min'], [90, '90 sec'], [120, '2 min'], [180, '3 min'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${v === c.turn ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('clock-12')} Length <select id="cqrounds">${[[5, '5 rounds (~30 min)'], [8, '8 rounds (~50 min)'], [12, '12 rounds (~75 min)'], [0, 'Until one side rules']].map(([v, l]) => `<option value="${v}" ${v === c.rounds ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         ${can3d() ? `<label>${ic('layout-grid')} Board <select id="cqb3">${[['3d', '3D table'], ['flat', 'Flat map']].map(([v, l]) => `<option value="${v}" ${v === (c.board || '3d') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
-<label>${ic('hand')} Dice <select id="cqdice">${[['tap', 'Players tap to roll'], ['auto', 'Automatic']].map(([v, l]) => `<option value="${v}" ${v === (c.dice || 'tap') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('swords')} Battles <select id="cqbat">${[['full', 'Full scene'], ['short', 'Short scene'], ['off', 'Dice only']].map(([v, l]) => `<option value="${v}" ${v === (c.battles || 'full') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('globe')} Map <select id="cqmap">${Object.entries(MAPS).map(([v, l]) => `<option value="${v}" ${v === (c.map || 'me') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>${ic('palette')} Style <select id="cqlook">${Object.entries(LOOKS).map(([v, l]) => `<option value="${v}" ${v === (c.look || 'classic') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -229,7 +228,6 @@ export function createConquest(ctx) {
     $('#cqclassic') && ($('#cqclassic').onclick = () => { for (const [k] of EXTRAS) c[k] = false; ctx.changed(); ctx.render(); });
     $('#cqbat').onchange = e => { c.battles = e.target.value; ctx.changed(); };
     $('#cqmap') && ($('#cqmap').onchange = e => { c.map = e.target.value; ctx.changed(); loadMap(c.map).catch(err => console.error('map', err)); });
-    $('#cqdice') && ($('#cqdice').onchange = e => { c.dice = e.target.value; ctx.changed(); });
     $('#cqb3') && ($('#cqb3').onchange = e => { c.board = e.target.value; ctx.changed(); });
     $('#cqlook').onchange = e => { c.look = e.target.value; ctx.changed(); };
     $('#cqvoice').onchange = e => { c.voice = e.target.checked; ctx.changed(); if (c.voice) speak('I will explain each step of every turn out loud.'); };
@@ -447,7 +445,7 @@ export function createConquest(ctx) {
     const c = C(); if (c.step !== 'attack' || !canAttack(c, fid, from, to)) return false;
     if (!fastPlay && battleBusy() && Date.now() < (c.busyUntil || 0)) return false; // one battle scene at a time
     if (c.duel) return false;
-    if (!blitz && !go && !fastPlay && (c.cfg.dice || 'tap') === 'tap' && humanSide(c.own[to])) {
+    if (false) { // the dice duel was taken out: dice always roll at once
       const k = ++duelK, D = fac(c.own[to]);
       c.duel = { k, fid, from, to, def: c.own[to], until: Date.now() + DUEL_MS, hero: !!hero };
       if (c.deadline && !c.paused) c.deadline += DUEL_MS;
@@ -540,7 +538,6 @@ export function createConquest(ctx) {
   function onMsg(pid, m) {
     const c = C(); if (ctx.S().phase !== 'conquest') return;
     const fid = fidOf(pid); if (!fid) return;
-    if (m.t === 'ccheer') return cheer(pid, fid, m.s);
     if (m.t === 'cdefroll') { const d = c.duel; if (d && d.def === fid) { fx.sound('place'); resolveDuel(d.k); } return; }
     if (m.t === 'cready' && (c.phase === 'intro' || c.phase === 'missions')) { (c.rdy ||= {})[pid] = 1; if (allRead()) { c.phase === 'intro' ? afterIntro() : beginDeploy(); } else { ctx.changed(); ctx.render(); } return; }
     actor = pid;

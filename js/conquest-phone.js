@@ -105,11 +105,11 @@ export function vConquest(args) {
       body = `${handHTML}${set ? `<div class="cq-btns"><button class="btn full ${must ? '' : 'ghost'}" id="cqtrade">Trade 3 cards for +${set.value}</button></div>` : ''}${must ? '' : placeCtl()}`;
     } else if (Q.step === 'attack') {
       const a = sel.from, b = sel.to && targets.includes(sel.to) ? sel.to : null;
-      head = `<p class="kicker">Your turn · Attack ${clock}</p><h2>${!a ? 'Tap where to attack from' : !b ? `From ${esc(TERR[a].name)}: tap a target` : `${esc(TERR[a].name)} → ${esc(TERR[b].name)}`}</h2><p class="cq-coach">${!a ? (targets.length ? 'Outlined territories have 2+ armies and an enemy next door. Tap one to attack from it. Or press Done attacking.' : 'None of your territories can attack (you need 2+ armies next to an enemy). Press Done attacking.') : !b ? 'Now tap an enemy territory next to it, or pick one below.' : 'Roll = one throw of the dice (or shake your phone). Blitz = keep rolling until you win or run out. More armies than them = better odds.'}</p>`;
+      head = `<p class="kicker">Your turn · Attack ${clock}</p><h2>${!a ? 'Tap where to attack from' : !b ? `From ${esc(TERR[a].name)}: tap a target` : `${esc(TERR[a].name)} → ${esc(TERR[b].name)}`}</h2><p class="cq-coach">${!a ? (targets.length ? 'Outlined territories have 2+ armies and an enemy next door. Tap one to attack from it. Or press Done attacking.' : 'None of your territories can attack (you need 2+ armies next to an enemy). Press Done attacking.') : !b ? 'Now tap an enemy territory next to it, or pick one below.' : 'Roll = one throw of the dice. Blitz = keep rolling until you win or run out. More armies than them = better odds.'}</p>`;
       const tchips = a && !b ? `<div class="cq-chips">${targets.map(t => `<button class="cq-chip" data-to="${t}" style="--fc:${color(Q.own[t])}">${esc(TERR[t].name)} <b>${Q.arm[t]}</b></button>`).join('')}</div>` : '';
       body = `${Q.last && Q.last.att === fid ? `<div class="cq-battle">${diceHTML(Q.last)}<p class="cq-res small">${Q.last.won ? 'Taken!' : `You lost ${Q.last.al}, they lost ${Q.last.dl}`}</p></div>` : ''}${tchips}
         ${b ? `<div class="cq-odds small">${Q.arm[a] - 1} attacking vs ${Q.arm[b]} defending</div>${Q.busy ? '<p class="cq-coach">Battle on the TV. Roll again when it ends.</p>' : ''}${Q.cfg?.hero !== false && Q.heroes?.[fid] === 1 ? `<div class="cq-btns"><button class="btn full cq-herob ${heroArm ? 'on' : 'ghost'}" id="cqhero">${ic('shield-check')}${heroArm ? 'Your hero joins this attack' : 'Call your hero (once per game)'}</button></div>` : ''}<div class="cq-btns two">${truceOf(Q, fid, Q.own[b]) ? `<p class="cq-warn small">${ic('handshake')} You have a truce with ${esc(fac(Q.own[b])?.name || '')}. Attacking breaks it and costs you a card.</p>` : ''}<button class="btn big" id="cqroll" ${Q.busy ? 'disabled' : ''}>Roll</button><button class="btn big" id="cqblitz" ${Q.busy ? 'disabled' : ''}>Blitz</button></div>` : ''}
-        <div class="cq-btns"><button class="btn ghost full" id="cqdone">Done attacking</button></div>${handHTML}`;
+        ${a ? `<div class="cq-btns"><button class="btn ghost full" id="cqclear">${ic('rotate-ccw')}Start over</button></div>` : ''}<div class="cq-btns"><button class="btn ghost full" id="cqdone">Done attacking</button></div>${handHTML}`;
     } else if (Q.step === 'move') {
       const p = Q.pending; if (count < p.min || count > p.max) count = p.max;
       head = `<p class="kicker">Your turn · Move in ${clock}</p><h2>You took ${esc(TERR[p.to].name)}!</h2><p class="muted small">How many armies move in from ${esc(TERR[p.from].name)}?</p><p class="cq-coach">Move more in if you want to keep attacking from here. Keep some behind if the old spot borders enemies.</p>`;
@@ -117,8 +117,8 @@ export function vConquest(args) {
     } else if (Q.step === 'fortify') {
       const a = sel.from, b = sel.to && targets.includes(sel.to) ? sel.to : null;
       if (a && (count < 1 || count > Q.arm[a] - 1)) count = Q.arm[a] - 1;
-      head = `<p class="kicker">Your turn · Regroup ${clock}</p><h2>${!a ? 'One last move?' : !b ? `From ${esc(TERR[a].name)}: tap where to` : `${esc(TERR[a].name)} → ${esc(TERR[b].name)}`}</h2><p class="muted small">${!a ? '' : ''}</p><p class="cq-coach">${!a ? 'Optional: tap a territory to move armies from, then where to (through your own connected land). Or just press End turn.' : !b ? 'Now tap where they should go (outlined).' : 'Choose how many to move, then confirm. This ends your turn.'}</p>`;
-      body = `${b ? `<div class="cq-count"><button class="btn ghost" data-c="-1">−</button><b id="cqn">${count}</b><button class="btn ghost" data-c="1">+</button></div><input type="range" id="cqr" min="1" max="${Q.arm[a] - 1}" value="${count}"><div class="cq-btns"><button class="btn big full" id="cqfort">Move ${count} and end turn</button></div>` : ''}<div class="cq-btns"><button class="btn ${b ? 'ghost' : ''} full" id="cqend">End turn${Q.conquered ? ' (you earn a card)' : ''}</button></div>`;
+      head = `<p class="kicker">Your turn · Regroup ${clock}</p><h2>${!a ? 'One last move?' : !b ? `From ${esc(TERR[a].name)}: tap where to` : `${esc(TERR[a].name)} → ${esc(TERR[b].name)}`}</h2><p class="muted small">${!a ? '' : ''}</p><p class="cq-coach">${!a ? 'Optional: tap a territory to move armies from, then where to (through your own connected land). Or just press End turn.' : !b ? 'Now tap where they should go (outlined). Tap the first one again, or press Start over, to pick another.' : 'Choose how many to move, then confirm. This ends your turn.'}</p>`;
+      body = `${b ? `<div class="cq-count"><button class="btn ghost" data-c="-1">−</button><b id="cqn">${count}</b><button class="btn ghost" data-c="1">+</button></div><input type="range" id="cqr" min="1" max="${Q.arm[a] - 1}" value="${count}"><div class="cq-btns"><button class="btn big full" id="cqfort">Move ${count} and end turn</button></div>` : ''}${a ? `<div class="cq-btns"><button class="btn ghost full" id="cqclear">${ic('rotate-ccw')}Start over</button></div>` : ''}<div class="cq-btns"><button class="btn ${b ? 'ghost' : ''} full" id="cqend">End turn${Q.conquered ? ' (you earn a card)' : ''}</button></div>`;
     }
   } else if (Q.phase === 'end') {
     const w = fac(Q.end.winner), al = (Q.end.allies || []).map(fac).filter(Boolean), won = [w, ...al].some(f => f.members.includes(me.pid));
@@ -131,7 +131,7 @@ export function vConquest(args) {
   const truceOn = Q.cfg?.truces !== false && Q.phase === 'turn' && fid;
   const LB = Q.last, inFight = LB && (LB.att === fid || LB.def === fid);
   if (LB && LB.cine && Q.busy > 0 && cheerK !== LB.k) { cheerK = LB.k; cheerUntil = Date.now() + Q.busy; setTimeout(() => { if (cheerK === LB.k) vConquest({ S, me, send, frame, app }); }, Q.busy + 250); }
-  const cheering = !!(mine && LB && LB.cine && cheerUntil > Date.now() && cheerK === LB.k && !inFight && Q.phase === 'turn');
+  const cheering = false; // cheering for others' battles was taken out
   const cheerBox = cheering ? `<div class="cq-cheerp"><p>${ic('megaphone')}Cheer them on</p><div class="cq-btns two"><button class="btn" data-cheer="a" style="--fc:${color(LB.att)}">${esc(fac(LB.att)?.name || '')}</button><button class="btn" data-cheer="d" style="--fc:${color(LB.def)}">${esc(fac(LB.def)?.name || 'Defenders')}</button></div></div>` : '';
   // dice duel: the defenders throw their own dice
   const D = Q.phase === 'turn' && Q.duel, defending = !!(D && fid && D.def === fid), waitingDef = !!(D && fid && D.fid === fid);
@@ -200,7 +200,9 @@ export function vConquest(args) {
     }
     if (!myTurn) return;
     if (Q.step === 'attack' || Q.step === 'fortify') {
-      if (sel.from && targets.includes(id)) sel.to = id;
+      if (id === sel.from) sel = { from: null, to: null };
+      else if (id === sel.to) sel.to = null;
+      else if (sel.from && targets.includes(id)) sel.to = id;
       else if (Q.own[id] === fid && Q.arm[id] > 1) { sel = { from: id, to: null }; count = 0; }
       else return;
       send('csel', sel); buzz(); rerender();
@@ -218,11 +220,11 @@ export function vConquest(args) {
   $$('[data-place]').forEach(b => b.onclick = () => { const n = +b.dataset.place; for (let i = 0; i < n; i++) stack.push(lastTap); send('cplace', { id: lastTap, n }); b.disabled = true; });
   $('#cqtrade') && ($('#cqtrade').onclick = e => { send('ctrade'); e.target.disabled = true; });
   $('#cqhero') && ($('#cqhero').onclick = () => { heroArm = !heroArm; buzz(); rerender(); });
-  $('#cqroll') && ($('#cqroll').onclick = e => { askMotion(); send('cattack', { from: sel.from, to: sel.to, hero: heroArm }); heroArm = false; e.target.disabled = true; buzz(); });
+  $('#cqroll') && ($('#cqroll').onclick = e => { send('cattack', { from: sel.from, to: sel.to, hero: heroArm }); heroArm = false; e.target.disabled = true; buzz(); });
   $('#cqdefroll') && ($('#cqdefroll').onclick = e => { askMotion(); send('cdefroll'); e.currentTarget.disabled = true; buzz(); });
-  if (!shakeDo && $('#cqroll') && !$('#cqroll').disabled) shakeDo = () => $('#cqroll')?.click();
   $('#cqblitz') && ($('#cqblitz').onclick = e => { send('cattack', { from: sel.from, to: sel.to, blitz: true, hero: heroArm }); heroArm = false; e.target.disabled = true; buzz(); });
   $('#cqdone') && ($('#cqdone').onclick = () => send('cendatk'));
+  $('#cqclear') && ($('#cqclear').onclick = () => { sel = { from: null, to: null }; count = 0; send('csel', sel); buzz(); rerender(); });
   $('#cqend') && ($('#cqend').onclick = e => { send('cend'); e.target.disabled = true; });
   const setCount = n => { const r = $('#cqr'); count = Math.max(+r.min, Math.min(+r.max, n)); r.value = count; $('#cqn').textContent = count; const btn = $('#cqmove') || $('#cqfort'); btn.textContent = btn.id === 'cqmove' ? `Move ${count}` : `Move ${count} and end turn`; };
   $$('[data-c]').forEach(b => b.onclick = () => setCount(count + +b.dataset.c));
