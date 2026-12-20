@@ -10,6 +10,7 @@ import { mountWalk } from './walk.js';
 import { mountGSV, mountGPin, gKey } from './gmaps.js';
 import { LABELS } from './world-labels.js';
 import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
+import { vParty, partyKey, partyClock } from './party-phone.js';
 import { vConquest, conquestKey, conquestClock, conquestMission } from './conquest-phone.js';
 
 const app = $('#app');
@@ -17,7 +18,7 @@ const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get(
 let me = (() => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch { return {}; } })();
 if (!me.pid) me.pid = uid(10);
 const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch {} };
-let mp = null, mpRaw = '', cpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
+let mp = null, mpRaw = '', pp = null, ppRaw = '', cpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
 const valid5 = new Set(VALID5.split(' '));
 
 export function startPlayer(code) {
@@ -64,6 +65,7 @@ function onMsg(m) {
   if (m.t === 'who' && m.pid === me.pid) return sendJoin();
   if (m.t === 'midnight') return midnightPhone(m.at);
   if (m.t === 'cpriv') { if (m.to !== me.pid || m.d === cpRaw) return; cpRaw = m.d; try { conquestMission(unhide(m.d)); } catch {} if (S?.phase === 'conquest') render(); return; }
+  if (m.t === 'ppriv') { if (m.to !== me.pid || m.d === ppRaw) return; ppRaw = m.d; try { pp = unhide(m.d); } catch { pp = null; } if (S?.phase === 'party') render(); return; }
   if (m.t === 'mpriv') { if (m.to !== me.pid || m.d === mpRaw) return; mpRaw = m.d; try { mp = unhide(m.d); } catch { mp = null; } if (S?.phase === 'mafia') render(); return; }
   if (m.t !== 'state' || !m.s) return;
   const s = m.s;
@@ -74,6 +76,7 @@ function onMsg(m) {
   joined = true;
   if (LOCAL) window.__player = { S, unhide };
   if (S.phase === 'conquest') conquestClock(S.cq);
+  if (S.phase === 'party') partyClock(S.pg); else if (pp && S.phase === 'lobby') { pp = null; ppRaw = ''; }
   if (S.phase === 'mafia') mafiaClock(S.maf); else if (mp && S.phase === 'lobby') { mp = null; mpRaw = ''; }
   if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; } }
   render();
@@ -86,11 +89,12 @@ function rankOf() {
 }
 function render() {
   const answered = S.answered.includes(me.pid);
-  const key = S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
+  const key = S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null;
   cancelAnimationFrame(barRAF);
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
+  if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
