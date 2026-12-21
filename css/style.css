@@ -1764,3 +1764,11 @@ main.pg{flex:1;display:flex;flex-direction:column;padding:4px clamp(16px,2.5vw,4
   .pmapwrap{min-height:200px}
 }
 .svpinhelp{white-space:normal;text-align:center;max-width:calc(100% - 24px);width:max-content}
+
+/* Spelling Bee on phones: letters appear as tapped, no hint of the word's length */
+.sb-slots.p{min-height:52px;flex-wrap:wrap;justify-content:center}
+.sb-empty{opacity:.55;font-size:15px;align-self:center}
+.sbkb{margin-top:4px}
+.sbkb .key .ic{width:20px;height:20px}
+#psbCheck{display:flex;justify-content:center;gap:8px}
+.sb-slots.p i.f{border:0;background:var(--cream);color:#16130d;border-radius:8px;width:30px;height:40px;animation:pop .2s var(--ease) both}
