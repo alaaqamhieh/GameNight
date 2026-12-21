@@ -17,7 +17,7 @@ export function vMafia({ S, me, mp, send, frame, app }) {
   clearInterval(clockT);
   if (!mp) { app.innerHTML = frame(`<section class="pbody center"><h1 class="ptitle">Mafia is on</h1><p class="muted">Next round ⏳</p><p class="mline-p">${esc(M.line || '')}</p></section>`, 'mafp mnight'); return; }
   const th = themeOf(M.theme), RV = k => roleView(M.theme, k), r = RV(mp.role), who = M.who?.[me.pid] || '', aliveMe = !!M.alive[me.pid], aliveIds = Object.keys(M.alive).filter(id => M.alive[id]);
-  const B = th.roles.mafia, Bs = th.bad;
+  const B = 'Mafia', Bs = 'the Mafia';
   // the role card: your character in the story on top, your secret role underneath (hold to see)
   const card = (open) => `<div class="rcard th-${M.theme} ${open ? 'open' : ''}" style="--rc:${r.color}"><div class="rback"><span class="rbart">${sceneSVG(M.theme, 'night')}</span>${ic('moon', 'big')}<b>Hold to see</b><small>${esc(th.town)}</small></div><div class="rfront">${who ? `<p class="rwho">You are ${esc(who)}</p>` : ''}<span class="ricon">${r.icon}</span><h2>${r.name}</h2><p>${esc(r.blurb)}</p>${mp.mates?.length ? `<p class="mates">Your partners: ${mp.mates.map(m => `<b>${esc(m.name)}</b>${m.alive ? '' : ' (out)'}`).join(', ')}</p>` : mp.role === 'mafia' ? `<p class="mates">You are the only ${esc(B)}. Good luck.</p>` : ''}</div></div>`;
   const peek = `<button class="peekbtn" id="peek">${ic('eye')} Hold to peek at your role</button><div class="peekcard" id="peekcard" hidden>${card(true)}</div>`;
@@ -62,7 +62,7 @@ export function vMafia({ S, me, mp, send, frame, app }) {
   } else if (M.phase === 'end') {
     const won = (M.end.winner === 'mafia') === (mp.role === 'mafia');
     cls = M.end.winner === 'mafia' ? 'mnight' : 'mday';
-    body = `<div class="center"><h1 class="ptitle">${M.end.winner === 'mafia' ? esc(Bs) + ' win' : 'The town wins'}</h1><p class="rbig" style="--rc:${r.color}">You were ${esc(who)}, the ${r.icon} ${r.name}</p><h2>${won ? 'You won!' : 'Better luck next game'}</h2></div>${M.roles ? `<div class="allroles">${Object.entries(M.roles).map(([id, ro]) => `<div><span>${avi(P(id).av)} ${esc(P(id).name)}</span>${roleMini(ro)}</div>`).join('')}</div>` : ''}`;
+    body = `<div class="center"><h1 class="ptitle">${M.end.winner === 'mafia' ? 'The Mafia wins' : 'The town wins'}</h1><p class="rbig" style="--rc:${r.color}">You were ${esc(who)}, the ${r.icon} ${r.name}</p><h2>${won ? 'You won!' : 'Better luck next game'}</h2></div>${M.roles ? `<div class="allroles">${Object.entries(M.roles).map(([id, ro]) => `<div><span>${avi(P(id).av)} ${esc(P(id).name)}</span>${roleMini(ro)}</div>`).join('')}</div>` : ''}`;
   }
   app.innerHTML = frame(`<div class="mpbg">${sceneSVG(M.theme, cls === 'mnight' ? 'night' : 'day')}</div><section class="pbody mafp-body">${body}</section>`, `mafp th-${M.theme} ` + cls);
 

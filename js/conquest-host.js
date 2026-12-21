@@ -949,5 +949,12 @@ export function createConquest(ctx) {
     else { if (!c.paused) return false; if (c.deadline) c.deadline += Date.now() - c.paused; c.paused = 0; }
     ctx.changed(); ctx.render(); return true;
   }
-  return { setupHTML, wireSetup, start, onMsg, pub, render, pushPrivate, hold, get board3d() { return B3; }, flyOver };
+  function toLobby() {
+    const c = C();
+    clearInterval(tick); showTok++; clearTimeout(showT); clearTimeout(repT); replaying = false; clearTimeout(duelT); clearTimeout(cam.back);
+    c.duel = null; c.series = null; c.seriesN = 0; c.phase = 'setup';
+    document.querySelectorAll('.cq-banner').forEach(x => x.remove());
+    ctx.S().phase = 'lobby'; ctx.changed(); ctx.render();
+  }
+  return { setupHTML, wireSetup, start, onMsg, pub, render, pushPrivate, hold, toLobby, get board3d() { return B3; }, flyOver };
 }

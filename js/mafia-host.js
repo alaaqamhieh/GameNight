@@ -10,10 +10,10 @@ import { sceneSVG, splashSVG, roseSVG, music, sting } from './mafia-scenes.js';
 
 // what each role does; names, icons and colours come from the theme
 export const ROLES = {
-  mafia: { team: 'mafia', blurb: t => `Each night, agree with your fellow ${t.roles.mafia.toLowerCase()}s on someone to remove. By day, blend in.` },
+  mafia: { team: 'mafia', blurb: () => 'Each night, agree with the rest of the Mafia on someone to remove. By day, blend in.' },
   doctor: { team: 'town', blurb: () => 'Each night, pick one person to protect. You can pick yourself.' },
-  detective: { team: 'town', blurb: t => `Each night, look into one person and learn if they are a ${t.roles.mafia.toLowerCase()}.` },
-  citizen: { team: 'town', blurb: t => `Find ${t.bad} by talking, watching and voting.` }
+  detective: { team: 'town', blurb: () => 'Each night, look into one person and learn if they are Mafia.' },
+  citizen: { team: 'town', blurb: () => 'Find the Mafia by talking, watching and voting.' }
 };
 export const roleView = (themeKey, role) => { const t = themeOf(themeKey); return { name: t.roles[role], icon: ic(t.icons[role]), color: t.colors[role], blurb: ROLES[role].blurb(t), team: ROLES[role].team }; };
 
@@ -215,7 +215,7 @@ export function createMafia(ctx) {
     const t = T(), mm = M();
     const v = L.victim && ps[L.victim];
     const head = v ? `${esc(v.name)} is gone` : L.saved ? 'A life saved in the night' : 'A quiet night';
-    const sub = v ? `${esc(mm.who[L.victim] || '')}${L.role ? ` · was the ${esc(RV(L.role).name)}` : ''}` : L.saved ? `${esc(t.bad)} struck, but someone stepped in` : 'Everyone wakes up safe';
+    const sub = v ? `${esc(mm.who[L.victim] || '')}${L.role ? ` · was the ${esc(RV(L.role).name)}` : ''}` : L.saved ? 'The Mafia struck, but the Doctor stepped in' : 'Everyone wakes up safe';
     return `<div class="mnews nw-${mm.cfg.theme}"><div class="mast">${esc(t.paper)}<small>Day ${mm.day}</small></div>${v ? `<div class="mvictim">${mm.cfg.blood ? splashSVG(L.seed) : roseSVG()}<span class="av huge">${avi(v.av)}</span></div>` : `<div class="mvictim safe">${ic(L.saved ? 'heart' : 'moon', 'big')}</div>`}<h1>${head}</h1><p class="sub">${sub}</p><p class="story">${esc(mm.line)}</p></div>`;
   }
   // the vote, counted one ballot at a time: each voter's picture drops in next to the person they chose
@@ -294,5 +294,6 @@ export function createMafia(ctx) {
     else if (mm.phase === 'vote' && el) { el.textContent = `${Object.keys(mm.votes).length}/${alive().length} voted`; }
     if (mm.phase === 'deal' || mm.phase === 'vote') ctx.render();
   }
-  return { setupHTML, wireSetup, start, onMsg, pub: () => ({ ...pub(), leftMs: leftMs() }), pushPrivate, render, speak: t => speak(t) };
+  function toLobby() { clearInterval(tick); music(null, false); hush(); const mm = M(); mm.phase = 'setup'; mm.deadline = 0; mm.paused = 0; ctx.S().phase = 'lobby'; ctx.changed(); ctx.render(); }
+  return { setupHTML, wireSetup, start, onMsg, pub: () => ({ ...pub(), leftMs: leftMs() }), pushPrivate, render, toLobby, speak: t => speak(t) };
 }
