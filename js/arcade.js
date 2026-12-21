@@ -18,7 +18,9 @@ const rnd = (a, b) => a + RNG() * (b - a);
 
 // tiny tone maker, so every tap can make a sound without any audio files
 let AC = null;
+let quietN = 0; // demos that play themselves make no sound
 function tone(freq, ms = 90, type = 'triangle', vol = .08) {
+  if (quietN > 0) return;
   try {
     AC ||= new (window.AudioContext || window.webkitAudioContext)();
     const o = AC.createOscillator(), g = AC.createGain();
@@ -60,6 +62,7 @@ const GAMES = {
         else { perfect = 0; const cut = cur.x < top.x ? { x: cur.x, w: top.x - cur.x } : { x: top.x + top.w, w: cur.x + cur.w - top.x - top.w }; chunks.push({ ...cut, y: yOf(blocks.length), vy: 0 }); cur = { ...cur, x: a, w: b - a }; tone(SCALE[score % 5], 90); }
         blocks.push({ x: cur.x, w: cur.w }); score++; speed = Math.min(420, speed * 1.045); next();
       },
+      bot() { if (over) return null; const top = blocks[blocks.length - 1]; return Math.abs(cur.x - top.x) < 7 ? { tap: [.5, .55] } : null; },
       draw(c, t) {
         sky(c, t);
         const col = i => `hsl(${42 - (i * 7) % 120},${60 + (i % 3) * 8}%,${58 + (i % 2) * 6}%)`;
@@ -92,6 +95,7 @@ const GAMES = {
         if (obs.some(o => box.x < o.x + o.w && box.x + box.w > o.x && box.y < o.y + o.h && box.y + box.h > o.y)) { over = true; tone(120, 320, 'sawtooth'); }
       },
       liveSwipe: true,
+      bot() { if (over) return null; const o = obs.find(q => q.x + q.w > PX); if (!o) return null; const d = o.x - PX; if (!o.bat && d > 30 && d < 40 + speed * .2 && p.y >= G - p.h - 1) return { swipe: 'up' }; if (o.bat && d > 0 && d < 30 + speed * .18 && p.h > 30) return { swipe: 'down' }; return null; },
       jump() { if (!over && p.y >= G - p.h - 1) { p.vy = -900; tone(SCALE[3], 70); } },
       down() {},
       tap() { this.jump(); },
@@ -127,6 +131,7 @@ const GAMES = {
         const miss = tiles.find(k => !k.hit && k.y > H); if (miss) { over = true; flash = { lane: miss.lane, y: H - TH }; tone(130, 320, 'sawtooth'); }
         tiles = tiles.filter(k => k.y < H + TH * 2);
       },
+      bot() { if (over) return null; const low = tiles.filter(k => !k.hit).sort((a, b) => b.y - a.y)[0]; return low && low.y > H * .4 ? { tap: [(low.lane * LW + LW / 2) / W, Math.min(.97, (low.y + TH / 2) / H)] } : null; },
       down(x, y) {
         if (over) return;
         const lane = Math.min(3, Math.floor(x / LW)), low = tiles.filter(k => !k.hit).sort((a, b) => b.y - a.y)[0];
@@ -157,6 +162,7 @@ const GAMES = {
         if (b.y < r || b.y > H - 30 - r || posts.some(p => BX + r > p.x && BX - r < p.x + PW && (b.y - r < p.g || b.y + r > p.g + p.gap))) { over = true; tone(120, 320, 'sawtooth'); }
       },
       down() { if (over) return; started = true; b.vy = -430; tone(SCALE[5], 50, 'sine', .05); },
+      bot() { if (over) return null; if (!started) return { tap: [.5, .5] }; const p = posts.find(q => q.x + PW > BX - 14), aim = p ? p.g + p.gap * .62 : H / 2; return b.y > aim && b.vy > -60 ? { tap: [.5, .5] } : null; },
       draw(c, t, X = {}) {
         sky(c, t * 10);
         posts.forEach(p => {
@@ -221,6 +227,7 @@ const GAMES = {
         items = items.filter(o => o.y < H + 40 && !(o.coin && o.done));
       },
       down(x) { if (over) return; lane = Math.max(0, Math.min(2, lane + (x < W / 2 ? -1 : 1))); tone(SCALE[lane + 2], 40, 'sine', .04); },
+      bot() { if (over) return null; const danger = l => items.some(o => !o.coin && !o.done && o.l === l && o.y > PY - 240 && o.y < PY + 10); if (!danger(lane)) return null; const ok = [lane - 1, lane + 1].filter(l => l >= 0 && l <= 2 && !danger(l)); return ok.length ? { tap: [ok[0] < lane ? .2 : .8, .7] } : null; },
       swipe(d) { if (over) return; if (d === 'left') lane = Math.max(0, lane - 1); if (d === 'right') lane = Math.min(2, lane + 1); },
       draw(c, t, X = {}) {
         sky(c, t * 6); c.strokeStyle = '#ffffff14'; c.setLineDash([16, 18]); c.lineDashOffset = -t * speed;
@@ -239,7 +246,8 @@ const GAMES = {
 };
 
 // Runs a game on a canvas. Every run that ends reports its score; tap again to play another run.
-export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed = 0, color = GOLD, ghosts = () => [], onPos, canStart = () => true, stopAt = () => 0 } = {}) {
+export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed = 0, color = GOLD, ghosts = () => [], onPos, canStart = () => true, stopAt = () => 0, quiet = false } = {}) {
+  if (quiet) quietN++;
   const c = cv.getContext('2d'); RNG = seed ? mulberry(seed) : Math.random; let g = GAMES[kind](); g.init(); let state = 'intro', posAt = 0, t = 0, last = performance.now(), raf = 0, endedAt = 0, sx = 0, sy = 0, swiped = false;
   const fit = () => { const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.width * H / W * d); };
   fit();
@@ -270,7 +278,7 @@ export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed 
   };
   raf = requestAnimationFrame(loop);
   addEventListener('resize', fit);
-  return { get playing() { return state === 'play'; }, stop() { cancelAnimationFrame(raf); removeEventListener('resize', fit); cv.onpointerdown = cv.onpointerup = cv.onpointermove = null; } };
+  return { bot: () => state === 'play' ? g.bot?.() : { tap: [.5, .5] }, get playing() { return state === 'play'; }, stop() { cancelAnimationFrame(raf); removeEventListener('resize', fit); cv.onpointerdown = cv.onpointerup = cv.onpointermove = null; if (quiet) quietN--; } };
 }
 function veil(c, big, small) {
   c.fillStyle = '#0b0b0fcc'; c.fillRect(0, 0, W, H);

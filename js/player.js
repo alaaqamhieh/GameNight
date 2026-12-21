@@ -8,6 +8,7 @@ import { playLine } from './narrator.js';
 import { applyOp, miniLayout } from './puzzles.js';
 import { ARCADE, isArcade, mountArcade } from './arcade.js';
 import { HOWTO, howHTML } from './howto.js';
+import { mountDemo, LIKE } from './demo.js';
 import { LIVE, isLive } from './live-host.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
@@ -99,7 +100,7 @@ function render() {
   const answered = S.answered.includes(me.pid);
   const key = S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
-  viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null;
+  viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null; pDemoStop?.(); pDemoStop = null;
   cancelAnimationFrame(barRAF);
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
@@ -145,9 +146,16 @@ function vLobby() {
   lobbyCount();
 }
 function lobbyCount() { const el = $('#lcount'); if (el) el.textContent = `${S.players.length} player${S.players.length === 1 ? '' : 's'} here`; }
+let pDemoStop = null;
 function vIntro() {
-  const r = S.round;
-  app.innerHTML = frame(`<section class="pbody center intro-p">${badge(r.type, 64)}<p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="ptitle">${esc(r.name)}</h1>${HOWTO[r.type] ? howHTML(r.type, true) : `<p>${esc(r.blurb)}</p>${r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}`}</section>`, 'tint-' + r.type);
+  const r = S.round, like = LIKE[r.type], practice = isArcade(r.type);
+  pDemoStop?.(); pDemoStop = null; arcGame?.stop(); arcGame = null;
+  app.innerHTML = frame(`<section class="pbody center intro-p">${badge(r.type, 48)}<p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="ptitle">${esc(r.name)}</h1>
+    ${like ? `<p class="i2-like sm">${esc(like)}</p>` : `<p>${esc(r.blurb)}</p>`}
+    ${practice ? `<div class="practice"><p class="kicker">Practice run, it doesn't count</p><canvas id="parc" class="arc" aria-label="Practice ${esc(r.name)}"></canvas></div>` : like ? `<div class="i2-demo sm" id="pdemo"></div>` : ''}
+    ${HOWTO[r.type] ? howHTML(r.type, true) : r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}</section>`, 'tint-' + r.type);
+  if (practice) { const pal = S.pal || ['#e9c46a'], idx = S.players.findIndex(p => p.id === me.pid); arcGame = mountArcade(r.type, $('#parc'), { seed: 99, color: pal[Math.max(0, idx) % pal.length] }); }
+  else if (like) pDemoStop = mountDemo(r.type, $('#pdemo'), { small: true });
 }
 function vLocked() {
   app.innerHTML = frame(`<section class="pbody center"><div class="lockedin"><div class="check"></div><h2>Locked in</h2>${local.shown ? `<p class="muted">${esc(local.shown)}</p>` : ''}<p class="muted small">Eyes on the TV.</p><button class="btn ghost" id="unlock">Change my answer</button></div></section>`, 'tint-' + S.q.type);
