@@ -404,18 +404,28 @@ function trailUI(q) {
   const own = {}; T.found.forEach(k => T.words[k][1].forEach(i => own[i] = T.words[k][2] ? 'sp' : 'w' + (k % 6)));
   const hint = new Set(T.hints.filter(k => !T.found.includes(k)).flatMap(k => T.words[k][1]));
   const pos = i => [(i % 6) * 60 + 30, Math.floor(i / 6) * 60 + 30];
-  const lines = T.found.map(k => `<polyline class="${T.words[k][2] ? 'sp' : 'w'}" points="${T.words[k][1].map(i => pos(i).join(',')).join(' ')}"/>`).join('') + (T.sel.length > 1 ? `<polyline class="cur" points="${T.sel.map(i => pos(i).join(',')).join(' ')}"/>` : '');
+  const lines = T.found.map(k => `<polyline class="${T.words[k][2] ? 'sp' : 'w'}" points="${T.words[k][1].map(i => pos(i).join(',')).join(' ')}"/>`).join('');
   const spFound = T.found.some(k => T.words[k][2]);
   return `<p class="kicker center">${esc(q.clue)}</p>
     <p class="tr-count">${T.found.length} of ${T.words.length} words${spFound ? ` · ${ic('star')} theme word found` : ''}</p>
     <div class="tr-cur ${T.sel.length ? '' : 'msg'}" id="trcur">${T.sel.length ? esc(T.sel.map(i => q.grid[i]).join('')) : esc(T.msg || (T.done ? 'All found! Eyes on the TV.' : 'Drag across letters, or tap them one by one'))}</div>
-    <div class="trg ph" id="trg"><svg viewBox="0 0 360 480" aria-hidden="true">${lines}</svg>${[...q.grid].map((ch, i) => `<button class="${own[i] || ''} ${T.sel.includes(i) ? 'on' : ''} ${hint.has(i) ? 'hint' : ''}" data-i="${i}" ${own[i] || T.done ? 'disabled' : ''}>${ch}</button>`).join('')}</div>
+    <div class="trg ph" id="trg"><svg viewBox="0 0 360 480" aria-hidden="true"><defs><marker id="trarrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.2" markerHeight="2.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e9c46a"/></marker></defs>${lines}</svg>${[...q.grid].map((ch, i) => `<button class="${own[i] || ''} ${T.sel.includes(i) ? 'on' : ''} ${hint.has(i) ? 'hint' : ''}" data-i="${i}" ${own[i] || T.done ? 'disabled' : ''}>${ch}</button>`).join('')}</div>
     ${T.done ? '' : `<div class="row gap"><button class="btn ghost" id="trhint" ${T.hints.length >= 3 ? 'disabled' : ''}>${ic('lightbulb')}Hint (${3 - T.hints.length} left)</button><button class="btn ghost" id="trclr" ${T.sel.length ? '' : 'disabled'}>Clear</button><button class="btn full" id="trok" ${T.sel.length >= 3 ? '' : 'disabled'}>Check</button></div>`}`;
 }
 function trailWire(q) {
   const T = local.tr, grid = $('#trg'); if (!grid || T.done) return;
   const redraw = () => { $('.pbody').innerHTML = trailUI(q); trailWire(q); };
-  const soft = () => { $$('[data-i]', grid).forEach(b => b.classList.toggle('on', T.sel.includes(+b.dataset.i))); const c = $('#trcur'); if (c) { c.textContent = T.sel.map(i => q.grid[i]).join('') || ' '; c.classList.remove('msg'); } };
+  const pos = i => [(i % 6) * 60 + 30, Math.floor(i / 6) * 60 + 30];
+  // live path: a line through the picked letters with an arrow showing which way the word runs
+  const soft = () => {
+    $$('[data-i]', grid).forEach(b => { const k = T.sel.indexOf(+b.dataset.i); b.classList.toggle('on', k >= 0); b.classList.toggle('first', k === 0); b.classList.toggle('last', k > 0 && k === T.sel.length - 1); });
+    const svg = $('svg', grid); svg.querySelector('.cur')?.remove(); svg.querySelector('.curdot')?.remove();
+    if (T.sel.length) { const ns = 'http://www.w3.org/2000/svg';
+      const dot = document.createElementNS(ns, 'circle'); const [x0, y0] = pos(T.sel[0]); dot.setAttribute('cx', x0); dot.setAttribute('cy', y0); dot.setAttribute('r', 13); dot.setAttribute('class', 'curdot'); svg.append(dot);
+      if (T.sel.length > 1) { const pl = document.createElementNS(ns, 'polyline'); pl.setAttribute('points', T.sel.map(i => pos(i).join(',')).join(' ')); pl.setAttribute('class', 'cur'); pl.setAttribute('marker-end', 'url(#trarrow)'); svg.append(pl); } }
+    const c = $('#trcur'); if (c) { c.textContent = T.sel.map(i => q.grid[i]).join('') || ' '; c.classList.remove('msg'); }
+  };
+  soft();
   const add = i => { if (T.found.some(k => T.words[k][1].includes(i))) return; const last = T.sel[T.sel.length - 1]; if (T.sel[T.sel.length - 2] === i) T.sel.pop(); else if (!T.sel.includes(i) && (last === undefined || trAdj(last, i))) { T.sel.push(i); navigator.vibrate?.(5); } soft(); };
   const check = () => {
     const word = T.sel.map(i => q.grid[i]).join(''), k = T.words.findIndex((w, j) => !T.found.includes(j) && w[1].length === T.sel.length && w[1].every((c, x) => c === T.sel[x]));

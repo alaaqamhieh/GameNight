@@ -1900,3 +1900,8 @@ main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 .lbtn{border-radius:24px;border:1px solid var(--line);background:#ffffff0d;color:var(--gold);display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .lbtn .ic,.lbtn svg{width:64px;height:64px}
 .lbtn.on{background:#e9c46a;color:#16130d}
+.trg svg .cur{stroke:#e9c46a;stroke-width:20}
+.trg svg .curdot{fill:#e9c46a}
+.trg>button.on{background:#e9c46a;color:#16130d;transform:scale(1.08);transition:transform .08s}
+.trg>button.first{box-shadow:0 0 0 3px #f3ead7}
+.trg>button.last{background:#f3ead7;box-shadow:0 0 0 4px #e9c46a88}
