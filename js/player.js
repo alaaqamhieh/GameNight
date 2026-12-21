@@ -5,6 +5,7 @@ import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
 import { playLine } from './narrator.js';
+import { applyOp } from './puzzles.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
 import { mountGSV, mountGPin, gKey, keyReady } from './gmaps.js';
@@ -96,7 +97,7 @@ function render() {
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
-  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
+  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
 // Full screen on phones. Android and most browsers allow it after a tap; iPhone Safari does not,
@@ -185,6 +186,8 @@ function vQ() {
   if (t === 'spell') body = spellUI(q);
   if (t === 'groups') body = groupsUI();
   if (t === 'wheel') body = wheelUI();
+  if (t === 'sudoku') body = sudokuUI(q);
+  if (t === 'target') body = targetUI(q);
   try { pWalk?.destroy(); } catch {} pWalk = null;
   app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv');
   runBar();
@@ -206,6 +209,8 @@ function vQ() {
   if (t === 'spell') spellWire(q, answer);
   if (t === 'groups') groupsWire();
   if (t === 'wheel') wheelWire();
+  if (t === 'sudoku') sudokuWire(q);
+  if (t === 'target') targetWire(q, answer);
   const inp = $('#num') || $('#txt'); inp && setTimeout(() => inp.focus(), 50);
 }
 
@@ -379,12 +384,85 @@ function lockWire() {
   document.onkeydown = e => { if (S?.q?.type !== 'lock') return; if (e.key === 'Enter') press('enter'); else if (e.key === 'Backspace') press('del'); else if (/^[a-z]$/i.test(e.key)) press(e.key.toLowerCase()); };
 }
 
+// ---------- sudoku ----------
+function sudokuUI(q) {
+  const n = q.n, [br, bc] = n === 6 ? [2, 3] : [3, 3];
+  const D = local.su ||= { g: [...q.puz].map(Number), sel: -1, mistakes: 0, done: false, sol: [...unhide(q.k)].map(Number), bad: -1 };
+  const left = d => n - D.g.filter(v => v === d).length;
+  const selV = D.sel >= 0 ? D.g[D.sel] : 0, sr = Math.floor(D.sel / n), sc = D.sel % n;
+  const box = i => Math.floor(Math.floor(i / n) / br) * 10 + Math.floor((i % n) / bc);
+  const cells = D.g.map((v, i) => {
+    const r = Math.floor(i / n), c = i % n, given = q.puz[i] !== '0';
+    const peer = D.sel >= 0 && (r === sr || c === sc || box(i) === box(D.sel));
+    const cls = [given ? 'gv' : v ? 'fl' : '', i === D.sel ? 'sel' : '', peer && i !== D.sel ? 'peer' : '', selV && v === selV ? 'same' : '', i === D.bad ? 'bad' : '', (c + 1) % bc === 0 && c < n - 1 ? 'br' : '', (r + 1) % br === 0 && r < n - 1 ? 'bb' : ''].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-c="${i}" aria-label="Row ${r + 1} column ${c + 1}${v ? ', ' + v : ', empty'}">${v || ''}</button>`;
+  }).join('');
+  const pad = Array.from({ length: n }, (_, k) => k + 1).map(d => `<button class="sdkey" data-d="${d}" ${left(d) ? '' : 'disabled'}><b>${d}</b><small>${left(d) || ''}</small></button>`).join('');
+  const empty = D.g.filter(v => !v).length;
+  return `<p class="kicker center">Sudoku · ${empty ? `${empty} to go` : 'solved'}${D.mistakes ? ` · ${D.mistakes} slip${D.mistakes > 1 ? 's' : ''}` : ''}</p>
+    <div class="sdk ph n${n}" style="--n:${n}">${cells}</div>
+    ${D.done ? `<p class="lmsg center">${ic('check')} Solved! Eyes on the TV.</p>` : `<p class="lmsg center" id="sdmsg">${D.sel < 0 ? 'Tap an empty square' : D.g[D.sel] ? 'Pick an empty square' : 'Now tap a number'}</p><div class="sdpad" style="--n:${n}">${pad}</div>`}`;
+}
+function sudokuWire(q) {
+  const D = local.su, redraw = () => { $('.pbody').innerHTML = sudokuUI(q); sudokuWire(q); };
+  $$('[data-c]').forEach(b => b.onclick = () => { D.sel = +b.dataset.c; D.bad = -1; redraw(); });
+  $$('[data-d]').forEach(b => b.onclick = () => {
+    if (D.done || D.sel < 0 || D.g[D.sel]) return;
+    const d = +b.dataset.d;
+    if (D.sol[D.sel] === d) { D.g[D.sel] = d; D.bad = -1; navigator.vibrate?.(8); }
+    else { D.mistakes++; D.bad = D.sel; fx.sound('wrong'); navigator.vibrate?.([40, 40, 40]); }
+    const filled = D.g.filter((v, i) => v && q.puz[i] === '0').length;
+    D.done = D.g.every(Boolean);
+    const prog = { filled, mistakes: D.mistakes, solved: D.done };
+    send(D.done ? 'ans' : 'prog', D.done ? { a: prog } : { p: prog });
+    if (D.done) fx.burst();
+    redraw();
+    if (D.bad >= 0) { const m = $('#sdmsg'); if (m) m.textContent = `${d} doesn't go there`; }
+  });
+}
+
+// ---------- number target ----------
+function targetUI(q) {
+  const T = local.tg ||= { tiles: q.nums.map((v, i) => ({ v, id: i })), sel: null, op: null, hist: [], steps: [], msg: '', nid: 100 };
+  const best = T.tiles.reduce((b, t) => Math.abs(t.v - q.target) < Math.abs(b.v - q.target) ? t : b, T.tiles[0]);
+  const d = Math.abs(best.v - q.target);
+  return `<p class="kicker center">Make this number</p><p class="tg-target ph">${q.target}</p>
+    <div class="tg-tiles">${T.tiles.map(t => `<button class="tg-tile ${T.sel === t.id ? 'on' : ''} ${t.id >= 100 ? 'made' : ''}" data-t="${t.id}">${t.v}</button>`).join('')}</div>
+    <div class="tg-ops">${['+', '-', '×', '÷'].map(o => `<button class="tg-op ${T.op === o ? 'on' : ''}" data-op="${o}" ${T.sel === null ? 'disabled' : ''} aria-label="${{ '+': 'plus', '-': 'minus', '×': 'times', '÷': 'divided by' }[o]}">${o === '-' ? '−' : o}</button>`).join('')}</div>
+    <p class="lmsg center" id="tgmsg">${esc(T.msg || (T.sel === null ? 'Tap a number to start' : T.op ? 'Now tap another number' : 'Now tap a sign'))}</p>
+    ${T.steps.length ? `<ol class="tg-steps ph">${T.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+    <div class="row gap"><button class="btn ghost" id="tgundo" ${T.hist.length ? '' : 'disabled'}>${ic('undo-2')}Undo</button><button class="btn ghost" id="tgreset" ${T.hist.length ? '' : 'disabled'}>Start over</button></div>
+    <button class="btn big full" id="tglock">${ic('check')}Lock in ${best.v}${d ? ` (${d} away)` : ''}</button>`;
+}
+function targetWire(q, answer) {
+  const T = local.tg, redraw = () => { $('.pbody').innerHTML = targetUI(q); targetWire(q, answer); };
+  const lockIn = v => answer({ v, steps: T.steps }, `${v}${v === q.target ? ' · exact!' : ` · ${Math.abs(v - q.target)} away`}`);
+  $$('[data-t]').forEach(b => b.onclick = () => {
+    const id = +b.dataset.t, t = T.tiles.find(x => x.id === id); T.msg = '';
+    if (T.sel === null || T.sel === id) { T.sel = T.sel === id ? null : id; T.op = null; return redraw(); }
+    if (!T.op) { T.sel = id; return redraw(); }
+    const a = T.tiles.find(x => x.id === T.sel), v = applyOp(a.v, T.op, t.v);
+    if (!Number.isInteger(v) || v < 0) { T.msg = T.op === '÷' ? "That doesn't divide evenly" : 'That goes below zero'; T.op = null; fx.sound('wrong'); return redraw(); }
+    T.hist.push({ tiles: T.tiles.map(x => ({ ...x })), steps: [...T.steps] });
+    const nt = { v, id: T.nid++ };
+    T.tiles = T.tiles.filter(x => x.id !== a.id).map(x => x.id === t.id ? nt : x);
+    T.steps.push(`${a.v} ${T.op === '-' ? '−' : T.op} ${t.v} = ${v}`);
+    T.sel = nt.id; T.op = null; navigator.vibrate?.(10);
+    if (v === q.target) { fx.burst(); return lockIn(v); }
+    redraw();
+  });
+  $$('[data-op]').forEach(b => b.onclick = () => { T.op = T.op === b.dataset.op ? null : b.dataset.op; T.msg = ''; redraw(); });
+  $('#tgundo').onclick = () => { const h = T.hist.pop(); if (h) { T.tiles = h.tiles; T.steps = h.steps; T.sel = null; T.op = null; T.msg = ''; } redraw(); };
+  $('#tgreset').onclick = () => { const h = T.hist[0]; if (h) { T.tiles = h.tiles; T.steps = []; T.hist = []; T.sel = null; T.op = null; T.msg = ''; } redraw(); };
+  $('#tglock').onclick = () => { const best = T.tiles.reduce((b, t) => Math.abs(t.v - q.target) < Math.abs(b.v - q.target) ? t : b, T.tiles[0]); lockIn(best.v); };
+}
+
 // ---------- four by four ----------
 function groupsUI() {
   local.g ||= { left: shuffle(S.q.words), sel: [], found: [], mistakes: 0, done: false, key: unhide(S.q.k) };
   const G = local.g;
   const bands = G.found.map(i => `<div class="gband g${i}"><b>Group ${G.found.indexOf(i) + 1}</b><span>${G.key[i].map(esc).join(', ')}</span></div>`).join('');
-  return `<div class="gfound">${bands}</div>${G.done ? `<p class="lmsg">${G.found.length === 4 ? 'All four groups!' : 'Out of tries'}</p><p class="muted center small">Done! 📺</p>`
+  return `<div class="gfound">${bands}</div>${G.done ? `<p class="lmsg">${G.found.length === 4 ? 'All four groups!' : 'Out of tries'}</p><p class="muted center small">Done. Eyes on the TV.</p>`
     : `<div class="ggrid">${G.left.map(w => `<button class="gtile ${G.sel.includes(w) ? 'on' : ''}" data-w="${esc(w)}"><span>${esc(w)}</span></button>`).join('')}</div>
     <div class="gmeta"><span>Mistakes left</span>${[0, 1, 2, 3].map(i => `<i class="${i < 4 - G.mistakes ? 'on' : ''}"></i>`).join('')}</div><p class="lmsg" id="gmsg"></p>
     <div class="row gap"><button class="btn ghost" id="gshuf">Shuffle</button><button class="btn ghost" id="gclr">Clear</button><button class="btn full" id="gsub" ${G.sel.length === 4 ? '' : 'disabled'}>Submit</button></div>`}`;
