@@ -25,9 +25,11 @@ export const ROUNDS = {
   lock: { name: 'Letter Lock', blurb: 'Guess the word in 6 tries.', dur: 150, n: 1 },
   groups: { name: 'Four by Four', blurb: 'Find the 4 groups.', dur: 180, n: 1 },
   wheel: { name: 'Letter Wheel', blurb: 'Use the middle letter.', dur: 120, n: 1 },
+  sudoku: { name: 'Sudoku', blurb: 'Fill the grid. Every number once per row, column and box.', dur: 240, n: 1 },
+  target: { name: 'Number Target', blurb: 'Combine the numbers to hit the target.', dur: 90, n: 4 },
   spell: { name: 'Spelling Bee', blurb: 'Hear it. Spell it.', dur: 40, n: 5 },
   whos: { name: "Who's That?", blurb: 'Whose fun fact?', dur: 25, n: 6 },
-  buzz: { name: 'Buzz In', blurb: 'First to buzz answers.', dur: 0, n: 6 },
+  buzz: { name: 'Buzz In', blurb: 'First to buzz answers.', dur: 0, n: 6, off: true }, // the host had to judge it, so it is retired
   song: { name: 'Guess the Song', blurb: 'Clips get longer. Guess early!', dur: 0, n: 6 },
   clues: { name: 'Clue Climb', blurb: 'Guess early, score big.', dur: 50, n: 5 },
   street: { name: 'Street Scout', blurb: 'Walk around. Where are you?', dur: 90, n: 5 },
@@ -38,7 +40,7 @@ export const SONG_CLIPS = [1, 2, 4, 7, 11, 16];
 export const EARLY = [1, .85, .7, .6, .5];
 
 // Small drawn badge per round (no emoji)
-const ROUND_ICON = { spell: 'volume-2', trivia: 'circle-help', hilo: 'arrow-up-down', ballpark: 'target', pin: 'map-pin', emoji: 'smile', gibberish: 'message-circle', lock: 'lock', groups: 'layout-grid', wheel: 'hexagon', whos: 'users-round', buzz: 'bell', song: 'music', clues: 'list-ordered', street: 'footprints', culture: 'globe' };
+const ROUND_ICON = { sudoku: 'grid-3x3', target: 'calculator', spell: 'volume-2', trivia: 'circle-help', hilo: 'arrow-up-down', ballpark: 'target', pin: 'map-pin', emoji: 'smile', gibberish: 'message-circle', lock: 'lock', groups: 'layout-grid', wheel: 'hexagon', whos: 'users-round', buzz: 'bell', song: 'music', clues: 'list-ordered', street: 'footprints', culture: 'globe' };
 export function badge(type, size = 64) {
   return `<span class="rbadge" style="width:${size}px;height:${size}px">${ic(ROUND_ICON[type] || 'star')}</span>`;
 }

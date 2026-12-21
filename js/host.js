@@ -1,11 +1,12 @@
 // Host screen: runs the game, owns the state, shows the big screen.
 import { connect, LOCAL } from './net.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
 import { SPELL, spellLine } from './content-spell.js';
 import { hiloImage } from './hilo-img.js';
+import { makeSudoku, makeTarget, SUDOKU_LEVELS, targetPts } from './puzzles.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
 import { MAP } from './world.js';
@@ -32,6 +33,7 @@ const PRESETS = {
   ],
   quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
+  puzzles: [{ type: 'sudoku', n: 1, level: 'easy' }, { type: 'target', n: 4, level: 'ladder' }, { type: 'groups', n: 1 }, { type: 'lock', n: 1 }, { type: 'wheel', n: 1 }],
   words: [{ type: 'spell', n: 5 }, { type: 'lock', n: 1 }, { type: 'groups', n: 1 }, { type: 'wheel', n: 1 }, { type: 'gibberish', n: 6 }, { type: 'emoji', n: 6 }]
 };
 
@@ -73,6 +75,7 @@ function resumePrompt(saved) {
 function begin(state) {
   S = state;
   if (state.voice) setVoice(state.voice);
+  if (Array.isArray(S.plan)) S.plan = S.plan.filter(r => ROUNDS[r.type] && !ROUNDS[r.type].off);
   S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.maf.cfg = { ...mafiaDefaults().cfg, ...S.maf.cfg }; S.cq ||= conquestDefaults(); { const d = partyDefaults(); S.pg ||= d; for (const k of Object.keys(PARTY)) S.pg[k] = { ...d[k], ...S.pg[k] }; if (S.phase === 'party' && !S.pg.run) S.phase = 'lobby'; } if (S.cq.cfg && !S.cq.cfg.rules2) classicCfg(S.cq.cfg);
   window.__code = () => S.code;
   save();
@@ -181,6 +184,8 @@ async function buildRound(r) {
     case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
     case 'gibberish': { const own = C.gibberish || []; const pool = r.ownOnly && own.length ? own : [...GIBBERISH, ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
     case 'lock': return take('lock', LOCK_WORDS).map(w => ({ word: w }));
+    case 'sudoku': return Array.from({ length: n }, () => makeSudoku(r.level || 'easy'));
+    case 'target': return Array.from({ length: n }, (_, i) => makeTarget(r.level && r.level !== 'ladder' ? r.level : ['easy', 'medium', 'hard'][Math.min(2, Math.floor(i * 3 / Math.max(1, n)))]));
     case 'spell': {
       // one word per step, getting harder; only words whose voice is recorded, since the round is all about hearing them
       await voiceReady();
@@ -300,7 +305,7 @@ function nextQ() {
   hush();
   S.qi++;
   if (S.qi >= S.qs.length) { S.phase = 'board'; S.q = null; S.reveal = null; changed(); render(); fx.sound('board'); return; }
-  const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: ROUNDS[type].dur };
+  const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: Q.dur || ROUNDS[type].dur };
   const P = {
     trivia: () => ({ text: Q.text, choices: Q.choices, cat: Q.cat, level: Q.level }),
     hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label, ai: Q.a.img?.src || '', bi: Q.b.img?.src || '' }),
@@ -309,6 +314,8 @@ function nextQ() {
     emoji: () => ({ emo: Q.emo, hint: Q.hint }),
     gibberish: () => ({ gib: Q.gib }),
     lock: () => ({ k: hide(Q.word) }),
+    sudoku: () => ({ n: Q.n, puz: Q.puz, k: hide(Q.sol), level: Q.level }),
+    target: () => ({ nums: Q.nums, target: Q.target, level: Q.level }),
     // phones get the recorded files by name, never the word or the sentence as text
     spell: () => ({ k: hide(Q.word), tier: Q.tier, len: Q.dash ? [...Q.word].length : 0, wf: lineFile(spellLine(Q.word)), df: lineFile(Q.def), sf: lineFile(Q.sent), db: blankWord(Q.def, Q.word), sb: blankWord(Q.sent, Q.word) }),
     groups: () => ({ words: Q.words, k: hide(Q.groups.map(g => g.slice(1))) }),
@@ -345,6 +352,8 @@ function doReveal() {
     if (type === 'spell' && (a || S.prog[p.id])) { const g = a?.a || S.prog[p.id]; (extra.tries ||= {})[p.id] = (g.seen || [g.w]).filter(Boolean).slice(0, 12); }
     if (type === 'spell' && !a && S.prog[p.id]) { const g = S.prog[p.id]; txt = `${g.tries || 0} ${g.tries === 1 ? 'try' : 'tries'}, not solved`; }
     if (type === 'spell' && a) { ok = spellNorm(a.a.w) === spellNorm(Q.word); const hint = 1 - .2 * (a.a.hints || 0), miss = Math.max(.4, 1 - .15 * ((a.a.tries || 1) - 1)); pts = ok ? Math.round((300 + 100 * Q.tier + speedPts(a.ms, dur) * .6) * hint * miss) : 0; txt = ok ? `${a.a.tries > 1 ? `in ${a.a.tries} tries` : 'first try'}${a.a.hints ? ` · ${a.a.hints} hint${a.a.hints > 1 ? 's' : ''}` : ''}` : `${a.a.tries || 0} tries`; }
+    if (type === 'sudoku') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; const of = [...Q.puz].filter(c => c === '0').length; pts = ok ? Math.max(250, 500 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .5) - 25 * (g.mistakes || 0)) : Math.round(300 * (g.filled || 0) / of); txt = ok ? `solved${g.mistakes ? ` · ${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ', no slips'}` : `${g.filled || 0} of ${of} squares`; } }
+    if (type === 'target' && a) { const v = +a.a.v, d = Math.abs(v - Q.target); ok = d === 0; pts = targetPts(v, Q.target, a.ms, dur); txt = `${v}${d ? ` · ${d} away` : ' · exact'}`; }
     if (type === 'groups') { const g = a?.a || S.prog[p.id]; if (g) { ok = g.found === 4; pts = g.found * 150 + (ok ? 200 + (4 - g.mistakes) * 50 : 0); txt = `${g.found} of 4 groups`; } }
     if (type === 'wheel') { const g = a?.a || S.prog[p.id]; if (g) { const words = (g.words || []).filter(w => Q.w.includes(w)); pts = words.reduce((s, w) => s + wheelPts(w), 0) * 25; ok = pts > 0; txt = `${words.length} words`; } }
     if (a || pts || S.prog[p.id]) res[p.id] = { pts, ok, txt };
@@ -352,7 +361,7 @@ function doReveal() {
   if (type === 'ballpark') Object.assign(res, ballparkRank(Q.ans));
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
   text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => Q.unit === 'year' ? String(v) : `${fmt(v)} ${Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
-    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]();
+    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]();
   if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
   songAuto = false; songHalt(); stopSong();
   if (type === 'hilo') extra.correct = Q.correct;
@@ -532,15 +541,15 @@ function renderLineupChips() {
 function summary(r) {
   if (r.type === 'trivia') return `${r.n} Qs · ${r.src === 'online' ? 'online' : (r.cats?.length ? r.cats.length + ' categories' : 'all categories')} · ${r.level}`;
   if (r.type === 'pin') return `${r.n} · ${esc(r.cat || 'Anywhere')}`;
-  if (['lock', 'groups', 'wheel'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
+  if (['lock', 'groups', 'wheel', 'sudoku'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
   return `${r.n} ${r.type === 'buzz' ? 'prompts' : r.type === 'song' ? 'songs' : r.type === 'street' ? 'streets' : 'Qs'}`;
 }
 
 // lineup editor (dialog)
-function newRound(t) { return t === 'trivia' ? { type: t, n: 8, cats: [], level: 'ladder', src: 'built' } : t === 'pin' ? { type: t, n: 5, cat: 'Landmarks' } : { type: t, n: ROUNDS[t].n }; }
+function newRound(t) { if (t === 'sudoku') return { type: t, n: 1, level: 'easy' }; if (t === 'target') return { type: t, n: 4, level: 'ladder' }; return t === 'trivia' ? { type: t, n: 8, cats: [], level: 'ladder', src: 'built' } : t === 'pin' ? { type: t, n: 5, cat: 'Landmarks' } : { type: t, n: ROUNDS[t].n }; }
 function lineupEditor() {
   const dlg = openDialog('Tonight\'s lineup', `<div class="presets"><span>Start from:</span>
-    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="guess">Guessing games</button><button class="btn small ghost" data-clear>Clear all</button></div>
+    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="puzzles">Puzzles</button><button class="btn small ghost" data-preset="guess">Guessing games</button><button class="btn small ghost" data-clear>Clear all</button></div>
     <h3 class="lhead">Tap a game to add it, tap again to remove it</h3>
     <div class="rpick" id="rpick"></div>
     <h3 class="lhead">Tonight, in order <small class="muted">Drag any row to reorder</small></h3>
@@ -548,7 +557,7 @@ function lineupEditor() {
   const after = () => { changed(); renderLineupChips(); };
   const pick = () => {
     const cnt = {}; S.plan.forEach(r => cnt[r.type] = (cnt[r.type] || 0) + 1);
-    $('#rpick', dlg).innerHTML = Object.entries(ROUNDS).map(([k, v]) => `<button class="rtile ${cnt[k] ? 'in' : ''}" data-add="${k}" aria-pressed="${!!cnt[k]}" title="${cnt[k] ? 'Tap to remove' : 'Tap to add'}">${badge(k, 36)}<b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${cnt[k] ? `<span class="rcount">${cnt[k] > 1 ? cnt[k] + '×' : ic('check')}</span>` : ''}</button>`).join('');
+    $('#rpick', dlg).innerHTML = Object.entries(ROUNDS).filter(([, v]) => !v.off).map(([k, v]) => `<button class="rtile ${cnt[k] ? 'in' : ''}" data-add="${k}" aria-pressed="${!!cnt[k]}" title="${cnt[k] ? 'Tap to remove' : 'Tap to add'}">${badge(k, 36)}<b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${cnt[k] ? `<span class="rcount">${cnt[k] > 1 ? cnt[k] + '×' : ic('check')}</span>` : ''}</button>`).join('');
     // tap to add, tap again to take it out (the same game more than once: use "How many" instead)
     $$('[data-add]', dlg).forEach(b => b.onclick = () => {
       const k = b.dataset.add;
@@ -624,6 +633,8 @@ function roundOpts(r, i) {
   if (r.type === 'emoji') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Emoji topic"><option value="">All topics (mix)</option>${Object.keys(EMOJI).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'street') return `<div class="opts gkey"><label>Google Maps key <input type="password" data-gkey value="${esc(localKey())}" placeholder="${hasEnvKey() ? 'Optional: a different key for this device' : 'Paste a key for Google Street View'}" autocomplete="off" spellcheck="false"></label><small class="muted">${localKey() ? 'Using the key saved on this device.' : hasEnvKey() ? 'Using Google Street View with the key saved in Vercel.' : 'No key: uses open street photos instead.'}</small></div>`;
   if (r.type === 'song') return `<div class="opts"><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
+  if (r.type === 'sudoku') return `<div class="opts"><select data-opt="${i}:level" aria-label="Sudoku size">${Object.entries(SUDOKU_LEVELS).map(([k, v]) => `<option value="${k}" ${(r.level || 'easy') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>`;
+  if (r.type === 'target') return `<div class="opts"><select data-opt="${i}:level" aria-label="Difficulty">${[['ladder', 'Easy to hard'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(([k, l]) => `<option value="${k}" ${(r.level || 'ladder') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
   if (r.type === 'spell') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:dashes" ${r.dashes ? 'checked' : ''}>Show letter dashes (players see how many letters)</label></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
@@ -715,12 +726,13 @@ function statusHTML() { return `<div class="status" id="status"></div>`; }
 function renderStatus() {
   const box = $('#status'); if (!box || S.phase !== 'q') return;
   const t = S.q.type, ps = Object.values(S.players);
-  if (['lock', 'groups', 'wheel'].includes(t)) {
+  if (['lock', 'groups', 'wheel', 'sudoku'].includes(t)) {
     box.innerHTML = `<div class="live-grid">${ps.map(p => { const g = S.ans[p.id]?.a || S.prog[p.id] || {}; const done = !!S.ans[p.id];
       let viz = '';
       if (t === 'lock') viz = `<div class="mini-rows">${(g.rows || []).map(r => `<div>${[...r].map(c => `<i class="m-${c}"></i>`).join('')}</div>`).join('')}</div>`;
       if (t === 'groups') viz = `<div class="mini-groups">${[0, 1, 2, 3].map(i => `<i class="${i < (g.found || 0) ? 'on g' + i : ''}"></i>`).join('')}<span>${'✕'.repeat(g.mistakes || 0)}</span></div>`;
       if (t === 'wheel') viz = `<div class="mini-count"><b>${(g.words || []).length}</b> words</div>`;
+      if (t === 'sudoku') { const of = [...S.q.puz].filter(c => c === '0').length, f = done && g.solved ? of : (g.filled || 0); viz = `<div class="mini-bar"><i style="width:${Math.round(100 * f / of)}%"></i></div><span class="mini-slips">${g.mistakes ? `${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ''}</span>`; }
       return `<div class="live ${done ? 'done' : ''}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${viz}</div>`; }).join('')}</div>`;
     return;
   }
@@ -731,7 +743,7 @@ function renderStatus() {
 function renderQ() {
   const q = S.q, t = q.type;
   let body = '';
-  const head = `<div class="qhead"><span class="qnum">${t === 'lock' || t === 'groups' || t === 'wheel' ? 'Puzzle' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
+  const head = `<div class="qhead"><span class="qnum">${['lock', 'groups', 'wheel', 'sudoku'].includes(t) ? 'Puzzle' : t === 'target' ? 'Target' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
   if (t === 'trivia') body = `<h1 class="qtext">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i}"><span class="shape s${i}"></span>${esc(c)}</div>`).join('')}</div>`;
   if (t === 'hilo') body = `<h1 class="qtext">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${q.ai ? 'pic' : ''}" ${q.ai ? `style="--img:url('${esc(q.ai)}')"` : ''}><span>${esc(q.a)}</span></div><div class="vs">or</div><div class="vs-card c1 ${q.bi ? 'pic' : ''}" ${q.bi ? `style="--img:url('${esc(q.bi)}')"` : ''}><span>${esc(q.b)}</span></div></div>${q.ai || q.bi ? '<p class="pcredit">Photos: Wikimedia Commons</p>' : ''}`;
   if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1>${q.unit ? `<p class="lede">${esc(q.unit)}</p>` : ''}`;
@@ -740,6 +752,8 @@ function renderQ() {
   if (t === 'gibberish') body = `<p class="kicker">Say it out loud</p><h1 class="gib">${esc(q.gib)}</h1>`;
   if (t === 'lock') body = `<h1 class="qtext">Secret 5-letter word</h1>`;
   if (t === 'spell') body = `<p class="kicker">Spelling Bee · word ${q.i + 1} of ${q.of}</p><button class="sb-hear" id="sbHear" aria-label="Hear the word">${ic('volume-2')}</button><h1 class="qtext">Spell the word</h1><p class="lede">Spell it on your phone</p>${q.len ? `<div class="sb-slots" aria-label="${q.len} letters">${'<i></i>'.repeat(q.len)}</div>` : ''}<div class="row gap center"><button class="btn ghost" id="sbDef">${ic('info')}Definition</button><button class="btn ghost" id="sbSent">${ic('message-circle')}Sentence</button></div><p class="sb-hint" id="sbHint"></p>`;
+  if (t === 'sudoku') body = `<h1 class="qtext small">Fill every empty square</h1><p class="lede">Each number once in every row, column and box. Solve it on your phone.</p>${sudokuGrid(q.n, q.puz)}`;
+  if (t === 'target') body = `<p class="kicker">Make this number</p><p class="tg-target">${q.target}</p><div class="tg-nums">${q.nums.map(v => `<span>${v}</span>`).join('')}</div><p class="lede">Add, subtract, multiply or divide on your phone. Each number once. Closest wins points, exact wins the most.</p>`;
   if (t === 'groups') body = `<h1 class="qtext">Find the four groups</h1><div class="wordwall">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
   if (t === 'wheel') body = `<h1 class="qtext">Make words with these letters</h1>${hexHTML(q.l, q.c)}`;
   if (t === 'whos') body = `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
@@ -789,6 +803,8 @@ function renderReveal() {
   else if (t === 'wheel') body = `<h1 class="qtext small">Letter Wheel</h1>${hexHTML(q.l, q.c)}<p class="answer-line">Words using every letter: ${R.top.map(w => esc(w.toUpperCase())).join(', ')}</p>`;
   else if (t === 'clues' || t === 'song') body = `<p class="kicker">${t === 'song' ? 'The song was' : 'The answer was'}</p><p class="answer-big">${esc(R.text)}</p>${t === 'song' && S.qs[S.qi]?.prev ? `<div class="songreveal">${S.qs[S.qi].art ? `<img src="${esc(S.qs[S.qi].art)}" alt="">` : ''}<a href="${esc(S.qs[S.qi].link)}" target="_blank" rel="noopener">Listen on Apple Music</a></div>` : t === 'song' && S.qs[S.qi]?.yt ? '<p class="muted">Playing the full chorus is up to you!</p>' : ''}`;
   else if (t === 'spell') body = `<p class="kicker">The word was</p><p class="answer-big sb-ans">${[...R.text].map((ch, i) => `<span style="--d:${i * 70}ms">${esc(ch)}</span>`).join('')}</p><p class="lede">${esc(S.qs[S.qi]?.def || '')}</p>${spellTries(R)}`;
+  else if (t === 'sudoku') body = `<p class="kicker">The solved grid</p>${sudokuGrid(q.n, q.puz, unhide(q.k))}`;
+  else if (t === 'target') body = `<p class="kicker">The target was</p><p class="tg-target">${esc(R.text)}</p><p class="muted">One way to get there</p><ol class="tg-steps">${(S.qs[S.qi]?.steps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
   else if (t === 'emoji') body = `<div class="emoji-big small">${esc(q.emo)}</div><p class="answer-big">${esc(R.text)}</p>`;
   else if (t === 'gibberish') body = `<p class="gib small">${esc(q.gib)}</p><p class="answer-big">${esc(R.text)}</p>`;
   else if (t === 'whos') { const a = S.players[q.author]; body = `<blockquote class="fact small">“${esc(q.fact)}”</blockquote><div class="author"><span class="av huge">${avi(a?.av || '')}</span><p class="answer-big">${esc(R.text)}</p></div>`; }
@@ -860,7 +876,7 @@ function hostMenu() {
     ${inRound && canSpeak() && S.round?.how ? `<button class="btn ghost" data-h="explain">${ic('volume-2')}Explain this round out loud</button>` : ''}
     ${inRound ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End this round, show the leaderboard</button>` : ''}
     ${t === 'song' ? `<label class="field hadd"><b>Time between clips</b><select id="hGap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${songGapSecs() === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label>` : ''}
-    <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${Object.entries(ROUNDS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label>
+    <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${Object.entries(ROUNDS).filter(([, v]) => !v.off).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label>
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
     <button class="btn bad" data-h="end">${ic('flag')}End the game now</button>
@@ -1061,6 +1077,10 @@ export function remoteQR() {
 }
 
 // ---------- Spelling Bee ----------
+function sudokuGrid(n, puz, sol = '') {
+  const [br, bc] = n === 6 ? [2, 3] : [3, 3];
+  return `<div class="sdk tv n${n}" style="--n:${n}">${[...puz].map((c, i) => { const r = Math.floor(i / n), col = i % n; const cls = `${c !== '0' ? 'gv' : sol ? 'fl' : ''} ${(col + 1) % bc === 0 && col < n - 1 ? 'br' : ''} ${(r + 1) % br === 0 && r < n - 1 ? 'bb' : ''}`; return `<i class="${cls}">${c !== '0' ? c : sol ? sol[i] : ''}</i>`; }).join('')}</div>`;
+}
 function spellTries(R) {
   const W = spellNorm(R.text), rows = Object.entries(R.tries || {}).filter(([pid, l]) => S.players[pid] && l.length);
   if (!rows.length) return '';

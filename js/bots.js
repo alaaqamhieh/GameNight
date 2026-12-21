@@ -34,6 +34,8 @@ function bot(code, i) {
     if (t === 'whos') { const others = S.players.filter(p => p.id !== pid); if (others.length && q.author !== pid) send('ans', { a: others[Math.floor(r * others.length)].id }); }
     if (t === 'buzz') send('buzz');
     if (t === 'lock') send('ans', { a: { rows: ['xpxcx', 'ccxpc', 'ccccc'], tries: 3, solved: true } });
+    if (t === 'sudoku') { setTimeout(() => send('prog', { p: { filled: 6, mistakes: 1 } }), 3000); setTimeout(() => send('ans', { a: { filled: 20, mistakes: Math.random() * 3 | 0, solved: true } }), 9000 + Math.random() * 12000); return; }
+    if (t === 'target') { setTimeout(() => send('ans', { a: { v: q.target + (Math.random() < .5 ? 0 : (Math.random() * 9 | 0) - 4), steps: [] } }), 4000 + Math.random() * 15000); return; }
     if (t === 'groups') send('ans', { a: { found: 2, mistakes: 4 } });
     if (t === 'spell') { const w = unhide(q.k); setTimeout(() => send('ans', { a: { w: Math.random() < .75 ? w : w.slice(1), tries: 1 + (Math.random() * 2 | 0), hints: Math.random() < .3 ? 1 : 0 } }), 3000 + Math.random() * 8000); return; }
     if (t === 'wheel') { const w = unhide(q.k).slice(0, 3); send('ans', { a: { words: w } }); }

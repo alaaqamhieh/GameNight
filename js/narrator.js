@@ -1,5 +1,7 @@
 // Narrator: the TV explains each game out loud (browser text-to-speech) when the host turns it on.
 export const HOW = {
+  sudoku: 'Fill every empty square so each number appears once in every row, every column and every box. Tap a square, then tap a number. A wrong number counts as a slip. Finish fast with few slips for the most points.',
+  target: 'Reach the target number by combining the numbers on your phone. Tap a number, tap a sign, then tap another number. Each number can be used once. Exact scores the most, and close still scores.',
   trivia: 'Four answers appear on the TV and on your phone. Tap the right one. You get more points for answering faster, and harder questions are worth more.',
   hilo: 'Two things appear. Pick the one that is bigger, or smaller if the question says so. Faster correct answers score more.',
   ballpark: 'Type your best number guess. Nobody needs to be exact: the closest guess gets the most points, the next closest gets a bit less, and so on.',
