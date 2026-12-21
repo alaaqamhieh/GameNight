@@ -1,10 +1,16 @@
 // Google Street View for Street Scout.
-// Needs a Google Maps JavaScript API key (restrict it to this site's address in Google Cloud).
-// Put it in GMAPS_KEY below, or paste it into the Street Scout options in the host's lineup editor.
-// Without a key, Street Scout falls back to open Panoramax street photos.
+// Needs a Google Maps JavaScript API key. On Vercel it comes from the GOOGLE_MAPS_KEY environment variable
+// (served to this site's pages by /api/maps-key). A key pasted into the Street Scout options in the host's
+// lineup editor overrides it on that device. Without a key, Street Scout falls back to open Panoramax street photos.
 export const GMAPS_KEY = '';
 const LS = 'mr-gkey';
-export function gKey() { try { return localStorage.getItem(LS) || GMAPS_KEY; } catch { return GMAPS_KEY; } }
+let envKey = '';
+// ask once per page load; local test servers have no /api, which just means no key
+export const keyReady = /^(localhost|127\.|192\.168\.)/.test(location.hostname) && !new URLSearchParams(location.search).has('envkey') ? Promise.resolve()
+  : fetch('/api/maps-key', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { envKey = typeof j?.key === 'string' ? j.key.trim() : ''; }).catch(() => {});
+export const localKey = () => { try { return localStorage.getItem(LS) || ''; } catch { return ''; } };
+export const hasEnvKey = () => !!envKey;
+export function gKey() { return localKey() || envKey || GMAPS_KEY; }
 export function setGKey(k) { try { k ? localStorage.setItem(LS, k.trim()) : localStorage.removeItem(LS); } catch {} gLoad = null; }
 
 let gLoad = null;

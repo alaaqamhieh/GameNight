@@ -12,7 +12,7 @@ import { MAP } from './world.js';
 import { fx } from './fx.js';
 import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
-import { gKey, setGKey, loadGMaps, findPano, mountGSV } from './gmaps.js';
+import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEnvKey } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
 import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile } from './narrator.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
@@ -232,6 +232,7 @@ async function googleStreets(n) {
   return ok.map(({ idx, ...r }) => r);
 }
 async function fetchStreets(n) {
+  await keyReady;
   if (gKey()) {
     const g = await googleStreets(n);
     if (g.length >= n) return g;
@@ -585,6 +586,7 @@ function lineupEditor() {
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   };
+  keyReady.then(() => { if (dlg.isConnected && S.plan.some(r => r.type === 'street')) draw(); });
   $$('[data-preset]', dlg).forEach(b => b.onclick = () => { S.plan = structuredClone(PRESETS[b.dataset.preset]); after(); draw(); });
   $('[data-clear]', dlg).onclick = () => { S.plan = []; after(); draw(); };
   draw();
@@ -600,7 +602,7 @@ function roundOpts(r, i) {
   }
   if (r.type === 'pin') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Pin category"><option value="">Anywhere (mix)</option>${Object.keys(PINS).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'emoji') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Emoji topic"><option value="">All topics (mix)</option>${Object.keys(EMOJI).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
-  if (r.type === 'street') return `<div class="opts gkey"><label>Google Maps key <input type="password" data-gkey value="${esc(gKey())}" placeholder="Paste a key for Google Street View" autocomplete="off" spellcheck="false"></label><small class="muted">${gKey() ? 'Using Google Street View.' : 'No key: uses open street photos instead.'} Saved on this device.</small></div>`;
+  if (r.type === 'street') return `<div class="opts gkey"><label>Google Maps key <input type="password" data-gkey value="${esc(localKey())}" placeholder="${hasEnvKey() ? 'Optional: a different key for this device' : 'Paste a key for Google Street View'}" autocomplete="off" spellcheck="false"></label><small class="muted">${localKey() ? 'Using the key saved on this device.' : hasEnvKey() ? 'Using Google Street View with the key saved in Vercel.' : 'No key: uses open street photos instead.'}</small></div>`;
   if (r.type === 'song') return `<div class="opts"><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
