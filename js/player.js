@@ -98,7 +98,7 @@ function render() {
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
-  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku'].includes(S.q.type) && !isArcade(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
+  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(S.q.type) && !isArcade(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
 // Full screen on phones. Android and most browsers allow it after a tap; iPhone Safari does not,
@@ -188,6 +188,7 @@ function vQ() {
   if (t === 'groups') body = groupsUI();
   if (t === 'wheel') body = wheelUI();
   if (t === 'sudoku') body = sudokuUI(q);
+  if (t === 'trail') body = trailUI(q);
   if (isArcade(t)) body = `<div class="arcwrap"><div class="arctop"><b>${esc(ARCADE[t].name)}</b><span id="arcbest">${local.arc?.best != null ? `Best: ${fmt(local.arc.best)} ${ARCADE[t].unit}` : 'Best run counts'}</span></div><canvas id="arc" class="arc" aria-label="${esc(ARCADE[t].name)}"></canvas></div>`;
   if (t === 'target') body = targetUI(q);
   try { pWalk?.destroy(); } catch {} pWalk = null;
@@ -212,6 +213,7 @@ function vQ() {
   if (t === 'groups') groupsWire();
   if (t === 'wheel') wheelWire();
   if (t === 'sudoku') sudokuWire(q);
+  if (t === 'trail') trailWire(q);
   if (isArcade(t)) arcadeWire(t);
   if (t === 'target') targetWire(q, answer);
   const inp = $('#num') || $('#txt'); inp && setTimeout(() => inp.focus(), 50);
@@ -385,6 +387,47 @@ function lockWire() {
   const flash = m => { $('#lmsg').textContent = m; $('.lrow5.cur')?.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); };
   $$('[data-k]').forEach(b => b.onclick = () => press(b.dataset.k));
   document.onkeydown = e => { if (S?.q?.type !== 'lock') return; if (e.key === 'Enter') press('enter'); else if (e.key === 'Backspace') press('del'); else if (/^[a-z]$/i.test(e.key)) press(e.key.toLowerCase()); };
+}
+
+// ---------- theme trail ----------
+const trAdj = (a, b) => a !== b && Math.abs(a % 6 - b % 6) <= 1 && Math.abs(Math.floor(a / 6) - Math.floor(b / 6)) <= 1;
+function trailUI(q) {
+  const T = local.tr ||= { words: unhide(q.k), found: [], sel: [], hints: [], msg: '', done: false };
+  const own = {}; T.found.forEach(k => T.words[k][1].forEach(i => own[i] = T.words[k][2] ? 'sp' : 'w' + (k % 6)));
+  const hint = new Set(T.hints.filter(k => !T.found.includes(k)).flatMap(k => T.words[k][1]));
+  const pos = i => [(i % 6) * 60 + 30, Math.floor(i / 6) * 60 + 30];
+  const lines = T.found.map(k => `<polyline class="${T.words[k][2] ? 'sp' : 'w'}" points="${T.words[k][1].map(i => pos(i).join(',')).join(' ')}"/>`).join('') + (T.sel.length > 1 ? `<polyline class="cur" points="${T.sel.map(i => pos(i).join(',')).join(' ')}"/>` : '');
+  const spFound = T.found.some(k => T.words[k][2]);
+  return `<p class="kicker center">${esc(q.clue)}</p>
+    <p class="tr-count">${T.found.length} of ${T.words.length} words${spFound ? ` · ${ic('star')} theme word found` : ''}</p>
+    <div class="tr-cur ${T.sel.length ? '' : 'msg'}" id="trcur">${T.sel.length ? esc(T.sel.map(i => q.grid[i]).join('')) : esc(T.msg || (T.done ? 'All found! Eyes on the TV.' : 'Drag across letters, or tap them one by one'))}</div>
+    <div class="trg ph" id="trg"><svg viewBox="0 0 360 480" aria-hidden="true">${lines}</svg>${[...q.grid].map((ch, i) => `<button class="${own[i] || ''} ${T.sel.includes(i) ? 'on' : ''} ${hint.has(i) ? 'hint' : ''}" data-i="${i}" ${own[i] || T.done ? 'disabled' : ''}>${ch}</button>`).join('')}</div>
+    ${T.done ? '' : `<div class="row gap"><button class="btn ghost" id="trhint" ${T.hints.length >= 3 ? 'disabled' : ''}>${ic('lightbulb')}Hint (${3 - T.hints.length} left)</button><button class="btn ghost" id="trclr" ${T.sel.length ? '' : 'disabled'}>Clear</button><button class="btn full" id="trok" ${T.sel.length >= 3 ? '' : 'disabled'}>Check</button></div>`}`;
+}
+function trailWire(q) {
+  const T = local.tr, grid = $('#trg'); if (!grid || T.done) return;
+  const redraw = () => { $('.pbody').innerHTML = trailUI(q); trailWire(q); };
+  const soft = () => { $$('[data-i]', grid).forEach(b => b.classList.toggle('on', T.sel.includes(+b.dataset.i))); const c = $('#trcur'); if (c) { c.textContent = T.sel.map(i => q.grid[i]).join('') || ' '; c.classList.remove('msg'); } };
+  const add = i => { if (T.found.some(k => T.words[k][1].includes(i))) return; const last = T.sel[T.sel.length - 1]; if (T.sel[T.sel.length - 2] === i) T.sel.pop(); else if (!T.sel.includes(i) && (last === undefined || trAdj(last, i))) { T.sel.push(i); navigator.vibrate?.(5); } soft(); };
+  const check = () => {
+    const word = T.sel.map(i => q.grid[i]).join(''), k = T.words.findIndex((w, j) => !T.found.includes(j) && w[1].length === T.sel.length && w[1].every((c, x) => c === T.sel[x]));
+    if (k >= 0) { T.found.push(k); T.msg = T.words[k][2] ? `${word} is the theme word!` : `Found ${word}`; fx.sound('reveal'); if (T.words[k][2]) fx.burst(); }
+    else if (T.words.some(w => w[0] === word)) T.msg = 'Right word, but it runs a different way';
+    else { T.msg = word.length < 3 ? '' : `${word} isn't one of the words`; fx.sound('wrong'); }
+    T.sel = []; T.done = T.found.length === T.words.length;
+    const prog = { found: T.found.length, span: T.found.some(j => T.words[j][2]), hints: T.hints.length };
+    if (k >= 0) send(T.done ? 'ans' : 'prog', T.done ? { a: prog } : { p: prog });
+    redraw();
+  };
+  let dragging = false, moved = false, startI = -1;
+  const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-i]'); return el && grid.contains(el) ? +el.dataset.i : -1; };
+  grid.onpointerdown = e => { const i = cellAt(e); if (i < 0) return; e.preventDefault(); dragging = true; moved = false; startI = i; if (!T.sel.length || !trAdj(T.sel[T.sel.length - 1], i) && T.sel[T.sel.length - 2] !== i) { if (!T.sel.includes(i)) T.sel = []; } add(i); };
+  grid.onpointermove = e => { if (!dragging) return; const i = cellAt(e); if (i >= 0 && i !== T.sel[T.sel.length - 1]) { moved = true; add(i); } };
+  const end = () => { if (!dragging) return; dragging = false; if (moved && T.sel.length >= 3) check(); else redraw(); };
+  grid.onpointerup = end; grid.onpointercancel = end; grid.onpointerleave = end;
+  $('#trok') && ($('#trok').onclick = check);
+  $('#trclr') && ($('#trclr').onclick = () => { T.sel = []; T.msg = ''; redraw(); });
+  $('#trhint') && ($('#trhint').onclick = () => { const left = T.words.map((w, j) => j).filter(j => !T.found.includes(j) && !T.hints.includes(j)); const k = left.find(j => !T.words[j][2]) ?? left[0]; if (k === undefined) return; T.hints.push(k); T.msg = 'The dashed letters make one word'; send('prog', { p: { found: T.found.length, span: T.found.some(j => T.words[j][2]), hints: T.hints.length } }); redraw(); });
 }
 
 // ---------- quick reflex games ----------
