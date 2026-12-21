@@ -41,3 +41,20 @@ export function connect(code, onMsg, onStatus = () => {}, opts = {}) {
     close() { cl.removeChannel(ch); }
   };
 }
+
+// Fast lane for the real-time games: phones send controls to the TV only, without joining a channel,
+// so a move reaches one screen instead of every phone (each delivery counts toward the message limit).
+export function inputListen(code, onMsg) {
+  const name = 'mr-in-' + code.toLowerCase();
+  if (LOCAL) { const bc = new BroadcastChannel(name); bc.onmessage = e => onMsg(e.data); return () => bc.close(); }
+  const ch = sb().channel(name, { config: { broadcast: { self: false, ack: false } } });
+  ch.on('broadcast', { event: 'i' }, ({ payload }) => onMsg(payload));
+  ch.subscribe();
+  return () => sb().removeChannel(ch);
+}
+export function inputSender(code) {
+  const name = 'mr-in-' + code.toLowerCase();
+  if (LOCAL) { const bc = new BroadcastChannel(name); return m => bc.postMessage(m); }
+  const ch = sb().channel(name, { config: { broadcast: { self: false, ack: false } } }); // never subscribed: httpSend posts straight to the server
+  return m => { try { ch.httpSend('i', m).catch(() => {}); } catch {} };
+}

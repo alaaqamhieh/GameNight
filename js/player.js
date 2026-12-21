@@ -1,5 +1,5 @@
 // Phone controller
-import { connect, LOCAL } from './net.js';
+import { connect, LOCAL, inputSender } from './net.js';
 import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS } from './shared.js';
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
@@ -8,6 +8,7 @@ import { playLine } from './narrator.js';
 import { applyOp } from './puzzles.js';
 import { ARCADE, isArcade, mountArcade } from './arcade.js';
 import { HOWTO, howHTML } from './howto.js';
+import { LIVE, isLive } from './live-host.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
 import { mountGSV, mountGPin, gKey, keyReady } from './gmaps.js';
@@ -21,7 +22,7 @@ const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get(
 let me = (() => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch { return {}; } })();
 if (!me.pid) me.pid = uid(10);
 const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch {} };
-let mp = null, mpRaw = '', pp = null, ppRaw = '', cpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0, arcGame = null;
+let mp = null, mpRaw = '', pp = null, ppRaw = '', cpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0, arcGame = null, toTV = null, ghostsIn = {}, ghostAt = 0;
 const valid5 = new Set(VALID5.split(' '));
 
 export function startPlayer(code) {
@@ -62,11 +63,15 @@ function go(code) {
 }
 function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, team: team ?? me.team }); }
 const send = (t, extra = {}) => net.send({ t, pid: me.pid, qi: S?.q?.i, ...extra });
+// steering and live scores go only to the TV, a few times a second, so the game stays under the message limit
+const slowAt = {};
+function fastSend(t, extra, slowMs = 250, must = false) { const m = { t, pid: me.pid, qi: S?.q?.i, ...extra }; toTV ||= inputSender(S.code); if (!must && Date.now() - (slowAt[t] || 0) < slowMs) return false; slowAt[t] = Date.now(); toTV(m); return true; }
 
 function onMsg(m) {
   if (!m) return;
   if (m.t === 'who' && m.pid === me.pid) return sendJoin();
   if (m.t === 'midnight') return midnightPhone(m.at);
+  if (m.t === 'ghosts') { if (m.d && typeof m.d === 'object') { for (const [id, v] of Object.entries(m.d)) { const o = ghostsIn[id]; ghostsIn[id] = { v, prev: o?.v, dt: o ? (Date.now() - o.at) / 1000 : 0, at: Date.now() }; } ghostAt = Date.now(); } return; }
   if (m.t === 'cpriv') { if (m.to !== me.pid || m.d === cpRaw) return; cpRaw = m.d; try { conquestMission(unhide(m.d)); } catch {} if (S?.phase === 'conquest') render(); return; }
   if (m.t === 'ppriv') { if (m.to !== me.pid || m.d === ppRaw) return; ppRaw = m.d; try { pp = unhide(m.d); } catch { pp = null; } if (S?.phase === 'party') render(); return; }
   if (m.t === 'mpriv') { if (m.to !== me.pid || m.d === mpRaw) return; mpRaw = m.d; try { mp = unhide(m.d); } catch { mp = null; } if (S?.phase === 'mafia') render(); return; }
@@ -93,13 +98,13 @@ function rankOf() {
 function render() {
   const answered = S.answered.includes(me.pid);
   const key = S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
-  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); return; }
+  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null;
   cancelAnimationFrame(barRAF);
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
-  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(S.q.type) && !isArcade(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
+  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
 // Full screen on phones. Android and most browsers allow it after a tap; iPhone Safari does not,
@@ -190,6 +195,7 @@ function vQ() {
   if (t === 'wheel') body = wheelUI();
   if (t === 'sudoku') body = sudokuUI(q);
   if (t === 'trail') body = trailUI(q);
+  if (isLive(t)) body = liveUI(t);
   if (isArcade(t)) body = `<div class="arcwrap"><div class="arctop"><b>${esc(ARCADE[t].name)}</b><span id="arcbest">${local.arc?.best != null ? `Best: ${fmt(local.arc.best)} ${ARCADE[t].unit}` : 'Best run counts'}</span></div><canvas id="arc" class="arc" aria-label="${esc(ARCADE[t].name)}"></canvas></div>`;
   if (t === 'target') body = targetUI(q);
   try { pWalk?.destroy(); } catch {} pWalk = null;
@@ -216,6 +222,7 @@ function vQ() {
   if (t === 'sudoku') sudokuWire(q);
   if (t === 'trail') trailWire(q);
   if (isArcade(t)) arcadeWire(t);
+  if (isLive(t)) liveWire(t);
   if (t === 'target') targetWire(q, answer);
   const inp = $('#num') || $('#txt'); inp && setTimeout(() => inp.focus(), 50);
 }
@@ -397,18 +404,28 @@ function trailUI(q) {
   const own = {}; T.found.forEach(k => T.words[k][1].forEach(i => own[i] = T.words[k][2] ? 'sp' : 'w' + (k % 6)));
   const hint = new Set(T.hints.filter(k => !T.found.includes(k)).flatMap(k => T.words[k][1]));
   const pos = i => [(i % 6) * 60 + 30, Math.floor(i / 6) * 60 + 30];
-  const lines = T.found.map(k => `<polyline class="${T.words[k][2] ? 'sp' : 'w'}" points="${T.words[k][1].map(i => pos(i).join(',')).join(' ')}"/>`).join('') + (T.sel.length > 1 ? `<polyline class="cur" points="${T.sel.map(i => pos(i).join(',')).join(' ')}"/>` : '');
+  const lines = T.found.map(k => `<polyline class="${T.words[k][2] ? 'sp' : 'w'}" points="${T.words[k][1].map(i => pos(i).join(',')).join(' ')}"/>`).join('');
   const spFound = T.found.some(k => T.words[k][2]);
   return `<p class="kicker center">${esc(q.clue)}</p>
     <p class="tr-count">${T.found.length} of ${T.words.length} words${spFound ? ` · ${ic('star')} theme word found` : ''}</p>
     <div class="tr-cur ${T.sel.length ? '' : 'msg'}" id="trcur">${T.sel.length ? esc(T.sel.map(i => q.grid[i]).join('')) : esc(T.msg || (T.done ? 'All found! Eyes on the TV.' : 'Drag across letters, or tap them one by one'))}</div>
-    <div class="trg ph" id="trg"><svg viewBox="0 0 360 480" aria-hidden="true">${lines}</svg>${[...q.grid].map((ch, i) => `<button class="${own[i] || ''} ${T.sel.includes(i) ? 'on' : ''} ${hint.has(i) ? 'hint' : ''}" data-i="${i}" ${own[i] || T.done ? 'disabled' : ''}>${ch}</button>`).join('')}</div>
+    <div class="trg ph" id="trg"><svg viewBox="0 0 360 480" aria-hidden="true"><defs><marker id="trarrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.2" markerHeight="2.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e9c46a"/></marker></defs>${lines}</svg>${[...q.grid].map((ch, i) => `<button class="${own[i] || ''} ${T.sel.includes(i) ? 'on' : ''} ${hint.has(i) ? 'hint' : ''}" data-i="${i}" ${own[i] || T.done ? 'disabled' : ''}>${ch}</button>`).join('')}</div>
     ${T.done ? '' : `<div class="row gap"><button class="btn ghost" id="trhint" ${T.hints.length >= 3 ? 'disabled' : ''}>${ic('lightbulb')}Hint (${3 - T.hints.length} left)</button><button class="btn ghost" id="trclr" ${T.sel.length ? '' : 'disabled'}>Clear</button><button class="btn full" id="trok" ${T.sel.length >= 3 ? '' : 'disabled'}>Check</button></div>`}`;
 }
 function trailWire(q) {
   const T = local.tr, grid = $('#trg'); if (!grid || T.done) return;
   const redraw = () => { $('.pbody').innerHTML = trailUI(q); trailWire(q); };
-  const soft = () => { $$('[data-i]', grid).forEach(b => b.classList.toggle('on', T.sel.includes(+b.dataset.i))); const c = $('#trcur'); if (c) { c.textContent = T.sel.map(i => q.grid[i]).join('') || ' '; c.classList.remove('msg'); } };
+  const pos = i => [(i % 6) * 60 + 30, Math.floor(i / 6) * 60 + 30];
+  // live path: a line through the picked letters with an arrow showing which way the word runs
+  const soft = () => {
+    $$('[data-i]', grid).forEach(b => { const k = T.sel.indexOf(+b.dataset.i); b.classList.toggle('on', k >= 0); b.classList.toggle('first', k === 0); b.classList.toggle('last', k > 0 && k === T.sel.length - 1); });
+    const svg = $('svg', grid); svg.querySelector('.cur')?.remove(); svg.querySelector('.curdot')?.remove();
+    if (T.sel.length) { const ns = 'http://www.w3.org/2000/svg';
+      const dot = document.createElementNS(ns, 'circle'); const [x0, y0] = pos(T.sel[0]); dot.setAttribute('cx', x0); dot.setAttribute('cy', y0); dot.setAttribute('r', 13); dot.setAttribute('class', 'curdot'); svg.append(dot);
+      if (T.sel.length > 1) { const pl = document.createElementNS(ns, 'polyline'); pl.setAttribute('points', T.sel.map(i => pos(i).join(',')).join(' ')); pl.setAttribute('class', 'cur'); pl.setAttribute('marker-end', 'url(#trarrow)'); svg.append(pl); } }
+    const c = $('#trcur'); if (c) { c.textContent = T.sel.map(i => q.grid[i]).join('') || ' '; c.classList.remove('msg'); }
+  };
+  soft();
   const add = i => { if (T.found.some(k => T.words[k][1].includes(i))) return; const last = T.sel[T.sel.length - 1]; if (T.sel[T.sel.length - 2] === i) T.sel.pop(); else if (!T.sel.includes(i) && (last === undefined || trAdj(last, i))) { T.sel.push(i); navigator.vibrate?.(5); } soft(); };
   const check = () => {
     const word = T.sel.map(i => q.grid[i]).join(''), k = T.words.findIndex((w, j) => !T.found.includes(j) && w[1].length === T.sel.length && w[1].every((c, x) => c === T.sel[x]));
@@ -431,14 +448,76 @@ function trailWire(q) {
   $('#trhint') && ($('#trhint').onclick = () => { const left = T.words.map((w, j) => j).filter(j => !T.found.includes(j) && !T.hints.includes(j)); const k = left.find(j => !T.words[j][2]) ?? left[0]; if (k === undefined) return; T.hints.push(k); T.msg = 'The dashed letters make one word'; send('prog', { p: { found: T.found.length, span: T.found.some(j => T.words[j][2]), hints: T.hints.length } }); redraw(); });
 }
 
+// ---------- all-at-once games: the phone is a controller ----------
+function liveInfo() {
+  const L = S.live || {}, col = L.color?.[me.pid] || '#e9c46a';
+  let line = 'Watch the TV and steer here';
+  if (L.type === 'guard' && L.lives) line = L.lives[me.pid] > 0 ? `${L.lives[me.pid]} ${L.lives[me.pid] === 1 ? 'life' : 'lives'} left` : "You're out. Cheer the others on!";
+  if (L.type === 'soccer' && L.team) line = `You're on the ${L.team[me.pid] === 'A' ? 'red' : 'blue'} team · ${L.score?.A ?? 0} to ${L.score?.B ?? 0}`;
+  return { col, line };
+}
+function liveUI(t) {
+  const { col, line } = liveInfo(), G = LIVE[t];
+  const pad = G.ctl === 'slide' ? `<div class="lpad slide" id="lpad"><i class="lknob" id="lknob"></i><span>Slide left and right</span></div>`
+    : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="Turn left">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="Turn right">${ic('arrow-right')}</button></div>`
+    : `<div class="lstick"><div class="lpad stick" id="lpad"><i class="lknob" id="lknob"></i></div><button class="lact" id="lact">${G.action}</button></div>`;
+  return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p>${pad}`;
+}
+function liveStatus() { const l = $('#lline'); if (l) l.textContent = liveInfo().line; }
+function liveWire(t) {
+  liveStatus();
+  // controls are rounded off and sent only when they change, at most about four times a second
+  const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
+  const out = force => {
+    const key = JSON.stringify(v); if (!force && key === sentKey) return;
+    const wait = 260 - (Date.now() - sentAt);
+    if (!force && wait > 0) { clearTimeout(pending); pending = setTimeout(() => out(), wait); return; }
+    clearTimeout(pending); sentAt = Date.now(); sentKey = key; fastSend('in', { v }, 0, true);
+  };
+  const keep = setInterval(() => { if (!$('.lhead')) return clearInterval(keep); if (Date.now() - sentAt > 3000) out(true); liveStatus(); }, 1000);
+  const pad = $('#lpad'), knob = $('#lknob');
+  if (G.ctl === 'slide') {
+    const set = e => { const r = pad.getBoundingClientRect(); const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); v = [Math.round(u * 20) / 20]; knob.style.left = `${u * 100}%`; out(); };
+    pad.onpointerdown = e => { e.preventDefault(); pad.setPointerCapture?.(e.pointerId); set(e); }; pad.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') set(e); };
+  }
+  if (G.ctl === 'turn') $$('[data-d]').forEach(b => { const d = +b.dataset.d; b.onpointerdown = e => { e.preventDefault(); b.classList.add('on'); v = [d]; out(true); navigator.vibrate?.(8); }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { b.classList.remove('on'); if (v[0] === d) { v = [0]; out(true); } }; });
+  if (G.ctl === 'stick') {
+    let cx = 0, cy = 0, rad = 1;
+    const centre = () => { const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; rad = r.width / 2 - 20; };
+    const set = e => { let x = (e.clientX - cx) / rad, y = (e.clientY - cy) / rad; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+      const mm = Math.hypot(x, y) < .25 ? 0 : 1, a = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * Math.PI / 4; // eight directions
+      v = [Math.round(Math.cos(a) * mm * 100) / 100, Math.round(Math.sin(a) * mm * 100) / 100, v[2]]; knob.style.transform = `translate(${x * rad}px,${y * rad}px)`; out(); };
+    pad.onpointerdown = e => { e.preventDefault(); centre(); pad.setPointerCapture?.(e.pointerId); set(e); };
+    pad.onpointermove = e => { if (pad.hasPointerCapture?.(e.pointerId) || e.buttons) set(e); };
+    pad.onpointerup = pad.onpointercancel = () => { v = [0, 0, v[2]]; knob.style.transform = ''; out(true); };
+    const act = $('#lact');
+    act.onpointerdown = e => { e.preventDefault(); act.classList.add('on'); v = [v[0], v[1], 1]; out(true); navigator.vibrate?.(15); };
+    act.onpointerup = act.onpointercancel = act.onpointerleave = () => { act.classList.remove('on'); if (v[2]) { v = [v[0], v[1], 0]; out(true); } };
+  }
+}
+
+// other players' runs arrive about once a second; move them along smoothly in between
+function ghostNow(g) {
+  if (!g.prev || !g.dt || g.v.length < 3) return g.v;
+  const k = Math.min(1.5, (Date.now() - g.at) / 1000) / g.dt;
+  return g.v.map((x, i) => i === g.v.length - 1 || i > 0 ? x : x + (x - g.prev[i]) * k);
+}
+
 // ---------- quick reflex games ----------
 function arcadeWire(t) {
   const A = local.arc ||= { best: null, runs: 0 }, lower = !!ARCADE[t].lower;
   let lastSend = 0, sendT = 0;
-  const push = live => { clearTimeout(sendT); const go = () => { lastSend = Date.now(); send('prog', { p: { best: A.best, runs: A.runs, live } }); }; if (Date.now() - lastSend > 500) go(); else sendT = setTimeout(go, 500); };
+  const push = live => { clearTimeout(sendT); const go = () => { lastSend = Date.now(); fastSend('prog', { p: { best: A.best, runs: A.runs, live } }, 0, true); }; if (Date.now() - lastSend > 900) go(); else sendT = setTimeout(go, 900); };
   const better = v => A.best == null || (lower ? v < A.best : v > A.best);
   arcGame?.stop();
+  const ghosty = ['flap', 'dash', 'dodge'].includes(t);
+  const pal = S.pal || ['#e9c46a'], myIdx = S.players.findIndex(p => p.id === me.pid), color = pal[Math.max(0, myIdx) % pal.length];
+  clearInterval(local.arcBeat); local.arcBeat = setInterval(() => { if (!$('#arc')) return clearInterval(local.arcBeat); if (arcGame?.playing) fastSend('prog', { p: { best: A.best, runs: A.runs, live: true } }, 2500); }, 1000);
   arcGame = mountArcade(t, $('#arc'), {
+    seed: S.q.seed || 0, color,
+    canStart: () => !S?.q?.over,
+    ghosts: () => ghosty ? Object.entries(ghostsIn).filter(([id, g]) => id !== me.pid && Date.now() - g.at < 3500).map(([id, g]) => ({ v: ghostNow(g), color: pal[(g.v[g.v.length - 1] || 0) % pal.length], name: S.players.find(p => p.id === id)?.name || '' })) : [],
+    onPos: ghosty ? v => fastSend('gp', { v }, 1000) : null,
     best: () => A.best,
     onScore: v => { if (!lower && better(v)) { A.best = v; push(true); } },
     onEnd: v => { A.runs++; if (better(v) && (v > 0 || !lower)) A.best = v; const b = $('#arcbest'); if (b) b.textContent = `Best: ${fmt(A.best)} ${ARCADE[t].unit}`; push(false); }

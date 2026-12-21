@@ -11,7 +11,10 @@ export const ARCADE = {
 };
 export const isArcade = t => !!ARCADE[t];
 const W = 360, H = 540, GOLD = '#e9c46a', CREAM = '#f3ead7', TEAL = '#7fc8a9', RED = '#ff6b6b', NIGHT = '#0f0d14', PLUM = '#8f7bd6';
-const rnd = (a, b) => a + Math.random() * (b - a);
+// a seeded random source, so every player gets the same course
+let RNG = Math.random;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rnd = (a, b) => a + RNG() * (b - a);
 
 // tiny tone maker, so every tap can make a sound without any audio files
 let AC = null;
@@ -31,8 +34,8 @@ function sky(c, t = 0) {
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1b1730'); g.addColorStop(1, NIGHT); c.fillStyle = g; c.fillRect(0, 0, W, H);
   c.fillStyle = '#ffffff22'; for (let i = 0; i < 26; i++) { const x = (i * 97 + t * 4) % W, y = (i * 53) % (H * .6); c.fillRect(x, y, 2, 2); }
 }
-function buddy(c, x, y, w, h, look = 1) { // our little lantern runner
-  c.fillStyle = GOLD; rr(c, x, y, w, h, Math.min(12, w / 2)); c.fill();
+function buddy(c, x, y, w, h, col = GOLD) { // our little lantern runner
+  c.fillStyle = col; rr(c, x, y, w, h, Math.min(12, w / 2)); c.fill();
   c.fillStyle = '#16130d'; const ey = y + Math.min(14, h * .35);
   c.beginPath(); c.arc(x + w * .62, ey, 3, 0, 7); c.arc(x + w * .86, ey, 3, 0, 7); c.fill();
   c.fillStyle = '#fff6'; rr(c, x + 4, y + 4, 6, Math.max(4, h * .4), 3); c.fill();
@@ -70,7 +73,7 @@ const GAMES = {
       get score() { return score; }, get over() { return over; }
     };
     function yOf(i) { return H - 40 - (i + 1) * BH; }
-    function next() { const top = blocks[blocks.length - 1]; cur = { x: Math.random() < .5 ? -10 : W - top.w + 10, w: top.w, dir: Math.random() < .5 ? 1 : -1 }; }
+    function next() { const top = blocks[blocks.length - 1]; cur = { x: RNG() < .5 ? -10 : W - top.w + 10, w: top.w, dir: RNG() < .5 ? 1 : -1 }; }
   },
 
   dash() {
@@ -83,7 +86,7 @@ const GAMES = {
         p.h = ducking ? 24 : 44;
         p.vy += 2600 * dt; p.y += p.vy * dt; if (p.y > G - p.h) { p.y = G - p.h; p.vy = 0; }
         speed = Math.min(720, speed + 9 * dt); dist += speed * dt;
-        gap -= dt; if (gap <= 0) { const bat = dist > 600 && Math.random() < .38; obs.push(bat ? { x: W + 20, y: G - 66, w: 34, h: 20, bat: true } : { x: W + 20, w: rnd(22, 34), h: rnd(28, 48), bat: false }); gap = rnd(.75, 1.5) * 300 / speed + .35; }
+        gap -= dt; if (gap <= 0) { const bat = dist > 600 && RNG() < .38; obs.push(bat ? { x: W + 20, y: G - 66, w: 34, h: 20, bat: true } : { x: W + 20, w: rnd(22, 34), h: rnd(28, 48), bat: false }); gap = rnd(.75, 1.5) * 300 / speed + .35; }
         obs.forEach(o => { o.x -= speed * dt; if (!o.bat) o.y = G - o.h; }); obs = obs.filter(o => o.x > -60);
         const box = { x: PX + 4, y: p.y + 3, w: 26, h: p.h - 4 };
         if (obs.some(o => box.x < o.x + o.w && box.x + box.w > o.x && box.y < o.y + o.h && box.y + box.h > o.y)) { over = true; tone(120, 320, 'sawtooth'); }
@@ -91,7 +94,7 @@ const GAMES = {
       down(x, y) { if (over) return; if (y > H * .62) { duckHeld = true; return; } if (p.y >= G - p.h - 1) { p.vy = -900; tone(SCALE[3], 70); } },
       up() { duckHeld = false; },
       swipe(d) { if (d === 'down') { duckUntil = t0 + .6; p.vy = Math.max(p.vy, 900); } if (d === 'up' && p.y >= G - p.h - 1) p.vy = -900; },
-      draw(c, t) {
+      draw(c, t, X = {}) {
         sky(c, dist / 40);
         c.fillStyle = '#ffffff10'; c.beginPath(); c.arc(290, 90, 34, 0, 7); c.fill();
         c.fillStyle = '#231f2e'; c.fillRect(0, G, W, H - G); c.fillStyle = GOLD; c.fillRect(0, G, W, 2);
@@ -100,9 +103,11 @@ const GAMES = {
           if (o.bat) { c.fillStyle = PLUM; c.beginPath(); const fl = Math.sin(t * 18) * 6; c.moveTo(o.x, o.y + 10); c.lineTo(o.x + 12, o.y + fl); c.lineTo(o.x + 17, o.y + 10); c.lineTo(o.x + 22, o.y + fl); c.lineTo(o.x + 34, o.y + 10); c.lineTo(o.x + 17, o.y + 20); c.fill(); }
           else { c.fillStyle = '#9b6b3d'; c.fillRect(o.x, o.y, o.w, o.h); c.strokeStyle = '#6b4526'; c.lineWidth = 2; c.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2); c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(o.x + o.w, o.y + o.h); c.stroke(); }
         });
-        buddy(c, PX, p.y, 32, p.h);
+        for (const gh of X.ghosts || []) { const gx = PX + (gh.v[0] - dist); if (gx < -40 || gx > W + 40) continue; c.globalAlpha = .3; buddy(c, gx, gh.v[1], 32, 44, gh.color); c.globalAlpha = .55; c.fillStyle = gh.color; c.font = '600 11px Inter,system-ui'; c.textAlign = 'center'; c.fillText(gh.name, gx + 16, gh.v[1] - 8); c.globalAlpha = 1; }
+        buddy(c, PX, p.y, 32, p.h, X.color);
         if (!over && dist < 400) { c.fillStyle = '#ffffff16'; c.fillRect(0, H * .62, W, H * .38 - (H - G)); c.fillStyle = '#ffffff66'; c.font = '600 13px Inter,system-ui'; c.textAlign = 'center'; c.fillText('Hold down here to duck', W / 2, H * .62 + 20); }
       },
+      get pos() { return over ? null : [Math.round(dist), Math.round(p.y)]; },
       get score() { return Math.floor(dist / 10); }, get over() { return over; }
     };
   },
@@ -110,12 +115,12 @@ const GAMES = {
   tiles() {
     const TH = 120, LW = W / 4; let tiles, speed, score, over, spawnY, note, flash;
     return {
-      init() { tiles = []; speed = 190; score = 0; over = false; note = 0; flash = null; spawnY = 0; for (let i = 0; i < 6; i++) tiles.push({ lane: (Math.random() * 4) | 0, y: H * .3 - i * TH, hit: false }); },
+      init() { tiles = []; speed = 190; score = 0; over = false; note = 0; flash = null; spawnY = 0; for (let i = 0; i < 6; i++) tiles.push({ lane: (RNG() * 4) | 0, y: H * .3 - i * TH, hit: false }); },
       step(dt) {
         if (over) return;
         speed = Math.min(900, speed + 10 * dt);
         tiles.forEach(k => k.y += speed * dt);
-        const top = Math.min(...tiles.map(k => k.y)); if (top > -TH) tiles.push({ lane: (Math.random() * 4) | 0, y: top - TH, hit: false });
+        const top = Math.min(...tiles.map(k => k.y)); if (top > -TH) tiles.push({ lane: (RNG() * 4) | 0, y: top - TH, hit: false });
         const miss = tiles.find(k => !k.hit && k.y > H); if (miss) { over = true; flash = { lane: miss.lane, y: H - TH }; tone(130, 320, 'sawtooth'); }
         tiles = tiles.filter(k => k.y < H + TH * 2);
       },
@@ -136,34 +141,37 @@ const GAMES = {
   },
 
   flap() {
-    const BX = 90, GAP = 160, PW = 54; let b, posts, speed, score, over, started, gap;
+    const BX = 90, PW = 54; let b, posts, speed, score, over, started, dist, nextAt;
     return {
-      init() { b = { y: H / 2, vy: 0 }; posts = []; speed = 160; score = 0; over = false; started = false; gap = 0; },
+      init() { b = { y: H / 2, vy: 0 }; posts = []; speed = 165; score = 0; over = false; started = false; dist = 0; nextAt = 120; },
       step(dt, t) {
         if (over) { b.vy += 1500 * dt; b.y = Math.min(H - 30, b.y + b.vy * dt); return; }
         if (!started) { b.y = H / 2 + Math.sin(t * 3) * 8; return; }
-        b.vy += 1500 * dt; b.y += b.vy * dt; speed = Math.min(260, speed + 3 * dt);
-        gap -= dt; if (gap <= 0) { posts.push({ x: W + 10, g: rnd(110, H - 110 - GAP), passed: false }); gap = 1.55; }
+        b.vy += 1500 * dt; b.y += b.vy * dt; speed = Math.min(400, speed + 7 * dt); dist += speed * dt;
+        if (dist >= nextAt) { const GAP = Math.max(128, 172 - score * 2); posts.push({ x: W + 10, g: rnd(100, H - 100 - GAP), gap: GAP, passed: false }); nextAt += Math.max(220, 290 - score * 3); }
         posts.forEach(p => { p.x -= speed * dt; if (!p.passed && p.x + PW < BX) { p.passed = true; score++; tone(SCALE[score % 8 + 2], 90); } }); posts = posts.filter(p => p.x > -PW);
         const r = 13;
-        if (b.y < r || b.y > H - 30 - r || posts.some(p => BX + r > p.x && BX - r < p.x + PW && (b.y - r < p.g || b.y + r > p.g + GAP))) { over = true; tone(120, 320, 'sawtooth'); }
+        if (b.y < r || b.y > H - 30 - r || posts.some(p => BX + r > p.x && BX - r < p.x + PW && (b.y - r < p.g || b.y + r > p.g + p.gap))) { over = true; tone(120, 320, 'sawtooth'); }
       },
       down() { if (over) return; started = true; b.vy = -430; tone(SCALE[5], 50, 'sine', .05); },
-      draw(c, t) {
+      draw(c, t, X = {}) {
         sky(c, t * 10);
         posts.forEach(p => {
+          const GAP = p.gap;
           for (const [y, h] of [[0, p.g], [p.g + GAP, H - 30 - p.g - GAP]]) { const g = c.createLinearGradient(p.x, 0, p.x + PW, 0); g.addColorStop(0, '#3a3150'); g.addColorStop(1, '#241e33'); c.fillStyle = g; c.fillRect(p.x, y, PW, h); }
           c.fillStyle = GOLD; c.fillRect(p.x - 4, p.g - 10, PW + 8, 10); c.fillRect(p.x - 4, p.g + GAP, PW + 8, 10);
           c.fillStyle = '#e9c46a44'; c.beginPath(); c.arc(p.x + PW / 2, p.g - 18, 14, 0, 7); c.arc(p.x + PW / 2, p.g + GAP + 18, 14, 0, 7); c.fill();
         });
         c.fillStyle = '#231f2e'; c.fillRect(0, H - 30, W, 30); c.fillStyle = GOLD; c.fillRect(0, H - 30, W, 2);
+        for (const gh of X.ghosts || []) { const gx = BX + (gh.v[0] - dist); if (gx < -30 || gx > W + 30) continue; c.globalAlpha = .32; c.fillStyle = gh.color; c.beginPath(); c.arc(gx, gh.v[1], 14, 0, 7); c.fill(); c.globalAlpha = .55; c.font = '600 11px Inter,system-ui'; c.textAlign = 'center'; c.fillText(gh.name, gx, gh.v[1] - 20); c.globalAlpha = 1; }
         c.save(); c.translate(BX, b.y); c.rotate(Math.max(-.5, Math.min(.9, b.vy / 700)));
-        c.fillStyle = GOLD; c.beginPath(); c.arc(0, 0, 15, 0, 7); c.fill();
+        c.fillStyle = X.color || GOLD; c.beginPath(); c.arc(0, 0, 15, 0, 7); c.fill();
         c.fillStyle = CREAM; c.beginPath(); c.ellipse(-6, 4 + Math.sin(t * 20) * 3, 9, 5, -.4, 0, 7); c.fill();
         c.fillStyle = '#16130d'; c.beginPath(); c.arc(6, -4, 3, 0, 7); c.fill(); c.fillStyle = '#f08a4b'; c.beginPath(); c.moveTo(13, 0); c.lineTo(21, 3); c.lineTo(13, 6); c.fill();
         c.restore();
         if (!started && !over) { c.fillStyle = CREAM; c.font = '600 16px Inter,system-ui'; c.textAlign = 'center'; c.fillText('Tap to fly', W / 2, H / 2 + 60); }
       },
+      get pos() { return started && !over ? [Math.round(dist), Math.round(b.y)] : null; },
       get score() { return score; }, get over() { return over; }
     };
   },
@@ -204,36 +212,39 @@ const GAMES = {
       step(dt) {
         if (over) return; time += dt; speed = Math.min(620, speed + 10 * dt);
         px += (LX[lane] - px) * Math.min(1, dt * 16);
-        gap -= dt; if (gap <= 0) { const l = (Math.random() * 3) | 0; items.push({ l, y: -30, coin: Math.random() < .3 }); if (time > 12 && Math.random() < .35) items.push({ l: (l + 1 + ((Math.random() * 2) | 0)) % 3, y: -30, coin: false }); gap = rnd(.45, .9) * 260 / speed + .2; }
+        gap -= dt; if (gap <= 0) { const l = (RNG() * 3) | 0; items.push({ l, y: -30, coin: RNG() < .3 }); if (time > 12 && RNG() < .35) items.push({ l: (l + 1 + ((RNG() * 2) | 0)) % 3, y: -30, coin: false }); gap = rnd(.45, .9) * 260 / speed + .2; }
         items.forEach(o => o.y += speed * dt);
         for (const o of items) if (!o.done && Math.abs(o.y - PY) < 30 && Math.abs(LX[o.l] - px) < 34) { o.done = true; if (o.coin) { coins++; tone(SCALE[7 + coins % 3], 80, 'sine', .1); } else { over = true; tone(120, 320, 'sawtooth'); } }
         items = items.filter(o => o.y < H + 40 && !(o.coin && o.done));
       },
       down(x) { if (over) return; lane = Math.max(0, Math.min(2, lane + (x < W / 2 ? -1 : 1))); tone(SCALE[lane + 2], 40, 'sine', .04); },
       swipe(d) { if (over) return; if (d === 'left') lane = Math.max(0, lane - 1); if (d === 'right') lane = Math.min(2, lane + 1); },
-      draw(c, t) {
+      draw(c, t, X = {}) {
         sky(c, t * 6); c.strokeStyle = '#ffffff14'; c.setLineDash([16, 18]); c.lineDashOffset = -t * speed;
         for (const x of [W / 3, W * 2 / 3]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } c.setLineDash([]);
         items.forEach(o => {
           if (o.coin) { c.fillStyle = GOLD; c.beginPath(); c.arc(LX[o.l], o.y, 12, 0, 7); c.fill(); c.fillStyle = '#16130d55'; c.fillRect(LX[o.l] - 2, o.y - 6, 4, 12); }
           else { c.fillStyle = '#6d6478'; c.beginPath(); c.moveTo(LX[o.l] - 22, o.y + 14); c.lineTo(LX[o.l] - 14, o.y - 14); c.lineTo(LX[o.l] + 10, o.y - 18); c.lineTo(LX[o.l] + 22, o.y + 8); c.lineTo(LX[o.l] + 4, o.y + 18); c.fill(); }
         });
-        buddy(c, px - 18, PY - 20, 36, 40);
+        for (const gh of X.ghosts || []) { const gx = LX[gh.v[0]] ?? null; if (gx === null) continue; c.globalAlpha = .28; buddy(c, gx - 18, PY - 20, 36, 40, gh.color); c.globalAlpha = 1; }
+        buddy(c, px - 18, PY - 20, 36, 40, X.color);
       },
+      get pos() { return over ? null : [lane]; },
       get score() { return coins * 5 + Math.floor(time); }, get over() { return over; }
     };
   }
 };
 
 // Runs a game on a canvas. Every run that ends reports its score; tap again to play another run.
-export function mountArcade(kind, cv, { onScore, onEnd, best = () => null } = {}) {
-  const c = cv.getContext('2d'); let g = GAMES[kind](); g.init(); let state = 'intro', t = 0, last = performance.now(), raf = 0, endedAt = 0, sx = 0, sy = 0;
+export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed = 0, color = GOLD, ghosts = () => [], onPos, canStart = () => true } = {}) {
+  const c = cv.getContext('2d'); RNG = seed ? mulberry(seed) : Math.random; let g = GAMES[kind](); g.init(); let state = 'intro', posAt = 0, t = 0, last = performance.now(), raf = 0, endedAt = 0, sx = 0, sy = 0;
   const fit = () => { const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.width * H / W * d); };
   fit();
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
-  const begin = () => { g = GAMES[kind](); g.init(); state = 'play'; };
+  const begin = () => { RNG = seed ? mulberry(seed) : Math.random; g = GAMES[kind](); g.init(); state = 'play'; };
   cv.onpointerdown = e => {
     e.preventDefault(); const [x, y] = pos(e); sx = x; sy = y;
+    if ((state === 'intro' || state === 'over') && !canStart()) return;
     if (state === 'intro') { begin(); if (kind === 'flap' || kind === 'reflex') g.down(x, y); return; }
     if (state === 'over') { if (performance.now() - endedAt > 700) begin(); return; }
     g.down(x, y);
@@ -243,16 +254,17 @@ export function mountArcade(kind, cv, { onScore, onEnd, best = () => null } = {}
   let lastScore = -1;
   const loop = now => {
     const dt = Math.min(.033, (now - last) / 1000); last = now; t += dt;
-    if (state === 'play') { g.step(dt, t); if (g.score !== lastScore) { lastScore = g.score; onScore?.(g.score); } if (g.over) { state = 'over'; endedAt = performance.now(); onEnd?.(g.score); } }
+    if (state === 'play') { g.step(dt, t); if (g.score !== lastScore) { lastScore = g.score; onScore?.(g.score); } if (now - posAt > 250 && g.pos) { posAt = now; onPos?.(g.pos); } if (g.over) { state = 'over'; endedAt = performance.now(); onEnd?.(g.score); } }
     const d = cv.width / W; c.setTransform(d, 0, 0, d, 0, 0);
-    if (state === 'intro') { g.draw(c, t); veil(c, 'Tap to start', ARCADE[kind].how); }
-    else { g.draw(c, t); if (state === 'over') { const b = best(); veil(c, `${g.score} ${ARCADE[kind].unit}`, `${b !== null ? `Your best: ${b} ${ARCADE[kind].unit}. ` : ''}Tap to play again`); } }
+    const X = { color, ghosts: state === 'play' ? ghosts() : [] }, open = canStart();
+    if (state === 'intro') { g.draw(c, t, X); veil(c, open ? 'Tap to start' : "Time's up", open ? ARCADE[kind].how : 'Watch the TV for the results'); }
+    else { g.draw(c, t, X); if (state === 'over') { const b = best(); veil(c, `${g.score} ${ARCADE[kind].unit}`, `${b !== null ? `Your best: ${b} ${ARCADE[kind].unit}. ` : ''}${open ? 'Tap to play again' : "Time's up, so that was your last run."}`); } }
     if (kind !== 'reflex' && state === 'play') { c.fillStyle = kind === 'tiles' ? '#16130d' : CREAM; c.font = '800 30px Inter,system-ui'; c.textAlign = 'center'; c.fillText(g.score, W / 2, 46); }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
   addEventListener('resize', fit);
-  return { stop() { cancelAnimationFrame(raf); removeEventListener('resize', fit); cv.onpointerdown = cv.onpointerup = null; } };
+  return { get playing() { return state === 'play'; }, stop() { cancelAnimationFrame(raf); removeEventListener('resize', fit); cv.onpointerdown = cv.onpointerup = null; } };
 }
 function veil(c, big, small) {
   c.fillStyle = '#0b0b0fcc'; c.fillRect(0, 0, W, H);

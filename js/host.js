@@ -1,5 +1,5 @@
 // Host screen: runs the game, owns the state, shows the big screen.
-import { connect, LOCAL } from './net.js';
+import { connect, LOCAL, inputListen } from './net.js';
 import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
@@ -10,6 +10,7 @@ import { makeSudoku, makeTarget, SUDOKU_LEVELS, targetPts } from './puzzles.js';
 import { ARCADE, isArcade, arcadeRanks } from './arcade.js';
 import { TRAILS } from './content-trail.js';
 import { HOWTO, howHTML } from './howto.js';
+import { LIVE, isLive, createLive, PAL } from './live-host.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
 import { MAP } from './world.js';
@@ -36,7 +37,8 @@ const PRESETS = {
   ],
   quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
-  arcade: [{ type: 'stack', n: 1 }, { type: 'dash', n: 1 }, { type: 'tiles', n: 1 }, { type: 'reflex', n: 1 }, { type: 'flap', n: 1 }, { type: 'dodge', n: 1 }],
+  together: [{ type: 'guard', n: 1 }, { type: 'bumper', n: 1 }, { type: 'trails', n: 1 }, { type: 'soccer', n: 1 }],
+  arcade: [{ type: 'stack', n: 1 }, { type: 'dash', n: 1 }, { type: 'tiles', n: 1 }, { type: 'flap', n: 1 }, { type: 'dodge', n: 1 }],
   puzzles: [{ type: 'trail', n: 1 }, { type: 'sudoku', n: 1, level: 'easy' }, { type: 'groups', n: 1 }, { type: 'lock', n: 1 }, { type: 'wheel', n: 1 }],
   words: [{ type: 'spell', n: 5 }, { type: 'lock', n: 1 }, { type: 'groups', n: 1 }, { type: 'wheel', n: 1 }, { type: 'gibberish', n: 6 }, { type: 'emoji', n: 6 }]
 };
@@ -84,6 +86,7 @@ function begin(state) {
   window.__code = () => S.code;
   save();
   net?.close?.();
+  stopInputs?.(); stopInputs = inputListen(S.code, onMsg);
   net = connect(S.code, onMsg, ok => { const d = $('#netdot'); if (d) d.classList.toggle('on', ok); if (ok) push(); });
   setInterval(push, 2500);
   setInterval(() => { if (S.phase === 'lobby') renderPlayers(); }, 4000);
@@ -102,13 +105,21 @@ function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, fact: !!p.fact }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
-    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null };
+    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null };
 }
 function push() { if (net && S) { net.send({ t: 'state', s: pub() }); if (S.phase === 'mafia') MF.pushPrivate(); if (S.phase === 'conquest') CQ.pushPrivate(); if (S.phase === 'party') PG.pushPrivate(); } }
 const MF = createMafia({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
 const PG = createParty({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m) });
 const CQ = createConquest({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
 function changed() { save(); push(); pushSecret(); }
+const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true) });
+const ghosts = {}, lastIn = {}; let ghostT = 0, stopInputs = null;
+function relayGhosts() {
+  if (S?.phase !== 'q' || !isArcade(S.q?.type)) return;
+  const ids = Object.keys(S.players), d = {};
+  for (const [id, g] of Object.entries(ghosts)) if (Date.now() - g.at < 4000) d[id] = [...g.v, ids.indexOf(id)];
+  net.send({ t: 'ghosts', d });
+}
 
 function onMsg(m) {
   if (!m || typeof m !== 'object' || !S) return;
@@ -131,6 +142,8 @@ function onMsg(m) {
   if (!p) { net.send({ t: 'who', pid }); return; }
   p.seen = Date.now();
   if (m.t === 'hi') return;
+  if (m.t === 'in') { lastIn[pid] = Date.now(); LV.input(pid, m.v); return; }
+  if (m.t === 'gp' && Array.isArray(m.v)) { ghosts[pid] = { v: m.v.slice(0, 3).map(Number), at: Date.now() }; if (Date.now() - ghostT > 1000) { ghostT = Date.now(); relayGhosts(); } return; }
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'team' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote|accuse)$/.test(m.t)) { MF.onMsg(pid, m); return; }
@@ -138,7 +151,7 @@ function onMsg(m) {
   if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel|truce|truceok|cry|spy|ready|cheer|defroll)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
   if (!S.q || S.phase !== 'q' || m.qi !== S.qi) return;
   const ms = Date.now() - S.qStart;
-  if (m.t === 'prog') { S.prog[pid] = m.p; renderStatus(); return; }
+  if (m.t === 'prog') { S.prog[pid] = { ...m.p, at: Date.now() }; renderStatus(); return; }
   if (m.t === 'buzz' && S.q.type === 'buzz') { onBuzz(pid); return; }
   // A player can take back a locked-in answer and change it until the answer is revealed.
   if (m.t === 'unans' && S.ans[pid]) { delete S.ans[pid]; clearTimeout(revealTimer); renderStatus(); push(); return; }
@@ -164,7 +177,8 @@ async function buildRound(r) {
     if (got.length < k) { const seen = shuffle(pool.filter(x => used[type].has(qkey(x)))); got = got.concat(seen.slice(0, k - got.length)); seen.forEach(x => used[type].delete(qkey(x))); }
     got.forEach(x => used[type].add(qkey(x))); saveUsed(); return got;
   };
-  if (isArcade(r.type)) return Array.from({ length: n }, () => ({ kind: r.type }));
+  if (isLive(r.type)) return [{ kind: r.type }];
+  if (isArcade(r.type)) return Array.from({ length: n }, () => ({ kind: r.type, seed: Math.random() * 1e9 | 0 }));
   switch (r.type) {
     case 'trivia': {
       const lvl = r.level || 'ladder';
@@ -333,14 +347,24 @@ function nextQ() {
     culture: () => ({ stage: 0, shown: Q.hints.slice(0, 1), stages: 5 }),
     song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev) }),
     street: () => Q.g ? { g: 1, pano: Q.pano, head: Q.head, gk: Q.gk } : { id: Q.id, col: Q.col, sd: Q.sd, pano: Q.pano, az: Q.az }
-  }[type]?.() || {};
+  }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1 } : {});
   S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
   S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
+  if (isLive(type)) LV.start(type, activePlayers().map(p => p.id));
+  for (const k of Object.keys(ghosts)) delete ghosts[k];
   S.phase = 'q'; changed(); render(); fx.sound('q');
 }
-function doReveal() {
+function doReveal(force) {
   if (S.phase !== 'q') return;
   clearTimeout(revealTimer); cancelAnimationFrame(timerRAF);
+  if (isArcade(S.q.type) && !force) {
+    // runs already under way keep going until that player loses; no new runs start
+    if (!S.q.over) { S.q.over = Date.now(); changed(); }
+    const playing = Object.values(S.players).filter(p => S.prog[p.id]?.live && Date.now() - (S.prog[p.id].at || 0) < 6000);
+    renderStatus();
+    if (playing.length && Date.now() - S.q.over < 90000) { revealTimer = setTimeout(() => doReveal(), 600); return; }
+  }
+  if (isLive(S.q.type)) LV.stop();
   const Q = S.qs[S.qi], type = S.round.type, dur = S.q.dur, res = {};
   const mult = type === 'trivia' ? ({ easy: 1, medium: 1.5, hard: 2 }[Q.level] || 1) : 1;
   const all = Object.values(S.players);
@@ -367,6 +391,7 @@ function doReveal() {
     if (a || pts || S.prog[p.id]) res[p.id] = { pts, ok, txt };
   }
   if (type === 'ballpark') Object.assign(res, ballparkRank(Q.ans));
+  if (isLive(type)) Object.assign(res, LV.results());
   if (isArcade(type)) { const sc = {}; for (const p of all) { const g = S.prog[p.id]; if (g && g.best != null) sc[p.id] = g.best; } const pts = arcadeRanks(sc, ARCADE[type].lower); for (const id of Object.keys(sc)) res[id] = { pts: pts[id] || 0, ok: true, txt: `best ${fmt(sc[id])} ${ARCADE[type].unit}${S.prog[id]?.runs > 1 ? ` · ${S.prog[id].runs} runs` : ''}` }; }
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
   text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => Q.unit === 'year' ? String(v) : `${fmt(v)} ${Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
@@ -433,7 +458,7 @@ function backToLobby() {
   if (S.phase === 'mafia') return MF.toLobby();
   if (S.phase === 'conquest') return CQ.toLobby();
   if (S.phase === 'party') return PG.toLobby();
-  stopQ();
+  stopQ(); LV.stop();
   S.phase = 'lobby'; S.ri = -1; S.round = null; S.q = null; S.reveal = null; S.buzz = null;
   Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {};
   changed(); render();
@@ -550,7 +575,7 @@ function renderLineupChips() {
 function summary(r) {
   if (r.type === 'trivia') return `${r.n} Qs · ${r.src === 'online' ? 'online' : (r.cats?.length ? r.cats.length + ' categories' : 'all categories')} · ${r.level}`;
   if (r.type === 'pin') return `${r.n} · ${esc(r.cat || 'Anywhere')}`;
-  if (isArcade(r.type)) return `${ROUNDS[r.type].dur} seconds`;
+  if (isArcade(r.type) || isLive(r.type)) return `${ROUNDS[r.type].dur} seconds`;
   if (['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
   return `${r.n} ${r.type === 'buzz' ? 'prompts' : r.type === 'song' ? 'songs' : r.type === 'street' ? 'streets' : 'Qs'}`;
 }
@@ -559,7 +584,7 @@ function summary(r) {
 function newRound(t) { if (t === 'sudoku') return { type: t, n: 1, level: 'easy' }; if (t === 'target') return { type: t, n: 4, level: 'ladder' }; return t === 'trivia' ? { type: t, n: 8, cats: [], level: 'ladder', src: 'built' } : t === 'pin' ? { type: t, n: 5, cat: 'Landmarks' } : { type: t, n: ROUNDS[t].n }; }
 function lineupEditor() {
   const dlg = openDialog('Tonight\'s lineup', `<div class="presets"><span>Start from:</span>
-    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="puzzles">Puzzles</button><button class="btn small ghost" data-preset="arcade">Quick reflexes</button><button class="btn small ghost" data-preset="guess">Guessing games</button><button class="btn small ghost" data-clear>Clear all</button></div>
+    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="puzzles">Puzzles</button><button class="btn small ghost" data-preset="arcade">Quick reflexes</button><button class="btn small ghost" data-preset="together">All at once</button><button class="btn small ghost" data-preset="guess">Guessing games</button><button class="btn small ghost" data-clear>Clear all</button></div>
     <h3 class="lhead">Tap a game to add it, tap again to remove it</h3>
     <div class="rpick" id="rpick"></div>
     <h3 class="lhead">Tonight, in order <small class="muted">Drag any row to reorder</small></h3>
@@ -747,12 +772,14 @@ function renderStatus() {
       return `<div class="live ${done ? 'done' : ''}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${viz}</div>`; }).join('')}</div>`;
     return;
   }
+  if (isLive(t)) { box.innerHTML = `<div class="answered"><b>${ps.filter(p => Date.now() - (lastIn[p.id] || 0) < 5000).length}</b> of ${ps.length} phones steering</div>`; return; }
   if (isArcade(t)) {
     const lower = ARCADE[t].lower, rows = ps.map(p => ({ p, g: S.prog[p.id] || {} })).sort((a, b) => (a.g.best == null) - (b.g.best == null) || (lower ? a.g.best - b.g.best : b.g.best - a.g.best));
     const top = Math.max(1, ...rows.map(r => r.g.best || 0));
     const html = `<div class="arcboard">${rows.map(({ p, g }, i) => `<div class="arcrow ${g.best != null ? '' : 'idle'}"><span class="rk">${g.best != null ? i + 1 : ''}</span><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span><span class="abar"><i style="width:${g.best != null ? Math.round(100 * (lower ? Math.min(1, 250 / Math.max(1, g.best)) : g.best / top)) : 0}%"></i></span><b>${g.best != null ? fmt(g.best) : '—'}</b>${g.live ? `<em>${ic('activity')}</em>` : '<em></em>'}</div>`).join('')}</div>`;
     const ab = $('#arcboard'); if (ab) ab.innerHTML = html;
-    box.innerHTML = `<div class="answered"><b>${rows.filter(r => r.g.best != null).length}</b> of ${ps.length} have a score</div>`;
+    const still = S.q.over ? rows.filter(r => r.g.live && Date.now() - (r.g.at || 0) < 6000).map(r => r.p.name) : [];
+    box.innerHTML = S.q.over ? `<div class="answered">${still.length ? `Time's up. Waiting for ${esc(still.slice(0, 4).join(', '))}${still.length > 4 ? ' and others' : ''} to finish their last run` : "Time's up"}</div>` : `<div class="answered"><b>${rows.filter(r => r.g.best != null).length}</b> of ${ps.length} have a score</div>`;
     return;
   }
   const n = Object.keys(S.ans).length, of = ps.filter(p => !(t === 'whos' && p.id === S.q.author)).length;
@@ -762,7 +789,7 @@ function renderStatus() {
 function renderQ() {
   const q = S.q, t = q.type;
   let body = '';
-  const head = `<div class="qhead"><span class="qnum">${['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(t) ? 'Puzzle' : t === 'target' ? 'Target' : isArcade(t) ? 'Game' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
+  const head = `<div class="qhead"><span class="qnum">${['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(t) ? 'Puzzle' : t === 'target' ? 'Target' : isArcade(t) || isLive(t) ? 'Game' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
   if (t === 'trivia') body = `<h1 class="qtext">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i}"><span class="shape s${i}"></span>${esc(c)}</div>`).join('')}</div>`;
   if (t === 'hilo') body = `<h1 class="qtext">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${q.ai ? 'pic' : ''}" ${q.ai ? `style="--img:url('${esc(q.ai)}')"` : ''}><span>${esc(q.a)}</span></div><div class="vs">or</div><div class="vs-card c1 ${q.bi ? 'pic' : ''}" ${q.bi ? `style="--img:url('${esc(q.bi)}')"` : ''}><span>${esc(q.b)}</span></div></div>${q.ai || q.bi ? '<p class="pcredit">Photos: Wikimedia Commons</p>' : ''}`;
   if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1>${q.unit ? `<p class="lede">${esc(q.unit)}</p>` : ''}`;
@@ -771,6 +798,7 @@ function renderQ() {
   if (t === 'gibberish') body = `<p class="kicker">Say it out loud</p><h1 class="gib">${esc(q.gib)}</h1>`;
   if (t === 'lock') body = `<h1 class="qtext">Secret 5-letter word</h1>`;
   if (t === 'spell') body = `<p class="kicker">Spelling Bee · word ${q.i + 1} of ${q.of}</p><button class="sb-hear" id="sbHear" aria-label="Hear the word">${ic('volume-2')}</button><h1 class="qtext">Spell the word</h1><p class="lede">Spell it on your phone</p>${q.len ? `<div class="sb-slots" aria-label="${q.len} letters">${'<i></i>'.repeat(q.len)}</div>` : ''}<div class="row gap center"><button class="btn ghost" id="sbDef">${ic('info')}Definition</button><button class="btn ghost" id="sbSent">${ic('message-circle')}Sentence</button></div><p class="sb-hint" id="sbHint"></p>`;
+  if (isLive(t)) body = `<canvas id="livecv" class="livecv" aria-label="${esc(LIVE[t].name)}"></canvas>`;
   if (isArcade(t)) body = `<p class="kicker">Play on your phone · best run counts</p><h1 class="qtext small">${esc(ARCADE[t].name)}</h1><p class="lede">${esc(ARCADE[t].how)}</p><div id="arcboard"></div>`;
   if (t === 'trail') body = `<p class="kicker">Theme</p><h1 class="qtext small">${esc(q.clue)}</h1><p class="lede">Trace touching letters on your phone. Every letter belongs to one word, and one longer word names the theme.</p>${trailGrid(q.grid)}`;
   if (t === 'sudoku') body = `<h1 class="qtext small">Fill every empty square</h1><p class="lede">Each number once in every row, column and box. Solve it on your phone.</p>${sudokuGrid(q.n, q.puz)}`;
@@ -824,7 +852,7 @@ function renderReveal() {
   else if (t === 'wheel') body = `<h1 class="qtext small">Letter Wheel</h1>${hexHTML(q.l, q.c)}<p class="answer-line">Words using every letter: ${R.top.map(w => esc(w.toUpperCase())).join(', ')}</p>`;
   else if (t === 'clues' || t === 'song') body = `<p class="kicker">${t === 'song' ? 'The song was' : 'The answer was'}</p><p class="answer-big">${esc(R.text)}</p>${t === 'song' && S.qs[S.qi]?.prev ? `<div class="songreveal">${S.qs[S.qi].art ? `<img src="${esc(S.qs[S.qi].art)}" alt="">` : ''}<a href="${esc(S.qs[S.qi].link)}" target="_blank" rel="noopener">Listen on Apple Music</a></div>` : t === 'song' && S.qs[S.qi]?.yt ? '<p class="muted">Playing the full chorus is up to you!</p>' : ''}`;
   else if (t === 'spell') body = `<p class="kicker">The word was</p><p class="answer-big sb-ans">${[...R.text].map((ch, i) => `<span style="--d:${i * 70}ms">${esc(ch)}</span>`).join('')}</p><p class="lede">${esc(S.qs[S.qi]?.def || '')}</p>${spellTries(R)}`;
-  else if (isArcade(t)) body = `<p class="kicker">${esc(ARCADE[t].name)}</p><h1 class="qtext">Final scores</h1>`;
+  else if (isArcade(t) || isLive(t)) body = `<p class="kicker">${esc((ARCADE[t] || LIVE[t]).name)}</p><h1 class="qtext">Final scores</h1>`;
   else if (t === 'trail') { const ws = S.qs[S.qi]?.words || []; body = `<p class="kicker">${esc(q.clue)}</p>${trailGrid(q.grid, ws)}<p class="tr-list">${ws.map(w => `<b class="${w[2] ? 'sp' : ''}">${esc(w[0])}</b>`).join('')}</p>`; }
   else if (t === 'sudoku') body = `<p class="kicker">The solved grid</p>${sudokuGrid(q.n, q.puz, unhide(q.k))}`;
   else if (t === 'target') body = `<p class="kicker">The target was</p><p class="tg-target">${esc(R.text)}</p><p class="muted">One way to get there</p><ol class="tg-steps">${(S.qs[S.qi]?.steps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
@@ -837,7 +865,7 @@ function renderReveal() {
   const rows = ps.map(p => ({ p, r: R.res[p.id] })).filter(x => x.r).sort((a, b) => b.r.pts - a.r.pts).slice(0, 12);
   const manual = ['emoji', 'gibberish'].includes(t);
   const list = rows.length ? `<div class="results">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><span class="pts">+${fmt(r.pts)}</span>${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${ic(r.ok ? 'x' : 'check')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
-  app.innerHTML = shell(`<main class="qstage reveal"><div class="qhead"><span class="qnum">${isArcade(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid"><div class="qbody">${body}</div>${list}</div>
+  app.innerHTML = shell(`<main class="qstage reveal"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid"><div class="qbody">${body}</div>${list}</div>
     <footer class="qfoot"><div></div><div class="ctrls"><button class="btn big" data-next id="next">${S.qi + 1 >= S.qs.length ? 'See the scores' : 'Next'}</button></div></footer></main>`, 'tint-' + t);
   $('#next').onclick = nextQ;
   $$('[data-flip]').forEach(b => b.onclick = () => flip(b.dataset.flip));

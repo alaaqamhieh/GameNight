@@ -1880,3 +1880,28 @@ canvas.arc{width:min(100%,440px,calc((100dvh - 150px) * 360 / 540));aspect-ratio
 .howto2.sm .hic{width:40px;flex:none}
 .howto2.sm .hstep p{font-size:15px}
 .howto2.sm .hscore{flex-direction:column;align-items:flex-start;font-size:14px;padding:10px 12px}
+
+/* All-at-once games: TV canvas and phone controllers */
+.livecv{display:block;width:100%;height:min(72vh,calc(100vw * 9 / 16));border-radius:18px;background:#0e0c13;border:1px solid var(--line)}
+main.qstage .qbody:has(.livecv){width:100%;max-width:none}
+.lhead{display:flex;align-items:center;gap:10px;font-size:18px}
+.lsw{width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+.lnet{margin-left:auto;font-size:12px;opacity:.65}
+.lline{text-align:center;font-size:17px;margin:12px 0}
+.lpad{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;border-radius:24px;background:#ffffff0b;border:1px solid var(--line)}
+.lpad.slide{height:min(46vh,340px);display:grid;place-items:end center;padding-bottom:16px;color:#f3ead799;font-size:14px}
+.lpad.slide .lknob{position:absolute;top:50%;left:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6dd9b,#e9c46a 60%,#b8862f);box-shadow:0 6px 22px #0008}
+.lstick{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
+.lpad.stick{aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.lpad.stick .lknob{width:38%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6dd9b,#e9c46a 60%,#b8862f);box-shadow:0 6px 22px #0008;transition:transform .05s}
+.lact{width:110px;height:110px;border-radius:50%;border:0;background:#ff6b6b;color:#fff;font:800 20px Inter,system-ui,sans-serif;box-shadow:0 8px 0 #a33,0 10px 24px #0008;touch-action:none}
+.lact.on{transform:translateY(6px);box-shadow:0 2px 0 #a33}
+.lturn{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:min(50vh,360px)}
+.lbtn{border-radius:24px;border:1px solid var(--line);background:#ffffff0d;color:var(--gold);display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.lbtn .ic,.lbtn svg{width:64px;height:64px}
+.lbtn.on{background:#e9c46a;color:#16130d}
+.trg svg .cur{stroke:#e9c46a;stroke-width:20}
+.trg svg .curdot{fill:#e9c46a}
+.trg>button.on{background:#e9c46a;color:#16130d;transform:scale(1.08);transition:transform .08s}
+.trg>button.first{box-shadow:0 0 0 3px #f3ead7}
+.trg>button.last{background:#f3ead7;box-shadow:0 0 0 4px #e9c46a88}

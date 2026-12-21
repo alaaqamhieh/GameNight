@@ -29,8 +29,12 @@ export const ROUNDS = {
   dash: { name: 'Dash and Duck', blurb: 'Jump and duck. It speeds up.', dur: 60, n: 1, arcade: true },
   tiles: { name: 'Tile Tap', blurb: 'Tap the falling tiles in time.', dur: 60, n: 1, arcade: true },
   flap: { name: 'Flap Through', blurb: 'Tap to fly through the gaps.', dur: 60, n: 1, arcade: true },
-  reflex: { name: 'Lightning Reflex', blurb: 'Tap the moment it flashes gold.', dur: 45, n: 1, arcade: true },
+  reflex: { name: 'Lightning Reflex', blurb: 'Tap the moment it flashes gold.', dur: 45, n: 1, arcade: true, off: true }, // retired: Alaa didn't like it
   dodge: { name: 'Lane Dodge', blurb: 'Swipe to dodge, grab the coins.', dur: 60, n: 1, arcade: true },
+  guard: { name: 'Goal Guard', blurb: 'Guard your goal. Last one standing wins.', dur: 150, n: 1, live: true },
+  bumper: { name: 'Bumper Blast', blurb: 'Push everyone off the edge.', dur: 150, n: 1, live: true },
+  soccer: { name: 'Table Soccer', blurb: 'Two teams, one ball.', dur: 240, n: 1, live: true },
+  trails: { name: 'Light Trails', blurb: "Don't hit any line.", dur: 150, n: 1, live: true },
   trail: { name: 'Theme Trail', blurb: 'Trace the hidden theme words.', dur: 240, n: 1 },
   sudoku: { name: 'Sudoku', blurb: 'Fill the grid. Every number once per row, column and box.', dur: 240, n: 1 },
   target: { name: 'Number Target', blurb: 'Combine the numbers to hit the target.', dur: 90, n: 4, off: true }, // retired: Alaa didn't like it
@@ -47,7 +51,7 @@ export const SONG_CLIPS = [1, 2, 4, 7, 11, 16];
 export const EARLY = [1, .85, .7, .6, .5];
 
 // Small drawn badge per round (no emoji)
-const ROUND_ICON = { trail: 'waypoints', stack: 'layers', dash: 'footprints', tiles: 'piano', flap: 'bird', reflex: 'zap', dodge: 'arrow-left-right', sudoku: 'grid-3x3', target: 'calculator', spell: 'volume-2', trivia: 'circle-help', hilo: 'arrow-up-down', ballpark: 'target', pin: 'map-pin', emoji: 'smile', gibberish: 'message-circle', lock: 'lock', groups: 'layout-grid', wheel: 'hexagon', whos: 'users-round', buzz: 'bell', song: 'music', clues: 'list-ordered', street: 'footprints', culture: 'globe' };
+const ROUND_ICON = { guard: 'shield-half', bumper: 'car', soccer: 'goal', trails: 'spline', trail: 'waypoints', stack: 'layers', dash: 'footprints', tiles: 'piano', flap: 'bird', reflex: 'zap', dodge: 'arrow-left-right', sudoku: 'grid-3x3', target: 'calculator', spell: 'volume-2', trivia: 'circle-help', hilo: 'arrow-up-down', ballpark: 'target', pin: 'map-pin', emoji: 'smile', gibberish: 'message-circle', lock: 'lock', groups: 'layout-grid', wheel: 'hexagon', whos: 'users-round', buzz: 'bell', song: 'music', clues: 'list-ordered', street: 'footprints', culture: 'globe' };
 export function badge(type, size = 64) {
   return `<span class="rbadge" style="width:${size}px;height:${size}px">${ic(ROUND_ICON[type] || 'star')}</span>`;
 }
