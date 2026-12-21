@@ -11,6 +11,7 @@ import { MINIS } from './content-mini.js';
 import { ARCADE, isArcade, arcadeRanks } from './arcade.js';
 import { TRAILS } from './content-trail.js';
 import { HOWTO, howHTML } from './howto.js';
+import { mountDemo, LIKE } from './demo.js';
 import { LIVE, isLive, createLive, PAL } from './live-host.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
@@ -475,6 +476,7 @@ function render() {
   if (S.phase !== 'q' || S.q?.type !== 'song') { try { audio?.pause(); } catch {} }
   cancelAnimationFrame(timerRAF);
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
+  if (S.phase !== 'intro') endDemo();
   const f = { lobby: renderLobby, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render }[S.phase];
   f && f(); tickMidnight();
 }
@@ -736,12 +738,26 @@ function narrateRound(force) {
   narrated = key;
   speak([first && S.narr ? GAME_HOW.night : '', roundLine(r.type)]);
 }
+// the demo keeps playing while the intro screen redraws, so it is moved into each new screen, not restarted
+let demoNode = null, demoKey = '', stopDemo = null;
+function endDemo() { stopDemo?.(); stopDemo = null; demoNode = null; demoKey = ''; }
 function renderIntro() {
-  const r = S.round;
-  app.innerHTML = shell(`<main class="intro"><div class="intro-badge">${badge(r.type, 160)}</div>
+  const r = S.round, like = LIKE[r.type], hasDemo = !!like;
+  if (!hasDemo) endDemo();
+  app.innerHTML = shell(hasDemo ? `<main class="intro intro2"><div class="i2-demo" id="demo"></div><div class="i2-text">
+    <div class="i2-head">${badge(r.type, 56)}<div><p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1></div></div>
+    <p class="i2-like">${esc(like)}</p>
+    ${HOWTO[r.type] ? howHTML(r.type, true) : ''}
+    <div class="row gap"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div>
+  </div></main>` : `<main class="intro"><div class="intro-badge">${badge(r.type, 160)}</div>
     <p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1><p class="lede">${esc(r.blurb)}</p>
     ${HOWTO[r.type] ? howHTML(r.type) : r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}
     <div class="row gap center"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div></main>`, 'tint-' + r.type);
+  if (hasDemo) {
+    const key = S.code + ':' + S.ri + ':' + r.type, slot = $('#demo');
+    if (demoKey === key && demoNode) slot.replaceWith(demoNode);
+    else { endDemo(); demoKey = key; demoNode = slot; stopDemo = mountDemo(r.type, slot); }
+  }
   $('#go').onclick = () => S.qs.length && nextQ();
   $('#explain') && ($('#explain').onclick = () => narrateRound(true));
   narrateRound(false);
