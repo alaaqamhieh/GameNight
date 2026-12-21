@@ -36,6 +36,7 @@ export const ROUNDS = {
   soccer: { name: 'Table Soccer', blurb: 'Two teams, one ball.', dur: 240, n: 1, live: true, off: true }, // retired: Alaa asked to remove it
   trails: { name: 'Light Trails', blurb: "Steer your line. Don't hit any line.", dur: 0, n: 1, live: true, rounds: 5 },
   trail: { name: 'Theme Trail', blurb: 'Trace the hidden theme words.', dur: 240, n: 1 },
+  mini: { name: 'Mini Crossword', blurb: 'A small crossword. Fill every square from the clues.', dur: 180, n: 1 },
   sudoku: { name: 'Sudoku', blurb: 'Fill the grid. Every number once per row, column and box.', dur: 240, n: 1 },
   target: { name: 'Number Target', blurb: 'Combine the numbers to hit the target.', dur: 90, n: 4, off: true }, // retired: Alaa didn't like it
   spell: { name: 'Spelling Bee', blurb: 'Hear it. Spell it.', dur: 40, n: 5 },
@@ -52,7 +53,7 @@ export const ROUND_CATS = [
   { key: 'map', name: 'Map and travel', icon: 'globe', blurb: 'Guess the place from a map, a street or a culture.', types: ['pin', 'street', 'culture'] },
   { key: 'words', name: 'Words and spelling', icon: 'type', blurb: 'Letters, words and spelling, at your own pace.', types: ['lock', 'wheel', 'spell'] },
   { key: 'decode', name: 'Say it and hear it', icon: 'ear', blurb: 'Read emojis, say silly sounds out loud, name the song.', types: ['emoji', 'gibberish', 'song'] },
-  { key: 'puzzle', name: 'Puzzles', icon: 'puzzle', blurb: 'One bigger puzzle each. Solve it before time runs out.', types: ['groups', 'trail', 'sudoku'] },
+  { key: 'puzzle', name: 'Puzzles', icon: 'puzzle', blurb: 'One bigger puzzle each. Solve it before time runs out.', types: ['mini', 'groups', 'trail', 'sudoku'] },
   { key: 'arcade', name: 'Quick reflexes', icon: 'gamepad-2', blurb: 'Everyone plays a short action game on their own phone. Best score wins.', types: ['stack', 'dash', 'tiles', 'flap', 'dodge'] },
   { key: 'live', name: 'All at once on the TV', icon: 'users-round', blurb: 'Everyone plays together on the big screen and steers with their phone.', types: ['guard', 'bumper', 'trails'] }
 ];
@@ -61,7 +62,7 @@ export const SONG_CLIPS = [1, 2, 4, 7, 11, 16];
 export const EARLY = [1, .85, .7, .6, .5];
 
 // Small drawn badge per round (no emoji)
-const ROUND_ICON = { guard: 'shield-half', bumper: 'car', soccer: 'goal', trails: 'spline', trail: 'waypoints', stack: 'layers', dash: 'footprints', tiles: 'piano', flap: 'bird', reflex: 'zap', dodge: 'arrow-left-right', sudoku: 'grid-3x3', target: 'calculator', spell: 'volume-2', trivia: 'circle-help', hilo: 'arrow-up-down', ballpark: 'target', pin: 'map-pin', emoji: 'smile', gibberish: 'message-circle', lock: 'lock', groups: 'layout-grid', wheel: 'hexagon', whos: 'users-round', buzz: 'bell', song: 'music', clues: 'list-ordered', street: 'footprints', culture: 'globe' };
+const ROUND_ICON = { mini: 'grid-2x2', guard: 'shield-half', bumper: 'car', soccer: 'goal', trails: 'spline', trail: 'waypoints', stack: 'layers', dash: 'footprints', tiles: 'piano', flap: 'bird', reflex: 'zap', dodge: 'arrow-left-right', sudoku: 'grid-3x3', target: 'calculator', spell: 'volume-2', trivia: 'circle-help', hilo: 'arrow-up-down', ballpark: 'target', pin: 'map-pin', emoji: 'smile', gibberish: 'message-circle', lock: 'lock', groups: 'layout-grid', wheel: 'hexagon', whos: 'users-round', buzz: 'bell', song: 'music', clues: 'list-ordered', street: 'footprints', culture: 'globe' };
 export function badge(type, size = 64) {
   return `<span class="rbadge" style="width:${size}px;height:${size}px">${ic(ROUND_ICON[type] || 'star')}</span>`;
 }
