@@ -1296,6 +1296,62 @@
   "file": "audio/voice/1f7bc0a07873.mp3"
  },
  {
+  "text": "Stack Up. Tap to drop the sliding block on the tower. Anything hanging over the edge is cut off. Your best tower counts.",
+  "file": "audio/voice/eee54d9572ac.mp3"
+ },
+ {
+  "text": "Dash and Duck. Swipe up to jump over crates. Swipe down to duck under bats. Your longest run counts.",
+  "file": "audio/voice/01057452d23a.mp3"
+ },
+ {
+  "text": "Tile Tap. Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.",
+  "file": "audio/voice/4a5069ff4927.mp3"
+ },
+ {
+  "text": "Flap Through. Tap to fly up and slip through the gaps. Your best run counts.",
+  "file": "audio/voice/52782a282829.mp3"
+ },
+ {
+  "text": "Lightning Reflex. Wait for the gold flash, then tap as fast as you can. Five flashes. The fastest average wins.",
+  "file": "audio/voice/d9661c27bb91.mp3"
+ },
+ {
+  "text": "Lane Dodge. Tap left or right to change lanes. Dodge the rocks and grab the coins. Your best run counts.",
+  "file": "audio/voice/c38dcaf506c0.mp3"
+ },
+ {
+  "text": "Goal Guard. Your goal is your part of the ring on the TV. Hold the left or right button to move your paddle and keep the ball out. You have three lives. The last one with lives left wins.",
+  "file": "audio/voice/315705ebcb3f.mp3"
+ },
+ {
+  "text": "Bumper Blast. Hold the arrows to drive your bumper car, and tap Boost to ram. Push everyone off the shrinking island. Five rounds.",
+  "file": "audio/voice/e7e83784b0a0.mp3"
+ },
+ {
+  "text": "Table Soccer.",
+  "file": "audio/voice/8d6839a42677.mp3"
+ },
+ {
+  "text": "Light Trails. Your light line keeps growing. Hold left or right to steer, and do not hit any line or the wall. Lines leave small gaps you can slip through. Five rounds.",
+  "file": "audio/voice/39f96d4efe75.mp3"
+ },
+ {
+  "text": "Theme Trail. Every letter in the grid belongs to one theme word. Trace touching letters on your phone to spell them, up, down, sideways or corner to corner. One longer word names the theme and stretches across the grid.",
+  "file": "audio/voice/8f4891f814ec.mp3"
+ },
+ {
+  "text": "Mini Crossword. A small crossword. Tap a square and type with the letter keys. Tap the same square again to switch between across and down. Solve it fast for the most points.",
+  "file": "audio/voice/a2a3d048a811.mp3"
+ },
+ {
+  "text": "Sudoku. Fill every empty square so each number appears once in every row, every column and every box. Tap a square, then tap a number. A wrong number counts as a slip. Finish fast with few slips for the most points.",
+  "file": "audio/voice/9436e926503e.mp3"
+ },
+ {
+  "text": "Number Target. Reach the target number by combining the numbers on your phone. Tap a number, tap a sign, then tap another number. Each number can be used once. Exact scores the most, and close still scores.",
+  "file": "audio/voice/66b21bc57537.mp3"
+ },
+ {
   "text": "Spelling Bee. Listen to the word, then spell it on your phone. Tap Definition or Sentence for a hint, but each hint costs a few points. Wrong? Keep trying until time runs out. The words get harder each time.",
   "file": "audio/voice/1bfe1b8f9d46.mp3"
  },
