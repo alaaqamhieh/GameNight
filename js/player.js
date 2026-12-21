@@ -5,7 +5,7 @@ import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
 import { playLine } from './narrator.js';
-import { applyOp } from './puzzles.js';
+import { applyOp, miniLayout } from './puzzles.js';
 import { ARCADE, isArcade, mountArcade } from './arcade.js';
 import { HOWTO, howHTML } from './howto.js';
 import { LIVE, isLive } from './live-host.js';
@@ -104,7 +104,7 @@ function render() {
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
-  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
+  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
 // Full screen on phones. Android and most browsers allow it after a tap; iPhone Safari does not,
@@ -194,6 +194,7 @@ function vQ() {
   if (t === 'groups') body = groupsUI();
   if (t === 'wheel') body = wheelUI();
   if (t === 'sudoku') body = sudokuUI(q);
+  if (t === 'mini') body = miniUI(q);
   if (t === 'trail') body = trailUI(q);
   if (isLive(t)) body = liveUI(t);
   if (isArcade(t)) body = `<div class="arcwrap"><div class="arctop"><b>${esc(ARCADE[t].name)}</b><span id="arcclock" class="arcclock"></span><span id="arcbest">${local.arc?.best != null ? `Best: ${fmt(local.arc.best)} ${ARCADE[t].unit}` : 'Best run counts'}</span></div><canvas id="arc" class="arc" aria-label="${esc(ARCADE[t].name)}"></canvas></div>`;
@@ -220,6 +221,7 @@ function vQ() {
   if (t === 'groups') groupsWire();
   if (t === 'wheel') wheelWire();
   if (t === 'sudoku') sudokuWire(q);
+  if (t === 'mini') miniWire(q);
   if (t === 'trail') trailWire(q);
   if (isArcade(t)) arcadeWire(t);
   if (isLive(t)) liveWire(t);
@@ -540,6 +542,53 @@ function arcadeWire(t) {
     onScore: v => { if (!lower && better(v)) { A.best = v; push(true); } },
     onEnd: v => { A.runs++; if (better(v) && (v > 0 || !lower)) A.best = v; const b = $('#arcbest'); if (b) b.textContent = `Best: ${fmt(A.best)} ${ARCADE[t].unit}`; push(false); }
   });
+}
+
+// ---------- mini crossword ----------
+function miniState(q) {
+  if (local.mx) return local.mx;
+  const L = miniLayout(q.shape), sol = unhide(q.k), first = L.across[0]?.cells[0] ?? 0;
+  return local.mx = { L, sol, v: Array(L.R * L.C).fill(''), sel: first, dir: 'a', checks: 0, bad: new Set(), done: false, sentAt: 0 };
+}
+const mxWords = (M, i) => ({ a: M.L.across.find(w => w.cells.includes(i)), d: M.L.down.find(w => w.cells.includes(i)) });
+function miniUI(q) {
+  const M = miniState(q), C = M.L.C, W = mxWords(M, M.sel), cur = W[M.dir] || W.a || W.d, dir = W[M.dir] ? M.dir : W.a ? 'a' : 'd';
+  const clue = cur ? (dir === 'a' ? q.a : q.d).find(x => x[0] === cur.n)?.[1] : '';
+  const cells = q.shape.join('').split('').map((ch, i) => ch === '#' ? '<i class="blk"></i>'
+    : `<button class="${i === M.sel ? 'sel' : cur?.cells.includes(i) ? 'word' : ''} ${M.bad.has(i) ? 'bad' : ''} ${M.done ? 'ok' : ''}" data-mc="${i}" aria-label="Square ${i + 1}${M.v[i] ? ', ' + M.v[i] : ''}">${M.L.num[i] ? `<sup>${M.L.num[i]}</sup>` : ''}${M.v[i]}</button>`).join('');
+  const keys = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, k) => `<div class="mx-row">${[...row].map(l => `<button data-mk="${l}">${l}</button>`).join('')}${k === 2 ? `<button class="wide" data-mk="back" aria-label="Delete">${ic('delete')}</button>` : ''}</div>`).join('');
+  const filled = M.v.filter(Boolean).length, total = q.shape.join('').replace(/#/g, '').length;
+  return `<p class="kicker center">Mini Crossword · ${M.done ? 'solved' : `${filled} of ${total} squares`}</p>
+    <div class="mx-grid ph" style="--c:${C}">${cells}</div>
+    ${M.done ? `<p class="lmsg center">${ic('check')} Solved! Eyes on the TV.</p>` : `
+    <div class="mx-clue"><button data-mnav="-1" aria-label="Previous clue">${ic('chevron-left')}</button><p><b>${cur ? cur.n + (dir === 'a' ? ' Across' : ' Down') : ''}</b> ${esc(clue || '')}</p><button data-mnav="1" aria-label="Next clue">${ic('chevron-right')}</button></div>
+    <p class="mx-msg" id="mxmsg">${M.msg || 'Tap a square twice to switch between across and down'}</p>
+    <div class="mx-keys">${keys}</div>
+    <button class="btn ghost small mx-check" id="mxcheck">${ic('check')}Check my letters</button>`}`;
+}
+function miniWire(q) {
+  const M = local.mx, redraw = () => { $('.pbody').innerHTML = miniUI(q); miniWire(q); };
+  const words = () => [...M.L.across.map(w => ['a', w]), ...M.L.down.map(w => ['d', w])];
+  const curWord = () => { const W = mxWords(M, M.sel); return W[M.dir] || W.a || W.d; };
+  const report = () => {
+    const total = M.sol.replace(/#/g, '').length, filled = M.v.filter(Boolean).length, right = M.v.filter((x, i) => x && x === M.sol[i]).length;
+    M.done = right === total;
+    const prog = { filled, right, checks: M.checks, solved: M.done };
+    if (M.done) { send('ans', { a: prog }); fx.burst(); navigator.vibrate?.([20, 40, 20]); }
+    else if (Date.now() - M.sentAt > 700) { M.sentAt = Date.now(); send('prog', { p: prog }); }
+    M.msg = !M.done && filled === total ? "Every square is filled, but something isn't right. Tap Check to see which." : '';
+  };
+  const jumpWord = step => { const ws = words(), k = ws.findIndex(([d, w]) => d === M.dir && w === curWord()); const [d, w] = ws[(k + step + ws.length) % ws.length]; M.dir = d; M.sel = w.cells.find(i => !M.v[i]) ?? w.cells[0]; };
+  $$('[data-mc]').forEach(b => b.onclick = () => { const i = +b.dataset.mc, W = mxWords(M, i); if (i === M.sel && W.a && W.d) M.dir = M.dir === 'a' ? 'd' : 'a'; else if (!W[M.dir]) M.dir = W.a ? 'a' : 'd'; M.sel = i; redraw(); });
+  $$('[data-mnav]').forEach(b => b.onclick = () => { jumpWord(+b.dataset.mnav); redraw(); });
+  $$('[data-mk]').forEach(b => b.onclick = () => {
+    if (M.done) return; const k = b.dataset.mk, w = curWord(), pos = w ? w.cells.indexOf(M.sel) : -1;
+    if (k === 'back') { if (M.v[M.sel]) M.v[M.sel] = ''; else if (pos > 0) { M.sel = w.cells[pos - 1]; M.v[M.sel] = ''; } M.bad.delete(M.sel); }
+    else { M.v[M.sel] = k; M.bad.delete(M.sel); navigator.vibrate?.(5);
+      if (w) { const next = w.cells.slice(pos + 1).find(i => !M.v[i]); if (next != null) M.sel = next; else if (pos < w.cells.length - 1) M.sel = w.cells[pos + 1]; else if (w.cells.some(i => !M.v[i])) M.sel = w.cells.find(i => !M.v[i]); else if (M.v.some((x, i) => !x && M.sol[i] !== '#')) jumpWord(1); } }
+    report(); redraw();
+  });
+  $('#mxcheck') && ($('#mxcheck').onclick = () => { M.checks++; M.bad = new Set(M.v.map((x, i) => x && x !== M.sol[i] ? i : -1).filter(i => i >= 0)); M.msg = M.bad.size ? `${M.bad.size} letter${M.bad.size > 1 ? 's are' : ' is'} wrong, shown in red` : 'Every letter so far is right'; M.sentAt = 0; report(); if (M.bad.size) M.msg = `${M.bad.size} letter${M.bad.size > 1 ? 's are' : ' is'} wrong, shown in red`; redraw(); });
 }
 
 // ---------- sudoku ----------

@@ -1936,3 +1936,27 @@ main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 .ld-up{grid-column:2;grid-row:1}.ld-left{grid-column:1;grid-row:2}.ld-right{grid-column:3;grid-row:2}.ld-down{grid-column:2;grid-row:3}
 
 .arcclock{font-variant-numeric:tabular-nums;font-weight:700;color:var(--gold);margin-left:auto;margin-right:10px}.arcclock.hurry{color:#ff6b6b}
+
+/* mini crossword */
+.mx-grid{display:grid;grid-template-columns:repeat(var(--c),1fr);gap:3px;background:#0b0b0f;border:3px solid #0b0b0f;border-radius:10px;overflow:hidden;aspect-ratio:1}
+.mx-grid>*{position:relative;display:grid;place-items:center;background:var(--cream);color:var(--ink);font:800 clamp(18px,6vw,32px)/1 Inter,system-ui,sans-serif;border:0;padding:0;text-transform:uppercase}
+.mx-grid>.blk{background:#0b0b0f}
+.mx-grid sup{position:absolute;top:3px;left:4px;font:700 11px/1 Inter,system-ui,sans-serif;color:#16130daa}
+.mx-grid.ph{width:min(86vw,340px);margin:6px auto}
+.mx-grid button.word{background:#f3dfa6}.mx-grid button.sel{background:var(--gold)}
+.mx-grid button.bad{color:#c62828}.mx-grid button.bad::after{content:"";position:absolute;inset:auto 18% 12% 18%;height:2px;background:#c62828}
+.mx-grid button.ok{background:#bfe6c9}
+.mx-clue{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;background:#f3dfa6;color:var(--ink);border-radius:12px;padding:6px;margin:8px 0 4px}
+.mx-clue p{margin:0;font-size:15px;line-height:1.3}.mx-clue button{border:0;background:transparent;color:var(--ink);padding:6px}
+.mx-msg{text-align:center;font-size:12px;opacity:.7;margin:2px 0 6px;min-height:16px}
+.mx-keys{display:flex;flex-direction:column;gap:6px}
+.mx-row{display:flex;justify-content:center;gap:4px}
+.mx-row button{flex:1;max-width:38px;height:44px;border:0;border-radius:8px;background:#ffffff1c;color:var(--cream);font:700 17px Inter,system-ui,sans-serif;touch-action:manipulation}
+.mx-row button.wide{max-width:60px;flex:1.5}.mx-row button:active{background:var(--gold);color:var(--ink)}
+.mx-check{display:flex;margin:10px auto 0}
+.mx-tv{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start;width:min(100%,1100px);margin:0 auto}
+.mx-grid.tv{width:100%}.mx-grid.tv>*{font-size:40px}.mx-grid.tv sup{font-size:15px}
+.mx-clues{display:grid;grid-template-columns:1fr 1fr;gap:22px;text-align:left}
+.mx-cl b{display:block;font-family:var(--disp);color:var(--gold);font-size:22px;margin-bottom:8px}
+.mx-cl ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mx-cl li{display:grid;grid-template-columns:28px 1fr;font-size:19px;line-height:1.3}.mx-cl li span{font-weight:800;color:var(--gold)}

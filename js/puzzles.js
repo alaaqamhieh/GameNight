@@ -83,3 +83,19 @@ export function targetPts(v, target, ms, dur) {
   if (d === 0) return 400 + Math.round(200 * Math.max(0, 1 - ms / (dur * 1000)));
   return d <= 3 ? 250 : d <= 10 ? 150 : d <= 25 ? 60 : 0;
 }
+
+// ---------- Mini crossword ----------
+// g: rows of letters with '#' for black squares. Works with letters hidden too ('.' for a white square).
+export function miniLayout(g) {
+  const R = g.length, C = g[0].length, open = (r, c) => r >= 0 && c >= 0 && r < R && c < C && g[r][c] !== '#';
+  const num = [], across = [], down = []; let n = 0;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    if (!open(r, c)) continue;
+    const sa = !open(r, c - 1) && open(r, c + 1) && open(r, c + 2), sd = !open(r - 1, c) && open(r + 1, c) && open(r + 2, c);
+    if (!sa && !sd) continue;
+    num[r * C + c] = ++n;
+    if (sa) { const cells = []; for (let k = c; open(r, k); k++) cells.push(r * C + k); across.push({ n, cells, word: cells.map(i => g[Math.floor(i / C)][i % C]).join('') }); }
+    if (sd) { const cells = []; for (let k = r; open(k, c); k++) cells.push(k * C + c); down.push({ n, cells, word: cells.map(i => g[Math.floor(i / C)][i % C]).join('') }); }
+  }
+  return { R, C, num, across, down };
+}
