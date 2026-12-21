@@ -34,6 +34,7 @@ function bot(code, i) {
     if (t === 'whos') { const others = S.players.filter(p => p.id !== pid); if (others.length && q.author !== pid) send('ans', { a: others[Math.floor(r * others.length)].id }); }
     if (t === 'buzz') send('buzz');
     if (t === 'lock') send('ans', { a: { rows: ['xpxcx', 'ccxpc', 'ccccc'], tries: 3, solved: true } });
+    if (['stack', 'dash', 'tiles', 'flap', 'reflex', 'dodge'].includes(t)) { let best = t === 'reflex' ? 600 : 0; for (let i = 1; i < 6; i++) setTimeout(() => { best = t === 'reflex' ? Math.min(best, 220 + Math.random() * 300 | 0) : best + (Math.random() * 12 | 0); send('prog', { p: { best, runs: i } }); }, i * 4000 + Math.random() * 2000); return; }
     if (t === 'sudoku') { setTimeout(() => send('prog', { p: { filled: 6, mistakes: 1 } }), 3000); setTimeout(() => send('ans', { a: { filled: 20, mistakes: Math.random() * 3 | 0, solved: true } }), 9000 + Math.random() * 12000); return; }
     if (t === 'target') { setTimeout(() => send('ans', { a: { v: q.target + (Math.random() < .5 ? 0 : (Math.random() * 9 | 0) - 4), steps: [] } }), 4000 + Math.random() * 15000); return; }
     if (t === 'groups') send('ans', { a: { found: 2, mistakes: 4 } });

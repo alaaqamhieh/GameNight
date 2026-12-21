@@ -1,5 +1,11 @@
 // Narrator: the TV explains each game out loud (browser text-to-speech) when the host turns it on.
 export const HOW = {
+  stack: 'Tap to drop the sliding block on the tower. Anything hanging over the edge is cut off. Your best tower counts.',
+  dash: 'Tap to jump over crates. Hold the bottom of the screen to duck under bats. Your longest run counts.',
+  tiles: 'Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.',
+  flap: 'Tap to fly up and slip through the gaps. Your best run counts.',
+  reflex: 'Wait for the gold flash, then tap as fast as you can. Five flashes. The fastest average wins.',
+  dodge: 'Tap left or right to change lanes. Dodge the rocks and grab the coins. Your best run counts.',
   sudoku: 'Fill every empty square so each number appears once in every row, every column and every box. Tap a square, then tap a number. A wrong number counts as a slip. Finish fast with few slips for the most points.',
   target: 'Reach the target number by combining the numbers on your phone. Tap a number, tap a sign, then tap another number. Each number can be used once. Exact scores the most, and close still scores.',
   trivia: 'Four answers appear on the TV and on your phone. Tap the right one. You get more points for answering faster, and harder questions are worth more.',
