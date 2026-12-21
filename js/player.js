@@ -99,9 +99,20 @@ function render() {
   const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
+// Full screen on phones. Android and most browsers allow it after a tap; iPhone Safari does not,
+// so there the lobby suggests adding the game to the home screen, which opens it full screen.
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const canFull = () => !!document.fullscreenEnabled && !standalone();
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let autoFull = false;
+function toggleFull() { (document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }))?.catch?.(() => {}); }
+document.addEventListener('click', e => { if (e.target.closest('#pfs')) { e.preventDefault(); toggleFull(); } });
+document.addEventListener('fullscreenchange', () => { const b = document.getElementById('pfs'); if (b) { b.innerHTML = ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2'); b.setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen'); } });
+// once a game is on, the first tap anywhere goes full screen (only once, so leaving it sticks)
+document.addEventListener('pointerup', e => { if (autoFull || !canFull() || !document.body.classList.contains('is-phone') || !S || S.phase === 'lobby' || document.fullscreenElement || e.target.closest('#pfs')) return; autoFull = true; toggleFull(); }, true);
 function frame(inner, cls = '') {
   const p = myState(), team = S.teams.find(t => t.id === p.team);
-  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}<span class="sc">${fmt(p.score || 0)}</span></header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
+  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}<span class="sc">${fmt(p.score || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
 }
 function runBar() {
   const el = $('#tbar'); if (!el || !localEnd) return;
@@ -117,6 +128,7 @@ function vLobby() {
     ${S.mode === 'teams' ? `<div class="teampick"><p><b>Pick your team</b></p>${S.teams.map(t => `<button class="tbtn ${p.team === t.id ? 'on' : ''}" style="--tc:${t.color}" data-team="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
     ${S.wantFacts ? `<form class="factform" id="ff"><label><b>Fun fact about you</b><span class="muted small">Something most people here don't know. Others will guess it's you.</span>
       <textarea id="fact" maxlength="140" rows="3" placeholder="I once ate 40 dumplings in one sitting">${''}</textarea></label><button class="btn full" type="submit">${p.fact ? 'Update my fact' : 'Send my fact'}</button><p class="muted small" id="fmsg">${p.fact ? 'Your fact is in. You can change it.' : ''}</p></form>` : ''}
+    ${isIOS() && !standalone() ? `<p class="iostip">${ic('smartphone')}<span>For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>, and open the game from there.</span></p>` : ''}
     <button class="linkbtn" id="rename">Change name or face</button></section>`, 'lobbyv');
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
   $('#ff') && ($('#ff').onsubmit = e => { e.preventDefault(); const f = $('#fact').value.trim(); if (!f) return; send('fact', { fact: f }); $('#fmsg').textContent = 'Got it! Keep it secret.'; $('#fact').value = ''; });
@@ -143,7 +155,7 @@ function vQ() {
   if (t === 'ballpark') body = `<p class="pq">${esc(q.text)}</p><form id="nf" class="numform"><input id="num" inputmode="decimal" autocomplete="off" placeholder="Your guess" aria-label="Your guess"><span class="unit">${esc(q.unit)}</span><button class="btn big full">Lock in</button></form>`;
   if (t === 'emoji' || t === 'gibberish') body = `${t === 'emoji' ? `<div class="pemoji">${esc(q.emo)}</div>${q.hint ? `<p class="muted center">It's a ${esc(q.hint.toLowerCase())}</p>` : ''}` : `<p class="kicker center">Say it out loud</p><p class="pgib">${esc(q.gib)}</p>`}
     <form id="tf" class="numform"><input id="txt" autocomplete="off" autocapitalize="off" placeholder="Your answer" maxlength="60" aria-label="Your answer"><button class="btn big full">Lock in</button></form>`;
-  if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p><div class="pmap wmapbox" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">${ic('zoom-out')}Whole map</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Pinch to zoom, drag to move, tap to drop your pin.</p>`;
+  if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p>${mapWrap()}`;
   if (t === 'whos') {
     if (q.author === me.pid) body = `<div class="center"><h2>This one's yours!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
     else body = `<p class="pq">“${esc(q.fact)}”</p><div class="plist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="pname" data-a="${esc(p.id)}" data-shown="${esc(p.name)}"><span class="av">${avi(p.av)}</span>${esc(p.name)}</button>`).join('')}</div>`;
@@ -156,17 +168,17 @@ function vQ() {
   }
   if (t === 'clues' || t === 'song') body = `${t === 'song' ? `<p class="kicker center">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div><p class="muted center small">Listen to the TV. Guess as many times as you like.</p>` : '<p class="kicker">What am I?</p><ol class="phints" id="phints"></ol>'}
     <form id="gf" class="numform"><input id="guess" autocomplete="off" autocapitalize="off" placeholder="${t === 'song' ? 'Song title' : 'Your guess'}" maxlength="60" aria-label="Your guess"><p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
-  if (t === 'culture') body = `<ol class="phints" id="phints"></ol><div class="pmap wmapbox" id="pmap"></div><div class="row gap"><button class="btn ghost" id="zout">${ic('zoom-out')}Whole map</button><button class="btn full" id="lockpin" disabled>Lock in pin</button></div><p class="muted small center" id="pinhelp">Pinch to zoom, drag to move, tap to drop your pin.</p>`;
+  if (t === 'culture') body = `<ol class="phints" id="phints"></ol>${mapWrap()}`;
   if (t === 'street') body = `<div class="svfull" id="svfull">
       <div id="pwalk" class="svview"></div>
-      <div class="svtop"><span class="svtitle">Where are you?</span><span class="row gap">${document.fullscreenEnabled ? `<button class="svbtn" id="svfs">Full screen</button>` : ''}<button class="svbtn" id="svhome">${ic('rotate-ccw')}Start</button></span></div>
+      <div class="svtop"><span class="row gap"><span class="svtitle">Where are you?</span><span class="svclock" aria-label="Time left"></span></span><span class="row gap">${canFull() ? `<button class="svbtn" id="svfs" aria-label="Full screen">${ic('maximize-2')}</button>` : ''}<button class="svbtn" id="svhome">${ic('rotate-ccw')}Start</button></span></div>
       ${q.g ? '<p class="svhint" id="svhint">Drag to look around. Tap the arrows to walk.</p>' : ''}
       <button class="btn big svguess" id="svguess">${ic('map-pin')}Guess</button>
       <div class="svmap" id="svmap" hidden>
-        <div class="svmaphead"><b>Where are you?</b><button class="btn small ghost" id="svback">${ic('eye')}Back to street</button></div>
         <div class="lmap" id="lmap"></div>
-        <button class="btn full big" id="lockpin" disabled>Lock in pin</button>
-        <p class="muted small center" id="pinhelp">Pinch to zoom, drag to move, tap to drop your pin.</p>
+        <div class="svmaphead"><button class="svbtn" id="svback">${ic('eye')}Back to street</button><span class="svclock" aria-label="Time left"></span></div>
+        <p class="svpinhelp" id="pinhelp">Tap the map to drop your pin</p>
+        <button class="btn big svlock" id="lockpin" disabled>${ic('map-pin')}Lock in pin</button>
       </div></div>`;
   if (t === 'lock') body = lockUI();
   if (t === 'spell') body = spellUI(q);
@@ -196,6 +208,9 @@ function vQ() {
   const inp = $('#num') || $('#txt'); inp && setTimeout(() => inp.focus(), 50);
 }
 
+function mapWrap() {
+  return `<div class="pmapwrap"><div class="pmap wmapbox" id="pmap"></div><p class="svpinhelp" id="pinhelp">Pinch to zoom, tap to drop your pin</p><div class="pmapbar"><button class="svbtn" id="zout" aria-label="Whole map">${ic('zoom-out')}</button><button class="btn big" id="lockpin" disabled>${ic('map-pin')}Lock in pin</button></div></div>`;
+}
 function updateStage() {
   const q = S.q; if (!q) return;
   const h = $('#phints'); if (h && q.shown) h.innerHTML = q.shown.map((x, i) => `<li class="${i === q.shown.length - 1 ? 'new' : ''}">${esc(x)}</li>`).join('');
@@ -217,8 +232,13 @@ function streetWire(q) {
   const showMap = on => { $('#svmap').hidden = !on; $('#svguess').hidden = on; if (on) setTimeout(() => lmap?.invalidateSize(), 60); };
   $('#svguess').onclick = () => showMap(true);
   $('#svback').onclick = () => showMap(false);
-  $('#svfs') && ($('#svfs').onclick = () => document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.().catch(() => {}));
+  $('#svfs') && ($('#svfs').onclick = toggleFull);
+  // a small clock on top of the street view and the map, since the timer bar is hidden under them
+  clearInterval(svT);
+  const tick = () => { const els = $$('.svclock'); if (!els.length) return clearInterval(svT); if (!localEnd) { els.forEach(e => e.hidden = true); return; } const s = Math.max(0, Math.ceil((localEnd - Date.now()) / 1000)); els.forEach(e => { e.hidden = false; e.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; e.classList.toggle('hurry', s <= 10); }); };
+  tick(); svT = setInterval(tick, 500);
 }
+let svT = 0;
 
 // ---------- real map pin (Leaflet + OpenStreetMap) ----------
 let lfLoad = null, lmap = null;
