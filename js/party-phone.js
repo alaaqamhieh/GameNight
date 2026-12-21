@@ -14,7 +14,7 @@ export function partyKey(S, me, pp) {
   const base = ['pg', G.kind, G.phase, G.paused, JSON.stringify(pp || null)];
   if (G.kind === 'imposter') base.push(G.round, G.turn, G.lap, (G.clues || []).length, (G.ready || []).includes(me.pid), (G.voted || []).includes(me.pid), G.out);
   if (G.kind === 'sketch') base.push(G.step, (G.done || []).includes(me.pid), G.rb, (G.faved || []).includes(me.pid));
-  if (G.kind === 'charades' || G.kind === 'hum') base.push(G.t, G.actor, G.count, G.picking, G.pts);
+  if (G.kind === 'charades' || G.kind === 'hum') base.push(G.t, G.actor, G.count, G.picking, G.pts, G.lastFoul);
   return base.join('|');
 }
 
@@ -91,16 +91,21 @@ export function vParty({ S, me, pp, send, frame, app }) {
     const actor = G.actor === me.pid, mine = S.players.find(p => p.id === me.pid), team = S.teams?.find(t => t.id === G.team), myTeam = !G.solo && mine?.team === G.team;
     const verb = G.kind === 'hum' ? 'Hum' : 'Act';
     if (G.phase === 'ready') body = actor ? `${head(`Turn ${G.t + 1} of ${G.of}`)}<div class="center"><span class="pgbadge">${ic(g.icon)}</span><h1 class="ptitle">You're up!</h1><p>${G.kind === 'hum' ? 'Hum the song you get. No words, no lyrics.' : 'Act out what you get. No talking, no pointing at things.'} ${G.choose ? 'Pick easy, medium or hard for each card.' : ''}</p></div><button class="btn big full" id="ppstart">${ic('play')} Start my turn</button>`
-      : `${head(`Turn ${G.t + 1} of ${G.of}`)}<div class="center"><p class="pgbig">${pill(G.actor)}</p><p>${G.solo ? 'is up next. Get ready to guess out loud!' : myTeam ? 'is up for your team. Get ready to guess!' : `is up for ${esc(team?.name || 'the other team')}. Stay quiet!`}</p></div>`;
+      : `${head(`Turn ${G.t + 1} of ${G.of}`)}<div class="center"><p class="pgbig">${pill(G.actor)}</p><p>${G.solo ? 'is up next. Get ready to guess out loud!' : myTeam ? 'is up for your team. Get ready to guess!' : `is up for ${esc(team?.name || 'the other team')}. You'll see the card on your phone, so keep it quiet!`}</p></div>`;
     else if (G.phase === 'play') {
       if (actor) {
         const card = pp?.card;
         if (G.picking && card) body = `${head()}${clock}<h1 class="ptitle center">Who guessed it?</h1><p class="center muted">${esc(card.text)}</p><div class="mlist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="mpick" data-who="${esc(p.id)}"><span class="av">${avi(p.av)}</span><span>${esc(p.name)}</span></button>`).join('')}</div>`;
         else if (!card && G.choose) body = `${head(`${G.count} guessed · ${G.pts} points`)}${clock}<h1 class="ptitle center">Next card</h1><div class="pplevels"><button data-lvl="easy"><b>Easy</b><small>1 point</small></button><button data-lvl="medium"><b>Medium</b><small>2 points</small></button><button data-lvl="hard"><b>Hard</b><small>3 points</small></button></div><button class="btn ghost full" id="ppdoneturn">End my turn</button>`;
         else if (!card) { need(); body = `${head()}${clock}<p class="muted center">Drawing a card…</p>`; }
-        else body = `${head(`${G.count} guessed · ${G.pts} points`)}${clock}<div class="ppcard act lv-${card.level}"><small>${esc(card.cat)} · ${card.level} · ${card.pts} point${card.pts > 1 ? 's' : ''}</small><b>${esc(card.text)}</b>${card.by ? `<span>${esc(card.by)}</span>` : ''}</div><p class="center muted small">${verb} it. ${G.kind === 'hum' ? 'No words!' : 'No talking!'}</p><div class="ppacts"><button class="btn ghost" id="ppskip">${ic('skip-forward')} Skip</button><button class="btn big" id="ppgot">${ic('check')} Got it</button></div>`;
-      } else body = `${head()}${clock}<div class="center"><p class="pgbig">${pill(G.actor)}</p><h1 class="ptitle">${G.solo || myTeam ? 'Guess out loud!' : 'Shh, not your turn'}</h1><p class="muted">${G.count} guessed so far</p></div>`;
-    } else body = `${head(`Turn ${G.t + 1} of ${G.of}`)}<div class="center"><h1 class="ptitle">Time!</h1><p>${pill(G.actor)} scored <b>${G.pts}</b> point${G.pts === 1 ? '' : 's'}.</p>${G.nextActor === me.pid ? `<p class="pphint">You're up next. Get ready!</p>` : ''}${gain}</div>`;
+        else body = `${head(`${G.count} guessed · ${G.pts} points`)}${clock}${G.lastFoul ? `<p class="pphint">${ic('flag')} The other team called a foul on the last card.</p>` : ''}<div class="ppcard act lv-${card.level}"><small>${esc(card.cat)} · ${card.level} · ${card.pts} point${card.pts > 1 ? 's' : ''}</small><b>${esc(card.text)}</b>${card.by ? `<span>${esc(card.by)}</span>` : ''}</div><p class="center muted small">${verb} it. ${G.kind === 'hum' ? 'No words!' : 'No talking!'}</p><div class="ppacts"><button class="btn ghost" id="ppskip">${ic('skip-forward')} Skip</button><button class="btn big" id="ppgot">${ic('check')} Got it</button></div>`;
+      } else if (!G.solo && !myTeam) {
+        const card = pp?.judge ? pp.card : null;
+        body = card ? `${head(`${esc(team?.name || 'They')} · ${G.count} guessed`)}${clock}<p class="center muted small">${ic('eye-off')} Only your team sees this. Don't give it away!</p><div class="ppcard act lv-${card.level}"><small>${esc(card.cat)} · ${card.level} · ${card.pts} point${card.pts > 1 ? 's' : ''}</small><b>${esc(card.text)}</b>${card.by ? `<span>${esc(card.by)}</span>` : ''}</div><p class="center muted small">Tap when they say it. Foul if ${G.kind === 'hum' ? 'the hummer sings words' : 'the actor talks or mouths words'}.</p><div class="ppacts"><button class="btn ghost" id="ppfoul">${ic('flag')} Foul</button><button class="btn big" id="ppok">${ic('check')} They got it</button></div>`
+          : `${head()}${clock}<div class="center"><p class="pgbig">${pill(G.actor)}</p><h1 class="ptitle">Shh, watch closely</h1><p class="muted">${G.choose ? 'They are picking the next card.' : 'Getting the next card…'}</p></div>`;
+        if (!card) need();
+      } else body = `${head()}${clock}<div class="center"><p class="pgbig">${pill(G.actor)}</p><h1 class="ptitle">Guess out loud!</h1><p class="muted">${G.solo ? 'Shout it out. The first one right scores too.' : 'The other team has the answer and will tap when you get it.'}</p><p class="muted">${G.count} guessed so far</p></div>`;
+    } else body = `${head(`Turn ${G.t + 1} of ${G.of}`)}<div class="center"><h1 class="ptitle">Time!</h1><p>${!G.solo && team ? `${esc(team.name)} scored` : `${pill(G.actor)} scored`} <b>${G.pts}</b> point${G.pts === 1 ? '' : 's'}.</p>${G.nextActor === me.pid ? `<p class="pphint">You're up next. Get ready!</p>` : ''}${gain}</div>`;
   }
 
   app.innerHTML = frame(`<section class="pbody">${body}</section>`, cls);
@@ -122,7 +127,9 @@ function wire({ G, send, pp }) {
   $$('[data-fav]').forEach(b => b.onclick = () => { $$('[data-fav]').forEach(x => x.disabled = true); b.classList.add('on'); send('pfav', { target: b.dataset.fav }); });
   on('#ppstart', () => send('pstart'));
   $$('[data-lvl]').forEach(b => b.onclick = () => { $$('[data-lvl]').forEach(x => x.disabled = true); send('plvl', { level: b.dataset.lvl }); });
-  on('#ppgot', () => { navigator.vibrate?.(20); send('pgot'); });
+  on('#ppgot', () => { navigator.vibrate?.(20); send('pgot', { cid: pp?.card?.id }); });
+  on('#ppok', () => { navigator.vibrate?.(20); send('pgot', { cid: pp?.card?.id }); });
+  on('#ppfoul', () => { navigator.vibrate?.([20, 40, 20]); send('pfoul', { cid: pp?.card?.id }); });
   on('#ppskip', () => send('pskip'));
   on('#ppdoneturn', () => send('pdone'));
   $$('[data-who]').forEach(b => b.onclick = () => send('pgot', { guesser: b.dataset.who }));
