@@ -7,7 +7,7 @@ import { fx } from './fx.js';
 import { playLine } from './narrator.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
-import { mountGSV, mountGPin, gKey } from './gmaps.js';
+import { mountGSV, mountGPin, gKey, keyReady } from './gmaps.js';
 import { LABELS } from './world-labels.js';
 import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
 import { vParty, partyKey, partyClock } from './party-phone.js';
@@ -234,6 +234,7 @@ function loadLeaflet() {
 async function streetPin(answer, q) {
   const box = $('#lmap'); if (!box) return;
   let pt = null;
+  if (!q.gk) await keyReady;
   const key = q.gk || gKey();
   if (key) {
     const g = await mountGPin(box, key, p => { pt = p; $('#lockpin').disabled = false; });
