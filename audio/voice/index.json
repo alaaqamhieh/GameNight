@@ -488,6 +488,26 @@
   "The candles will never be lit again. Ravencourt belongs to the Phantoms. The phantoms win!": "audio/voice/0a6114bf2616.mp3",
   "Stack Up. Tap to drop the sliding block on the tower. Anything hanging over the edge is cut off. Your best tower counts.": "audio/voice/eee54d9572ac.mp3",
   "Dash and Duck. Swipe up to jump over crates. Swipe down to duck under bats. Your longest run counts.": "audio/voice/01057452d23a.mp3",
-  "Tile Tap. Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.": "audio/voice/4a5069ff4927.mp3"
+  "Tile Tap. Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.": "audio/voice/4a5069ff4927.mp3",
+  "Flap Through. Tap to fly up and slip through the gaps. Your best run counts.": "audio/voice/52782a282829.mp3",
+  "Lightning Reflex. Wait for the gold flash, then tap as fast as you can. Five flashes. The fastest average wins.": "audio/voice/d9661c27bb91.mp3",
+  "Lane Dodge. Tap left or right to change lanes. Dodge the rocks and grab the coins. Your best run counts.": "audio/voice/c38dcaf506c0.mp3",
+  "Goal Guard. Your goal is your part of the ring on the TV. Hold the left or right button to move your paddle and keep the ball out. You have three lives. The last one with lives left wins.": "audio/voice/315705ebcb3f.mp3",
+  "Bumper Blast. Hold the arrows to drive your bumper car, and tap Boost to ram. Push everyone off the shrinking island. Five rounds.": "audio/voice/e7e83784b0a0.mp3",
+  "Table Soccer.": "audio/voice/8d6839a42677.mp3",
+  "Light Trails. Your light line keeps growing. Hold left or right to steer, and do not hit any line or the wall. Lines leave small gaps you can slip through. Five rounds.": "audio/voice/39f96d4efe75.mp3",
+  "Theme Trail. Every letter in the grid belongs to one theme word. Trace touching letters on your phone to spell them, up, down, sideways or corner to corner. One longer word names the theme and stretches across the grid.": "audio/voice/8f4891f814ec.mp3",
+  "Mini Crossword. A small crossword. Tap a square and type with the letter keys. Tap the same square again to switch between across and down. Solve it fast for the most points.": "audio/voice/a2a3d048a811.mp3",
+  "Sudoku. Fill every empty square so each number appears once in every row, every column and every box. Tap a square, then tap a number. A wrong number counts as a slip. Finish fast with few slips for the most points.": "audio/voice/9436e926503e.mp3",
+  "Number Target. Reach the target number by combining the numbers on your phone. Tap a number, tap a sign, then tap another number. Each number can be used once. Exact scores the most, and close still scores.": "audio/voice/66b21bc57537.mp3",
+  "The hero rides into battle!": "audio/voice/3d5871786a80.mp3",
+  "Rabat falls!": "audio/voice/4b006da7b9b9.mp3",
+  "Rabat, a capital city, has fallen!": "audio/voice/e30626aa4dbc.mp3",
+  "Western Sahara falls!": "audio/voice/fcdeb4c9a5d0.mp3",
+  "Western Sahara, a capital city, has fallen!": "audio/voice/36318e3c0a5c.mp3",
+  "Nouakchott falls!": "audio/voice/aed56925ac49.mp3",
+  "Nouakchott, a capital city, has fallen!": "audio/voice/5777a7f062b4.mp3",
+  "Algiers falls!": "audio/voice/db3e5e2bd25f.mp3",
+  "Algiers, a capital city, has fallen!": "audio/voice/25110d53cf1c.mp3"
  }
 }
