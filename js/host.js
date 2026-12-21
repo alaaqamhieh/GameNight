@@ -636,7 +636,6 @@ function lineupEditor() {
       const cancel = () => { clearTimeout(t); cleanup(); };
       row.addEventListener('pointermove', mv); row.addEventListener('pointerup', cancel); row.addEventListener('pointercancel', cancel);
     });
-    $$('[data-gkey]', dlg).forEach(x => x.onchange = () => { setGKey(x.value); window.__gmAuthFailed = false; draw(); });
     pick();
   };
   // Drag and drop with mouse or touch: the row follows the pointer, a dashed gap shows where it will land.
@@ -680,7 +679,7 @@ function roundOpts(r, i) {
   }
   if (r.type === 'pin') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Pin category"><option value="">Anywhere (mix)</option>${Object.keys(PINS).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'emoji') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Emoji topic"><option value="">All topics (mix)</option>${Object.keys(EMOJI).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
-  if (r.type === 'street') return `<div class="opts gkey"><label>Google Maps key <input type="password" data-gkey value="${esc(localKey())}" placeholder="${hasEnvKey() ? 'Optional: a different key for this device' : 'Paste a key for Google Street View'}" autocomplete="off" spellcheck="false"></label><small class="muted">${localKey() ? 'Using the key saved on this device.' : hasEnvKey() ? 'Using Google Street View with the key saved in Vercel.' : 'No key: uses open street photos instead.'}</small></div>`;
+  if (r.type === 'street') return `<small class="muted">${hasEnvKey() || localKey() ? 'Uses Google Street View.' : 'Uses open street photos.'} ${esc(ROUNDS.street.blurb)}</small>`;
   if (r.type === 'song') return `<div class="opts"><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
   if (r.type === 'sudoku') return `<div class="opts"><select data-opt="${i}:level" aria-label="Sudoku size">${Object.entries(SUDOKU_LEVELS).map(([k, v]) => `<option value="${k}" ${(r.level || 'easy') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>`;
   if (r.type === 'target') return `<div class="opts"><select data-opt="${i}:level" aria-label="Difficulty">${[['ladder', 'Easy to hard'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(([k, l]) => `<option value="${k}" ${(r.level || 'ladder') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
