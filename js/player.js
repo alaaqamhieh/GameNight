@@ -6,6 +6,7 @@ import { MAP } from './world.js';
 import { fx } from './fx.js';
 import { playLine } from './narrator.js';
 import { applyOp } from './puzzles.js';
+import { ARCADE, isArcade, mountArcade } from './arcade.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
 import { mountGSV, mountGPin, gKey, keyReady } from './gmaps.js';
@@ -19,7 +20,7 @@ const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get(
 let me = (() => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch { return {}; } })();
 if (!me.pid) me.pid = uid(10);
 const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch {} };
-let mp = null, mpRaw = '', pp = null, ppRaw = '', cpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0;
+let mp = null, mpRaw = '', pp = null, ppRaw = '', cpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0, arcGame = null;
 const valid5 = new Set(VALID5.split(' '));
 
 export function startPlayer(code) {
@@ -92,12 +93,12 @@ function render() {
   const answered = S.answered.includes(me.pid);
   const key = S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); return; }
-  viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null;
+  viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null;
   cancelAnimationFrame(barRAF);
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
-  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku'].includes(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
+  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku'].includes(S.q.type) && !isArcade(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
 // Full screen on phones. Android and most browsers allow it after a tap; iPhone Safari does not,
@@ -187,6 +188,7 @@ function vQ() {
   if (t === 'groups') body = groupsUI();
   if (t === 'wheel') body = wheelUI();
   if (t === 'sudoku') body = sudokuUI(q);
+  if (isArcade(t)) body = `<div class="arcwrap"><div class="arctop"><b>${esc(ARCADE[t].name)}</b><span id="arcbest">${local.arc?.best != null ? `Best: ${fmt(local.arc.best)} ${ARCADE[t].unit}` : 'Best run counts'}</span></div><canvas id="arc" class="arc" aria-label="${esc(ARCADE[t].name)}"></canvas></div>`;
   if (t === 'target') body = targetUI(q);
   try { pWalk?.destroy(); } catch {} pWalk = null;
   app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv');
@@ -210,6 +212,7 @@ function vQ() {
   if (t === 'groups') groupsWire();
   if (t === 'wheel') wheelWire();
   if (t === 'sudoku') sudokuWire(q);
+  if (isArcade(t)) arcadeWire(t);
   if (t === 'target') targetWire(q, answer);
   const inp = $('#num') || $('#txt'); inp && setTimeout(() => inp.focus(), 50);
 }
@@ -382,6 +385,20 @@ function lockWire() {
   const flash = m => { $('#lmsg').textContent = m; $('.lrow5.cur')?.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); };
   $$('[data-k]').forEach(b => b.onclick = () => press(b.dataset.k));
   document.onkeydown = e => { if (S?.q?.type !== 'lock') return; if (e.key === 'Enter') press('enter'); else if (e.key === 'Backspace') press('del'); else if (/^[a-z]$/i.test(e.key)) press(e.key.toLowerCase()); };
+}
+
+// ---------- quick reflex games ----------
+function arcadeWire(t) {
+  const A = local.arc ||= { best: null, runs: 0 }, lower = !!ARCADE[t].lower;
+  let lastSend = 0, sendT = 0;
+  const push = live => { clearTimeout(sendT); const go = () => { lastSend = Date.now(); send('prog', { p: { best: A.best, runs: A.runs, live } }); }; if (Date.now() - lastSend > 500) go(); else sendT = setTimeout(go, 500); };
+  const better = v => A.best == null || (lower ? v < A.best : v > A.best);
+  arcGame?.stop();
+  arcGame = mountArcade(t, $('#arc'), {
+    best: () => A.best,
+    onScore: v => { if (!lower && better(v)) { A.best = v; push(true); } },
+    onEnd: v => { A.runs++; if (better(v) && (v > 0 || !lower)) A.best = v; const b = $('#arcbest'); if (b) b.textContent = `Best: ${fmt(A.best)} ${ARCADE[t].unit}`; push(false); }
+  });
 }
 
 // ---------- sudoku ----------

@@ -1822,3 +1822,20 @@ main.pg{flex:1;display:flex;flex-direction:column;padding:4px clamp(16px,2.5vw,4
 .tg-op.on{background:#e9c46a;color:#16130d}.tg-op:disabled{opacity:.35}
 .tg-steps{margin:6px auto;padding-left:22px;font:600 clamp(18px,2.6vh,30px) Inter,system-ui,sans-serif;text-align:left;max-width:420px}
 .tg-steps.ph{font-size:15px;opacity:.85}
+
+/* Quick reflex games */
+.arcwrap{display:flex;flex-direction:column;gap:8px;align-items:center}
+.arctop{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:440px;font-size:15px}
+.arctop b{color:var(--gold)}.arctop span{opacity:.8}
+canvas.arc{width:min(100%,440px,calc((100dvh - 150px) * 360 / 540));aspect-ratio:360/540;border-radius:18px;border:1px solid var(--line);touch-action:none;display:block;background:#0f0d14;-webkit-user-select:none;user-select:none}
+.arcboard{display:grid;gap:8px;width:min(820px,92%);margin:16px auto 0;text-align:left}
+#arcboard{width:100%}
+.arcrow{display:grid;grid-template-columns:34px 36px minmax(80px,180px) 1fr 70px 24px;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:#ffffff0b;font-size:clamp(15px,1.8vh,20px)}
+.arcrow.idle{opacity:.45}
+.arcrow .rk{font-weight:800;color:var(--gold);text-align:center}
+.arcrow .av svg,.arcrow .av .ic{width:26px;height:26px}
+.arcrow .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arcrow .abar{display:block;min-width:120px;height:10px;border-radius:8px;background:#ffffff12;overflow:hidden}.arcrow .abar i{display:block;height:100%;background:linear-gradient(90deg,#e9c46a,#7fc8a9);transition:width .5s}
+.arcrow b{text-align:right;font-variant-numeric:tabular-nums}
+.arcrow em{color:#7fc8a9}.arcrow em .ic,.arcrow em svg{width:18px;height:18px;animation:pgblink 1s infinite}
+.qv .pbody:has(.arcwrap){padding-top:6px}
