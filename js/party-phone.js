@@ -114,7 +114,7 @@ function wire({ G, send, pp }) {
   if (flip) { const show = v => e => { e.preventDefault?.(); flip.classList.toggle('open', v); }; flip.onpointerdown = show(true); flip.onpointerup = flip.onpointerleave = flip.onpointercancel = show(false); flip.oncontextmenu = e => e.preventDefault(); }
   on('#ppready', () => send('pready'));
   const clue = $('#ppclue');
-  if (clue) { const key = 'c' + G.round + G.turn + G.lap; if (typed.key === key) clue.value = typed.v; clue.oninput = () => typed = { key, v: clue.value }; const go = () => { const v = clue.value.trim(); if (!v) return clue.focus(); send('pclue', { text: v }); typed = { key: '', v: '' }; }; on('#ppsend', go); clue.onkeydown = e => e.key === 'Enter' && go(); }
+  if (clue) { const key = 'c' + G.round + G.turn + G.lap; if (typed.key === key) clue.value = typed.v; clue.oninput = () => typed = { key, v: clue.value }; const go = () => { const v = clue.value.trim(); if (!v) return clue.focus(); send('pclue', { text: v }); typed = { key: '', v: '' }; }; on('#ppsend', go); clue.onkeydown = e => { if (e.key === 'Enter') go(); }; }
   on('#ppsaid', () => send('pclue', { text: '' }));
   $$('[data-vote]').forEach(b => b.onclick = () => { $$('[data-vote]').forEach(x => x.disabled = true); b.classList.add('on'); send('pvote', { target: b.dataset.vote }); });
   $$('[data-guess]').forEach(b => b.onclick = () => { $$('[data-guess]').forEach(x => x.disabled = true); b.classList.add('on'); send('pguess', { w: b.dataset.guess }); });
@@ -128,7 +128,7 @@ function wire({ G, send, pp }) {
   $$('[data-who]').forEach(b => b.onclick = () => send('pgot', { guesser: b.dataset.who }));
   const view = $('#ppview'); if (view && pp) drawStrokes(view, pp.input);
   const gs = $('#ppguess');
-  if (gs) { const key = 'g' + G.step; if (typed.key === key) gs.value = typed.v; gs.oninput = () => typed = { key, v: gs.value }; const go = () => { const v = gs.value.trim(); if (!v) return gs.focus(); send('psub', { step: G.step, d: v }); typed = { key: '', v: '' }; }; on('#ppsendg', go); gs.onkeydown = e => e.key === 'Enter' && go(); }
+  if (gs) { const key = 'g' + G.step; if (typed.key === key) gs.value = typed.v; gs.oninput = () => typed = { key, v: gs.value }; const go = () => { const v = gs.value.trim(); if (!v) return gs.focus(); send('psub', { step: G.step, d: v }); typed = { key: '', v: '' }; }; on('#ppsendg', go); gs.onkeydown = e => { if (e.key === 'Enter') go(); }; }
   const cv = $('#ppcv'); if (cv) sketchPad(cv, G, send);
 }
 
