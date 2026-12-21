@@ -37,7 +37,7 @@ const PRESETS = {
   ],
   quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
-  together: [{ type: 'guard', n: 1 }, { type: 'bumper', n: 1 }, { type: 'trails', n: 1 }, { type: 'soccer', n: 1 }],
+  together: [{ type: 'guard', n: 1 }, { type: 'bumper', n: 1, rounds: 5 }, { type: 'trails', n: 1, rounds: 5 }],
   arcade: [{ type: 'stack', n: 1 }, { type: 'dash', n: 1 }, { type: 'tiles', n: 1 }, { type: 'flap', n: 1 }, { type: 'dodge', n: 1 }],
   puzzles: [{ type: 'trail', n: 1 }, { type: 'sudoku', n: 1, level: 'easy' }, { type: 'groups', n: 1 }, { type: 'lock', n: 1 }, { type: 'wheel', n: 1 }],
   words: [{ type: 'spell', n: 5 }, { type: 'lock', n: 1 }, { type: 'groups', n: 1 }, { type: 'wheel', n: 1 }, { type: 'gibberish', n: 6 }, { type: 'emoji', n: 6 }]
@@ -177,7 +177,7 @@ async function buildRound(r) {
     if (got.length < k) { const seen = shuffle(pool.filter(x => used[type].has(qkey(x)))); got = got.concat(seen.slice(0, k - got.length)); seen.forEach(x => used[type].delete(qkey(x))); }
     got.forEach(x => used[type].add(qkey(x))); saveUsed(); return got;
   };
-  if (isLive(r.type)) return [{ kind: r.type }];
+  if (isLive(r.type)) return [{ kind: r.type, rounds: +r.rounds || ROUNDS[r.type].rounds || 0 }];
   if (isArcade(r.type)) return Array.from({ length: n }, () => ({ kind: r.type, seed: Math.random() * 1e9 | 0 }));
   switch (r.type) {
     case 'trivia': {
@@ -347,10 +347,10 @@ function nextQ() {
     culture: () => ({ stage: 0, shown: Q.hints.slice(0, 1), stages: 5 }),
     song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev) }),
     street: () => Q.g ? { g: 1, pano: Q.pano, head: Q.head, gk: Q.gk } : { id: Q.id, col: Q.col, sd: Q.sd, pano: Q.pano, az: Q.az }
-  }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1 } : {});
+  }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1, rounds: Q.rounds || 0 } : {});
   S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
   S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
-  if (isLive(type)) LV.start(type, activePlayers().map(p => p.id));
+  if (isLive(type)) LV.start(type, activePlayers().map(p => p.id), { rounds: Q.rounds });
   for (const k of Object.keys(ghosts)) delete ghosts[k];
   S.phase = 'q'; changed(); render(); fx.sound('q');
 }
@@ -362,7 +362,7 @@ function doReveal(force) {
     if (!S.q.over) { S.q.over = Date.now(); changed(); }
     const playing = Object.values(S.players).filter(p => S.prog[p.id]?.live && Date.now() - (S.prog[p.id].at || 0) < 6000);
     renderStatus();
-    if (playing.length && Date.now() - S.q.over < 90000) { revealTimer = setTimeout(() => doReveal(), 600); return; }
+    if (playing.length && Date.now() - S.q.over < 180000) { revealTimer = setTimeout(() => doReveal(), 600); return; }
   }
   if (isLive(S.q.type)) LV.stop();
   const Q = S.qs[S.qi], type = S.round.type, dur = S.q.dur, res = {};
@@ -579,13 +579,14 @@ function renderLineupChips() {
 function summary(r) {
   if (r.type === 'trivia') return `${r.n} Qs · ${r.src === 'online' ? 'online' : (r.cats?.length ? r.cats.length + ' categories' : 'all categories')} · ${r.level}`;
   if (r.type === 'pin') return `${r.n} · ${esc(r.cat || 'Anywhere')}`;
+  if (ROUNDS[r.type].rounds) return `${+r.rounds || ROUNDS[r.type].rounds} rounds`;
   if (isArcade(r.type) || isLive(r.type)) return `${ROUNDS[r.type].dur} seconds`;
   if (['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
   return `${r.n} ${r.type === 'buzz' ? 'prompts' : r.type === 'song' ? 'songs' : r.type === 'street' ? 'streets' : 'Qs'}`;
 }
 
 // lineup editor (dialog)
-function newRound(t) { if (t === 'sudoku') return { type: t, n: 1, level: 'easy' }; if (t === 'target') return { type: t, n: 4, level: 'ladder' }; return t === 'trivia' ? { type: t, n: 8, cats: [], level: 'ladder', src: 'built' } : t === 'pin' ? { type: t, n: 5, cat: 'Landmarks' } : { type: t, n: ROUNDS[t].n }; }
+function newRound(t) { if (ROUNDS[t]?.rounds) return { type: t, n: 1, rounds: ROUNDS[t].rounds }; if (t === 'sudoku') return { type: t, n: 1, level: 'easy' }; if (t === 'target') return { type: t, n: 4, level: 'ladder' }; return t === 'trivia' ? { type: t, n: 8, cats: [], level: 'ladder', src: 'built' } : t === 'pin' ? { type: t, n: 5, cat: 'Landmarks' } : { type: t, n: ROUNDS[t].n }; }
 // Groups with only the rounds that can be played; any round left out of every group lands in "More".
 function roundCats() {
   const live = k => ROUNDS[k] && !ROUNDS[k].off, seen = new Set();
@@ -611,7 +612,7 @@ function lineupEditor() {
       const k = b.dataset.add;
       if (S.plan.some(r => r.type === k)) { S.plan = S.plan.filter(r => r.type !== k); after(); draw(); return; }
       S.plan.push(newRound(k)); after(); draw();
-      const last = $('#rows', dlg).lastElementChild; last?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); last?.classList.add('flash');
+      $('#rows', dlg).lastElementChild?.classList.add('flash'); // stay where they are, so they can keep picking
     });
   };
   const draw = () => {
@@ -683,6 +684,7 @@ function roundOpts(r, i) {
   if (r.type === 'song') return `<div class="opts"><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
   if (r.type === 'sudoku') return `<div class="opts"><select data-opt="${i}:level" aria-label="Sudoku size">${Object.entries(SUDOKU_LEVELS).map(([k, v]) => `<option value="${k}" ${(r.level || 'easy') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>`;
   if (r.type === 'target') return `<div class="opts"><select data-opt="${i}:level" aria-label="Difficulty">${[['ladder', 'Easy to hard'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(([k, l]) => `<option value="${k}" ${(r.level || 'ladder') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  if (ROUNDS[r.type].rounds) return `<div class="opts"><label>Play <select data-opt="${i}:rounds" aria-label="How many rounds">${[3, 5, 7, 10].map(v => `<option value="${v}" ${(+r.rounds || ROUNDS[r.type].rounds) === v ? 'selected' : ''}>${v} rounds</option>`).join('')}</select></label><small class="muted">The game ends after the last round, not on a clock.</small></div>`;
   if (r.type === 'spell') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:dashes" ${r.dashes ? 'checked' : ''}>Show letter dashes (players see how many letters)</label></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
@@ -785,7 +787,7 @@ function renderStatus() {
       return `<div class="live ${done ? 'done' : ''}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${viz}</div>`; }).join('')}</div>`;
     return;
   }
-  if (isLive(t)) { box.innerHTML = `<div class="answered"><b>${ps.filter(p => Date.now() - (lastIn[p.id] || 0) < 5000).length}</b> of ${ps.length} phones steering</div>`; return; }
+  if (isLive(t)) { const L = LV.pub(); box.innerHTML = `<div class="answered"><b>${ps.filter(p => Date.now() - (lastIn[p.id] || 0) < 5000).length}</b> of ${ps.length} phones steering${L?.rounds && LIVE[t].rounds ? ` · round ${L.round} of ${L.rounds}` : ''}</div>`; return; }
   if (isArcade(t)) {
     const lower = ARCADE[t].lower, rows = ps.map(p => ({ p, g: S.prog[p.id] || {} })).sort((a, b) => (a.g.best == null) - (b.g.best == null) || (lower ? a.g.best - b.g.best : b.g.best - a.g.best));
     const top = Math.max(1, ...rows.map(r => r.g.best || 0));

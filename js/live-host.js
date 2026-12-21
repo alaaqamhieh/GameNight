@@ -2,10 +2,10 @@
 // Goal Guard, Bumper Blast, Table Soccer and Light Trails. All art is drawn here with shapes.
 
 export const LIVE = {
-  guard: { name: 'Goal Guard', ctl: 'slide' },
-  bumper: { name: 'Bumper Blast', ctl: 'stick', action: 'Boost' },
+  guard: { name: 'Goal Guard', ctl: 'turn', left: 'Move left', right: 'Move right' },
+  bumper: { name: 'Bumper Blast', ctl: 'arrows', action: 'Boost', rounds: true },
   soccer: { name: 'Table Soccer', ctl: 'stick', action: 'Kick' },
-  trails: { name: 'Light Trails', ctl: 'turn' }
+  trails: { name: 'Light Trails', ctl: 'turn', rounds: true }
 };
 export const isLive = t => !!LIVE[t];
 export const PAL = ['#e9c46a', '#7fc8a9', '#ff6b6b', '#9fd3ff', '#b388ff', '#f08a4b', '#f78fb3', '#c3e88d', '#4fd1c5', '#ffd166', '#80cbc4', '#e7a3ff'];
@@ -19,10 +19,10 @@ export function createLive(ctx) {
   const S = () => ctx.S();
   const nameOf = id => S().players[id]?.name || 'Player';
 
-  function start(type, ids) {
+  function start(type, ids, opts = {}) {
     stop(); inputs = {};
     const color = {}; ids.forEach((id, i) => color[id] = PAL[i % PAL.length]);
-    G = { type, ids, color, t: 0, count: 3, over: false, banner: '', bannerT: 0, ...SETUP[type](ids) };
+    G = { type, ids, color, t: 0, count: 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(15, +opts.rounds || 5)), ...SETUP[type](ids) };
     last = performance.now(); raf = requestAnimationFrame(loop);
     ctx.changed();
   }
@@ -31,7 +31,7 @@ export function createLive(ctx) {
     if (!G || !Array.isArray(v)) return;
     const prev = inputs[pid] || [];
     inputs[pid] = v.slice(0, 3).map(Number);
-    if (LIVE[G.type].ctl === 'stick' && v[2] && !prev[2]) (G.press ||= {})[pid] = true;
+    if ((LIVE[G.type].ctl === 'stick' || LIVE[G.type].ctl === 'arrows') && v[2] && !prev[2]) (G.press ||= {})[pid] = true;
   }
   function loop(now) {
     const dt = Math.min(.033, (now - last) / 1000); last = now;
@@ -48,7 +48,7 @@ export function createLive(ctx) {
   // ---------- Goal Guard ----------
   const GR = 400, BR = 13;
   const SETUP = {
-    guard(ids) { const n = Math.max(1, ids.length); return { span: TAU / n, lives: Object.fromEntries(ids.map(id => [id, 3])), outOrder: [], balls: [], nextBall: 0, speed: 330, flash: {} }; },
+    guard(ids) { const n = Math.max(1, ids.length); return { span: TAU / n, lives: Object.fromEntries(ids.map(id => [id, 3])), saves: {}, lost: {}, outOrder: [], balls: [], nextBall: 0, speed: 330, flash: {} }; },
     bumper(ids) { return { R: 380, cars: spawnCars(ids, 380), wins: {}, kos: {}, round: 1, pause: 0 }; },
     soccer(ids) {
       const team = {}; ids.forEach((id, i) => team[id] = S().mode === 'teams' && S().players[id]?.team ? (S().players[id].team === S().teams[0]?.id ? 'A' : 'B') : (i % 2 ? 'B' : 'A'));
@@ -79,15 +79,15 @@ export function createLive(ctx) {
   // ---------- Light Trails ----------
   const CELL = 8, GW = Math.ceil(W / CELL), GH = Math.ceil(H / CELL), M = 30;
   function trailRound(ids) {
-    const heads = {}; ids.forEach((id, i) => { const a = i / ids.length * TAU; heads[id] = { x: CX + Math.cos(a) * 320, y: CY + Math.sin(a) * 260, h: a + Math.PI, alive: true, path: [], born: [] }; heads[id].path.push([heads[id].x, heads[id].y]); });
-    return { heads, grid: new Int32Array(GW * GH), stamp: new Float32Array(GW * GH), rt: 0 };
+    // everyone starts on a ring facing the middle; lines start after a short safe start
+    const heads = {}; ids.forEach((id, i) => { const a = i / ids.length * TAU + .3; heads[id] = { x: CX + Math.cos(a) * 340, y: CY + Math.sin(a) * 270, h: a + Math.PI, alive: true, path: [], gap: 0, nextGap: rnd(2.2, 3.6), fast: 0, ghost: 0 }; });
+    return { heads, grid: new Int32Array(GW * GH), stamp: new Float32Array(GW * GH), rt: 0, items: [], nextItem: 4 };
   }
 
   const STEP = {
     guard(g, dt) {
       const ids = g.ids, alive = ids.filter(id => g.lives[id] > 0);
-      // phones send a few updates a second, so each paddle glides to where its player is pointing
-      g.pad ||= {}; for (const id of ids) { const want = Math.max(0, Math.min(1, inputs[id]?.[0] ?? .5)), have = g.pad[id] ?? .5; g.pad[id] = have + Math.max(-2.6 * dt, Math.min(2.6 * dt, want - have)); }
+        g.pad ||= {}; for (const id of ids) { const d = Math.max(-1, Math.min(1, inputs[id]?.[0] || 0)); g.pad[id] = Math.max(0, Math.min(1, (g.pad[id] ?? .5) + d * 1.15 * dt)); } // hold a button to move
       g.speed = Math.min(620, 330 + g.t * 3);
       if (!g.balls.length || (g.t > g.nextBall && g.balls.length < Math.min(3, 1 + Math.floor(g.t / 25)))) { newBall(g); g.nextBall = g.t + 25; }
       for (const b of g.balls) {
@@ -99,28 +99,29 @@ export function createLive(ctx) {
         const a = Math.atan2(dy, dx), k = Math.floor((((a + Math.PI / 2 + g.span / 2) % TAU) + TAU) % TAU / g.span) % ids.length, id = ids[k];
         const nx = dx / d, ny = dy / d;
         let bounce = !id || g.lives[id] <= 0;
-        if (!bounce) { const P = guardPaddle(g, k, id), off = angDiff(a, P.a); if (Math.abs(off) <= P.half + BR / GR) { bounce = true; const dot = b.vx * nx + b.vy * ny; b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; const r = -off * 1.6, c = Math.cos(r), s = Math.sin(r); [b.vx, b.vy] = [b.vx * c - b.vy * s, b.vx * s + b.vy * c]; g.flash[id] = .25; } }
+        if (!bounce) { const P = guardPaddle(g, k, id), off = angDiff(a, P.a); if (Math.abs(off) <= P.half + BR / GR) { bounce = true; const dot = b.vx * nx + b.vy * ny; b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; const r = -off * 1.6, c = Math.cos(r), s = Math.sin(r); [b.vx, b.vy] = [b.vx * c - b.vy * s, b.vx * s + b.vy * c]; g.flash[id] = .25; g.saves[id] = (g.saves[id] || 0) + 1; } }
         else if (id === undefined || g.lives[id] <= 0) { const dot = b.vx * nx + b.vy * ny; b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; }
         if (bounce) { b.x = CX + nx * (GR - BR - 1); b.y = CY + ny * (GR - BR - 1); if (b.vx * nx + b.vy * ny > 0) { b.vx = -b.vx; b.vy = -b.vy; } continue; }
-        g.lives[id]--; say(g.lives[id] > 0 ? `${nameOf(id)} lets one in` : `${nameOf(id)} is out`, 1.6);
+        g.lives[id]--; g.lost[id] = (g.lost[id] || 0) + 1; say(g.lives[id] > 0 ? `Into ${nameOf(id)}'s goal: ${g.lives[id]} ${g.lives[id] === 1 ? 'life' : 'lives'} left` : `${nameOf(id)} is out`, 1.8);
         if (g.lives[id] <= 0) g.outOrder.push(id);
         Object.assign(b, { x: CX, y: CY, wait: .9 }); const na = rnd(0, TAU); b.vx = Math.cos(na) * g.speed; b.vy = Math.sin(na) * g.speed;
         ctx.changed();
       }
       for (const k of Object.keys(g.flash)) g.flash[k] -= dt;
-      if (ids.length > 1 && alive.length <= 1) { if (alive[0]) say(`${nameOf(alive[0])} wins!`, 3); endGame(); }
+      if (ids.length > 1 && alive.length <= 1) { if (alive[0]) say(`${nameOf(alive[0])} is the last one standing!`, 3); endGame(); }
+      if (ids.length === 1 && alive.length === 0) { say('All 3 lives gone', 3); endGame(); }
     },
     bumper(g, dt) {
-      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { g.R = 380; g.cars = spawnCars(g.ids, 380); g.round++; g.rt = 0; } return; }
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); g.R = 380; g.cars = spawnCars(g.ids, 380); g.round++; g.rt = 0; } return; }
       g.rt = (g.rt || 0) + dt; g.R = Math.max(210, 380 - Math.max(0, g.rt - 20) * 3);
       const cars = Object.entries(g.cars);
       for (const [id, c] of cars) {
         if (!c.alive) { c.fall += dt; continue; }
         const v = inputs[id] || [0, 0, 0]; let ax = v[0] || 0, ay = v[1] || 0; const m = Math.hypot(ax, ay); if (m > 1) { ax /= m; ay /= m; }
-        c.vx += ax * 1100 * dt; c.vy += ay * 1100 * dt;
+        c.vx += ax * 1500 * dt; c.vy += ay * 1500 * dt;
         c.cd -= dt;
         if (g.press?.[id] && c.cd <= 0) { const dm = Math.hypot(ax, ay) > .2 ? [ax, ay] : [c.vx, c.vy]; const n = Math.hypot(...dm) || 1; c.vx += dm[0] / n * 620; c.vy += dm[1] / n * 620; c.cd = 1.6; }
-        const f = Math.max(0, 1 - 1.6 * dt); c.vx *= f; c.vy *= f;
+        const f = Math.max(0, 1 - 2 * dt); c.vx *= f; c.vy *= f;
         const sp = Math.hypot(c.vx, c.vy); if (sp > 900) { c.vx *= 900 / sp; c.vy *= 900 / sp; }
         c.x += c.vx * dt; c.y += c.vy * dt;
       }
@@ -138,7 +139,7 @@ export function createLive(ctx) {
         ctx.changed();
       }
       const alive = cars.filter(([, c]) => c.alive);
-      if (cars.length > 1 && alive.length <= 1) { const w = alive[0]?.[0]; if (w) { g.wins[w] = (g.wins[w] || 0) + 1; say(`${nameOf(w)} wins round ${g.round}!`, 2.6); } g.pause = 3; ctx.changed(); }
+      if (cars.length > 1 && alive.length <= 1) { const w = alive[0]?.[0]; if (w) { g.wins[w] = (g.wins[w] || 0) + 1; say(g.round >= g.rounds ? `${nameOf(w)} wins the last round!` : `${nameOf(w)} wins round ${g.round} of ${g.rounds}!`, 2.6); } g.pause = 3; ctx.changed(); }
     },
     soccer(g, dt) {
       if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) Object.assign(g, kickoff(g.ids, g.team)); return; }
@@ -167,25 +168,37 @@ export function createLive(ctx) {
       }
     },
     trails(g, dt) {
-      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { Object.assign(g, trailRound(g.ids)); g.round++; } return; }
-      g.rt += dt; const sp = Math.min(270, 170 + g.rt * 4);
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); Object.assign(g, trailRound(g.ids)); g.round++; } return; }
+      g.rt += dt; const base = Math.min(250, 165 + g.rt * 3), SAFE = 1.2;
       const alive = () => Object.entries(g.heads).filter(([, h]) => h.alive);
+      // pickups: a lightning bolt (faster for a while) and a ghost (slip through lines for a while)
+      if (g.rt > g.nextItem && g.items.length < 2) { g.nextItem = g.rt + rnd(5, 8); for (let k = 0; k < 20; k++) { const x = rnd(140, W - 140), y = rnd(120, H - 120); if (!g.grid[Math.floor(y / CELL) * GW + Math.floor(x / CELL)]) { g.items.push({ x, y, kind: Math.random() < .5 ? 'fast' : 'ghost', t: 0 }); break; } } }
+      for (const it of g.items) it.t += dt;
       for (const [id, h] of alive()) {
-        const d = inputs[id]?.[0] || 0; h.h += Math.max(-1, Math.min(1, d)) * 3.1 * dt;
+        const d = inputs[id]?.[0] || 0; h.h += Math.max(-1, Math.min(1, d)) * 3.4 * dt;
+        h.fast = Math.max(0, h.fast - dt); h.ghost = Math.max(0, h.ghost - dt);
+        const sp = base * (h.fast > 0 ? 1.55 : 1);
+        // every few seconds each line leaves a short gap you can slip through
+        const safe = g.rt < SAFE;
+        if (!safe) { if (h.gap > 0) { h.gap -= dt; if (h.gap <= 0) h.nextGap = rnd(2.2, 3.6); } else if ((h.nextGap -= dt) <= 0) h.gap = .28; }
+        const drawing = !safe && h.gap <= 0;
         const nx = h.x + Math.cos(h.h) * sp * dt, ny = h.y + Math.sin(h.h) * sp * dt, steps = Math.max(1, Math.ceil(sp * dt / 4));
         let dead = false;
         for (let s = 1; s <= steps && !dead; s++) {
           const x = h.x + (nx - h.x) * s / steps, y = h.y + (ny - h.y) * s / steps;
           if (x < M || x > W - M || y < M || y > H - M) { dead = true; break; }
-          const ci = Math.floor(y / CELL) * GW + Math.floor(x / CELL), who = g.grid[ci];
-          if (who && !(who === g.ids.indexOf(id) + 1 && g.rt - g.stamp[ci] < .35)) dead = true;
-          else { g.grid[ci] = g.ids.indexOf(id) + 1; g.stamp[ci] = g.rt; }
+          if (safe) continue;
+          const ci = Math.floor(y / CELL) * GW + Math.floor(x / CELL), who = g.grid[ci], me = g.ids.indexOf(id) + 1;
+          if (who && h.ghost <= 0 && !(who === me && g.rt - g.stamp[ci] < .35)) dead = true;
+          else if (drawing) { g.grid[ci] = me; g.stamp[ci] = g.rt; }
         }
-        h.x = nx; h.y = ny; h.path.push([nx, ny]);
+        h.x = nx; h.y = ny;
+        if (drawing) h.path.push([nx, ny]); else if (h.path.length && h.path[h.path.length - 1]) h.path.push(null);
+        for (let i = g.items.length - 1; i >= 0; i--) { const it = g.items[i]; if (Math.hypot(it.x - h.x, it.y - h.y) < 30) { h[it.kind] = it.kind === 'fast' ? 4 : 3.5; g.items.splice(i, 1); say(`${nameOf(id)} ${it.kind === 'fast' ? 'speeds up' : 'can slip through lines'}`, 1.4); } }
         if (dead) { h.alive = false; for (const [oid] of alive()) g.pts[oid] = (g.pts[oid] || 0) + 1; ctx.changed(); }
       }
       const left = alive();
-      if ((g.ids.length > 1 && left.length <= 1) || left.length === 0) { const w = left[0]?.[0]; if (w) { g.wins[w] = (g.wins[w] || 0) + 1; g.pts[w] += 2; say(`${nameOf(w)} wins round ${g.round}!`, 2.4); } else say('Nobody survives this one', 2); g.pause = 2.8; ctx.changed(); }
+      if ((g.ids.length > 1 && left.length <= 1) || left.length === 0) { const w = left[0]?.[0]; const last = g.round >= g.rounds; if (w) { g.wins[w] = (g.wins[w] || 0) + 1; g.pts[w] += 2; say(last ? `${nameOf(w)} wins the last round!` : `${nameOf(w)} wins round ${g.round} of ${g.rounds}!`, 2.4); } else say('Nobody survives this one', 2); g.pause = 2.8; ctx.changed(); }
     }
   };
 
@@ -231,7 +244,7 @@ export function createLive(ctx) {
       }
       const rows = g.ids.map(id => [id, g.wins[id] || 0, g.kos[id] || 0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8);
       c.textAlign = 'left'; rows.forEach(([id, w, k], i) => { c.fillStyle = g.color[id]; c.font = '700 22px Inter,system-ui'; c.fillText(`${nameOf(id)}  ${w} wins · ${k} KOs`, 30, 160 + i * 32); });
-      label(c, `Round ${g.round}`, 1480, 160, '#e9c46a', 28);
+      label(c, `Round ${g.round} of ${g.rounds}`, 1440, 160, '#e9c46a', 28);
     },
     soccer(c, g) {
       c.fillStyle = '#16352a'; c.fillRect(FX0, FY0, FX1 - FX0, FY1 - FY0);
@@ -245,12 +258,27 @@ export function createLive(ctx) {
     trails(c, g) {
       c.strokeStyle = '#e9c46a88'; c.lineWidth = 4; c.strokeRect(M, M, W - 2 * M, H - 2 * M);
       c.strokeStyle = '#ffffff08'; c.lineWidth = 1; for (let x = M; x < W - M; x += 50) { c.beginPath(); c.moveTo(x, M); c.lineTo(x, H - M); c.stroke(); } for (let y = M; y < H - M; y += 50) { c.beginPath(); c.moveTo(M, y); c.lineTo(W - M, y); c.stroke(); }
-      for (const [id, h] of Object.entries(g.heads)) {
-        const col = g.color[id]; c.strokeStyle = h.alive ? col : col + '77'; c.lineWidth = 7; c.lineJoin = 'round'; c.shadowColor = col; c.shadowBlur = h.alive ? 14 : 0;
-        c.beginPath(); h.path.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.shadowBlur = 0;
-        if (h.alive) { c.fillStyle = '#fff'; c.beginPath(); c.arc(h.x, h.y, 8, 0, TAU); c.fill(); label(c, nameOf(id), h.x, h.y - 18, col, 20); }
+      for (const it of g.items) {
+        const pulse = 1 + Math.sin(it.t * 6) * .08; c.save(); c.translate(it.x, it.y); c.scale(pulse, pulse);
+        c.fillStyle = it.kind === 'fast' ? '#e9c46a' : '#b388ff'; c.shadowColor = c.fillStyle; c.shadowBlur = 20; c.beginPath(); c.arc(0, 0, 20, 0, TAU); c.fill(); c.shadowBlur = 0;
+        c.fillStyle = '#16130d'; c.beginPath();
+        if (it.kind === 'fast') { c.moveTo(3, -13); c.lineTo(-7, 2); c.lineTo(0, 2); c.lineTo(-3, 13); c.lineTo(7, -2); c.lineTo(0, -2); c.closePath(); }
+        else { c.arc(0, -2, 9, Math.PI, 0); c.lineTo(9, 10); c.lineTo(5, 7); c.lineTo(1, 10); c.lineTo(-3, 7); c.lineTo(-9, 10); c.closePath(); }
+        c.fill(); c.restore();
       }
-      label(c, `Round ${g.round}`, 1480, 26, '#e9c46a', 0.1);
+      for (const [id, h] of Object.entries(g.heads)) {
+        const col = g.color[id]; c.strokeStyle = h.alive ? col : col + '77'; c.lineWidth = 7; c.lineJoin = c.lineCap = 'round'; c.shadowColor = col; c.shadowBlur = h.alive ? 14 : 0;
+        c.beginPath(); let pen = false; for (const p of h.path) { if (!p) { pen = false; continue; } pen ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); pen = true; } c.stroke(); c.shadowBlur = 0;
+        if (!h.alive) continue;
+        if (h.ghost > 0) { c.strokeStyle = '#b388ff'; c.lineWidth = 3; c.beginPath(); c.arc(h.x, h.y, 16, 0, TAU); c.stroke(); }
+        c.fillStyle = h.fast > 0 ? '#e9c46a' : '#fff'; c.beginPath(); c.arc(h.x, h.y, 8, 0, TAU); c.fill();
+        if (g.rt < 1.2) { // safe start: show which way everyone is heading
+          const ax = h.x + Math.cos(h.h) * 44, ay = h.y + Math.sin(h.h) * 44; c.strokeStyle = col; c.lineWidth = 5; c.beginPath(); c.moveTo(h.x, h.y); c.lineTo(ax, ay); c.stroke();
+          c.fillStyle = col; c.beginPath(); c.moveTo(ax + Math.cos(h.h) * 14, ay + Math.sin(h.h) * 14); c.lineTo(ax + Math.cos(h.h + 2.3) * 12, ay + Math.sin(h.h + 2.3) * 12); c.lineTo(ax + Math.cos(h.h - 2.3) * 12, ay + Math.sin(h.h - 2.3) * 12); c.fill();
+        }
+        label(c, nameOf(id), h.x, h.y - 20, col, 20);
+      }
+      c.fillStyle = '#0b0b0fcc'; c.fillRect(W - 300, H - 64, 270, 44); label(c, `Round ${g.round} of ${g.rounds}`, W - 165, H - 32, '#e9c46a', 26);
     }
   };
 
@@ -258,8 +286,12 @@ export function createLive(ctx) {
     const g = G; if (!g) return {};
     const out = {};
     if (g.type === 'guard') {
-      const alive = g.ids.filter(id => g.lives[id] > 0).sort((a, b) => g.lives[b] - g.lives[a]), order = [...alive, ...[...g.outOrder].reverse()];
-      const pts = placePts(order, order.length); order.forEach((id, i) => out[id] = { pts: pts[id], ok: i === 0, txt: g.lives[id] > 0 ? `still standing · ${g.lives[id]} ${g.lives[id] === 1 ? 'life' : 'lives'} left` : `out in place ${i + 1}` });
+      // most lives left wins; a tie goes to whoever blocked more
+      const sv = id => g.saves[id] || 0, alive = g.ids.filter(id => g.lives[id] > 0).sort((a, b) => g.lives[b] - g.lives[a] || sv(b) - sv(a)), order = [...alive, ...[...g.outOrder].reverse()];
+      const pts = placePts(order, order.length), solo = g.ids.length === 1;
+      order.forEach((id, i) => { const lv = g.lives[id], tail = `blocked ${sv(id)} · let in ${g.lost[id] || 0}`;
+        out[id] = solo ? { pts: 100 + sv(id) * 25 + lv * 50, ok: false, txt: tail }
+          : { pts: pts[id] + sv(id) * 10, ok: i === 0 && lv > 0, txt: `${lv > 0 ? `${lv} ${lv === 1 ? 'life' : 'lives'} left` : `out in place ${i + 1}`} · ${tail}` }; });
     }
     if (g.type === 'bumper') g.ids.forEach(id => { const w = g.wins[id] || 0, k = g.kos[id] || 0; out[id] = { pts: 50 + w * 200 + k * 60, ok: w > 0, txt: `${w} round win${w === 1 ? '' : 's'} · ${k} knockout${k === 1 ? '' : 's'}` }; });
     if (g.type === 'soccer') { const win = g.score.A === g.score.B ? null : g.score.A > g.score.B ? 'A' : 'B'; g.ids.forEach(id => { const gl = g.goals[id] || 0, T = g.team[id]; out[id] = { pts: (win === null ? 250 : win === T ? 400 : 150) + gl * 80, ok: win === T, txt: `${T === 'A' ? 'Red' : 'Blue'} team${win === null ? ' · draw' : win === T ? ' · won' : ''}${gl ? ` · ${gl} goal${gl > 1 ? 's' : ''}` : ''}` }; }); }
@@ -268,7 +300,7 @@ export function createLive(ctx) {
   }
   function pub() {
     const g = G; if (!g) return null;
-    return { type: g.type, color: g.color, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over };
+    return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over };
   }
   return { start, stop, input, results, pub, get active() { return !!G && !G.over; } };
 }

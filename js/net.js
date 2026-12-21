@@ -55,6 +55,8 @@ export function inputListen(code, onMsg) {
 export function inputSender(code) {
   const name = 'mr-in-' + code.toLowerCase();
   if (LOCAL) { const bc = new BroadcastChannel(name); return m => bc.postMessage(m); }
-  const ch = sb().channel(name, { config: { broadcast: { self: false, ack: false } } }); // never subscribed: httpSend posts straight to the server
-  return m => { try { ch.httpSend('i', m).catch(() => {}); } catch {} };
+  // once the channel is open, presses go over the live connection (fastest); until then, as a web request
+  const ch = sb().channel(name, { config: { broadcast: { self: false, ack: false } } }); let open = false;
+  try { ch.subscribe(st => { open = st === 'SUBSCRIBED'; }); } catch {}
+  return m => { try { if (open) ch.send({ type: 'broadcast', event: 'i', payload: m }).catch(() => {}); else ch.httpSend('i', m).catch(() => {}); } catch {} };
 }

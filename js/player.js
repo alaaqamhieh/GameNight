@@ -196,7 +196,7 @@ function vQ() {
   if (t === 'sudoku') body = sudokuUI(q);
   if (t === 'trail') body = trailUI(q);
   if (isLive(t)) body = liveUI(t);
-  if (isArcade(t)) body = `<div class="arcwrap"><div class="arctop"><b>${esc(ARCADE[t].name)}</b><span id="arcbest">${local.arc?.best != null ? `Best: ${fmt(local.arc.best)} ${ARCADE[t].unit}` : 'Best run counts'}</span></div><canvas id="arc" class="arc" aria-label="${esc(ARCADE[t].name)}"></canvas></div>`;
+  if (isArcade(t)) body = `<div class="arcwrap"><div class="arctop"><b>${esc(ARCADE[t].name)}</b><span id="arcclock" class="arcclock"></span><span id="arcbest">${local.arc?.best != null ? `Best: ${fmt(local.arc.best)} ${ARCADE[t].unit}` : 'Best run counts'}</span></div><canvas id="arc" class="arc" aria-label="${esc(ARCADE[t].name)}"></canvas></div>`;
   if (t === 'target') body = targetUI(q);
   try { pWalk?.destroy(); } catch {} pWalk = null;
   app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv');
@@ -453,13 +453,15 @@ function liveInfo() {
   const L = S.live || {}, col = L.color?.[me.pid] || '#e9c46a';
   let line = 'Watch the TV and steer here';
   if (L.type === 'guard' && L.lives) line = L.lives[me.pid] > 0 ? `${L.lives[me.pid]} ${L.lives[me.pid] === 1 ? 'life' : 'lives'} left` : "You're out. Cheer the others on!";
+  if (L.rounds && LIVE[L.type]?.rounds && L.round) line = `Round ${L.round} of ${L.rounds} · watch the TV`;
   if (L.type === 'soccer' && L.team) line = `You're on the ${L.team[me.pid] === 'A' ? 'red' : 'blue'} team · ${L.score?.A ?? 0} to ${L.score?.B ?? 0}`;
   return { col, line };
 }
 function liveUI(t) {
   const { col, line } = liveInfo(), G = LIVE[t];
   const pad = G.ctl === 'slide' ? `<div class="lpad slide" id="lpad"><i class="lknob" id="lknob"></i><span>Slide left and right</span></div>`
-    : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="Turn left">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="Turn right">${ic('arrow-right')}</button></div>`
+    : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="${G.left || 'Turn left'}">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="${G.right || 'Turn right'}">${ic('arrow-right')}</button></div>`
+    : G.ctl === 'arrows' ? `<div class="larrows"><div class="ldpad">${[['up', 0, -1, 'arrow-up'], ['left', -1, 0, 'arrow-left'], ['right', 1, 0, 'arrow-right'], ['down', 0, 1, 'arrow-down']].map(([k, x, y, icon]) => `<button class="lbtn ld-${k}" data-ax="${x}" data-ay="${y}" aria-label="Move ${k}">${ic(icon)}</button>`).join('')}</div><button class="lact" id="lact">${G.action}</button></div>`
     : `<div class="lstick"><div class="lpad stick" id="lpad"><i class="lknob" id="lknob"></i></div><button class="lact" id="lact">${G.action}</button></div>`;
   return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p>${pad}`;
 }
@@ -468,9 +470,10 @@ function liveWire(t) {
   liveStatus();
   // controls are rounded off and sent only when they change, at most about four times a second
   const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
+  const gapMs = G.ctl === 'slide' || G.ctl === 'stick' ? 260 : 90;
   const out = force => {
     const key = JSON.stringify(v); if (!force && key === sentKey) return;
-    const wait = 260 - (Date.now() - sentAt);
+    const wait = gapMs - (Date.now() - sentAt);
     if (!force && wait > 0) { clearTimeout(pending); pending = setTimeout(() => out(), wait); return; }
     clearTimeout(pending); sentAt = Date.now(); sentKey = key; fastSend('in', { v }, 0, true);
   };
@@ -480,7 +483,17 @@ function liveWire(t) {
     const set = e => { const r = pad.getBoundingClientRect(); const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); v = [Math.round(u * 20) / 20]; knob.style.left = `${u * 100}%`; out(); };
     pad.onpointerdown = e => { e.preventDefault(); pad.setPointerCapture?.(e.pointerId); set(e); }; pad.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') set(e); };
   }
-  if (G.ctl === 'turn') $$('[data-d]').forEach(b => { const d = +b.dataset.d; b.onpointerdown = e => { e.preventDefault(); b.classList.add('on'); v = [d]; out(true); navigator.vibrate?.(8); }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { b.classList.remove('on'); if (v[0] === d) { v = [0]; out(true); } }; });
+  if (G.ctl === 'turn') { const held = []; const apply = () => { v = [held.length ? held[held.length - 1] : 0]; out(); };
+    $$('[data-d]').forEach(b => { const d = +b.dataset.d; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {} b.classList.add('on'); held.push(d); apply(); navigator.vibrate?.(8); }; b.onpointerup = b.onpointercancel = () => { b.classList.remove('on'); const i = held.lastIndexOf(d); if (i >= 0) held.splice(i, 1); apply(); }; }); }
+  if (G.ctl === 'arrows') {
+    const held = new Map(); const apply = () => { let x = 0, y = 0; for (const [ax, ay] of held.values()) { x += ax; y += ay; } x = Math.sign(x); y = Math.sign(y); const m = Math.hypot(x, y) || 1; v = [Math.round(x / m * 100) / 100, Math.round(y / m * 100) / 100, v[2]]; out(); };
+    $$('[data-ax]').forEach(b => { const d = [+b.dataset.ax, +b.dataset.ay];
+      b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {} b.classList.add('on'); held.set(e.pointerId + ':' + b.className, d); apply(); navigator.vibrate?.(6); };
+      b.onpointerup = b.onpointercancel = e => { b.classList.remove('on'); for (const k of [...held.keys()]) if (k.startsWith(e.pointerId + ':')) held.delete(k); apply(); }; });
+    const act = $('#lact');
+    act.onpointerdown = e => { e.preventDefault(); act.classList.add('on'); v = [v[0], v[1], 1]; out(true); navigator.vibrate?.(15); };
+    act.onpointerup = act.onpointercancel = act.onpointerleave = () => { act.classList.remove('on'); if (v[2]) { v = [v[0], v[1], 0]; out(true); } };
+  }
   if (G.ctl === 'stick') {
     let cx = 0, cy = 0, rad = 1;
     const centre = () => { const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; rad = r.width / 2 - 20; };
@@ -510,8 +523,13 @@ function arcadeWire(t) {
   const push = live => { clearTimeout(sendT); const go = () => { lastSend = Date.now(); fastSend('prog', { p: { best: A.best, runs: A.runs, live } }, 0, true); }; if (Date.now() - lastSend > 900) go(); else sendT = setTimeout(go, 900); };
   const better = v => A.best == null || (lower ? v < A.best : v > A.best);
   arcGame?.stop();
-  const ghosty = ['flap', 'dash', 'dodge'].includes(t);
+  const ghosty = ['dash', 'dodge'].includes(t);
   const pal = S.pal || ['#e9c46a'], myIdx = S.players.findIndex(p => p.id === me.pid), color = pal[Math.max(0, myIdx) % pal.length];
+  // a clock on the phone: time left; when time is up, a run already going keeps going
+  clearInterval(local.arcClock); local.arcClock = setInterval(() => { const el = $('#arcclock'); if (!el) return clearInterval(local.arcClock);
+    if (S?.q?.over && !local.overAt) local.overAt = Date.now();
+    const s = Math.max(0, Math.ceil((localEnd - Date.now()) / 1000));
+    el.textContent = local.overAt ? (arcGame?.playing ? 'Last run, keep going' : "Time's up") : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`; el.classList.toggle('hurry', !local.overAt && s <= 10); }, 250);
   clearInterval(local.arcBeat); local.arcBeat = setInterval(() => { if (!$('#arc')) return clearInterval(local.arcBeat); if (arcGame?.playing) fastSend('prog', { p: { best: A.best, runs: A.runs, live: true } }, 2500); }, 1000);
   arcGame = mountArcade(t, $('#arc'), {
     seed: S.q.seed || 0, color,
