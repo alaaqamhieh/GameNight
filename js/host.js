@@ -1,6 +1,6 @@
 // Host screen: runs the game, owns the state, shows the big screen.
 import { connect, LOCAL, inputListen } from './net.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
@@ -485,7 +485,11 @@ function renderLobby() {
       ${S.narr ? `<div class="narrbox"><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
     <section class="crowd">
-      <div class="gamepick many" role="radiogroup" aria-label="What are we playing?"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${ic('party-popper', 'big')}Game night</button><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia</button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${CQI.swords}Conquest</button>${Object.entries(PARTY).map(([k, g]) => `<button data-game="${k}" class="${S.game === k ? 'on' : ''}">${ic(g.icon, 'big')}${g.name}<small>${g.blurb}</small></button>`).join('')}</div>
+      <div class="gamegroups" role="radiogroup" aria-label="What are we playing?">
+        <div class="ggroup"><div class="ghead"><b>Game night</b><small>Short rounds, one scoreboard</small></div><div class="gamepick many"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${ic('party-popper', 'big')}Game night<small>Trivia, words, puzzles, action games</small></button></div></div>
+        <div class="ggroup"><div class="ghead"><b>Big games</b><small>One long game for the whole night</small></div><div class="gamepick many"><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia<small>Find the hidden Mafia before they win</small></button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${CQI.swords}Conquest<small>Take over the world map</small></button></div></div>
+        <div class="ggroup"><div class="ghead"><b>Party games</b><small>Draw, act and guess out loud together</small></div><div class="gamepick many">${Object.entries(PARTY).map(([k, g]) => `<button data-game="${k}" class="${S.game === k ? 'on' : ''}">${ic(g.icon, 'big')}${g.name}<small>${g.blurb}</small></button>`).join('')}</div></div>
+      </div>
       <div class="crowd-head"><h2><span id="pcount">0</span> players</h2>
         <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
       <div id="teamctl" class="teamctl"></div>
@@ -582,6 +586,14 @@ function summary(r) {
 
 // lineup editor (dialog)
 function newRound(t) { if (t === 'sudoku') return { type: t, n: 1, level: 'easy' }; if (t === 'target') return { type: t, n: 4, level: 'ladder' }; return t === 'trivia' ? { type: t, n: 8, cats: [], level: 'ladder', src: 'built' } : t === 'pin' ? { type: t, n: 5, cat: 'Landmarks' } : { type: t, n: ROUNDS[t].n }; }
+// Groups with only the rounds that can be played; any round left out of every group lands in "More".
+function roundCats() {
+  const live = k => ROUNDS[k] && !ROUNDS[k].off, seen = new Set();
+  const cats = ROUND_CATS.map(c => ({ ...c, types: c.types.filter(k => live(k) && !seen.has(k) && seen.add(k)) })).filter(c => c.types.length);
+  const rest = Object.keys(ROUNDS).filter(k => live(k) && !seen.has(k));
+  if (rest.length) cats.push({ key: 'more', name: 'More', icon: 'star', blurb: 'Other rounds.', types: rest });
+  return cats;
+}
 function lineupEditor() {
   const dlg = openDialog('Tonight\'s lineup', `<div class="presets"><span>Start from:</span>
     <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="puzzles">Puzzles</button><button class="btn small ghost" data-preset="arcade">Quick reflexes</button><button class="btn small ghost" data-preset="together">All at once</button><button class="btn small ghost" data-preset="guess">Guessing games</button><button class="btn small ghost" data-clear>Clear all</button></div>
@@ -592,7 +604,8 @@ function lineupEditor() {
   const after = () => { changed(); renderLineupChips(); };
   const pick = () => {
     const cnt = {}; S.plan.forEach(r => cnt[r.type] = (cnt[r.type] || 0) + 1);
-    $('#rpick', dlg).innerHTML = Object.entries(ROUNDS).filter(([, v]) => !v.off).map(([k, v]) => `<button class="rtile ${cnt[k] ? 'in' : ''}" data-add="${k}" aria-pressed="${!!cnt[k]}" title="${cnt[k] ? 'Tap to remove' : 'Tap to add'}">${badge(k, 36)}<b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${cnt[k] ? `<span class="rcount">${cnt[k] > 1 ? cnt[k] + '×' : ic('check')}</span>` : ''}</button>`).join('');
+    const tile = k => { const v = ROUNDS[k]; return `<button class="rtile ${cnt[k] ? 'in' : ''}" data-add="${k}" aria-pressed="${!!cnt[k]}" title="${cnt[k] ? 'Tap to remove' : 'Tap to add'}">${badge(k, 36)}<b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${cnt[k] ? `<span class="rcount">${cnt[k] > 1 ? cnt[k] + '×' : ic('check')}</span>` : ''}</button>`; };
+    $('#rpick', dlg).innerHTML = roundCats().map(c => `<section class="rcat"><div class="rcat-head"><span class="rcat-ic">${ic(c.icon)}</span><div><b>${esc(c.name)}</b><small>${esc(c.blurb)}</small></div></div><div class="rcat-tiles">${c.types.map(tile).join('')}</div></section>`).join('');
     // tap to add, tap again to take it out (the same game more than once: use "How many" instead)
     $$('[data-add]', dlg).forEach(b => b.onclick = () => {
       const k = b.dataset.add;
@@ -927,7 +940,7 @@ function hostMenu() {
     ${inRound && canSpeak() && S.round?.how ? `<button class="btn ghost" data-h="explain">${ic('volume-2')}Explain this round out loud</button>` : ''}
     ${inRound ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End this round, show the leaderboard</button>` : ''}
     ${t === 'song' ? `<label class="field hadd"><b>Time between clips</b><select id="hGap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${songGapSecs() === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label>` : ''}
-    <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${Object.entries(ROUNDS).filter(([, v]) => !v.off).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label>
+    <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${roundCats().map(c => `<optgroup label="${esc(c.name)}">${c.types.map(k => `<option value="${k}">${esc(ROUNDS[k].name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
     <button class="btn bad" data-h="end">${ic('flag')}End the game now</button>
