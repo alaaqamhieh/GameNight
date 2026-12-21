@@ -106,7 +106,7 @@ const canFull = () => !!document.fullscreenEnabled && !standalone();
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let autoFull = false;
 function toggleFull() { (document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }))?.catch?.(() => {}); }
-document.addEventListener('click', e => { if (e.target.closest('#pfs')) { e.preventDefault(); toggleFull(); } });
+document.addEventListener('click', e => { if (e.target.closest('#pfs, [data-fs]')) { e.preventDefault(); toggleFull(); } });
 document.addEventListener('fullscreenchange', () => { const b = document.getElementById('pfs'); if (b) { b.innerHTML = ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2'); b.setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen'); } });
 // once a game is on, the first tap anywhere goes full screen (only once, so leaving it sticks)
 document.addEventListener('pointerup', e => { if (autoFull || !canFull() || !document.body.classList.contains('is-phone') || !S || S.phase === 'lobby' || document.fullscreenElement || e.target.closest('#pfs')) return; autoFull = true; toggleFull(); }, true);
@@ -128,7 +128,8 @@ function vLobby() {
     ${S.mode === 'teams' ? `<div class="teampick"><p><b>Pick your team</b></p>${S.teams.map(t => `<button class="tbtn ${p.team === t.id ? 'on' : ''}" style="--tc:${t.color}" data-team="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
     ${S.wantFacts ? `<form class="factform" id="ff"><label><b>Fun fact about you</b><span class="muted small">Something most people here don't know. Others will guess it's you.</span>
       <textarea id="fact" maxlength="140" rows="3" placeholder="I once ate 40 dumplings in one sitting">${''}</textarea></label><button class="btn full" type="submit">${p.fact ? 'Update my fact' : 'Send my fact'}</button><p class="muted small" id="fmsg">${p.fact ? 'Your fact is in. You can change it.' : ''}</p></form>` : ''}
-    ${isIOS() && !standalone() ? `<p class="iostip">${ic('smartphone')}<span>For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>, and open the game from there.</span></p>` : ''}
+    ${canFull() ? `<button class="btn ghost fsbtn" data-fs>${ic('maximize-2')}Play in full screen</button>` : ''}
+    ${isIOS() && !standalone() && !canFull() ? `<p class="iostip">${ic('smartphone')}<span>For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>. Open Game Night from your home screen and join with the code if it asks.</span></p>` : ''}
     <button class="linkbtn" id="rename">Change name or face</button></section>`, 'lobbyv');
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
   $('#ff') && ($('#ff').onsubmit = e => { e.preventDefault(); const f = $('#fact').value.trim(); if (!f) return; send('fact', { fact: f }); $('#fmsg').textContent = 'Got it! Keep it secret.'; $('#fact').value = ''; });
@@ -469,14 +470,15 @@ function spellUI(q) {
     <p class="center muted small">${has(q.wf) ? 'Tap to hear it again' : 'Listen to the TV'}</p>
     <div class="row gap center sb-hbtns"><button class="btn ghost ${L.hints.includes('d') ? 'on' : ''}" id="psbDef">${ic('info')}Definition</button><button class="btn ghost ${L.hints.includes('s') ? 'on' : ''}" id="psbSent">${ic('message-circle')}Sentence</button></div>
     <p class="sb-hint" id="psbHint">${esc(L.hint || '')}</p>
-    <div class="sb-slots p" id="psbSlots" aria-live="polite" aria-label="Your spelling">${spellSlots(L.typed)}</div>
+    <div class="sb-slots p ${q.len ? 'dash' : 'word'}" id="psbSlots" aria-live="polite" aria-label="Your spelling">${spellSlots(L.typed, q.len)}</div>
     <p class="lmsg center" id="psbMsg">${esc(L.msg)}</p>
     <div class="keyboard sbkb">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm-'].map(r => `<div class="krow">${[...r].map(k => k === '-' ? `<button class="key wide" data-sk="del" aria-label="Delete a letter">${ic('delete')}</button>` : `<button class="key" data-sk="${k}">${k.toUpperCase()}</button>`).join('')}</div>`).join('')}</div>
     <button class="btn big full" id="psbCheck">${ic('check')}Check</button>`;
 }
-function spellSlots(typed) {
+function spellSlots(typed, len = 0) {
   const ch = [...typed.toLowerCase()];
-  return ch.length ? ch.map(c => `<i class="f">${esc(c)}</i>`).join('') : '<span class="sb-empty">Tap the letters below</span>';
+  if (len) return Array.from({ length: Math.max(len, ch.length) }, (_, i) => ch[i] ? `<i class="f">${esc(ch[i])}</i>` : '<i></i>').join('');
+  return ch.length ? `<span class="sb-word">${esc(ch.join(''))}</span>` : '<span class="sb-empty">Tap the letters below</span>';
 }
 function spellWire(q, answer) {
   const L = local.sb, word = unhide(q.k).toLowerCase();
@@ -486,7 +488,7 @@ function spellWire(q, answer) {
   const hint = (k, text, f) => { if (!L.hints.includes(k)) L.hints.push(k); L.hint = text; $('#psbHint').textContent = text; hear(f); $('#psb' + (k === 'd' ? 'Def' : 'Sent')).classList.add('on'); };
   $('#psbDef').onclick = () => hint('d', q.db, q.df);
   $('#psbSent').onclick = () => hint('s', q.sb, q.sf);
-  const show = () => { $('#psbSlots').innerHTML = spellSlots(L.typed); };
+  const show = () => { $('#psbSlots').innerHTML = spellSlots(L.typed, q.len); };
   const press = k => { if (k === 'del') L.typed = L.typed.slice(0, -1); else if (k === 'enter') return check(); else if (/^[a-z]$/.test(k) && L.typed.length < 24) L.typed += k; show(); };
   $$('[data-sk]').forEach(b => b.onclick = () => { press(b.dataset.sk); navigator.vibrate?.(8); });
   // a real keyboard still works (laptops, tablets with keyboards)
@@ -494,9 +496,10 @@ function spellWire(q, answer) {
   $('#psbCheck').onclick = () => check();
   function check() {
     const g = L.typed.trim().toLowerCase(); if (!g) return;
-    L.tries++;
-    if (g === word) { fx.sound('reveal'); $('#psbSlots').classList.add('win'); setTimeout(() => answer({ w: g, tries: L.tries, hints: L.hints.length }, `${g.toUpperCase()} · ${L.tries === 1 ? 'first try' : L.tries + ' tries'}`), 650); return; }
+    L.seen ||= []; if (!L.seen.includes(g)) { L.seen.push(g); L.tries++; }
+    if (g === word) { fx.sound('reveal'); $('#psbSlots').classList.add('win'); setTimeout(() => answer({ w: g, tries: L.tries, hints: L.hints.length, seen: L.seen }, `${g.toUpperCase()} · ${L.tries === 1 ? 'first try' : L.tries + ' tries'}`), 650); return; }
     fx.sound('wrong'); if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+    send('prog', { p: { tries: L.tries, hints: L.hints.length, seen: L.seen } });
     L.msg = `Not quite. Try again${L.tries > 1 ? ` (${L.tries} tries)` : ''}.`; $('#psbMsg').textContent = L.msg;
     const sl = $('#psbSlots'); sl.classList.remove('shake'); void sl.offsetWidth; sl.classList.add('shake');
   }

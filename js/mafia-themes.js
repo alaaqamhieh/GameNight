@@ -105,6 +105,9 @@ export const THEMES = {
     }
   }
 };
+// Same role names in every theme, so nobody has to learn new words (the stories keep their own flavour).
+export const ROLE_NAMES = { mafia: 'Mafia', doctor: 'Doctor', detective: 'Detective', citizen: 'Civilian' };
+for (const t of Object.values(THEMES)) t.roles = { ...ROLE_NAMES };
 export const THEME_KEYS = Object.keys(THEMES);
 export const themeOf = k => THEMES[k] || THEMES.noir;
 // every narrator line in every theme, for the recording tool

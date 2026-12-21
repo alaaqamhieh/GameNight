@@ -187,7 +187,7 @@ async function buildRound(r) {
       const ready = SPELL.filter(x => hasRecording(spellLine(x[0])));
       const pool = ready.length >= 8 ? ready : SPELL;
       const tiers = Array.from({ length: n }, (_, i) => Math.min(4, 1 + Math.floor(i * 4 / Math.max(1, n))));
-      return tiers.map((t, i) => { const tier = pool.filter(x => x[3] === t); const got = take('spell', tier.length ? tier : pool, 1)[0]; return { word: got[0], def: got[1], sent: got[2], tier: got[3] }; });
+      return tiers.map((t, i) => { const tier = pool.filter(x => x[3] === t); const got = take('spell', tier.length ? tier : pool, 1)[0]; return { word: got[0], def: got[1], sent: got[2], tier: got[3], dash: !!r.dashes }; });
     }
     case 'groups': return take('groups', GROUPS).map(g => ({ groups: g, words: shuffle(g.flatMap(x => x.slice(1))) }));
     case 'wheel': return take('wheel', WHEELS.filter(w => w.l !== 'adimnot')).map(w => ({ l: shuffle([...w.l.replace(w.c, '')]).join(''), c: w.c, w: w.w }));
@@ -310,7 +310,7 @@ function nextQ() {
     gibberish: () => ({ gib: Q.gib }),
     lock: () => ({ k: hide(Q.word) }),
     // phones get the recorded files by name, never the word or the sentence as text
-    spell: () => ({ k: hide(Q.word), tier: Q.tier, wf: lineFile(spellLine(Q.word)), df: lineFile(Q.def), sf: lineFile(Q.sent), db: blankWord(Q.def, Q.word), sb: blankWord(Q.sent, Q.word) }),
+    spell: () => ({ k: hide(Q.word), tier: Q.tier, len: Q.dash ? [...Q.word].length : 0, wf: lineFile(spellLine(Q.word)), df: lineFile(Q.def), sf: lineFile(Q.sent), db: blankWord(Q.def, Q.word), sb: blankWord(Q.sent, Q.word) }),
     groups: () => ({ words: Q.words, k: hide(Q.groups.map(g => g.slice(1))) }),
     wheel: () => ({ l: Q.l, c: Q.c, k: hide(Q.w) }),
     whos: () => ({ fact: Q.fact, author: Q.author }),
@@ -342,6 +342,8 @@ function doReveal() {
     if ((type === 'street' || type === 'culture') && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = Math.round(pinPts(d) * (type === 'culture' ? EARLY[a.stage] : 1)); ok = d < 800; txt = fmt(Math.round(d)) + ' km away' + (type === 'culture' ? ` · hint ${a.stage + 1}` : ''); extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if (type === 'whos' && a) { ok = a.a === Q.author; pts = timed(ok, a); txt = S.players[a.a]?.name || ''; }
     if (type === 'lock') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; pts = ok ? 300 + (7 - g.tries) * 100 + Math.round(200 * Math.max(0, 1 - (a?.ms ?? dur * 1000) / (dur * 1000))) : 0; txt = ok ? `solved in ${g.tries}` : `${g.tries || 0} tries`; } }
+    if (type === 'spell' && (a || S.prog[p.id])) { const g = a?.a || S.prog[p.id]; (extra.tries ||= {})[p.id] = (g.seen || [g.w]).filter(Boolean).slice(0, 12); }
+    if (type === 'spell' && !a && S.prog[p.id]) { const g = S.prog[p.id]; txt = `${g.tries || 0} ${g.tries === 1 ? 'try' : 'tries'}, not solved`; }
     if (type === 'spell' && a) { ok = spellNorm(a.a.w) === spellNorm(Q.word); const hint = 1 - .2 * (a.a.hints || 0), miss = Math.max(.4, 1 - .15 * ((a.a.tries || 1) - 1)); pts = ok ? Math.round((300 + 100 * Q.tier + speedPts(a.ms, dur) * .6) * hint * miss) : 0; txt = ok ? `${a.a.tries > 1 ? `in ${a.a.tries} tries` : 'first try'}${a.a.hints ? ` · ${a.a.hints} hint${a.a.hints > 1 ? 's' : ''}` : ''}` : `${a.a.tries || 0} tries`; }
     if (type === 'groups') { const g = a?.a || S.prog[p.id]; if (g) { ok = g.found === 4; pts = g.found * 150 + (ok ? 200 + (4 - g.mistakes) * 50 : 0); txt = `${g.found} of 4 groups`; } }
     if (type === 'wheel') { const g = a?.a || S.prog[p.id]; if (g) { const words = (g.words || []).filter(w => Q.w.includes(w)); pts = words.reduce((s, w) => s + wheelPts(w), 0) * 25; ok = pts > 0; txt = `${words.length} words`; } }
@@ -399,8 +401,26 @@ const joinURL = () => location.origin + location.pathname + '?r=' + S.code + (LO
 function shell(inner, cls = '') {
   return `<div class="host ${cls}"><header class="topbar"><div class="brand"><span class="mark"></span>${esc(S.title)}</div>
     ${S.round && S.phase !== 'lobby' && S.phase !== 'final' ? `<div class="roundchip">${badge(S.round.type, 26)} Round ${S.round.n} of ${S.round.of} · ${esc(S.round.name)}</div>` : '<div></div>'}
-    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(location.host)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${inner}<div id="toast" class="toast"></div></div>`;
+    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}${S.phase !== 'lobby' ? `<button class="btn small ghost tolobby" id="tolobby" aria-label="Back to lobby" title="Leave this game and go back to the lobby">${ic('house')}<span>Lobby</span></button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(location.host)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${inner}<div id="toast" class="toast"></div></div>`;
 }
+function askLobby() {
+  const dlg = openDialog('Back to the lobby?', `<p>This ends the current game. Everyone stays joined, and you can pick another game or start again.</p><div class="row gap lobbyask"><button class="btn" id="lobbyyes">${ic('house')}Go to the lobby</button><button class="btn ghost" id="lobbyno">Keep playing</button></div>`);
+  const close = () => { dlg.classList.add('out'); setTimeout(() => dlg.remove(), 180); };
+  $('#lobbyno', dlg).onclick = close;
+  $('#lobbyyes', dlg).onclick = () => { dlg.remove(); backToLobby(); };
+}
+function backToLobby() {
+  if (S.phase === 'lobby') return;
+  hush();
+  if (S.phase === 'mafia') return MF.toLobby();
+  if (S.phase === 'conquest') return CQ.toLobby();
+  if (S.phase === 'party') return PG.toLobby();
+  stopQ();
+  S.phase = 'lobby'; S.ri = -1; S.round = null; S.q = null; S.reveal = null; S.buzz = null;
+  Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {};
+  changed(); render();
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#tolobby')) askLobby(); });
 let tvWalk = null;
 function render() {
   try { tvWalk?.destroy(); } catch {} tvWalk = null;
@@ -547,7 +567,7 @@ function lineupEditor() {
     $$('[data-del]', dlg).forEach(x => x.onclick = () => { S.plan.splice(+x.dataset.del, 1); after(); draw(); });
     $$('[data-opt]', dlg).forEach(x => x.onchange = () => { const [i, k] = x.dataset.opt.split(':'); const r = S.plan[+i];
       if (k === 'cats') r.cats = $$(`[data-opt="${i}:cats"]`, dlg).filter(c => c.checked).map(c => c.value);
-      else if (k === 'ownOnly') r.ownOnly = x.checked; else r[k] = x.value; after(); if (k === 'src') draw(); });
+      else if (k === 'ownOnly' || k === 'dashes') r[k] = x.checked; else r[k] = x.value; after(); if (k === 'src') draw(); });
     // mouse: drag a row from anywhere; touch: the grip, or press and hold anywhere on the row
     $$('.lrow', dlg).forEach(row => row.onpointerdown = e => {
       if (e.button > 0 || e.target.closest('input,select,label,.lbtns,.cats,.opts')) return;
@@ -604,6 +624,7 @@ function roundOpts(r, i) {
   if (r.type === 'emoji') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Emoji topic"><option value="">All topics (mix)</option>${Object.keys(EMOJI).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'street') return `<div class="opts gkey"><label>Google Maps key <input type="password" data-gkey value="${esc(localKey())}" placeholder="${hasEnvKey() ? 'Optional: a different key for this device' : 'Paste a key for Google Street View'}" autocomplete="off" spellcheck="false"></label><small class="muted">${localKey() ? 'Using the key saved on this device.' : hasEnvKey() ? 'Using Google Street View with the key saved in Vercel.' : 'No key: uses open street photos instead.'}</small></div>`;
   if (r.type === 'song') return `<div class="opts"><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
+  if (r.type === 'spell') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:dashes" ${r.dashes ? 'checked' : ''}>Show letter dashes (players see how many letters)</label></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
 }
@@ -718,7 +739,7 @@ function renderQ() {
   if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div>${q.hint ? `<p class="lede">${esc(q.hint)}</p>` : ''}`;
   if (t === 'gibberish') body = `<p class="kicker">Say it out loud</p><h1 class="gib">${esc(q.gib)}</h1>`;
   if (t === 'lock') body = `<h1 class="qtext">Secret 5-letter word</h1>`;
-  if (t === 'spell') body = `<p class="kicker">Spelling Bee · word ${q.i + 1} of ${q.of}</p><button class="sb-hear" id="sbHear" aria-label="Hear the word">${ic('volume-2')}</button><h1 class="qtext">Spell the word</h1><p class="lede">Spell it on your phone</p><div class="row gap center"><button class="btn ghost" id="sbDef">${ic('info')}Definition</button><button class="btn ghost" id="sbSent">${ic('message-circle')}Sentence</button></div><p class="sb-hint" id="sbHint"></p>`;
+  if (t === 'spell') body = `<p class="kicker">Spelling Bee · word ${q.i + 1} of ${q.of}</p><button class="sb-hear" id="sbHear" aria-label="Hear the word">${ic('volume-2')}</button><h1 class="qtext">Spell the word</h1><p class="lede">Spell it on your phone</p>${q.len ? `<div class="sb-slots" aria-label="${q.len} letters">${'<i></i>'.repeat(q.len)}</div>` : ''}<div class="row gap center"><button class="btn ghost" id="sbDef">${ic('info')}Definition</button><button class="btn ghost" id="sbSent">${ic('message-circle')}Sentence</button></div><p class="sb-hint" id="sbHint"></p>`;
   if (t === 'groups') body = `<h1 class="qtext">Find the four groups</h1><div class="wordwall">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
   if (t === 'wheel') body = `<h1 class="qtext">Make words with these letters</h1>${hexHTML(q.l, q.c)}`;
   if (t === 'whos') body = `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
@@ -767,7 +788,7 @@ function renderReveal() {
   } else if (t === 'groups') body = `<h1 class="qtext small">The four groups</h1><div class="gsolved">${R.groups.map((g, i) => `<div class="gband g${i}"><b>${esc(g[0])}</b><span>${g.slice(1).map(esc).join(', ')}</span></div>`).join('')}</div>`;
   else if (t === 'wheel') body = `<h1 class="qtext small">Letter Wheel</h1>${hexHTML(q.l, q.c)}<p class="answer-line">Words using every letter: ${R.top.map(w => esc(w.toUpperCase())).join(', ')}</p>`;
   else if (t === 'clues' || t === 'song') body = `<p class="kicker">${t === 'song' ? 'The song was' : 'The answer was'}</p><p class="answer-big">${esc(R.text)}</p>${t === 'song' && S.qs[S.qi]?.prev ? `<div class="songreveal">${S.qs[S.qi].art ? `<img src="${esc(S.qs[S.qi].art)}" alt="">` : ''}<a href="${esc(S.qs[S.qi].link)}" target="_blank" rel="noopener">Listen on Apple Music</a></div>` : t === 'song' && S.qs[S.qi]?.yt ? '<p class="muted">Playing the full chorus is up to you!</p>' : ''}`;
-  else if (t === 'spell') body = `<p class="kicker">The word was</p><p class="answer-big sb-ans">${[...R.text].map((ch, i) => `<span style="--d:${i * 70}ms">${esc(ch)}</span>`).join('')}</p><p class="lede">${esc(S.qs[S.qi]?.def || '')}</p>`;
+  else if (t === 'spell') body = `<p class="kicker">The word was</p><p class="answer-big sb-ans">${[...R.text].map((ch, i) => `<span style="--d:${i * 70}ms">${esc(ch)}</span>`).join('')}</p><p class="lede">${esc(S.qs[S.qi]?.def || '')}</p>${spellTries(R)}`;
   else if (t === 'emoji') body = `<div class="emoji-big small">${esc(q.emo)}</div><p class="answer-big">${esc(R.text)}</p>`;
   else if (t === 'gibberish') body = `<p class="gib small">${esc(q.gib)}</p><p class="answer-big">${esc(R.text)}</p>`;
   else if (t === 'whos') { const a = S.players[q.author]; body = `<blockquote class="fact small">“${esc(q.fact)}”</blockquote><div class="author"><span class="av huge">${avi(a?.av || '')}</span><p class="answer-big">${esc(R.text)}</p></div>`; }
@@ -1017,6 +1038,7 @@ function remoteCmd(cmd) {
   if (cmd === 'clip' && S.q?.type === 'song' && songHasAudio()) songAuto ? songPause() : songGo();
   if (cmd === 'longer' && S.q?.stages) { if (S.q.type === 'song' && songHasAudio()) $('#nextClip')?.click(); else { setStage(S.q.stage + 1); render(); } }
   if (cmd === 'midnight') midnight();
+  if (cmd === 'lobby') { backToLobby(); return pushSecret(); }
   if (cmd === 'skip') skipQuestion();
   if (cmd === 'extra' && ['intro', 'q', 'reveal'].includes(S.phase) && !NO_EXTRA.includes(S.round?.type)) addExtra(1).then(n => toast(n ? 'Added one more question.' : 'No more questions of this kind.'));
   if (cmd === 'endround' && ['intro', 'q', 'reveal'].includes(S.phase)) endRound();
@@ -1039,6 +1061,11 @@ export function remoteQR() {
 }
 
 // ---------- Spelling Bee ----------
+function spellTries(R) {
+  const W = spellNorm(R.text), rows = Object.entries(R.tries || {}).filter(([pid, l]) => S.players[pid] && l.length);
+  if (!rows.length) return '';
+  return `<div class="sbtries"><p class="kicker">Every try</p>${rows.map(([pid, l]) => `<div class="sbtry"><span class="who">${avi(S.players[pid].av)} ${esc(S.players[pid].name)}</span><span class="tl">${l.map((w, i) => `<b class="${spellNorm(w) === W ? 'ok' : 'no'}"><small>${i + 1}</small>${esc(String(w).toUpperCase())}</b>`).join('')}</span></div>`).join('')}</div>`;
+}
 const spellNorm = w => String(w || '').trim().toLowerCase().replace(/[’']/g, "'");
 const blankWord = (text, w) => text.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '____');
 let spellSaid = -1;
