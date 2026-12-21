@@ -19,8 +19,8 @@ export function partyDefaults() {
   return {
     imposter: { cats: [], rounds: 3, clues: 2, typed: true, hint: false, two: false, talk: 90 },
     sketch: { draw: 75, guess: 35, choose: true, fav: true },
-    charades: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false },
-    hum: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false },
+    charades: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false, who: 'turns' },
+    hum: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false, who: 'turns' },
     run: null
   };
 }
@@ -53,16 +53,16 @@ export function createParty(ctx) {
       <p class="muted small">Everyone draws their word at the same time. Phones pass along: guess the drawing, draw the guess. The TV replays every chain at the end.</p></div>`;
     const all = kind === 'hum' ? HUM : CHARADES;
     return `<div class="pgsetup">${need}<h3>Categories</h3>${catChips(all, c.cats)}
-      <div class="pgopts">${sel('pglevel', c.level, [['choose', 'Player picks each card (1, 2 or 3 points)'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['mixed', 'Mixed']], `${ic('target')} Level`)}${sel('pgturn', c.turn, [[45, '45 s'], [60, '1 min'], [90, '1.5 min']], `${ic('timer')} Turn`)}${sel('pgturns', c.turns, [[1, '1'], [2, '2'], [3, '3']], `${ic('repeat')} Turns each`)}</div>
+      <div class="pgopts">${sel('pglevel', c.level, [['choose', 'Player picks each card (1, 2 or 3 points)'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['mixed', 'Mixed']], `${ic('target')} Level`)}${sel('pgturn', c.turn, [[45, '45 s'], [60, '1 min'], [90, '1.5 min']], `${ic('timer')} Turn`)}${sel('pgturns', c.turns, [[1, '1'], [2, '2'], [3, '3']], `${ic('repeat')} Turns each`)}${S().mode === 'teams' ? sel('pgwho', c.who || 'turns', [['turns', 'Take turns in order'], ['random', 'Random each turn']], `${ic('shuffle')} Who acts`) : ''}</div>
       <h3>Extras</h3><div class="pgopts">${tick('pgskip', c.skipCost, 'Skipping a card costs a point')}</div>
-      <p class="muted small">${kind === 'hum' ? 'The hummer sees a song on their phone and hums it, no words. Teams or everyone for themselves.' : 'The actor sees a card on their phone and acts it out, no talking. Teams or everyone for themselves.'} Easy cards are 1 point, medium 2, hard 3.</p></div>`;
+      <p class="muted small">${kind === 'hum' ? 'The hummer sees a song on their phone and hums it, no words. ' : 'The actor sees a card on their phone and acts it out, no talking.'} ${S().mode === 'teams' ? 'Teams take turns. The other team sees the card on their phones, keeps quiet, and taps They got it or Foul. Only the guessing team scores.' : 'Everyone guesses out loud, and the actor taps who got it.'} Easy cards are 1 point, medium 2, hard 3.</p></div>`;
   }
   function wireSetup(kind, rerender) {
     const c = P()[kind], ch = () => { ctx.changed(); };
     $$('[data-pgcat]').forEach(b => b.onclick = () => { const k = b.dataset.pgcat; c.cats = c.cats.includes(k) ? c.cats.filter(x => x !== k) : [...c.cats, k]; ch(); rerender(); });
     const num = (id, k) => { const e = $('#' + id); if (e) e.onchange = () => { c[k] = isNaN(+e.value) ? e.value : +e.value; ch(); }; };
     const bool = (id, k) => { const e = $('#' + id); if (e) e.onchange = () => { c[k] = e.checked; ch(); }; };
-    num('pgrounds', 'rounds'); num('pgclues', 'clues'); num('pgtalk', 'talk'); num('pgdraw', 'draw'); num('pgguess', 'guess'); num('pglevel', 'level'); num('pgturn', 'turn'); num('pgturns', 'turns');
+    num('pgrounds', 'rounds'); num('pgclues', 'clues'); num('pgtalk', 'talk'); num('pgdraw', 'draw'); num('pgguess', 'guess'); num('pglevel', 'level'); num('pgturn', 'turn'); num('pgturns', 'turns'); num('pgwho', 'who');
     bool('pgtyped', 'typed'); bool('pghint', 'hint'); bool('pgtwo', 'two'); bool('pgchoose', 'choose'); bool('pgfav', 'fav'); bool('pgskip', 'skipCost');
   }
 
@@ -220,10 +220,14 @@ export function createParty(ctx) {
     let turns = [];
     if (S0.mode === 'teams') {
       const teams = S0.teams.map(t => ({ id: t.id, m: shuffle(all.filter(id => ps()[id].team === t.id)) })).filter(t => t.m.length);
-      const per = Math.max(...teams.map(t => t.m.length)) * c.turns;
-      for (let k = 0; k < per; k++) teams.forEach(t => turns.push({ actor: t.m[k % t.m.length], team: t.id }));
+      const per = Math.max(...teams.map(t => t.m.length)) * c.turns, last = {};
+      for (let k = 0; k < per; k++) teams.forEach(t => {
+        let a = t.m[k % t.m.length];
+        if (c.who === 'random') { const opts = t.m.length > 1 ? t.m.filter(x => x !== last[t.id]) : t.m; a = opts[Math.floor(Math.random() * opts.length)]; }
+        last[t.id] = a; turns.push({ actor: a, team: t.id });
+      });
     } else { for (let k = 0; k < c.turns; k++) shuffle(all).forEach(id => turns.push({ actor: id, team: null })); }
-    Object.assign(r, { turns, t: 0, phase: 'ready', card: null, got: [], skips: 0, used: [], solo: S0.mode !== 'teams' });
+    Object.assign(r, { turns, t: 0, phase: 'ready', card: null, got: [], skips: 0, used: [], cid: 0, solo: S0.mode !== 'teams' });
     setT(0);
   }
   const deckOf = kind => kind === 'hum' ? HUM : CHARADES;
@@ -235,17 +239,21 @@ export function createParty(ctx) {
     const pickFrom = pool.length ? pool : cats.flatMap(cat => (all[cat][lv] || []).map(x => ({ cat, x })));
     const o = pickFrom[Math.floor(Math.random() * pickFrom.length)];
     r.used.push(JSON.stringify(o.x));
-    r.card = { text: Array.isArray(o.x) ? o.x[0] : o.x, by: Array.isArray(o.x) ? o.x[1] : '', cat: o.cat, level: lv, pts: LEVEL_PTS[lv] };
+    r.cid = (r.cid || 0) + 1;
+    r.card = { id: r.cid, text: Array.isArray(o.x) ? o.x[0] : o.x, by: Array.isArray(o.x) ? o.x[1] : '', cat: o.cat, level: lv, pts: LEVEL_PTS[lv] };
   }
   function actGo() { const r = R(); r.phase = 'play'; r.got = []; r.skips = 0; r.card = null; r.picking = false; if (r.cfg.level !== 'choose') actDraw(); setT(r.cfg.turn); fx.sound?.('start'); }
   const cur = () => R().turns[R().t];
-  function actGot(pid, guesser) {
-    const r = R(); if (r.phase !== 'play' || pid !== cur().actor || !r.card) return;
+  // in team play the other team holds the card too, and can call it
+  const judge = pid => { const r = R(), tm = ps()[pid]?.team; return !r.solo && !!tm && tm !== cur()?.team; };
+  function actGot(pid, guesser, cid) {
+    const r = R(); if (r.phase !== 'play' || !r.card || (pid !== cur().actor && !judge(pid))) return;
+    if (cid && cid !== r.card.id) return;
     if (r.solo && !guesser) { r.picking = true; return; }
     const pts = r.card.pts;
     if (r.solo) { add(pid, pts); if (guesser && guesser !== pid && ps()[guesser]) add(guesser, pts); }
     else { S().teamPts[cur().team] = (S().teamPts[cur().team] || 0) + pts; add(pid, pts); }
-    r.got.push({ text: r.card.text, by: r.card.by, level: r.card.level, pts, guesser: guesser || null });
+    r.got.push({ text: r.card.text, by: r.card.by, level: r.card.level, pts, guesser: guesser || null, ok: judge(pid) ? pid : null });
     r.picking = false; r.card = null; fx.sound?.('right');
     if (r.cfg.level !== 'choose') actDraw();
   }
@@ -254,6 +262,11 @@ export function createParty(ctx) {
     r.skips++; r.got.push({ text: r.card.text, by: r.card.by, level: r.card.level, pts: 0, skipped: true });
     if (r.cfg.skipCost) { if (r.solo) add(pid, -1); else { S().teamPts[cur().team] = (S().teamPts[cur().team] || 0) - 1; } }
     r.card = null; r.picking = false; if (r.cfg.level !== 'choose') actDraw();
+  }
+  function actFoul(pid, cid) {
+    const r = R(); if (r.phase !== 'play' || !r.card || !judge(pid) || (cid && cid !== r.card.id)) return;
+    r.got.push({ text: r.card.text, by: r.card.by, level: r.card.level, pts: 0, skipped: true, foul: true, ok: pid });
+    r.card = null; r.picking = false; fx.sound?.('wrong'); if (r.cfg.level !== 'choose') actDraw();
   }
   function actEndTurn() { const r = R(); r.phase = 'between'; r.card = null; r.picking = false; setT(0); fx.sound?.('reveal'); }
   function actNextTurn() { const r = R(); if (r.t + 1 >= r.turns.length) return finish(); r.t++; r.phase = 'ready'; r.got = []; setT(0); }
@@ -276,7 +289,8 @@ export function createParty(ctx) {
     } else {
       if (m.t === 'pstart' && r.phase === 'ready' && pid === cur().actor) actGo();
       else if (m.t === 'plvl' && r.phase === 'play' && pid === cur().actor && !r.card && r.cfg.level === 'choose' && LEVEL_PTS[m.level]) actDraw(m.level);
-      else if (m.t === 'pgot') actGot(pid, m.guesser && ps()[m.guesser] ? m.guesser : null);
+      else if (m.t === 'pgot') actGot(pid, m.guesser && ps()[m.guesser] ? m.guesser : null, +m.cid || 0);
+      else if (m.t === 'pfoul') actFoul(pid, +m.cid || 0);
       else if (m.t === 'pskip') actSkip(pid);
       else if (m.t === 'pdone' && r.phase === 'play' && pid === cur().actor) actEndTurn();
       else return;
@@ -296,7 +310,7 @@ export function createParty(ctx) {
         drawers: r.phase === 'fav' ? [...new Set(b.entries.filter(e => e.kind === 'draw' && e.v.length).map(e => e.by))] : null, faved: r.phase === 'fav' ? Object.keys(r.favs[r.rb] || {}) : [] };
     }
     const t = cur();
-    return { ...base, actor: t?.actor, team: t?.team, t: r.t, of: r.turns.length, solo: r.solo, count: r.got.filter(g => !g.skipped).length, pts: r.got.reduce((s, g) => s + g.pts, 0), picking: !!r.picking, choose: r.cfg.level === 'choose', got: r.phase === 'between' || r.phase === 'end' ? r.got : null, nextActor: r.turns[r.t + 1]?.actor || null };
+    return { ...base, actor: t?.actor, team: t?.team, t: r.t, of: r.turns.length, solo: r.solo, count: r.got.filter(g => !g.skipped).length, pts: r.got.reduce((s, g) => s + g.pts, 0), picking: !!r.picking, choose: r.cfg.level === 'choose', lastFoul: r.phase === 'play' && !!r.got.at(-1)?.foul, got: r.phase === 'between' || r.phase === 'end' ? r.got : null, nextActor: r.turns[r.t + 1]?.actor || null };
   }
   // the secret parts go to one phone each, and only when they change
   function pushPrivate() {
@@ -312,7 +326,7 @@ export function createParty(ctx) {
       else if (r.phase === 'step') { const b = r.books[skBookOf(id, r.step)], prev = b.entries[r.step]; out[id] = { phase: 'step', step: r.step, kind: skKind(r.step), input: prev?.v ?? '', from: prev && prev.kind !== 'word' ? name(prev.by) : null }; }
       else out[id] = { phase: r.phase };
     });
-    else { const t = cur(); if (t && r.card && r.phase === 'play') out[t.actor] = { card: r.card, t: r.t }; ids().forEach(id => { out[id] ||= { card: null, t: r.t }; }); }
+    else { const t = cur(); if (t && r.card && r.phase === 'play') { out[t.actor] = { card: r.card, t: r.t }; if (!r.solo) ids().filter(judge).forEach(id => out[id] = { card: r.card, t: r.t, judge: true }); } ids().forEach(id => { out[id] ||= { card: null, t: r.t }; }); }
     for (const [id, d] of Object.entries(out)) { const h = hide(d); if (lastPriv[id] === h) continue; lastPriv[id] = h; net.send({ t: 'ppriv', to: id, d: h }); }
   }
 
@@ -386,13 +400,13 @@ export function createParty(ctx) {
     const t = cur(), team = S().teams.find(x => x.id === t?.team), verb = r.kind === 'hum' ? 'hum' : 'act';
     const who = `${pill(t.actor)}${team ? `<span class="pgteam" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}`;
     const sub = `Turn ${r.t + 1} of ${r.turns.length}`;
-    if (r.phase === 'ready') return head(`${esc(name(t.actor))}, you're up`, sub) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic(PARTY[r.kind].icon)}</span><p class="pgbig">${who}</p><p class="pgsub">${team ? `${esc(team.name)}, get ready to guess. Everyone else, stay quiet!` : 'Everyone guesses out loud. Whoever gets it first scores too.'} Tap Start on your phone when ready.</p>${board()}</section>` + ctrls('Start the turn');
+    if (r.phase === 'ready') return head(`${esc(name(t.actor))}, you're up`, sub) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic(PARTY[r.kind].icon)}</span><p class="pgbig">${who}</p><p class="pgsub">${team ? `${esc(team.name)} guesses out loud. The other team sees the card on their phones: keep it quiet, and tap They got it when it's guessed.` : 'Everyone guesses out loud. Whoever gets it first scores too.'} Tap Start on your phone when ready.</p>${board()}</section>` + ctrls('Start the turn');
     if (r.phase === 'play') {
       const pts = r.got.reduce((s, g) => s + g.pts, 0);
-      return head(r.kind === 'hum' ? 'Hum it! No words' : 'Act it out! No talking', sub) + `<section class="pgstage pgcenter"><p class="pgbig">${who}</p><div class="pgcount"><div><b>${r.got.filter(g => !g.skipped).length}</b><small>guessed</small></div><div><b>${pts}</b><small>points</small></div><div><b>${r.skips}</b><small>skipped</small></div></div><p class="pgsub">${r.picking ? 'Picking who guessed it…' : r.card ? `${verb === 'hum' ? 'Humming' : 'Acting'} a ${r.card.level} card (${r.card.pts} point${r.card.pts > 1 ? 's' : ''}) from ${esc(r.card.cat)}` : 'Picking the next card…'}</p></section>` + ctrls('End turn');
+      return head(r.kind === 'hum' ? 'Hum it! No words' : 'Act it out! No talking', sub) + `<section class="pgstage pgcenter"><p class="pgbig">${who}</p><div class="pgcount"><div><b>${r.got.filter(g => !g.skipped).length}</b><small>guessed</small></div><div><b>${pts}</b><small>points</small></div><div><b>${r.got.filter(g => g.skipped).length}</b><small>${r.solo ? 'skipped' : 'skipped or foul'}</small></div></div><p class="pgsub">${r.picking ? 'Picking who guessed it…' : r.card ? `${verb === 'hum' ? 'Humming' : 'Acting'} a ${r.card.level} card (${r.card.pts} point${r.card.pts > 1 ? 's' : ''}) from ${esc(r.card.cat)}` : 'Picking the next card…'}</p></section>` + ctrls('End turn');
     }
-    const list = r.got.length ? `<ul class="pggot">${r.got.map(g => `<li class="${g.skipped ? 'skip' : ''}"><b>${esc(g.text)}</b>${g.by ? `<small>${esc(g.by)}</small>` : ''}<span class="lv lv-${g.level}">${g.skipped ? 'skipped' : '+' + g.pts}</span>${g.guesser ? pill(g.guesser) : ''}</li>`).join('')}</ul>` : '<p class="pgsub">No cards this turn.</p>';
-    return head(`Time! ${r.got.reduce((s, g) => s + g.pts, 0)} points`, sub) + `<section class="pgstage pgsplit"><div>${list}</div>${board()}</section>` + ctrls(r.t + 1 >= r.turns.length ? 'Final scores' : `Next: ${esc(name(r.turns[r.t + 1].actor))}`);
+    const list = r.got.length ? `<ul class="pggot">${r.got.map(g => `<li class="${g.skipped ? 'skip' : ''}"><b>${esc(g.text)}</b>${g.by ? `<small>${esc(g.by)}</small>` : ''}<span class="lv lv-${g.level}">${g.foul ? 'foul' : g.skipped ? 'skipped' : '+' + g.pts}</span>${g.guesser ? pill(g.guesser) : ''}</li>`).join('')}</ul>` : '<p class="pgsub">No cards this turn.</p>';
+    return head(`Time! ${team ? esc(team.name) + ' scored ' : ''}${((n) => `${n} point${n === 1 ? '' : 's'}`)(r.got.reduce((s, g) => s + g.pts, 0))}`, sub) + `<section class="pgstage pgsplit"><div>${list}</div>${board()}</section>` + ctrls(r.t + 1 >= r.turns.length ? 'Final scores' : `Next: ${esc(name(r.turns[r.t + 1].actor))}`);
   }
 
   return { setupHTML, wireSetup, start, onMsg, pub, pushPrivate, render, next, toLobby, end: () => { if (R()) { finish(); ctx.changed(); ctx.render(); } } };
