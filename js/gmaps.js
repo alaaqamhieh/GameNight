@@ -1,7 +1,7 @@
 // Google Street View for Street Scout.
 // Needs a Google Maps JavaScript API key. On Vercel it comes from the GOOGLE_MAPS_KEY environment variable
-// (served to this site's pages by /api/maps-key). A key pasted into the Street Scout options in the host's
-// lineup editor overrides it on that device. Without a key, Street Scout falls back to open Panoramax street photos.
+// (served to this site's pages by /api/maps-key). An older key saved on a device is used only when Vercel has none.
+// Without a key, Street Scout falls back to open Panoramax street photos.
 export const GMAPS_KEY = '';
 const LS = 'mr-gkey';
 let envKey = '';
@@ -10,7 +10,7 @@ export const keyReady = /^(localhost|127\.|192\.168\.)/.test(location.hostname) 
   : fetch('/api/maps-key', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { envKey = typeof j?.key === 'string' ? j.key.trim() : ''; }).catch(() => {});
 export const localKey = () => { try { return localStorage.getItem(LS) || ''; } catch { return ''; } };
 export const hasEnvKey = () => !!envKey;
-export function gKey() { return localKey() || envKey || GMAPS_KEY; }
+export function gKey() { return envKey || localKey() || GMAPS_KEY; } // the key saved in Vercel comes first
 export function setGKey(k) { try { k ? localStorage.setItem(LS, k.trim()) : localStorage.removeItem(LS); } catch {} gLoad = null; }
 
 let gLoad = null;
