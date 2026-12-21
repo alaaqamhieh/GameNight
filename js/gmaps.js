@@ -75,7 +75,7 @@ export async function mountGPin(box, key, onPick) {
   box.innerHTML = '';
   const map = new gm.Map(box, {
     center: { lat: 25, lng: 10 }, zoom: 1, minZoom: 1, gestureHandling: 'greedy', clickableIcons: false,
-    disableDefaultUI: true, zoomControl: true, keyboardShortcuts: false,
+    disableDefaultUI: true, zoomControl: true, zoomControlOptions: { position: gm.ControlPosition.RIGHT_CENTER }, keyboardShortcuts: false,
     styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }]
   });
   let mk = null;
