@@ -310,7 +310,7 @@ function nextQ() {
     gibberish: () => ({ gib: Q.gib }),
     lock: () => ({ k: hide(Q.word) }),
     // phones get the recorded files by name, never the word or the sentence as text
-    spell: () => ({ k: hide(Q.word), len: Q.word.length, tier: Q.tier, wf: lineFile(spellLine(Q.word)), df: lineFile(Q.def), sf: lineFile(Q.sent), db: blankWord(Q.def, Q.word), sb: blankWord(Q.sent, Q.word) }),
+    spell: () => ({ k: hide(Q.word), tier: Q.tier, wf: lineFile(spellLine(Q.word)), df: lineFile(Q.def), sf: lineFile(Q.sent), db: blankWord(Q.def, Q.word), sb: blankWord(Q.sent, Q.word) }),
     groups: () => ({ words: Q.words, k: hide(Q.groups.map(g => g.slice(1))) }),
     wheel: () => ({ l: Q.l, c: Q.c, k: hide(Q.w) }),
     whos: () => ({ fact: Q.fact, author: Q.author }),
@@ -718,7 +718,7 @@ function renderQ() {
   if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div>${q.hint ? `<p class="lede">${esc(q.hint)}</p>` : ''}`;
   if (t === 'gibberish') body = `<p class="kicker">Say it out loud</p><h1 class="gib">${esc(q.gib)}</h1>`;
   if (t === 'lock') body = `<h1 class="qtext">Secret 5-letter word</h1>`;
-  if (t === 'spell') body = `<p class="kicker">Spelling Bee · word ${q.i + 1} of ${q.of}</p><button class="sb-hear" id="sbHear" aria-label="Hear the word">${ic('volume-2')}</button><h1 class="qtext">Spell the word</h1><div class="sb-slots">${'<i></i>'.repeat(q.len)}</div><p class="lede">${q.len} letters · spell it on your phone</p><div class="row gap center"><button class="btn ghost" id="sbDef">${ic('info')}Definition</button><button class="btn ghost" id="sbSent">${ic('message-circle')}Sentence</button></div><p class="sb-hint" id="sbHint"></p>`;
+  if (t === 'spell') body = `<p class="kicker">Spelling Bee · word ${q.i + 1} of ${q.of}</p><button class="sb-hear" id="sbHear" aria-label="Hear the word">${ic('volume-2')}</button><h1 class="qtext">Spell the word</h1><p class="lede">Spell it on your phone</p><div class="row gap center"><button class="btn ghost" id="sbDef">${ic('info')}Definition</button><button class="btn ghost" id="sbSent">${ic('message-circle')}Sentence</button></div><p class="sb-hint" id="sbHint"></p>`;
   if (t === 'groups') body = `<h1 class="qtext">Find the four groups</h1><div class="wordwall">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
   if (t === 'wheel') body = `<h1 class="qtext">Make words with these letters</h1>${hexHTML(q.l, q.c)}`;
   if (t === 'whos') body = `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;

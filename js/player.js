@@ -469,13 +469,14 @@ function spellUI(q) {
     <p class="center muted small">${has(q.wf) ? 'Tap to hear it again' : 'Listen to the TV'}</p>
     <div class="row gap center sb-hbtns"><button class="btn ghost ${L.hints.includes('d') ? 'on' : ''}" id="psbDef">${ic('info')}Definition</button><button class="btn ghost ${L.hints.includes('s') ? 'on' : ''}" id="psbSent">${ic('message-circle')}Sentence</button></div>
     <p class="sb-hint" id="psbHint">${esc(L.hint || '')}</p>
-    <div class="sb-slots p" id="psbSlots">${spellSlots(L.typed, q.len)}</div>
-    <form id="psbf" class="numform"><input id="psbin" value="${esc(L.typed)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="24" placeholder="Type the spelling" aria-label="Your spelling"><button class="btn big full">Check</button></form>
-    <p class="lmsg center" id="psbMsg">${esc(L.msg)}</p>`;
+    <div class="sb-slots p" id="psbSlots" aria-live="polite" aria-label="Your spelling">${spellSlots(L.typed)}</div>
+    <p class="lmsg center" id="psbMsg">${esc(L.msg)}</p>
+    <div class="keyboard sbkb">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm-'].map(r => `<div class="krow">${[...r].map(k => k === '-' ? `<button class="key wide" data-sk="del" aria-label="Delete a letter">${ic('delete')}</button>` : `<button class="key" data-sk="${k}">${k.toUpperCase()}</button>`).join('')}</div>`).join('')}</div>
+    <button class="btn big full" id="psbCheck">${ic('check')}Check</button>`;
 }
-function spellSlots(typed, n) {
+function spellSlots(typed) {
   const ch = [...typed.toLowerCase()];
-  return Array.from({ length: Math.max(n, ch.length) }, (_, i) => `<i class="${ch[i] ? 'f' : ''}">${esc(ch[i] || '')}</i>`).join('');
+  return ch.length ? ch.map(c => `<i class="f">${esc(c)}</i>`).join('') : '<span class="sb-empty">Tap the letters below</span>';
 }
 function spellWire(q, answer) {
   const L = local.sb, word = unhide(q.k).toLowerCase();
@@ -485,16 +486,18 @@ function spellWire(q, answer) {
   const hint = (k, text, f) => { if (!L.hints.includes(k)) L.hints.push(k); L.hint = text; $('#psbHint').textContent = text; hear(f); $('#psb' + (k === 'd' ? 'Def' : 'Sent')).classList.add('on'); };
   $('#psbDef').onclick = () => hint('d', q.db, q.df);
   $('#psbSent').onclick = () => hint('s', q.sb, q.sf);
-  const inp = $('#psbin');
-  inp.oninput = () => { L.typed = inp.value.replace(/[^a-zA-Z'’-]/g, ''); if (inp.value !== L.typed) inp.value = L.typed; $('#psbSlots').innerHTML = spellSlots(L.typed, q.len); };
-  $('#psbf').onsubmit = e => {
-    e.preventDefault(); const g = L.typed.trim().toLowerCase(); if (!g) return;
+  const show = () => { $('#psbSlots').innerHTML = spellSlots(L.typed); };
+  const press = k => { if (k === 'del') L.typed = L.typed.slice(0, -1); else if (k === 'enter') return check(); else if (/^[a-z]$/.test(k) && L.typed.length < 24) L.typed += k; show(); };
+  $$('[data-sk]').forEach(b => b.onclick = () => { press(b.dataset.sk); navigator.vibrate?.(8); });
+  // a real keyboard still works (laptops, tablets with keyboards)
+  document.onkeydown = e => { if (!$('#psbSlots')) { document.onkeydown = null; return; } if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key === 'Backspace' ? 'del' : e.key === 'Enter' ? 'enter' : e.key.toLowerCase(); if (k === 'del' || k === 'enter' || /^[a-z]$/.test(k)) { e.preventDefault(); press(k); } };
+  $('#psbCheck').onclick = () => check();
+  function check() {
+    const g = L.typed.trim().toLowerCase(); if (!g) return;
     L.tries++;
     if (g === word) { fx.sound('reveal'); $('#psbSlots').classList.add('win'); setTimeout(() => answer({ w: g, tries: L.tries, hints: L.hints.length }, `${g.toUpperCase()} · ${L.tries === 1 ? 'first try' : L.tries + ' tries'}`), 650); return; }
     fx.sound('wrong'); if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
     L.msg = `Not quite. Try again${L.tries > 1 ? ` (${L.tries} tries)` : ''}.`; $('#psbMsg').textContent = L.msg;
     const sl = $('#psbSlots'); sl.classList.remove('shake'); void sl.offsetWidth; sl.classList.add('shake');
-    inp.select();
-  };
-  setTimeout(() => inp.focus({ preventScroll: true }), 120);
+  }
 }
