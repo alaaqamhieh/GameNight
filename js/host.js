@@ -8,6 +8,7 @@ import { SPELL, spellLine } from './content-spell.js';
 import { hiloImage } from './hilo-img.js';
 import { makeSudoku, makeTarget, SUDOKU_LEVELS, targetPts } from './puzzles.js';
 import { ARCADE, isArcade, arcadeRanks } from './arcade.js';
+import { TRAILS } from './content-trail.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
 import { MAP } from './world.js';
@@ -35,11 +36,11 @@ const PRESETS = {
   quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
   arcade: [{ type: 'stack', n: 1 }, { type: 'dash', n: 1 }, { type: 'tiles', n: 1 }, { type: 'reflex', n: 1 }, { type: 'flap', n: 1 }, { type: 'dodge', n: 1 }],
-  puzzles: [{ type: 'sudoku', n: 1, level: 'easy' }, { type: 'target', n: 4, level: 'ladder' }, { type: 'groups', n: 1 }, { type: 'lock', n: 1 }, { type: 'wheel', n: 1 }],
+  puzzles: [{ type: 'trail', n: 1 }, { type: 'sudoku', n: 1, level: 'easy' }, { type: 'groups', n: 1 }, { type: 'lock', n: 1 }, { type: 'wheel', n: 1 }],
   words: [{ type: 'spell', n: 5 }, { type: 'lock', n: 1 }, { type: 'groups', n: 1 }, { type: 'wheel', n: 1 }, { type: 'gibberish', n: 6 }, { type: 'emoji', n: 6 }]
 };
 
-let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pin: new Set(), emoji: new Set(), gibberish: new Set(), lock: new Set(), groups: new Set(), wheel: new Set(), spell: new Set(), buzz: new Set(), clues: new Set(), culture: new Set(), song: new Set(), street: new Set() };
+let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pin: new Set(), emoji: new Set(), gibberish: new Set(), lock: new Set(), trail: new Set(), groups: new Set(), wheel: new Set(), spell: new Set(), buzz: new Set(), clues: new Set(), culture: new Set(), song: new Set(), street: new Set() };
 // Questions already shown are remembered on this device for 12 hours after the last game,
 // so a second or third game on the same night gets new ones.
 const USED_KEY = 'mr-used-v1';
@@ -187,6 +188,7 @@ async function buildRound(r) {
     case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
     case 'gibberish': { const own = C.gibberish || []; const pool = r.ownOnly && own.length ? own : [...GIBBERISH, ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
     case 'lock': return take('lock', LOCK_WORDS).map(w => ({ word: w }));
+    case 'trail': return take('trail', TRAILS);
     case 'sudoku': return Array.from({ length: n }, () => makeSudoku(r.level || 'easy'));
     case 'target': return Array.from({ length: n }, (_, i) => makeTarget(r.level && r.level !== 'ladder' ? r.level : ['easy', 'medium', 'hard'][Math.min(2, Math.floor(i * 3 / Math.max(1, n)))]));
     case 'spell': {
@@ -317,6 +319,7 @@ function nextQ() {
     emoji: () => ({ emo: Q.emo, hint: Q.hint }),
     gibberish: () => ({ gib: Q.gib }),
     lock: () => ({ k: hide(Q.word) }),
+    trail: () => ({ clue: Q.clue, grid: Q.grid, nw: Q.words.length, k: hide(Q.words) }),
     sudoku: () => ({ n: Q.n, puz: Q.puz, k: hide(Q.sol), level: Q.level }),
     target: () => ({ nums: Q.nums, target: Q.target, level: Q.level }),
     // phones get the recorded files by name, never the word or the sentence as text
@@ -355,6 +358,7 @@ function doReveal() {
     if (type === 'spell' && (a || S.prog[p.id])) { const g = a?.a || S.prog[p.id]; (extra.tries ||= {})[p.id] = (g.seen || [g.w]).filter(Boolean).slice(0, 12); }
     if (type === 'spell' && !a && S.prog[p.id]) { const g = S.prog[p.id]; txt = `${g.tries || 0} ${g.tries === 1 ? 'try' : 'tries'}, not solved`; }
     if (type === 'spell' && a) { ok = spellNorm(a.a.w) === spellNorm(Q.word); const hint = 1 - .2 * (a.a.hints || 0), miss = Math.max(.4, 1 - .15 * ((a.a.tries || 1) - 1)); pts = ok ? Math.round((300 + 100 * Q.tier + speedPts(a.ms, dur) * .6) * hint * miss) : 0; txt = ok ? `${a.a.tries > 1 ? `in ${a.a.tries} tries` : 'first try'}${a.a.hints ? ` · ${a.a.hints} hint${a.a.hints > 1 ? 's' : ''}` : ''}` : `${a.a.tries || 0} tries`; }
+    if (type === 'trail') { const g = a?.a || S.prog[p.id]; if (g) { const of = Q.words.length, done = (g.found || 0) >= of; ok = done; pts = Math.max(0, (g.found || 0) * 80 + (g.span ? 150 : 0) + (done ? 200 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .4) : 0) - 50 * (g.hints || 0)); txt = `${g.found || 0} of ${of} words${g.span ? ' · theme word' : ''}${g.hints ? ` · ${g.hints} hint${g.hints > 1 ? 's' : ''}` : ''}`; } }
     if (type === 'sudoku') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; const of = [...Q.puz].filter(c => c === '0').length; pts = ok ? Math.max(250, 500 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .5) - 25 * (g.mistakes || 0)) : Math.round(300 * (g.filled || 0) / of); txt = ok ? `solved${g.mistakes ? ` · ${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ', no slips'}` : `${g.filled || 0} of ${of} squares`; } }
     if (type === 'target' && a) { const v = +a.a.v, d = Math.abs(v - Q.target); ok = d === 0; pts = targetPts(v, Q.target, a.ms, dur); txt = `${v}${d ? ` · ${d} away` : ' · exact'}`; }
     if (type === 'groups') { const g = a?.a || S.prog[p.id]; if (g) { ok = g.found === 4; pts = g.found * 150 + (ok ? 200 + (4 - g.mistakes) * 50 : 0); txt = `${g.found} of 4 groups`; } }
@@ -365,7 +369,7 @@ function doReveal() {
   if (isArcade(type)) { const sc = {}; for (const p of all) { const g = S.prog[p.id]; if (g && g.best != null) sc[p.id] = g.best; } const pts = arcadeRanks(sc, ARCADE[type].lower); for (const id of Object.keys(sc)) res[id] = { pts: pts[id] || 0, ok: true, txt: `best ${fmt(sc[id])} ${ARCADE[type].unit}${S.prog[id]?.runs > 1 ? ` · ${S.prog[id].runs} runs` : ''}` }; }
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
   text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => Q.unit === 'year' ? String(v) : `${fmt(v)} ${Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
-    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]?.() || '';
+    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', trail: () => Q.words.find(w => w[2])?.[0] || '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]?.() || '';
   if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
   songAuto = false; songHalt(); stopSong();
   if (type === 'hilo') extra.correct = Q.correct;
@@ -546,7 +550,7 @@ function summary(r) {
   if (r.type === 'trivia') return `${r.n} Qs · ${r.src === 'online' ? 'online' : (r.cats?.length ? r.cats.length + ' categories' : 'all categories')} · ${r.level}`;
   if (r.type === 'pin') return `${r.n} · ${esc(r.cat || 'Anywhere')}`;
   if (isArcade(r.type)) return `${ROUNDS[r.type].dur} seconds`;
-  if (['lock', 'groups', 'wheel', 'sudoku'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
+  if (['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
   return `${r.n} ${r.type === 'buzz' ? 'prompts' : r.type === 'song' ? 'songs' : r.type === 'street' ? 'streets' : 'Qs'}`;
 }
 
@@ -731,12 +735,13 @@ function statusHTML() { return `<div class="status" id="status"></div>`; }
 function renderStatus() {
   const box = $('#status'); if (!box || S.phase !== 'q') return;
   const t = S.q.type, ps = Object.values(S.players);
-  if (['lock', 'groups', 'wheel', 'sudoku'].includes(t)) {
+  if (['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(t)) {
     box.innerHTML = `<div class="live-grid">${ps.map(p => { const g = S.ans[p.id]?.a || S.prog[p.id] || {}; const done = !!S.ans[p.id];
       let viz = '';
       if (t === 'lock') viz = `<div class="mini-rows">${(g.rows || []).map(r => `<div>${[...r].map(c => `<i class="m-${c}"></i>`).join('')}</div>`).join('')}</div>`;
       if (t === 'groups') viz = `<div class="mini-groups">${[0, 1, 2, 3].map(i => `<i class="${i < (g.found || 0) ? 'on g' + i : ''}"></i>`).join('')}<span>${'✕'.repeat(g.mistakes || 0)}</span></div>`;
       if (t === 'wheel') viz = `<div class="mini-count"><b>${(g.words || []).length}</b> words</div>`;
+      if (t === 'trail') viz = `<div class="mini-count"><b>${g.found || 0}</b> of ${S.q.nw}${g.span ? ` ${ic('star')}` : ''}</div>`;
       if (t === 'sudoku') { const of = [...S.q.puz].filter(c => c === '0').length, f = done && g.solved ? of : (g.filled || 0); viz = `<div class="mini-bar"><i style="width:${Math.round(100 * f / of)}%"></i></div><span class="mini-slips">${g.mistakes ? `${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ''}</span>`; }
       return `<div class="live ${done ? 'done' : ''}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${viz}</div>`; }).join('')}</div>`;
     return;
@@ -756,7 +761,7 @@ function renderStatus() {
 function renderQ() {
   const q = S.q, t = q.type;
   let body = '';
-  const head = `<div class="qhead"><span class="qnum">${['lock', 'groups', 'wheel', 'sudoku'].includes(t) ? 'Puzzle' : t === 'target' ? 'Target' : isArcade(t) ? 'Game' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
+  const head = `<div class="qhead"><span class="qnum">${['lock', 'groups', 'wheel', 'sudoku', 'trail'].includes(t) ? 'Puzzle' : t === 'target' ? 'Target' : isArcade(t) ? 'Game' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
   if (t === 'trivia') body = `<h1 class="qtext">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i}"><span class="shape s${i}"></span>${esc(c)}</div>`).join('')}</div>`;
   if (t === 'hilo') body = `<h1 class="qtext">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${q.ai ? 'pic' : ''}" ${q.ai ? `style="--img:url('${esc(q.ai)}')"` : ''}><span>${esc(q.a)}</span></div><div class="vs">or</div><div class="vs-card c1 ${q.bi ? 'pic' : ''}" ${q.bi ? `style="--img:url('${esc(q.bi)}')"` : ''}><span>${esc(q.b)}</span></div></div>${q.ai || q.bi ? '<p class="pcredit">Photos: Wikimedia Commons</p>' : ''}`;
   if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1>${q.unit ? `<p class="lede">${esc(q.unit)}</p>` : ''}`;
@@ -766,6 +771,7 @@ function renderQ() {
   if (t === 'lock') body = `<h1 class="qtext">Secret 5-letter word</h1>`;
   if (t === 'spell') body = `<p class="kicker">Spelling Bee · word ${q.i + 1} of ${q.of}</p><button class="sb-hear" id="sbHear" aria-label="Hear the word">${ic('volume-2')}</button><h1 class="qtext">Spell the word</h1><p class="lede">Spell it on your phone</p>${q.len ? `<div class="sb-slots" aria-label="${q.len} letters">${'<i></i>'.repeat(q.len)}</div>` : ''}<div class="row gap center"><button class="btn ghost" id="sbDef">${ic('info')}Definition</button><button class="btn ghost" id="sbSent">${ic('message-circle')}Sentence</button></div><p class="sb-hint" id="sbHint"></p>`;
   if (isArcade(t)) body = `<p class="kicker">Play on your phone · best run counts</p><h1 class="qtext small">${esc(ARCADE[t].name)}</h1><p class="lede">${esc(ARCADE[t].how)}</p><div id="arcboard"></div>`;
+  if (t === 'trail') body = `<p class="kicker">Theme</p><h1 class="qtext small">${esc(q.clue)}</h1><p class="lede">Trace touching letters on your phone. Every letter belongs to one word, and one longer word names the theme.</p>${trailGrid(q.grid)}`;
   if (t === 'sudoku') body = `<h1 class="qtext small">Fill every empty square</h1><p class="lede">Each number once in every row, column and box. Solve it on your phone.</p>${sudokuGrid(q.n, q.puz)}`;
   if (t === 'target') body = `<p class="kicker">Make this number</p><p class="tg-target">${q.target}</p><div class="tg-nums">${q.nums.map(v => `<span>${v}</span>`).join('')}</div><p class="lede">Add, subtract, multiply or divide on your phone. Each number once. Closest wins points, exact wins the most.</p>`;
   if (t === 'groups') body = `<h1 class="qtext">Find the four groups</h1><div class="wordwall">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
@@ -818,6 +824,7 @@ function renderReveal() {
   else if (t === 'clues' || t === 'song') body = `<p class="kicker">${t === 'song' ? 'The song was' : 'The answer was'}</p><p class="answer-big">${esc(R.text)}</p>${t === 'song' && S.qs[S.qi]?.prev ? `<div class="songreveal">${S.qs[S.qi].art ? `<img src="${esc(S.qs[S.qi].art)}" alt="">` : ''}<a href="${esc(S.qs[S.qi].link)}" target="_blank" rel="noopener">Listen on Apple Music</a></div>` : t === 'song' && S.qs[S.qi]?.yt ? '<p class="muted">Playing the full chorus is up to you!</p>' : ''}`;
   else if (t === 'spell') body = `<p class="kicker">The word was</p><p class="answer-big sb-ans">${[...R.text].map((ch, i) => `<span style="--d:${i * 70}ms">${esc(ch)}</span>`).join('')}</p><p class="lede">${esc(S.qs[S.qi]?.def || '')}</p>${spellTries(R)}`;
   else if (isArcade(t)) body = `<p class="kicker">${esc(ARCADE[t].name)}</p><h1 class="qtext">Final scores</h1>`;
+  else if (t === 'trail') { const ws = S.qs[S.qi]?.words || []; body = `<p class="kicker">${esc(q.clue)}</p>${trailGrid(q.grid, ws)}<p class="tr-list">${ws.map(w => `<b class="${w[2] ? 'sp' : ''}">${esc(w[0])}</b>`).join('')}</p>`; }
   else if (t === 'sudoku') body = `<p class="kicker">The solved grid</p>${sudokuGrid(q.n, q.puz, unhide(q.k))}`;
   else if (t === 'target') body = `<p class="kicker">The target was</p><p class="tg-target">${esc(R.text)}</p><p class="muted">One way to get there</p><ol class="tg-steps">${(S.qs[S.qi]?.steps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
   else if (t === 'emoji') body = `<div class="emoji-big small">${esc(q.emo)}</div><p class="answer-big">${esc(R.text)}</p>`;
@@ -1092,6 +1099,12 @@ export function remoteQR() {
 }
 
 // ---------- Spelling Bee ----------
+function trailGrid(grid, words = []) {
+  const own = {}; words.forEach((w, k) => w[1].forEach(i => own[i] = w[2] ? 'sp' : 'w' + (k % 6)));
+  const pos = i => [(i % 6) * 60 + 30, Math.floor(i / 6) * 60 + 30];
+  const lines = words.map(w => `<polyline class="${w[2] ? 'sp' : 'w'}" points="${w[1].map(i => pos(i).join(',')).join(' ')}"/>`).join('');
+  return `<div class="trg tv"><svg viewBox="0 0 360 480" aria-hidden="true">${lines}</svg>${[...grid].map((ch, i) => `<i class="${own[i] || ''}">${ch}</i>`).join('')}</div>`;
+}
 function sudokuGrid(n, puz, sol = '') {
   const [br, bc] = n === 6 ? [2, 3] : [3, 3];
   return `<div class="sdk tv n${n}" style="--n:${n}">${[...puz].map((c, i) => { const r = Math.floor(i / n), col = i % n; const cls = `${c !== '0' ? 'gv' : sol ? 'fl' : ''} ${(col + 1) % bc === 0 && col < n - 1 ? 'br' : ''} ${(r + 1) % br === 0 && r < n - 1 ? 'bb' : ''}`; return `<i class="${cls}">${c !== '0' ? c : sol ? sol[i] : ''}</i>`; }).join('')}</div>`;

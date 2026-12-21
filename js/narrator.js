@@ -1,5 +1,6 @@
 // Narrator: the TV explains each game out loud (browser text-to-speech) when the host turns it on.
 export const HOW = {
+  trail: 'Every letter in the grid belongs to one theme word. Trace touching letters on your phone to spell them, up, down, sideways or corner to corner. One longer word names the theme and stretches across the grid.',
   stack: 'Tap to drop the sliding block on the tower. Anything hanging over the edge is cut off. Your best tower counts.',
   dash: 'Tap to jump over crates. Hold the bottom of the screen to duck under bats. Your longest run counts.',
   tiles: 'Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.',
