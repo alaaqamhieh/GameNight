@@ -710,6 +710,10 @@
   "A sandstorm sweeps Iberia. Attacks into it roll one die fewer.": "audio/voice/046c754f43a4.mp3",
   "A sandstorm sweeps The Balkans & Anatolia. Attacks into it roll one die fewer.": "audio/voice/80144d4196a3.mp3",
   "Snow blocks the passes in The North. Its defenders roll an extra die.": "audio/voice/37506f15c573.mp3",
-  "Snow blocks the passes in The East. Its defenders roll an extra die.": "audio/voice/b3c20e1b4a67.mp3"
+  "Snow blocks the passes in The East. Its defenders roll an extra die.": "audio/voice/b3c20e1b4a67.mp3",
+  "A sandstorm sweeps Africa. Attacks into it roll one die fewer.": "audio/voice/1ac863366f37.mp3",
+  "A sandstorm sweeps Middle East. Attacks into it roll one die fewer.": "audio/voice/502e2f834036.mp3",
+  "Snow blocks the passes in North America. Its defenders roll an extra die.": "audio/voice/115a6a246c1d.mp3",
+  "Snow blocks the passes in Europe. Its defenders roll an extra die.": "audio/voice/19abebf98037.mp3"
  }
 }
