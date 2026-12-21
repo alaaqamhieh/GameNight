@@ -46,6 +46,16 @@ export const ROUNDS = {
   street: { name: 'Street Scout', blurb: 'Walk around. Where are you?', dur: 90, n: 5 },
   culture: { name: 'Culture Trail', blurb: 'Which country?', dur: 40, n: 5 }
 };
+// Groups for the round picker, in the order shown. Each round sits in one group.
+export const ROUND_CATS = [
+  { key: 'know', name: 'Trivia and knowledge', icon: 'circle-help', blurb: 'Answer on your phone. Right and fast scores the most.', types: ['trivia', 'hilo', 'ballpark', 'clues', 'whos'] },
+  { key: 'map', name: 'Map and travel', icon: 'globe', blurb: 'Guess the place from a map, a street or a culture.', types: ['pin', 'street', 'culture'] },
+  { key: 'words', name: 'Words and spelling', icon: 'type', blurb: 'Letters, words and spelling, at your own pace.', types: ['lock', 'wheel', 'spell'] },
+  { key: 'decode', name: 'Say it and hear it', icon: 'ear', blurb: 'Read emojis, say silly sounds out loud, name the song.', types: ['emoji', 'gibberish', 'song'] },
+  { key: 'puzzle', name: 'Puzzles', icon: 'puzzle', blurb: 'One bigger puzzle each. Solve it before time runs out.', types: ['groups', 'trail', 'sudoku'] },
+  { key: 'arcade', name: 'Quick reflexes', icon: 'gamepad-2', blurb: 'Everyone plays a short action game on their own phone. Best score wins.', types: ['stack', 'dash', 'tiles', 'flap', 'dodge'] },
+  { key: 'live', name: 'All at once on the TV', icon: 'users-round', blurb: 'Everyone plays together on the big screen and steers with their phone.', types: ['guard', 'bumper', 'soccer', 'trails'] }
+];
 export const STAGE_PTS = [1000, 800, 600, 450, 300, 200];
 export const SONG_CLIPS = [1, 2, 4, 7, 11, 16];
 export const EARLY = [1, .85, .7, .6, .5];
