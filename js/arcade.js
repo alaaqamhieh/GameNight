@@ -3,7 +3,7 @@
 
 export const ARCADE = {
   stack: { name: 'Stack Up', how: 'Tap to drop the sliding block on the tower. Anything hanging over the edge is cut off. Build as high as you can.', unit: 'floors' },
-  dash: { name: 'Dash and Duck', how: 'Tap to jump over crates. Hold the bottom of the screen, or swipe down, to duck under bats. It keeps getting faster.', unit: 'm' },
+  dash: { name: 'Dash and Duck', how: 'Swipe up to jump over crates. Swipe down to duck under bats. It keeps getting faster.', unit: 'm' },
   tiles: { name: 'Tile Tap', how: 'Tap each tile as it falls, lowest one first. Miss one or tap an empty lane and the run ends.', unit: 'tiles' },
   flap: { name: 'Flap Through', how: 'Tap to fly up, let go to fall. Slip through the gaps between the lantern posts.', unit: 'gaps' },
   reflex: { name: 'Lightning Reflex', how: 'Wait for the screen to flash gold, then tap as fast as you can. Five flashes. Tapping too early costs time.', unit: 'ms', lower: true },
@@ -85,15 +85,18 @@ const GAMES = {
         const ducking = (duckHeld || t0 < duckUntil) && p.y >= G - 44 - 1;
         p.h = ducking ? 24 : 44;
         p.vy += 2600 * dt; p.y += p.vy * dt; if (p.y > G - p.h) { p.y = G - p.h; p.vy = 0; }
-        speed = Math.min(720, speed + 9 * dt); dist += speed * dt;
+        speed = Math.min(860, speed + 15 * dt); dist += speed * dt;
         gap -= dt; if (gap <= 0) { const bat = dist > 600 && RNG() < .38; obs.push(bat ? { x: W + 20, y: G - 66, w: 34, h: 20, bat: true } : { x: W + 20, w: rnd(22, 34), h: rnd(28, 48), bat: false }); gap = rnd(.75, 1.5) * 300 / speed + .35; }
         obs.forEach(o => { o.x -= speed * dt; if (!o.bat) o.y = G - o.h; }); obs = obs.filter(o => o.x > -60);
         const box = { x: PX + 4, y: p.y + 3, w: 26, h: p.h - 4 };
         if (obs.some(o => box.x < o.x + o.w && box.x + box.w > o.x && box.y < o.y + o.h && box.y + box.h > o.y)) { over = true; tone(120, 320, 'sawtooth'); }
       },
-      down(x, y) { if (over) return; if (y > H * .62) { duckHeld = true; return; } if (p.y >= G - p.h - 1) { p.vy = -900; tone(SCALE[3], 70); } },
+      liveSwipe: true,
+      jump() { if (!over && p.y >= G - p.h - 1) { p.vy = -900; tone(SCALE[3], 70); } },
+      down() {},
+      tap() { this.jump(); },
       up() { duckHeld = false; },
-      swipe(d) { if (d === 'down') { duckUntil = t0 + .6; p.vy = Math.max(p.vy, 900); } if (d === 'up' && p.y >= G - p.h - 1) p.vy = -900; },
+      swipe(d) { if (over) return; if (d === 'down') { duckHeld = true; duckUntil = t0 + .45; p.vy = Math.max(p.vy, 900); tone(SCALE[0], 50, 'sine', .04); } if (d === 'up') this.jump(); },
       draw(c, t, X = {}) {
         sky(c, dist / 40);
         c.fillStyle = '#ffffff10'; c.beginPath(); c.arc(290, 90, 34, 0, 7); c.fill();
@@ -105,7 +108,7 @@ const GAMES = {
         });
         for (const gh of X.ghosts || []) { const gx = PX + (gh.v[0] - dist); if (gx < -40 || gx > W + 40) continue; c.globalAlpha = .3; buddy(c, gx, gh.v[1], 32, 44, gh.color); c.globalAlpha = .55; c.fillStyle = gh.color; c.font = '600 11px Inter,system-ui'; c.textAlign = 'center'; c.fillText(gh.name, gx + 16, gh.v[1] - 8); c.globalAlpha = 1; }
         buddy(c, PX, p.y, 32, p.h, X.color);
-        if (!over && dist < 400) { c.fillStyle = '#ffffff16'; c.fillRect(0, H * .62, W, H * .38 - (H - G)); c.fillStyle = '#ffffff66'; c.font = '600 13px Inter,system-ui'; c.textAlign = 'center'; c.fillText('Hold down here to duck', W / 2, H * .62 + 20); }
+        if (!over && dist < 500) { c.fillStyle = '#ffffff88'; c.font = '600 14px Inter,system-ui'; c.textAlign = 'center'; c.fillText('Swipe up to jump  ·  Swipe down to duck', W / 2, 40); }
       },
       get pos() { return over ? null : [Math.round(dist), Math.round(p.y)]; },
       get score() { return Math.floor(dist / 10); }, get over() { return over; }
@@ -118,7 +121,7 @@ const GAMES = {
       init() { tiles = []; speed = 190; score = 0; over = false; note = 0; flash = null; spawnY = 0; for (let i = 0; i < 6; i++) tiles.push({ lane: (RNG() * 4) | 0, y: H * .3 - i * TH, hit: false }); },
       step(dt) {
         if (over) return;
-        speed = Math.min(900, speed + 10 * dt);
+        speed = Math.min(1000, speed + 14 * dt);
         tiles.forEach(k => k.y += speed * dt);
         const top = Math.min(...tiles.map(k => k.y)); if (top > -TH) tiles.push({ lane: (RNG() * 4) | 0, y: top - TH, hit: false });
         const miss = tiles.find(k => !k.hit && k.y > H); if (miss) { over = true; flash = { lane: miss.lane, y: H - TH }; tone(130, 320, 'sawtooth'); }
@@ -147,7 +150,7 @@ const GAMES = {
       step(dt, t) {
         if (over) { b.vy += 1500 * dt; b.y = Math.min(H - 30, b.y + b.vy * dt); return; }
         if (!started) { b.y = H / 2 + Math.sin(t * 3) * 8; return; }
-        b.vy += 1500 * dt; b.y += b.vy * dt; speed = Math.min(400, speed + 7 * dt); dist += speed * dt;
+        b.vy += 1500 * dt; b.y += b.vy * dt; speed = Math.min(430, speed + 9 * dt); dist += speed * dt;
         if (dist >= nextAt) { const GAP = Math.max(128, 172 - score * 2); posts.push({ x: W + 10, g: rnd(100, H - 100 - GAP), gap: GAP, passed: false }); nextAt += Math.max(220, 290 - score * 3); }
         posts.forEach(p => { p.x -= speed * dt; if (!p.passed && p.x + PW < BX) { p.passed = true; score++; tone(SCALE[score % 8 + 2], 90); } }); posts = posts.filter(p => p.x > -PW);
         const r = 13;
@@ -210,7 +213,7 @@ const GAMES = {
     return {
       init() { lane = 1; px = LX[1]; items = []; speed = 240; coins = 0; time = 0; over = false; gap = .6; },
       step(dt) {
-        if (over) return; time += dt; speed = Math.min(620, speed + 10 * dt);
+        if (over) return; time += dt; speed = Math.min(720, speed + 14 * dt);
         px += (LX[lane] - px) * Math.min(1, dt * 16);
         gap -= dt; if (gap <= 0) { const l = (RNG() * 3) | 0; items.push({ l, y: -30, coin: RNG() < .3 }); if (time > 12 && RNG() < .35) items.push({ l: (l + 1 + ((RNG() * 2) | 0)) % 3, y: -30, coin: false }); gap = rnd(.45, .9) * 260 / speed + .2; }
         items.forEach(o => o.y += speed * dt);
@@ -236,8 +239,8 @@ const GAMES = {
 };
 
 // Runs a game on a canvas. Every run that ends reports its score; tap again to play another run.
-export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed = 0, color = GOLD, ghosts = () => [], onPos, canStart = () => true } = {}) {
-  const c = cv.getContext('2d'); RNG = seed ? mulberry(seed) : Math.random; let g = GAMES[kind](); g.init(); let state = 'intro', posAt = 0, t = 0, last = performance.now(), raf = 0, endedAt = 0, sx = 0, sy = 0;
+export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed = 0, color = GOLD, ghosts = () => [], onPos, canStart = () => true, stopAt = () => 0 } = {}) {
+  const c = cv.getContext('2d'); RNG = seed ? mulberry(seed) : Math.random; let g = GAMES[kind](); g.init(); let state = 'intro', posAt = 0, t = 0, last = performance.now(), raf = 0, endedAt = 0, sx = 0, sy = 0, swiped = false;
   const fit = () => { const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.width * H / W * d); };
   fit();
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
@@ -247,13 +250,16 @@ export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed 
     if ((state === 'intro' || state === 'over') && !canStart()) return;
     if (state === 'intro') { begin(); if (kind === 'flap' || kind === 'reflex') g.down(x, y); return; }
     if (state === 'over') { if (performance.now() - endedAt > 700) begin(); return; }
-    g.down(x, y);
+    swiped = false; g.down(x, y);
   };
-  cv.onpointerup = e => { const [x, y] = pos(e); g.up?.(x, y); const dx = x - sx, dy = y - sy; if (state === 'play' && Math.hypot(dx, dy) > 40) g.swipe?.(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); };
+  // games that read swipes act as soon as the finger has moved far enough, not when it lifts
+  cv.onpointermove = e => { if (state !== 'play' || !g.liveSwipe || swiped || !(e.buttons || e.pointerType === 'touch')) return; const [x, y] = pos(e), dx = x - sx, dy = y - sy; if (Math.hypot(dx, dy) > 22) { swiped = true; g.swipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); } };
+  cv.onpointerup = e => { const [x, y] = pos(e); g.up?.(x, y); const dx = x - sx, dy = y - sy; if (state !== 'play') return; if (g.liveSwipe) { if (!swiped && Math.hypot(dx, dy) <= 22) g.tap?.(); return; } if (Math.hypot(dx, dy) > 40) g.swipe?.(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); };
   cv.onpointercancel = () => g.up?.();
   let lastScore = -1;
   const loop = now => {
     const dt = Math.min(.033, (now - last) / 1000); last = now; t += dt;
+    const stop = stopAt(); if (state === 'play' && stop && Date.now() > stop) { state = 'over'; endedAt = now; onEnd?.(g.score); }
     if (state === 'play') { g.step(dt, t); if (g.score !== lastScore) { lastScore = g.score; onScore?.(g.score); } if (now - posAt > 250 && g.pos) { posAt = now; onPos?.(g.pos); } if (g.over) { state = 'over'; endedAt = performance.now(); onEnd?.(g.score); } }
     const d = cv.width / W; c.setTransform(d, 0, 0, d, 0, 0);
     const X = { color, ghosts: state === 'play' ? ghosts() : [] }, open = canStart();
@@ -264,7 +270,7 @@ export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed 
   };
   raf = requestAnimationFrame(loop);
   addEventListener('resize', fit);
-  return { get playing() { return state === 'play'; }, stop() { cancelAnimationFrame(raf); removeEventListener('resize', fit); cv.onpointerdown = cv.onpointerup = null; } };
+  return { get playing() { return state === 'play'; }, stop() { cancelAnimationFrame(raf); removeEventListener('resize', fit); cv.onpointerdown = cv.onpointerup = cv.onpointermove = null; } };
 }
 function veil(c, big, small) {
   c.fillStyle = '#0b0b0fcc'; c.fillRect(0, 0, W, H);

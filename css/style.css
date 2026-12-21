@@ -1928,3 +1928,11 @@ main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 .gamegroups .ggroup:nth-child(3) .gamepick.many{grid-template-columns:repeat(4,1fr)}
 .gamegroups .ggroup .ghead small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:700px){.gamegroups .ggroup:nth-child(3) .gamepick.many{grid-template-columns:1fr 1fr}}
+
+/* Bumper Blast arrow buttons */
+.larrows{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
+.ldpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;aspect-ratio:1;max-height:min(46vh,330px)}
+.ldpad .lbtn{border-radius:18px}.ldpad .lbtn .ic,.ldpad .lbtn svg{width:40px;height:40px}
+.ld-up{grid-column:2;grid-row:1}.ld-left{grid-column:1;grid-row:2}.ld-right{grid-column:3;grid-row:2}.ld-down{grid-column:2;grid-row:3}
+
+.arcclock{font-variant-numeric:tabular-nums;font-weight:700;color:var(--gold);margin-left:auto;margin-right:10px}.arcclock.hurry{color:#ff6b6b}
