@@ -9,6 +9,7 @@ import { hiloImage } from './hilo-img.js';
 import { makeSudoku, makeTarget, SUDOKU_LEVELS, targetPts } from './puzzles.js';
 import { ARCADE, isArcade, arcadeRanks } from './arcade.js';
 import { TRAILS } from './content-trail.js';
+import { HOWTO, howHTML } from './howto.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
 import { MAP } from './world.js';
@@ -695,7 +696,7 @@ function renderIntro() {
   const r = S.round;
   app.innerHTML = shell(`<main class="intro"><div class="intro-badge">${badge(r.type, 160)}</div>
     <p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1><p class="lede">${esc(r.blurb)}</p>
-    ${r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}
+    ${HOWTO[r.type] ? howHTML(r.type) : r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}
     <div class="row gap center"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div></main>`, 'tint-' + r.type);
   $('#go').onclick = () => S.qs.length && nextQ();
   $('#explain') && ($('#explain').onclick = () => narrateRound(true));

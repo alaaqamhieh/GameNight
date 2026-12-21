@@ -1860,3 +1860,23 @@ canvas.arc{width:min(100%,440px,calc((100dvh - 150px) * 360 / 540));aspect-ratio
 .tr-list b{padding:4px 10px;border-radius:8px;background:#7fc8a922;color:#a8e6c9;font-size:15px;letter-spacing:.05em}
 .tr-list b.sp{background:#e9c46a33;color:#e9c46a}
 .tr-cur.msg{font:600 16px Inter,system-ui,sans-serif;letter-spacing:0;color:var(--cream);opacity:.85}
+
+/* Illustrated how-to before each round */
+.howto2{width:min(1100px,94%);margin:0 auto clamp(10px,2.5vh,24px);display:grid;gap:clamp(10px,2vh,18px)}
+.hsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.6vw,20px)}
+.hstep{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:clamp(14px,2.4vh,24px) 14px;border-radius:20px;background:#ffffff0a;border:1px solid var(--line);animation:pop .45s var(--ease) both;animation-delay:var(--d)}
+.hstep p{margin:0;font-size:clamp(15px,2vh,21px);line-height:1.35}
+.hnum{position:absolute;top:10px;left:12px;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#16130d;font-weight:800;font-size:14px;display:grid;place-items:center}
+.hic{width:clamp(52px,8vh,76px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6dd9b33,#e9c46a1a);border:1px solid #e9c46a55;color:var(--gold)}
+.hic .ic,.hic svg{width:48%;height:48%}
+.hscore{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;align-items:center;padding:12px 18px;border-radius:16px;background:#e9c46a14;border:1px solid #e9c46a40;font-size:clamp(14px,1.8vh,19px)}
+.hscore b{display:inline-flex;gap:8px;align-items:center;color:var(--gold);margin-right:6px}
+.hscore span{display:inline-flex;gap:8px;align-items:center;text-align:left}
+.hscore .ic,.hscore svg{width:20px;height:20px;flex:none;color:var(--gold)}
+.howto2.sm{width:100%;margin:6px 0 0;gap:10px}
+.howto2.sm .hsteps{grid-template-columns:1fr;gap:8px}
+.howto2.sm .hstep{flex-direction:row;align-items:center;text-align:left;padding:10px 12px 10px 14px;gap:12px}
+.howto2.sm .hnum{position:static;flex:none}
+.howto2.sm .hic{width:40px;flex:none}
+.howto2.sm .hstep p{font-size:15px}
+.howto2.sm .hscore{flex-direction:column;align-items:flex-start;font-size:14px;padding:10px 12px}
