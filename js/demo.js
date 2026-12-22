@@ -19,7 +19,7 @@ export const LIKE = {
   emoji: 'Like a text from a friend who only uses emojis. What are they saying?',
   gibberish: 'Read the silly words out loud, fast, and you will hear a real phrase.',
   song: 'Name the tune. The clip gets longer, but guessing early is worth more.',
-  whos: 'Fun facts about the people in this room. Guess who wrote each one.',
+  whos: 'Clues about the people in this room. Guess who each one is about, or spot their lie.',
   clues: 'Guess the answer from clues that get easier. Guessing early scores more.',
   spell: 'A spelling bee: you hear the word, then type it.',
   lock: 'Guess the hidden word. Colors tell you which letters are right.',
@@ -57,7 +57,7 @@ const SCENES = {
 const SCRIPTS = {
   trivia: () => SCENES.choice(['Pacific', 'Atlantic', 'Indian', 'Arctic'], 0, 0, 'Which is the largest ocean?'),
   hilo: () => SCENES.choice(['Elephant', 'Giraffe'], 0, 0, 'Which one is heavier?'),
-  whos: () => SCENES.choice(['Sara', 'Omar', 'Lina', 'Sami'], 2, 2, '"I once ate 12 pancakes in one go."'),
+  whos: () => SCENES.choice(['Sara', 'Omar', 'Lina', 'Sami'], 2, 2, 'Night owl · Has ridden a camel · Hits snooze'),
   ballpark: () => SCENES.typed('How many keys on a piano?', '90', '+600'),
   emoji: () => SCENES.typed('<span class="dm-emo">' + ic('sun') + ic('flower-2') + '</span> What two words?', 'SUNFLOWER'),
   gibberish: () => SCENES.typed('Say it out loud: <b>Hap Ee Burr Th Dei</b>', 'HAPPY BIRTHDAY'),

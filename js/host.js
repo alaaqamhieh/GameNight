@@ -8,6 +8,7 @@ import { SPELL, spellLine } from './content-spell.js';
 import { hiloImage } from './hilo-img.js';
 import { makeSudoku, makeTarget, SUDOKU_LEVELS, targetPts, miniLayout } from './puzzles.js';
 import { MINIS } from './content-mini.js';
+import { QUIZ, STATEMENTS } from './content-whos.js';
 import { ARCADE, isArcade, arcadeRanks } from './arcade.js';
 import { TRAILS } from './content-trail.js';
 import { HOWTO, howHTML } from './howto.js';
@@ -104,7 +105,7 @@ function begin(state) {
 
 // ---------- networking ----------
 function pub() {
-  const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, fact: !!p.fact }));
+  const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
     answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null };
@@ -147,6 +148,7 @@ function onMsg(m) {
   if (m.t === 'in') { lastIn[pid] = Date.now(); LV.input(pid, m.v); return; }
   if (m.t === 'gp' && Array.isArray(m.v)) { ghosts[pid] = { v: m.v.slice(0, 3).map(Number), at: Date.now() }; if (Date.now() - ghostT > 1000) { ghostT = Date.now(); relayGhosts(); } return; }
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
+  if (m.t === 'about') { p.about = cleanAbout(m.about); if (typeof m.fact === 'string') p.fact = m.fact.trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'team' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote|accuse)$/.test(m.t)) { MF.onMsg(pid, m); return; }
   if (/^p(need|ready|clue|vote|guess|pick|sub|fav|start|lvl|got|skip|done|foul)$/.test(m.t)) { PG.onMsg(pid, m); return; }
@@ -165,6 +167,44 @@ function onMsg(m) {
     const active = activePlayers().filter(x => !(S.q.type === 'whos' && x.id === S.qs[S.qi].author));
     if (active.length && active.every(x => S.ans[x.id])) { clearTimeout(revealTimer); revealTimer = setTimeout(doReveal, 700); }
   }
+}
+// ---------- Who's That? ----------
+// Each phone answers a few one-tap questions about its player, plus two truths and a lie.
+// The round turns those into clues: a short profile to match to a player, or a lie to spot.
+const QBY = Object.fromEntries(QUIZ.map(q => [q[0], q]));
+function cleanAbout(a) {
+  const out = { qa: {}, tt: null };
+  for (const [k, v] of Object.entries(a?.qa || {})) { const q = QBY[k]; if (q && Number.isInteger(v) && v >= 0 && v < q.length - 2) out.qa[k] = v; }
+  const t = a?.tt, ok = i => Number.isInteger(i) && i >= 0 && i < STATEMENTS.length;
+  if (t && Array.isArray(t.t) && t.t.length === 2 && t.t.every(ok) && ok(t.l) && new Set([...t.t, t.l]).size === 3) out.tt = { t: t.t.slice(), l: t.l };
+  return out;
+}
+function aboutN(p) { return Object.keys(p.about?.qa || {}).length + (p.about?.tt ? 3 : 0); }
+function buildWhos(n) {
+  const ps = Object.values(S.players), pool = [];
+  for (const p of ps) {
+    const qa = Object.entries(p.about?.qa || {});
+    if (qa.length >= 3) {
+      // the rarest answers in this room make the best clues
+      const share = ([k, v]) => ps.filter(o => o !== p && o.about?.qa?.[k] === v).length + Math.random() * .5;
+      const lines = qa.sort((a, b) => share(a) - share(b)).slice(0, 3).map(([k, v]) => QBY[k][v + 2]);
+      pool.push({ kind: 'profile', author: p.id, lines });
+    }
+    if (p.about?.tt) { const opts = shuffle([...p.about.tt.t, p.about.tt.l]); pool.push({ kind: 'tt', author: p.id, opts: opts.map(i => STATEMENTS[i]), lie: opts.indexOf(p.about.tt.l) }); }
+    if (p.fact) pool.push({ kind: 'fact', author: p.id, fact: p.fact });
+  }
+  // mix the kinds, spread the players out, and use each player at most twice
+  const out = [], used = {};
+  let bag = shuffle(pool);
+  while (out.length < n && bag.length) {
+    const last = out[out.length - 1];
+    let i = bag.findIndex(q => q.author !== last?.author && q.kind !== last?.kind && (used[q.author] || 0) < 2);
+    if (i < 0) i = bag.findIndex(q => q.author !== last?.author && (used[q.author] || 0) < 2);
+    if (i < 0) i = bag.findIndex(q => (used[q.author] || 0) < 2);
+    if (i < 0) break;
+    const [q] = bag.splice(i, 1); used[q.author] = (used[q.author] || 0) + 1; out.push(q);
+  }
+  return ps.length >= 2 ? out : [];
 }
 function activePlayers() { return Object.values(S.players).filter(p => Date.now() - (p.seen || 0) < 20000); }
 function smallestTeam() { const c = {}; S.teams.forEach(t => c[t.id] = 0); Object.values(S.players).forEach(p => { if (c[p.team] != null) c[p.team]++; }); return S.teams.slice().sort((a, b) => c[a.id] - c[b.id])[0]?.id; }
@@ -220,7 +260,7 @@ async function buildRound(r) {
     }
     case 'groups': return take('groups', GROUPS).map(g => ({ groups: g, words: shuffle(g.flatMap(x => x.slice(1))) }));
     case 'wheel': return take('wheel', WHEELS.filter(w => w.l !== 'adimnot')).map(w => ({ l: shuffle([...w.l.replace(w.c, '')]).join(''), c: w.c, w: w.w }));
-    case 'whos': return shuffle(Object.values(S.players).filter(p => p.fact)).slice(0, n).map(p => ({ fact: p.fact, author: p.id }));
+    case 'whos': return buildWhos(n);
     case 'clues': return take('clues', CLUES).map(c => ({ answers: [c[0], ...c.slice(2)], clues: c[1] }));
     case 'culture': return take('culture', CULTURES).map(c => ({ name: c[0], lat: c[1], lon: c[2], hints: c[3] }));
     case 'song': { const own = C.song || []; const pool = r.ownOnly && own.length ? own : [...own, ...SONGS]; const list = take('song', pool).map(x => { const names = String(x[0]).split(/\s+\/\s+/).filter(Boolean); return { title: names[0], artist: x[1] || '', yt: ytId(x[2] || ''), start: +x[3] || 0, answers: [...names, ...(SONG_ALT[names[0]] || [])] }; });
@@ -319,7 +359,7 @@ async function nextRound() {
     S.phase = 'intro'; S.q = null; S.reveal = null; render(); push();
     S.qs = await buildRound(r);
     if (S.qs.length) break;
-    toast(r.type === 'whos' ? "Skipped Who's That: not enough fun facts yet." : 'Skipped a round with no questions.');
+    toast(r.type === 'whos' ? "Skipped Who's That: nobody has answered the About you questions on their phone yet." : 'Skipped a round with no questions.');
     S.ri++;
   }
   if (S.ri >= S.plan.length) return finish();
@@ -346,7 +386,7 @@ function nextQ() {
     spell: () => ({ k: hide(Q.word), tier: Q.tier, len: Q.dash ? [...Q.word].length : 0, wf: lineFile(spellLine(Q.word)), df: lineFile(Q.def), sf: lineFile(Q.sent), db: blankWord(Q.def, Q.word), sb: blankWord(Q.sent, Q.word) }),
     groups: () => ({ words: Q.words, k: hide(Q.groups.map(g => g.slice(1))) }),
     wheel: () => ({ l: Q.l, c: Q.c, k: hide(Q.w) }),
-    whos: () => ({ fact: Q.fact, author: Q.author }),
+    whos: () => ({ kind: Q.kind || 'fact', fact: Q.fact, lines: Q.lines, opts: Q.opts, author: Q.author, name: S.players[Q.author]?.name || '' }),
     buzz: () => ({ prompt: Q.prompt }),
     clues: () => ({ k: hide(Q.answers), stage: 0, shown: Q.clues.slice(0, 1), stages: 5 }),
     culture: () => ({ stage: 0, shown: Q.hints.slice(0, 1), stages: 5 }),
@@ -383,7 +423,7 @@ function doReveal(force) {
     if ((type === 'emoji' || type === 'gibberish') && a) { ok = matches(a.a, Q.answers); pts = timed(ok, a); txt = String(a.a).slice(0, 60); }
     if ((type === 'clues' || type === 'song') && a) { ok = true; pts = STAGE_PTS[a.stage] || 150; txt = `${type === 'song' ? 'clip' : 'clue'} ${a.stage + 1}`; }
     if ((type === 'street' || type === 'culture') && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = Math.round(pinPts(d) * (type === 'culture' ? EARLY[a.stage] : 1)); ok = d < 800; txt = fmt(Math.round(d)) + ' km away' + (type === 'culture' ? ` · hint ${a.stage + 1}` : ''); extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
-    if (type === 'whos' && a) { ok = a.a === Q.author; pts = timed(ok, a); txt = S.players[a.a]?.name || ''; }
+    if (type === 'whos' && a) { if (Q.kind === 'tt') { ok = +a.a === Q.lie; txt = Q.opts[+a.a] || ''; } else { ok = a.a === Q.author; txt = S.players[a.a]?.name || ''; } pts = timed(ok, a); }
     if (type === 'lock') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; pts = ok ? 300 + (7 - g.tries) * 100 + Math.round(200 * Math.max(0, 1 - (a?.ms ?? dur * 1000) / (dur * 1000))) : 0; txt = ok ? `solved in ${g.tries}` : `${g.tries || 0} tries`; } }
     if (type === 'spell' && (a || S.prog[p.id])) { const g = a?.a || S.prog[p.id]; (extra.tries ||= {})[p.id] = (g.seen || [g.w]).filter(Boolean).slice(0, 12); }
     if (type === 'spell' && !a && S.prog[p.id]) { const g = S.prog[p.id]; txt = `${g.tries || 0} ${g.tries === 1 ? 'try' : 'tries'}, not solved`; }
@@ -401,7 +441,7 @@ function doReveal(force) {
   if (isArcade(type)) { const sc = {}; for (const p of all) { const g = S.prog[p.id]; if (g && g.best != null) sc[p.id] = g.best; } const pts = arcadeRanks(sc, ARCADE[type].lower); for (const id of Object.keys(sc)) res[id] = { pts: pts[id] || 0, ok: true, txt: `best ${fmt(sc[id])} ${ARCADE[type].unit}${S.prog[id]?.runs > 1 ? ` · ${S.prog[id].runs} runs` : ''}` }; }
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
   text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => Q.unit === 'year' ? String(v) : `${fmt(v)} ${Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
-    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', mini: () => '', trail: () => Q.words.find(w => w[2])?.[0] || '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]?.() || '';
+    pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', mini: () => '', trail: () => Q.words.find(w => w[2])?.[0] || '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => Q.kind === 'tt' ? Q.opts[Q.lie] : S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]?.() || '';
   if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
   songAuto = false; songHalt(); stopSong();
   if (type === 'hilo') extra.correct = Q.correct;
@@ -842,7 +882,9 @@ function renderQ() {
   if (t === 'target') body = `<p class="kicker">Make this number</p><p class="tg-target">${q.target}</p><div class="tg-nums">${q.nums.map(v => `<span>${v}</span>`).join('')}</div><p class="lede">Add, subtract, multiply or divide on your phone. Each number once. Closest wins points, exact wins the most.</p>`;
   if (t === 'groups') body = `<h1 class="qtext">Find the four groups</h1><div class="wordwall">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
   if (t === 'wheel') body = `<h1 class="qtext">Make words with these letters</h1>${hexHTML(q.l, q.c)}`;
-  if (t === 'whos') body = `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
+  if (t === 'whos') body = q.kind === 'tt' ? `<p class="kicker">Two truths and a lie: ${esc(q.name)}</p><h1 class="qtext small">Which one is the lie?</h1><ol class="tt-list">${q.opts.map(o => `<li>${esc(o)}</li>`).join('')}</ol>`
+    : q.kind === 'profile' ? `<p class="kicker">Who in this room is this?</p><ul class="whos-lines">${q.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
+    : `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
   if (t === 'clues') body = `<p class="kicker">What am I?</p><div id="stagebox" class="stagebox">${stageHTML()}</div>`;
   if (t === 'culture') body = `<p class="kicker">Which country is this?</p><div class="twocol"><div id="stagebox" class="stagebox">${stageHTML()}</div><div class="mapbox small">${mapSVG()}</div></div>`;
   if (t === 'street') body = `<figure class="photo walkfig"><div id="tvwalk" class="tvwalk"></div><figcaption><b>Walk around on your phone.</b> Where in the world is this?</figcaption></figure>`;
@@ -896,7 +938,9 @@ function renderReveal() {
   else if (t === 'target') body = `<p class="kicker">The target was</p><p class="tg-target">${esc(R.text)}</p><p class="muted">One way to get there</p><ol class="tg-steps">${(S.qs[S.qi]?.steps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
   else if (t === 'emoji') body = `<div class="emoji-big small">${esc(q.emo)}</div><p class="answer-big">${esc(R.text)}</p>`;
   else if (t === 'gibberish') body = `<p class="gib small">${esc(q.gib)}</p><p class="answer-big">${esc(R.text)}</p>`;
-  else if (t === 'whos') { const a = S.players[q.author]; body = `<blockquote class="fact small">“${esc(q.fact)}”</blockquote><div class="author"><span class="av huge">${avi(a?.av || '')}</span><p class="answer-big">${esc(R.text)}</p></div>`; }
+  else if (t === 'whos') { const a = S.players[q.author];
+    body = q.kind === 'tt' ? `<p class="kicker">${esc(q.name)}'s lie was</p><ol class="tt-list">${q.opts.map(o => `<li class="${o === R.text ? 'lie' : 'true'}">${esc(o)}</li>`).join('')}</ol>`
+      : `${q.kind === 'profile' ? `<ul class="whos-lines small">${q.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : `<blockquote class="fact small">“${esc(q.fact)}”</blockquote>`}<div class="author"><span class="av huge">${avi(a?.av || '')}</span><p class="answer-big">${esc(R.text)}</p></div>`; }
   else if (t === 'lock') body = `<p class="kicker">The secret word</p><p class="answer-big">${esc(R.text)}</p><div class="grids">${Object.entries(R.grids || {}).map(([pid, rows]) => `<div class="pgrid"><div class="mini-rows big">${rows.map(r => `<div>${[...r].map(c => `<i class="m-${c}"></i>`).join('')}</div>`).join('')}</div><span>${avi(S.players[pid]?.av || '')} ${esc(S.players[pid]?.name || '')}</span></div>`).join('')}</div>`;
   else body = `<p class="answer-big">${esc(R.text)}</p>`;
   if (t === 'ballpark') body = `<h1 class="qtext small">${esc(q.text)}</h1><p class="answer-big">${esc(R.text)}</p>`;

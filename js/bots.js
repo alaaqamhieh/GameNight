@@ -23,7 +23,7 @@ function bot(code, i) {
     setTimeout(() => act(q), 1500 + Math.random() * 4000);
   }, ok => ok && join(), { fresh: true });
   const send = (t, x) => net.send({ t, pid, qi: S?.q?.i, ...x });
-  function join() { net.send({ t: 'join', pid, name: NAMES[i], av: ['bot', 'zap', 'rocket', 'gem', 'leaf', 'anchor'][i] }); setTimeout(() => net.send({ t: 'fact', pid, fact: `I am test bot number ${i + 1}` }), 500); }
+  function join() { net.send({ t: 'join', pid, name: NAMES[i], av: ['bot', 'zap', 'rocket', 'gem', 'leaf', 'anchor'][i] }); setTimeout(() => net.send({ t: 'about', pid, about: { qa: Object.fromEntries(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].map(k => [k, Math.floor(Math.random() * 2)])), tt: { t: [i * 3 % 40, (i * 3 + 1) % 40], l: (i * 3 + 2) % 40 } }, fact: `I am test bot number ${i + 1}` }), 500); }
   function act(q) {
     const r = Math.random(), t = q.type;
     if (t === 'trivia' || t === 'hilo') send('ans', { a: Math.floor(r * (t === 'hilo' ? 2 : 4)) });
@@ -31,7 +31,7 @@ function bot(code, i) {
     if (['pin', 'street', 'culture'].includes(t)) send('ans', { a: { lat: -40 + r * 100, lon: -150 + Math.random() * 300 } });
     if (t === 'emoji' || t === 'gibberish') send('ans', { a: 'no idea' });
     if ((t === 'clues' || t === 'song') && r < .6) send('ans', { a: { ok: true } });
-    if (t === 'whos') { const others = S.players.filter(p => p.id !== pid); if (others.length && q.author !== pid) send('ans', { a: others[Math.floor(r * others.length)].id }); }
+    if (t === 'whos' && q.author !== pid) { if (q.kind === 'tt') send('ans', { a: Math.floor(r * 3) }); else { const others = S.players.filter(p => p.id !== pid); if (others.length) send('ans', { a: others[Math.floor(r * others.length)].id }); } }
     if (t === 'buzz') send('buzz');
     if (t === 'lock') send('ans', { a: { rows: ['xpxcx', 'ccxpc', 'ccccc'], tries: 3, solved: true } });
     if (['guard', 'bumper', 'soccer', 'trails'].includes(t)) { let v = [.5], k = 0; const iv = setInterval(() => { if (S?.q?.type !== t || S.phase !== 'q') return clearInterval(iv); k++; v = t === 'guard' ? [[-1, 0, 1][Math.floor(Math.random() * 3)]] : t === 'trails' ? [k % 4 === 0 ? (Math.random() < .5 ? -1 : 1) : 0] : [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() < .15 ? 1 : 0]; send('in', { v }); }, 450); return; }
