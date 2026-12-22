@@ -40,7 +40,7 @@ export const ROUNDS = {
   sudoku: { name: 'Sudoku', blurb: 'Fill the grid. Every number once per row, column and box.', dur: 240, n: 1 },
   target: { name: 'Number Target', blurb: 'Combine the numbers to hit the target.', dur: 90, n: 4, off: true }, // retired: Alaa didn't like it
   spell: { name: 'Spelling Bee', blurb: 'Hear it. Spell it.', dur: 40, n: 5 },
-  whos: { name: "Who's That?", blurb: 'Whose fun fact?', dur: 25, n: 6 },
+  whos: { name: "Who's That?", blurb: 'Guess who it is, spot the lie', dur: 25, n: 6 },
   buzz: { name: 'Buzz In', blurb: 'First to buzz answers.', dur: 0, n: 6, off: true }, // the host had to judge it, so it is retired
   song: { name: 'Guess the Song', blurb: 'Clips get longer. Guess early!', dur: 0, n: 6 },
   clues: { name: 'Clue Climb', blurb: 'Guess early, score big.', dur: 50, n: 5 },

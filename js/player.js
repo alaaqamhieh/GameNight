@@ -17,6 +17,7 @@ import { LABELS } from './world-labels.js';
 import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
 import { vParty, partyKey, partyClock } from './party-phone.js';
 import { vConquest, conquestKey, conquestClock, conquestMission } from './conquest-phone.js';
+import { aboutHTML, wireAbout } from './about-phone.js';
 
 const app = $('#app');
 const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get('p') || '') : '');
@@ -135,13 +136,12 @@ function vLobby() {
   app.innerHTML = frame(`<section class="pbody center">
     <h1 class="ptitle">You're in!</h1><p class="muted">Watch the TV. The game starts soon.</p><p class="muted small" id="lcount"></p>
     ${S.mode === 'teams' ? `<div class="teampick"><p><b>Pick your team</b></p>${S.teams.map(t => `<button class="tbtn ${p.team === t.id ? 'on' : ''}" style="--tc:${t.color}" data-team="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
-    ${S.wantFacts ? `<form class="factform" id="ff"><label><b>Fun fact about you</b><span class="muted small">Something most people here don't know. Others will guess it's you.</span>
-      <textarea id="fact" maxlength="140" rows="3" placeholder="I once ate 40 dumplings in one sitting">${''}</textarea></label><button class="btn full" type="submit">${p.fact ? 'Update my fact' : 'Send my fact'}</button><p class="muted small" id="fmsg">${p.fact ? 'Your fact is in. You can change it.' : ''}</p></form>` : ''}
+    ${S.wantFacts ? `<div id="aboutbox">${aboutHTML(me)}</div>` : ''}
     ${canFull() ? `<button class="btn ghost fsbtn" data-fs>${ic('maximize-2')}Play in full screen</button>` : ''}
     ${isIOS() && !standalone() && !canFull() ? `<p class="iostip">${ic('smartphone')}<span>For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>. Open Game Night from your home screen and join with the code if it asks.</span></p>` : ''}
     <button class="linkbtn" id="rename">Change name or face</button></section>`, 'lobbyv');
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
-  $('#ff') && ($('#ff').onsubmit = e => { e.preventDefault(); const f = $('#fact').value.trim(); if (!f) return; send('fact', { fact: f }); $('#fmsg').textContent = 'Got it! Keep it secret.'; $('#fact').value = ''; });
+  if ($('#aboutbox')) wireAbout($('#aboutbox'), me, send);
   $('#rename').onclick = () => { viewKey = ''; renderJoin(me.code, false); };
   lobbyCount();
 }
@@ -174,8 +174,9 @@ function vQ() {
     <form id="tf" class="numform"><input id="txt" autocomplete="off" autocapitalize="off" placeholder="Your answer" maxlength="60" aria-label="Your answer"><button class="btn big full">Lock in</button></form>`;
   if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p>${mapWrap()}`;
   if (t === 'whos') {
-    if (q.author === me.pid) body = `<div class="center"><h2>This one's yours!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
-    else body = `<p class="pq">“${esc(q.fact)}”</p><div class="plist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="pname" data-a="${esc(p.id)}" data-shown="${esc(p.name)}"><span class="av">${avi(p.av)}</span>${esc(p.name)}</button>`).join('')}</div>`;
+    if (q.author === me.pid) body = `<div class="center"><h2>This one's about you!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
+    else if (q.kind === 'tt') body = `<p class="kicker center">${esc(q.name)}: two truths and a lie</p><p class="pq">Which one is the lie?</p><div class="plist">${q.opts.map((o, i) => `<button class="pname tt" data-a="${i}" data-shown="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    else body = `${q.kind === 'profile' ? `<p class="kicker center">Who is this?</p><ul class="whos-lines ph">${q.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p class="pq">“${esc(q.fact)}”</p>`}<div class="plist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="pname" data-a="${esc(p.id)}" data-shown="${esc(p.name)}"><span class="av">${avi(p.av)}</span>${esc(p.name)}</button>`).join('')}</div>`;
   }
   if (t === 'buzz') {
     const out = (S.buzz?.out || []).includes(me.pid), w = S.buzz?.winner && S.players.find(p => p.id === S.buzz.winner);
@@ -210,7 +211,7 @@ function vQ() {
   try { pWalk?.destroy(); } catch {} pWalk = null;
   app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv');
   runBar();
-  $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
+  $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' && S.q.kind !== 'tt' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
   $('#nf') && ($('#nf').onsubmit = e => { e.preventDefault(); const v = parseFloat($('#num').value.replace(/[, ]/g, '')); if (!isFinite(v)) return; answer(v, fmt(v) + ' ' + q.unit); });
   $('#tf') && ($('#tf').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v) return; answer(v, v); });
   $('#buzzer') && ($('#buzzer').onpointerdown = () => { send('buzz'); $('#buzzer').classList.add('hit'); if (navigator.vibrate) navigator.vibrate(80); });
