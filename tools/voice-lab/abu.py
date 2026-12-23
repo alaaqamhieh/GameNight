@@ -27,8 +27,13 @@ def log(*a):
     os.makedirs(OUT, exist_ok=True)
     with open(LOG, 'a') as f: f.write(s + '\n')
 
+def ffmpeg():
+    try:
+        import imageio_ffmpeg; return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception: return 'ffmpeg'
+
 def mp3(wav, out):
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:d=0.02',
+    subprocess.run([ffmpeg(), '-y', '-loglevel', 'error', '-i', wav, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:d=0.02',
                     '-ac', '1', '-ar', '24000', '-b:a', '96k', out], check=True)
 
 def ming(a):

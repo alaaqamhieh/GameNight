@@ -23,12 +23,14 @@ jobs:
       - name: Get Ming-3.0-tts
         run: git clone --depth 1 https://github.com/inclusionAI/Ming-3.0-tts.git /tmp/ming
       - name: Install (CPU)
+        timeout-minutes: 25
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install imageio-ffmpeg
           grep -vE '^(torch|torchaudio)==' /tmp/ming/requirements.txt > /tmp/req.txt
           pip install -r /tmp/req.txt "huggingface_hub[cli]"
       - name: Download the model
+        timeout-minutes: 20
         run: huggingface-cli download inclusionAI/Ming-3.0-tts-0.5b --local-dir /tmp/ming-model
       - name: Designed voice clips
         continue-on-error: true
@@ -53,10 +55,10 @@ jobs:
           name: abu-ming
           path: audio/lab/abu
       - name: Install (CPU)
+        timeout-minutes: 25
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install chatterbox-tts
+          pip install imageio-ffmpeg chatterbox-tts
           pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
       - name: Accent clips
         continue-on-error: true
