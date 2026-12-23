@@ -2095,3 +2095,56 @@ body::before{opacity:.28;animation:none}
 .howto2 .hnum{position:static;width:auto;height:auto;background:none;border-radius:0;color:var(--gold);font:400 clamp(20px,2.4vh,28px)/1 var(--disp);flex:none;min-width:1.2em}
 .howto2 .hic{display:none}
 .hscore{justify-content:flex-start;background:none;border:0;border-left:0;padding:10px 4px;border-radius:0}
+
+/* Worked examples on the TV intro for puzzles people may not know */
+.ex{width:min(100%,560px);display:flex;flex-direction:column;align-items:center;gap:14px;cursor:pointer}
+.ex-tag{margin:0;font:400 clamp(16px,1.4vw,22px) var(--disp);color:var(--gold)}
+.ex-stage{min-height:clamp(260px,40vh,380px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%}
+.ex-cap{margin:0;min-height:3.2em;text-align:center;font-size:clamp(17px,1.6vw,24px);line-height:1.35;color:var(--cream);max-width:30ch}
+.ex-dots{display:flex;gap:8px}.ex-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.ex-dots i.on{background:var(--gold)}
+.ex-mini{display:grid;grid-template-columns:repeat(3,clamp(64px,9vh,96px));gap:4px;background:var(--ink);padding:4px;border-radius:6px}
+.ex-mini i{position:relative;aspect-ratio:1;background:var(--cream);color:var(--ink);display:grid;place-items:center;font:700 clamp(30px,5vh,48px)/1 var(--body);font-style:normal}
+.ex-mini i sup{position:absolute;top:4px;left:6px;font-size:14px;font-weight:700}
+.ex-mini i.hl{background:#f3d98f}.ex-mini i.ok{background:#bfe3d6}
+.ex-clue{margin:0;font-size:clamp(17px,1.6vw,22px)}.ex-clue b{color:var(--gold);margin-right:6px}
+.ex-groups{width:100%;display:flex;flex-direction:column;gap:6px}
+.ex-gwall{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ex-gwall i{font-style:normal;display:grid;place-items:center;min-height:54px;border-radius:8px;background:var(--cream);color:var(--ink);font:700 clamp(12px,1.05vw,16px) var(--body);letter-spacing:.02em}
+.ex-gwall i.on{background:var(--gold)}.ex-gwall i.bad{background:#e2674a;color:#fff}
+.ex-gdone{border-radius:8px;background:var(--teal);color:var(--ink);padding:8px 12px;text-align:center}
+.ex-gdone b{display:block;font:400 18px var(--disp)}.ex-gdone span{font-size:13px;font-weight:600}
+.ex-lock{display:flex;flex-direction:column;gap:6px}.ex-lock div{display:flex;gap:6px}
+.ex-lock i{font-style:normal;width:clamp(48px,7vh,64px);aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--line);border-radius:6px;font:800 clamp(24px,4vh,34px) var(--body)}
+.ex-lock i.m-g,.ex-key .m-g{background:#5fae9a;border-color:#5fae9a;color:#10140f}
+.ex-lock i.m-y,.ex-key .m-y{background:#e2b84f;border-color:#e2b84f;color:#16130d}
+.ex-lock i.m-x,.ex-key .m-x{background:#4a4538;border-color:#4a4538;color:#f3ead7}
+.ex-key{margin:0;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;align-items:center}
+.ex-key span{padding:2px 8px;border-radius:5px;font-weight:700}
+.ex-wheel{display:flex;flex-direction:column;align-items:center;gap:12px}
+.ex-hex{position:relative;width:clamp(200px,30vh,250px);aspect-ratio:1}
+.ex-hex i{position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;margin:-15% 0 0 -15%;border-radius:50%;display:grid;place-items:center;background:var(--cream);color:var(--ink);font:800 clamp(22px,3.6vh,30px) var(--body);font-style:normal;transform:rotate(var(--a)) translateY(-112%) rotate(calc(-1 * var(--a)))}
+.ex-hex i.mid{transform:none;background:var(--gold)}
+.ex-try{min-height:1.3em;font:800 clamp(28px,4.4vh,40px) var(--body);letter-spacing:.08em}
+.ex-try.ok{color:#8fd3bf}.ex-try.no{color:#ef8a73;text-decoration:line-through}.ex-try.big{color:var(--gold)}
+.ex-found{margin:0;font-size:16px;opacity:.85}
+.ex-sudoku{display:grid;grid-template-columns:repeat(4,clamp(58px,8vh,80px));border:3px solid var(--cream);border-radius:4px}
+.ex-sudoku i{font-style:normal;aspect-ratio:1;display:grid;place-items:center;border:1px solid #f3ead755;font:700 clamp(26px,4vh,36px) var(--body);color:var(--cream)}
+.ex-sudoku i.br{border-right:3px solid var(--cream)}.ex-sudoku i.bb{border-bottom:3px solid var(--cream)}
+.ex-sudoku i.hl{background:#d9b25f33}.ex-sudoku i.new{color:var(--gold)}
+
+/* Sketch Relay: who passes to whom, around a circle */
+.skring{position:relative;width:min(46vh,440px);aspect-ratio:1;margin:8px auto}
+.skring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.skring svg path{fill:none;stroke:var(--gold);stroke-width:.9;stroke-linecap:round;opacity:.75}
+.skring svg marker path{fill:var(--gold);stroke:none;opacity:1}
+.skr-p{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:110px;text-align:center}
+.skr-p .av{position:relative;width:clamp(46px,6.4vh,62px);height:clamp(46px,6.4vh,62px);border-radius:50%;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;color:var(--cream)}
+.skr-p .av svg{width:55%;height:55%}
+.skr-p.ok .av{border-color:var(--teal)}
+.skr-p .av b{position:absolute;right:-6px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:var(--teal);color:var(--ink);display:grid;place-items:center}
+.skr-p .av b svg{width:14px;height:14px}
+.skr-p small{font-size:clamp(13px,1.1vw,16px);font-weight:700;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skr-mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;text-align:center;font:400 clamp(15px,1.4vw,20px)/1.25 var(--disp);color:var(--gold);display:flex;flex-direction:column;align-items:center;gap:6px}
+.skr-mid svg{width:26px;height:26px}
+.skpass{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 12px;font-size:15px;color:var(--cream)}
+.skpass svg{width:18px;height:18px;color:var(--gold)}

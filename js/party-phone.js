@@ -62,13 +62,16 @@ export function vParty({ S, me, pp, send, frame, app }) {
 
   // ---------- Sketch Relay ----------
   else if (G.kind === 'sketch') {
+    const oi = (G.order || []).indexOf(me.pid), on = G.order?.length || 0;
+    const passTo = on > 1 && oi >= 0 ? G.order[(oi + 1) % on] : null, getFrom = on > 1 && oi >= 0 ? G.order[(oi - 1 + on) % on] : null;
+    const passLine = passTo ? `<p class="skpass">${ic('rotate-cw')} You pass to <b>${esc(P(passTo).name)}</b> and get pages from <b>${esc(P(getFrom).name)}</b></p>` : '';
     if (G.phase === 'pick') {
       if (!pp || pp.phase !== 'pick') { need(); body = `${head()}<p class="muted center">Getting your words…</p>`; }
       else body = pp.picked ? `${head()}${clock}<div class="center"><span class="pgbadge">${ic('check')}</span><p>You'll draw <b>${esc(pp.picked)}</b>. Waiting for the others.</p></div>`
-        : `${head()}${clock}<h1 class="ptitle center">Pick what you'll draw</h1><div class="ppopts one">${pp.opts.map(w => `<button class="ppopt" data-pick="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+        : `${head()}${clock}<h1 class="ptitle center">Pick what you'll draw</h1>${passLine}<div class="ppopts one">${pp.opts.map(w => `<button class="ppopt" data-pick="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
     } else if (G.phase === 'step') {
       const done = G.done.includes(me.pid);
-      if (done) body = `${head(`Step ${G.step + 1} of ${G.T}`)}${clock}<div class="center"><span class="pgbadge">${ic('check')}</span><p>Sent! Waiting for ${G.order.length - G.done.length} more.</p></div>`;
+      if (done) body = `${head(`Step ${G.step + 1} of ${G.T}`)}${clock}<div class="center"><span class="pgbadge">${ic('check')}</span><p>Sent to ${esc(passTo ? P(passTo).name : 'the next player')}! Waiting for ${G.order.length - G.done.length} more.</p></div>${passLine}`;
       else if (!pp || pp.phase !== 'step' || pp.step !== G.step) { need(); body = `${head()}<p class="muted center">Passing you the next page…</p>`; }
       else if (pp.kind === 'draw') {
         body = `${head(`Step ${G.step + 1} of ${G.T}`)}${clock}<p class="ppwhat">Draw: <b>${esc(pp.input)}</b>${pp.from ? `<small>from ${esc(pp.from)}</small>` : ''}</p>

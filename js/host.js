@@ -7,6 +7,7 @@ import { MORE_ANSWERS5 } from './content-more.js';
 import { SPELL, spellLine } from './content-spell.js';
 import { hiloImage } from './hilo-img.js';
 import { makeSudoku, makeTarget, SUDOKU_LEVELS, targetPts, miniLayout } from './puzzles.js';
+import { EXAMPLES, mountExample } from './examples.js';
 import { MINIS } from './content-mini.js';
 import { QUIZ, STATEMENTS } from './content-whos.js';
 import { ARCADE, isArcade, arcadeRanks } from './arcade.js';
@@ -796,7 +797,7 @@ function renderIntro() {
   if (hasDemo) {
     const key = S.code + ':' + S.ri + ':' + r.type, slot = $('#demo');
     if (demoKey === key && demoNode) slot.replaceWith(demoNode);
-    else { endDemo(); demoKey = key; demoNode = slot; stopDemo = mountDemo(r.type, slot); }
+    else { endDemo(); demoKey = key; demoNode = slot; stopDemo = (EXAMPLES[r.type] ? mountExample : mountDemo)(r.type, slot); }
   }
   $('#go').onclick = () => S.qs.length && nextQ();
   $('#explain') && ($('#explain').onclick = () => narrateRound(true));
