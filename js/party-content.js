@@ -14,16 +14,36 @@ export const IMPOSTER = {
 };
 
 // Sketch Relay: things that are fun to draw and to misread
-export const SKETCH = [
-  'A cat wearing a crown', 'A snowman at the beach', 'Pizza delivery', 'A rocket made of cheese', 'A dog on a skateboard', 'A camel in the snow',
-  'Grandma playing video games', 'A haunted house', 'A dancing banana', 'A shark in a bathtub', 'Fireworks over the city', 'A robot making tea',
-  'A very tall giraffe', 'Lost in the desert', 'A traffic jam', 'An alien at the supermarket', 'Breakfast in bed', 'A soccer goal',
-  'A lion at the dentist', 'Ice cream on a hot day', 'A pirate ship', 'A sleepy owl', 'Rainy Monday morning', 'A superhero doing laundry',
-  'A volcano erupting', 'A bee making honey', 'Camping under the stars', 'A broken umbrella', 'A penguin on holiday', 'A wedding cake',
-  'The tallest tower in the world', 'A fish riding a bike', 'Hide and seek', 'A crescent moon', 'A cozy fireplace', 'A magic carpet',
-  'A tiny elephant', 'Running late', 'A big family dinner', 'A spaceship landing', 'Learning to swim', 'A smiling sun',
-  'A spider on its web', 'A heavy backpack', 'A haircut gone wrong', 'Coffee with friends', 'A treasure map', 'A kite stuck in a tree'
-];
+// Sketch Relay words by difficulty. Easy is one simple thing anyone can draw in a minute.
+export const SKETCH = {
+  easy: [
+    'A cat', 'A dog', 'A house', 'The sun', 'A tree', 'A car', 'A fish', 'A flower', 'A star', 'An apple',
+    'A banana', 'A pizza', 'A cake', 'A ball', 'A hat', 'A boat', 'A bird', 'A snowman', 'A moon', 'A heart',
+    'An ice cream cone', 'A rainbow', 'A cup of tea', 'A bicycle', 'A rocket', 'A clock', 'A key', 'A book', 'A door', 'A phone',
+    'A shoe', 'Glasses', 'A camel', 'A spider', 'A snake', 'A turtle', 'An umbrella', 'A balloon', 'A kite', 'A candle',
+    'A crown', 'A cloud', 'A mountain', 'A train', 'A plane', 'A duck', 'A cookie', 'A lamp', 'A chair', 'A bed',
+    'A guitar', 'A drum', 'A gift box', 'A watermelon', 'A carrot', 'A burger', 'A mouse', 'A frog', 'A butterfly', 'A palm tree',
+    'A sandwich', 'A toothbrush', 'A ladder', 'A tent', 'A castle', 'A fire', 'A bee', 'An egg', 'A lollipop', 'A ghost'
+  ],
+  medium: [
+    'A cat wearing a crown', 'A snowman at the beach', 'Pizza delivery', 'A dog on a skateboard', 'A camel in the snow',
+    'A haunted house', 'A dancing banana', 'A shark in a bathtub', 'Fireworks over the city', 'A robot making tea',
+    'A very tall giraffe', 'A traffic jam', 'Breakfast in bed', 'A soccer goal', 'Ice cream on a hot day', 'A pirate ship',
+    'A sleepy owl', 'A volcano erupting', 'A bee making honey', 'Camping under the stars', 'A broken umbrella', 'A penguin on holiday',
+    'A wedding cake', 'A fish riding a bike', 'A crescent moon', 'A cozy fireplace', 'A magic carpet', 'A tiny elephant',
+    'A big family dinner', 'A spaceship landing', 'A smiling sun', 'A spider on its web', 'A heavy backpack', 'A treasure map',
+    'A kite stuck in a tree', 'A birthday party', 'A cat chasing a mouse', 'A man fishing', 'A sandcastle', 'A hot air balloon',
+    'Building a snowman', 'A bird in a cage', 'A monkey eating a banana', 'A rainy day', 'A train in a tunnel', 'Brushing your teeth'
+  ],
+  hard: [
+    'A rocket made of cheese', 'Grandma playing video games', 'Lost in the desert', 'An alien at the supermarket', 'A lion at the dentist',
+    'Rainy Monday morning', 'A superhero doing laundry', 'The tallest tower in the world', 'Hide and seek', 'Running late',
+    'Learning to swim', 'A haircut gone wrong', 'Coffee with friends', 'Stuck in an elevator', 'Missing the bus',
+    'A cat that thinks it is a dog', 'Too much homework', 'Waiting for the food to arrive', 'A dinosaur at a wedding',
+    'Losing your keys', 'Dancing in the rain', 'A snowball fight', 'Eid morning', 'A selfie gone wrong', 'Burnt toast',
+    'Falling asleep in class', 'A noisy neighbour', 'The last slice of pizza', 'Monday traffic', 'A surprise party'
+  ]
+};
 
 // Charades: category -> level -> list. Points: easy 1, medium 2, hard 3.
 export const CHARADES = {

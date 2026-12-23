@@ -3,7 +3,7 @@ import { $, $$, esc } from './shared.js';
 import { ic, avi } from './icons.js';
 import { PARTY, PALETTE, drawStrokes } from './party-host.js';
 
-let endAt = 0, paused = false, clockT = 0, needT = 0;
+let endAt = 0, paused = false, clockT = 0, needT = 0, saveT = 0, lastCall = null;
 // the drawing in progress survives screen refreshes
 let draft = { key: '', strokes: [], color: 0, size: 1, sent: false }, typed = { key: '', v: '' };
 const SIZES = [5, 12, 26];
@@ -20,7 +20,7 @@ export function partyKey(S, me, pp) {
 
 export function vParty({ S, me, pp, send, frame, app }) {
   const G = S.pg, P = id => S.players.find(p => p.id === id) || { name: '?', av: '' };
-  clearInterval(clockT);
+  clearInterval(clockT); lastCall = null;
   if (!G) { app.innerHTML = frame(`<section class="pbody center"><p class="muted">Getting the game ready…</p></section>`); return; }
   const g = PARTY[G.kind], pill = id => `<span class="pgp">${avi(P(id).av)}${esc(P(id).name)}</span>`;
   const clock = G.leftMs ? `<div class="pclock" id="ppclock"></div>` : '';
@@ -75,9 +75,9 @@ export function vParty({ S, me, pp, send, frame, app }) {
           <div class="ppcanvas"><canvas id="ppcv" width="800" height="600"></canvas></div>
           <div class="pptools"><div class="ppcolors">${PALETTE.map((c, i) => `<button class="ppcol ${i === PALETTE.length - 1 ? 'eraser' : ''}" data-col="${i}" style="--c:${c}" aria-label="${i === PALETTE.length - 1 ? 'Eraser' : 'Colour'}">${i === PALETTE.length - 1 ? ic('eraser') : ''}</button>`).join('')}</div>
           <div class="ppsizes">${SIZES.map((s, i) => `<button class="ppsize" data-size="${i}" aria-label="Brush size"><i style="--s:${4 + i * 7}px"></i></button>`).join('')}<button class="ppsize" id="ppundo" aria-label="Undo">${ic('undo-2')}</button><button class="ppsize" id="ppclear" aria-label="Clear">${ic('trash-2')}</button></div></div>
-          <button class="btn big full" id="ppdone">${ic('send')} Done</button>`;
+          <button class="btn big full" id="ppdone">${ic('send')} I'm done</button><p class="muted small center">No rush: when time runs out, your drawing is sent as it is.</p>`;
       } else {
-        body = `${head(`Step ${G.step + 1} of ${G.T}`)}${clock}<p class="ppwhat">What is this?${pp.from ? `<small>drawn by ${esc(pp.from)}</small>` : ''}</p><div class="ppcanvas"><canvas id="ppview" width="800" height="600"></canvas></div><input class="ppin" id="ppguess" maxlength="40" placeholder="Your guess" autocomplete="off"><button class="btn big full" id="ppsendg">${ic('send')} Send guess</button>`;
+        body = `${head(`Step ${G.step + 1} of ${G.T}`)}${clock}<p class="ppwhat">What is this?${pp.from ? `<small>drawn by ${esc(pp.from)}</small>` : ''}</p><div class="ppcanvas"><canvas id="ppview" width="800" height="600"></canvas></div><input class="ppin" id="ppguess" maxlength="40" placeholder="Your guess" autocomplete="off"><button class="btn big full" id="ppsendg">${ic('send')} Send guess</button><p class="muted small center">When time runs out, whatever you typed is sent.</p>`;
       }
     } else if (G.phase === 'fav') {
       const voted = G.faved.includes(me.pid), opts = (G.drawers || []).filter(id => id !== me.pid);
@@ -110,7 +110,7 @@ export function vParty({ S, me, pp, send, frame, app }) {
 
   app.innerHTML = frame(`<section class="pbody">${body}</section>`, cls);
   wire({ G, send, pp });
-  if (G.leftMs) { const tickC = () => { const el = $('#ppclock'); if (!el) return clearInterval(clockT); const s = Math.ceil(Math.max(0, endAt - Date.now()) / 1000); el.textContent = paused ? 'Paused' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; el.classList.toggle('hurry', s <= 10); }; tickC(); clockT = setInterval(tickC, 250); }
+  if (G.leftMs) { const tickC = () => { const el = $('#ppclock'); if (!el) return clearInterval(clockT); const s = Math.ceil(Math.max(0, endAt - Date.now()) / 1000); el.textContent = paused ? 'Paused' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; el.classList.toggle('hurry', s <= 10); if (!paused && s <= 2 && lastCall) { const f = lastCall; lastCall = null; f(); } }; tickC(); clockT = setInterval(tickC, 250); }
 }
 
 function wire({ G, send, pp }) {
@@ -135,8 +135,8 @@ function wire({ G, send, pp }) {
   $$('[data-who]').forEach(b => b.onclick = () => send('pgot', { guesser: b.dataset.who }));
   const view = $('#ppview'); if (view && pp) drawStrokes(view, pp.input);
   const gs = $('#ppguess');
-  if (gs) { const key = 'g' + G.step; if (typed.key === key) gs.value = typed.v; gs.oninput = () => typed = { key, v: gs.value }; const go = () => { const v = gs.value.trim(); if (!v) return gs.focus(); send('psub', { step: G.step, d: v }); typed = { key: '', v: '' }; }; on('#ppsendg', go); gs.onkeydown = e => { if (e.key === 'Enter') go(); }; }
-  const cv = $('#ppcv'); if (cv) sketchPad(cv, G, send);
+  if (gs) { const key = 'g' + G.step, save = () => { if (typed.key === key && typed.v.trim()) send('psave', { step: G.step, d: typed.v.trim() }); }; lastCall = save; if (typed.key === key) gs.value = typed.v; gs.oninput = () => { typed = { key, v: gs.value }; clearTimeout(saveT); saveT = setTimeout(save, 900); }; const go = () => { const v = gs.value.trim(); if (!v) return gs.focus(); send('psub', { step: G.step, d: v }); typed = { key: '', v: '' }; }; on('#ppsendg', go); gs.onkeydown = e => { if (e.key === 'Enter') go(); }; }
+  const cv = $('#ppcv'); if (cv) { sketchPad(cv, G, send); lastCall = () => draft.key === 'd' + G.step && draft.strokes.length && send('psave', { step: G.step, d: draft.strokes }); }
 }
 
 // the drawing pad: smooth lines, a few colours and sizes, undo and clear
@@ -148,8 +148,9 @@ function sketchPad(cv, G, send) {
   paint(); mark();
   $$('[data-col]').forEach(b => b.onclick = () => { draft.color = +b.dataset.col; mark(); });
   $$('[data-size]').forEach(b => b.onclick = () => { draft.size = +b.dataset.size; mark(); });
-  $('#ppundo').onclick = () => { draft.strokes.pop(); paint(); };
-  $('#ppclear').onclick = () => { draft.strokes = []; paint(); };
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(() => send('psave', { step: G.step, d: draft.strokes }), 1200); };
+  $('#ppundo').onclick = () => { draft.strokes.pop(); paint(); save(); };
+  $('#ppclear').onclick = () => { draft.strokes = []; paint(); save(); };
   let cur = null;
   const pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 800), Math.round((e.clientY - r.top) / r.height * 600)]; };
   cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); const w = SIZES[draft.size] * (draft.color === PALETTE.length - 1 ? 2.2 : 1); cur = { c: draft.color, w: Math.round(w), p: [x, y] }; draft.strokes.push(cur); paint(); };
@@ -159,6 +160,6 @@ function sketchPad(cv, G, send) {
     for (const ev of evs) { const [x, y] = pt(ev), p = cur.p, lx = p[p.length - 2], ly = p[p.length - 1]; if (Math.hypot(x - lx, y - ly) >= 3 && p.length < 3000) p.push(x, y); }
     paint();
   };
-  cv.onpointerup = cv.onpointercancel = () => { cur = null; };
+  cv.onpointerup = cv.onpointercancel = () => { if (cur) save(); cur = null; };
   $('#ppdone').onclick = () => { $('#ppdone').disabled = true; send('psub', { step: G.step, d: draft.strokes }); };
 }

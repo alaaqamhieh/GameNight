@@ -18,7 +18,7 @@ export const PALETTE = ['#141210', '#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '
 export function partyDefaults() {
   return {
     imposter: { cats: [], rounds: 3, clues: 2, typed: true, hint: false, two: false, talk: 90 },
-    sketch: { draw: 75, guess: 35, choose: true, fav: true },
+    sketch: { draw: 75, guess: 35, choose: true, fav: true, level: 'easy' },
     charades: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false, who: 'turns' },
     hum: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false, who: 'turns' },
     run: null
@@ -48,8 +48,8 @@ export function createParty(ctx) {
       <div class="pgopts">${sel('pgrounds', c.rounds, [[3, '3'], [5, '5'], [8, '8']], `${ic('repeat')} Rounds`)}${sel('pgclues', c.clues, [[1, '1 lap'], [2, '2 laps'], [3, '3 laps']], `${ic('message-circle')} Clues`)}${sel('pgtalk', c.talk, [[60, '1 min'], [90, '1.5 min'], [120, '2 min'], [180, '3 min']], `${ic('timer')} Talk`)}</div>
       <h3>Extras</h3><div class="pgopts">${tick('pgtyped', c.typed, 'Type clues on phones (off: say them out loud)')}${tick('pghint', c.hint, 'Imposter gets a hint word')}${tick('pgtwo', c.two, 'Two imposters with 7 or more players')}</div>
       <p class="muted small">Everyone gets the same secret word except the imposter, who only sees the topic. Give one-word clues, talk, then vote.</p></div>`;
-    if (kind === 'sketch') return `<div class="pgsetup">${need}<div class="pgopts">${sel('pgdraw', c.draw, [[45, '45 s'], [60, '1 min'], [75, '75 s'], [90, '1.5 min'], [120, '2 min']], `${ic('paintbrush')} Draw time`)}${sel('pgguess', c.guess, [[25, '25 s'], [35, '35 s'], [50, '50 s']], `${ic('pencil-line')} Guess time`)}</div>
-      <h3>Extras</h3><div class="pgopts">${tick('pgchoose', c.choose, 'Pick your own word from two')}${tick('pgfav', c.fav, 'Vote for the best sketch in each chain')}</div>
+    if (kind === 'sketch') return `<div class="pgsetup">${need}<div class="pgopts">${sel('pgsklevel', c.level || 'easy', [['easy', 'Easy: one simple thing'], ['medium', 'Medium: a small scene'], ['hard', 'Hard: tricky ideas'], ['mixed', 'Mixed']], `${ic('target')} Words`)}${sel('pgdraw', c.draw, [[45, '45 s'], [60, '1 min'], [75, '75 s'], [90, '1.5 min'], [120, '2 min']], `${ic('paintbrush')} Draw time`)}${sel('pgguess', c.guess, [[25, '25 s'], [35, '35 s'], [50, '50 s']], `${ic('pencil-line')} Guess time`)}</div>
+      <h3>Extras</h3><div class="pgopts">${tick('pgchoose', c.choose, 'Pick your own word from three')}${tick('pgfav', c.fav, 'Vote for the best sketch in each chain')}</div>
       <p class="muted small">Everyone draws their word at the same time. Phones pass along: guess the drawing, draw the guess. The TV replays every chain at the end.</p></div>`;
     const all = kind === 'hum' ? HUM : CHARADES;
     return `<div class="pgsetup">${need}<h3>Categories</h3>${catChips(all, c.cats)}
@@ -62,7 +62,7 @@ export function createParty(ctx) {
     $$('[data-pgcat]').forEach(b => b.onclick = () => { const k = b.dataset.pgcat; c.cats = c.cats.includes(k) ? c.cats.filter(x => x !== k) : [...c.cats, k]; ch(); rerender(); });
     const num = (id, k) => { const e = $('#' + id); if (e) e.onchange = () => { c[k] = isNaN(+e.value) ? e.value : +e.value; ch(); }; };
     const bool = (id, k) => { const e = $('#' + id); if (e) e.onchange = () => { c[k] = e.checked; ch(); }; };
-    num('pgrounds', 'rounds'); num('pgclues', 'clues'); num('pgtalk', 'talk'); num('pgdraw', 'draw'); num('pgguess', 'guess'); num('pglevel', 'level'); num('pgturn', 'turn'); num('pgturns', 'turns'); num('pgwho', 'who');
+    num('pgrounds', 'rounds'); num('pgclues', 'clues'); num('pgtalk', 'talk'); num('pgdraw', 'draw'); num('pgguess', 'guess'); num('pglevel', 'level'); num('pgturn', 'turn'); num('pgturns', 'turns'); num('pgwho', 'who'); num('pgsklevel', 'level');
     bool('pgtyped', 'typed'); bool('pghint', 'hint'); bool('pgtwo', 'two'); bool('pgchoose', 'choose'); bool('pgfav', 'fav'); bool('pgskip', 'skipCost');
   }
 
@@ -87,7 +87,7 @@ export function createParty(ctx) {
       if (S().phase !== 'party' || !R()) return clearInterval(tickT);
       const r = R(), el = $('#pgclock');
       if (el) { const s = Math.ceil(left() / 1000); el.textContent = r.deadline ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : ''; el.classList.toggle('hurry', r.deadline && s <= 10); }
-      if (r.deadline && !r.paused && Date.now() >= r.deadline) { r.deadline = 0; timeUp(); }
+      if (r.deadline && !r.paused && Date.now() >= r.deadline) { r.deadline = 0; timeUp(); ctx.changed(); ctx.render(); }
     }, 250);
   }
   function timeUp() {
@@ -162,10 +162,11 @@ export function createParty(ctx) {
   function skStart() {
     const r = R(), c = P().sketch, order = shuffle(ids()), n = order.length;
     let T = Math.min(n, 8); if (T >= 4 && T % 2 === 1) T--;
-    const deck = shuffle(SKETCH);
+    const lv = SKETCH[c.level] ? c.level : c.level === 'mixed' ? null : 'easy';
+    const deck = shuffle(lv ? SKETCH[lv] : [...SKETCH.easy, ...SKETCH.medium, ...SKETCH.hard]), k = c.choose ? 3 : 1;
     r.cfg = { ...c };
-    Object.assign(r, { phase: 'pick', order, T, step: 0, done: {}, rb: 0, re: 0, favs: {},
-      books: order.map((owner, i) => ({ owner, opts: c.choose ? [deck[(i * 2) % deck.length], deck[(i * 2 + 1) % deck.length]] : [deck[i % deck.length]], entries: [] })) });
+    Object.assign(r, { phase: 'pick', order, T, step: 0, done: {}, wip: {}, rb: 0, re: 0, favs: {},
+      books: order.map((owner, i) => ({ owner, opts: [...Array(k).keys()].map(j => deck[(i * k + j) % deck.length]), entries: [] })) });
     if (!c.choose) { skPickAll(); return; }
     setT(25);
   }
@@ -176,23 +177,29 @@ export function createParty(ctx) {
     b.entries.push({ by: pid, kind: 'word', v: w });
     if (r.books.every(x => x.entries.length)) skPickAll();
   }
-  function skPickAll() { const r = R(); r.books.forEach(b => { if (!b.entries.length) b.entries.push({ by: b.owner, kind: 'word', v: b.opts[0] }); }); r.phase = 'step'; r.step = 0; r.done = {}; setT(r.cfg.draw); }
+  function skPickAll() { const r = R(); r.books.forEach(b => { if (!b.entries.length) b.entries.push({ by: b.owner, kind: 'word', v: b.opts[0] }); }); r.phase = 'step'; r.step = 0; r.done = {}; r.wip = {}; setT(r.cfg.draw); }
   const skKind = step => step % 2 === 0 ? 'draw' : 'guess';
+  const skClean = (kind, d) => kind === 'draw' ? (Array.isArray(d) ? d.slice(0, 400).map(s => ({ c: Math.max(0, Math.min(PALETTE.length - 1, s?.c | 0)), w: Math.max(2, Math.min(40, s?.w | 0)), p: Array.isArray(s?.p) ? s.p.slice(0, 3000).map(x => Math.max(0, Math.min(800, x | 0))) : [] })) : null) : clip(d, 40);
+  // work in progress, so whatever is on a phone when time runs out still counts
+  function skSave(pid, step, d) {
+    const r = R(); if (r.phase !== 'step' || step !== r.step || r.done[pid]) return;
+    const v = skClean(skKind(step), d); if (v != null) r.wip[pid] = v;
+  }
   function skSub(pid, step, d) {
     const r = R(); if (r.phase !== 'step' || step !== r.step || r.done[pid]) return;
     const b = r.books[skBookOf(pid, step)]; if (!b) return;
     const kind = skKind(step);
-    let v;
-    if (kind === 'draw') { if (!Array.isArray(d)) return; v = d.slice(0, 400).map(s => ({ c: Math.max(0, Math.min(PALETTE.length - 1, s.c | 0)), w: Math.max(2, Math.min(40, s.w | 0)), p: Array.isArray(s.p) ? s.p.slice(0, 3000).map(x => Math.max(0, Math.min(800, x | 0))) : [] })); }
-    else v = clip(d, 40) || '(no guess)';
+    let v = skClean(kind, d);
+    if (kind === 'draw') { if (!v) return; }
+    else v = v || '(no guess)';
     b.entries[step + 1] = { by: pid, kind, v };
     r.done[pid] = 1;
     if (r.order.every(id => r.done[id])) skNext();
   }
   function skNext() {
     const r = R();
-    r.order.forEach(pid => { const b = r.books[skBookOf(pid, r.step)]; if (b && !b.entries[r.step + 1]) b.entries[r.step + 1] = { by: pid, kind: skKind(r.step), v: skKind(r.step) === 'draw' ? [] : '(no guess)' }; });
-    if (r.step + 1 < r.T) { r.step++; r.done = {}; setT(skKind(r.step) === 'draw' ? r.cfg.draw : r.cfg.guess); return; }
+    r.order.forEach(pid => { const b = r.books[skBookOf(pid, r.step)]; if (b && !b.entries[r.step + 1]) { const w = r.wip?.[pid]; b.entries[r.step + 1] = { by: pid, kind: skKind(r.step), v: skKind(r.step) === 'draw' ? (w || []) : (w || '(no guess)') }; } });
+    if (r.step + 1 < r.T) { r.step++; r.done = {}; r.wip = {}; setT(skKind(r.step) === 'draw' ? r.cfg.draw : r.cfg.guess); return; }
     // chains that came back right: everyone in them gets a point
     r.books.forEach(b => { const last = b.entries[b.entries.length - 1]; b.survived = last.kind === 'guess' && norm(last.v) === norm(b.entries[0].v); if (b.survived) new Set(b.entries.map(e => e.by)).forEach(id => add(id, 1)); });
     r.phase = 'reveal'; r.rb = 0; r.re = 0; setT(0); anim = '';
@@ -284,6 +291,7 @@ export function createParty(ctx) {
     } else if (r.kind === 'sketch') {
       if (m.t === 'ppick') skPick(pid, m.w);
       else if (m.t === 'psub') skSub(pid, m.step, m.d);
+      else if (m.t === 'psave') { skSave(pid, m.step, m.d); return; }
       else if (m.t === 'pfav') skFav(pid, m.target);
       else return;
     } else {
@@ -369,7 +377,7 @@ export function createParty(ctx) {
 
   function tvSketch(r) {
     if (r.phase === 'end') return head('Game over') + endScreen();
-    if (r.phase === 'pick') return head('Pick a word to draw') + `<section class="pgstage"><p class="pgsub">Everyone chooses one of two words on their phone. Keep it secret!</p><div class="pgready">${r.order.map(id => { const ok = r.books[skBookOf(id, 0)].entries.length; return `<span class="${ok ? 'ok' : ''}">${pill(id)}${ok ? ic('check') : ''}</span>`; }).join('')}</div></section>` + ctrls('Start drawing');
+    if (r.phase === 'pick') return head('Pick a word to draw') + `<section class="pgstage"><p class="pgsub">Everyone chooses one of three words on their phone. Keep it secret!</p><div class="pgready">${r.order.map(id => { const ok = r.books[skBookOf(id, 0)].entries.length; return `<span class="${ok ? 'ok' : ''}">${pill(id)}${ok ? ic('check') : ''}</span>`; }).join('')}</div></section>` + ctrls('Start drawing');
     if (r.phase === 'step') {
       const k = skKind(r.step);
       return head(k === 'draw' ? (r.step === 0 ? 'Draw your word' : 'Draw what you read') : 'Guess the drawing', `Step ${r.step + 1} of ${r.T}`) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic(k === 'draw' ? 'paintbrush' : 'pencil-line')}</span><p class="pgsub">${k === 'draw' ? 'No letters or numbers. Just draw!' : 'Type what you think the drawing shows.'}</p><div class="pgready">${r.order.map(id => `<span class="${r.done[id] ? 'ok' : ''}">${pill(id)}${r.done[id] ? ic('check') : ''}</span>`).join('')}</div><div class="pgsteps">${Array.from({ length: r.T }, (_, i) => `<i class="${i < r.step ? 'd' : i === r.step ? 'n' : ''}">${ic(skKind(i) === 'draw' ? 'paintbrush' : 'pencil-line')}</i>`).join('')}</div></section>` + ctrls('Move on');
