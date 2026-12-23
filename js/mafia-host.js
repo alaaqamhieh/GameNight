@@ -5,6 +5,7 @@ import { $, $$, esc, shuffle, hide } from './shared.js';
 import { fx } from './fx.js';
 import { ic, avi } from './icons.js';
 import { speak, hush } from './narrator.js';
+import { abuLine } from './abu.js';
 import { THEMES, THEME_KEYS, themeOf } from './mafia-themes.js';
 import { sceneSVG, splashSVG, roseSVG, music, sting } from './mafia-scenes.js';
 
@@ -36,7 +37,10 @@ export function createMafia(ctx) {
     const L = T().lines, pick = k => L[k] ? L[k][Math.floor(Math.random() * L[k].length)] : '';
     const parts = [pick(key), extra && pick(extra)].filter(Boolean);
     M().line = parts.join(' '); M().parts = parts;
-    if (M().cfg.voice) speak(parts);
+    // Abu Shanab adds one joke at nightfall and at sunrise; he speaks even when the story narrator is off
+    const abu = key === 'night' ? abuLine(M().day <= 1 ? 'mafia' : 'night') : ['kill', 'saved', 'quiet'].includes(key) ? abuLine('morning') : '';
+    const v = M().cfg.voice ? parts : [];
+    if (v.length || abu) speak(key === 'night' ? [...v.slice(0, 1), abu, ...v.slice(1)] : [abu, ...v]);
   }
   function repeat() { const mm = M(); if (mm.parts?.length) speak(mm.parts); }
 

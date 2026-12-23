@@ -25,6 +25,7 @@ import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEnvKey } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
 import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile } from './narrator.js';
+import { abuLine, abuAny, setAbu, abuOn } from './abu.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
 import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
@@ -86,6 +87,7 @@ function resumePrompt(saved) {
 function begin(state) {
   S = state;
   if (state.voice) setVoice(state.voice);
+  setAbu(state.abu !== false);
   if (Array.isArray(S.plan)) S.plan = S.plan.filter(r => ROUNDS[r.type] && !ROUNDS[r.type].off);
   S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.maf.cfg = { ...mafiaDefaults().cfg, ...S.maf.cfg }; S.cq ||= conquestDefaults(); { const d = partyDefaults(); S.pg ||= d; for (const k of Object.keys(PARTY)) S.pg[k] = { ...d[k], ...S.pg[k] }; if (S.phase === 'party' && !S.pg.run) S.phase = 'lobby'; } if (S.cq.cfg && !S.cq.cfg.rules2) classicCfg(S.cq.cfg);
   window.__code = () => S.code;
@@ -343,15 +345,16 @@ async function fetchOnline(r, n, lvl) {
 async function startGame() {
   if (S.narr && S.game !== 'night' && S.game !== 'mafia' && GAME_HOW[S.game]) speak(GAME_HOW[S.game]); // Mafia has its own recorded narrator
   if (S.game === 'mafia') return MF.start();
-  if (S.game === 'conquest') return CQ.start();
-  if (isParty(S.game)) return PG.start();
+  if (S.game === 'conquest') { if (abuOn()) speak([abuLine('conquest'), S.narr ? GAME_HOW.conquest : '']); return CQ.start(); }
+  if (isParty(S.game)) { if (abuOn()) speak([abuLine(S.game), S.narr ? GAME_HOW[S.game] : '']); return PG.start(); }
   if (!Object.keys(S.players).length && !confirm2()) return;
+  abuBoard = { leader: null, order: [], ri: -2 };
   Object.values(S.players).forEach(p => p.score = 0);
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
   S.ri = -1; narrated = '';
   nextRound();
 }
-function confirm2() { toast('Nobody has joined yet. Press Start again to play anyway.'); if (S._warned) return true; S._warned = true; return false; }
+function confirm2() { if (!S._warned) speak(abuLine('waiting')); toast('Nobody has joined yet. Press Start again to play anyway.'); if (S._warned) return true; S._warned = true; return false; }
 
 async function nextRound() {
   S.ri++;
@@ -400,6 +403,33 @@ function nextQ() {
   if (isLive(type)) LV.start(type, activePlayers().map(p => p.id), { rounds: Q.rounds });
   for (const k of Object.keys(ghosts)) delete ghosts[k];
   S.phase = 'q'; changed(); render(); fx.sound('q');
+  if (S.ri === S.plan.length - 1 && S.qi === S.qs.length - 1 && S.qs.length > 1 && !QUIET.has(type) && !isArcade(type) && !isLive(type)) speak(abuLine('lastQ'));
+}
+// rounds where the room needs to hear the game itself, so Abu Shanab keeps quiet during the question
+const QUIET = new Set(['song', 'spell', 'buzz']);
+let abuBoard = { leader: null, order: [], ri: -2 }, timeRanOut = false, abuQ = 0;
+// a short reaction after the answer is shown: how the room did, sometimes with a drum roll first
+function abuReveal(type, res) {
+  if (!abuOn() || QUIET.has(type) || isArcade(type) || isLive(type) || Math.random() > .7) return;
+  const r = Object.values(res).filter(x => !x.author), n = r.length, ok = r.filter(x => x.ok).length;
+  let m = '';
+  if (n >= 2 && ok === n) m = 'allRight';
+  else if (['pin', 'ballpark', 'street', 'culture'].includes(type) && n && ok < n && Math.random() < .4) m = 'close';
+  else if (n) m = ok / n >= .5 ? 'right' : 'wrong';
+  if (!m) return;
+  speak([timeRanOut && Math.random() < .35 ? abuLine('timesUp') : Math.random() < .25 ? abuLine('tease') : '', abuLine(m)]);
+}
+// after each round: who leads, who climbed, or a tie at the top
+function abuStandings(st) {
+  if (!abuOn() || abuBoard.ri === S.ri || !st.length) return;
+  abuBoard.ri = S.ri;
+  const top = st[0], prev = abuBoard.order, was = prev.indexOf(top.id);
+  let m;
+  if (st.length > 1 && st[1].score === top.score && top.score > 0) m = 'tie';
+  else if (abuBoard.leader && abuBoard.leader !== top.id) m = was >= Math.ceil(prev.length / 2) ? 'comeback' : 'leader';
+  else m = Math.random() < .5 ? 'scores' : 'last';
+  abuBoard.leader = top.id; abuBoard.order = st.map(x => x.id);
+  setTimeout(() => S.phase === 'board' && speak(abuLine(m)), 900);
 }
 function doReveal(force) {
   if (S.phase !== 'q') return;
@@ -454,6 +484,7 @@ function doReveal(force) {
   applyPoints(res);
   S.reveal = { text, res, ...extra };
   S.phase = 'reveal'; changed(); render(); fx.sound('reveal');
+  abuReveal(type, res); timeRanOut = false;
 }
 function applyPoints(res) {
   for (const [pid, r] of Object.entries(res)) if (S.players[pid]) S.players[pid].score += r.pts;
@@ -485,7 +516,7 @@ function judgeBuzz(ok) {
   else { S.buzz.out.push(pid); S.buzz.winner = null; S.buzz.open = true; fx.sound('wrong'); }
   changed(); render();
 }
-function finish() { S.phase = 'final'; S.q = null; S.reveal = null; changed(); render(); fx.sound('final'); fx.confetti(6000); }
+function finish() { S.phase = 'final'; S.q = null; S.reveal = null; changed(); render(); fx.sound('final'); fx.confetti(6000); if (abuOn()) setTimeout(() => S.phase === 'final' && speak([abuLine('winner'), standings().length > 1 ? abuLine('second') : '']), 1500); }
 
 // ---------- rendering ----------
 const joinURL = () => location.origin + location.pathname + '?r=' + S.code + (LOCAL ? '&local=1' : '');
@@ -502,7 +533,7 @@ function askLobby() {
 }
 function backToLobby() {
   if (S.phase === 'lobby') return;
-  hush();
+  if (S.phase === 'final' && abuOn()) speak(abuLine('bye')); else hush();
   if (S.phase === 'mafia') return MF.toLobby();
   if (S.phase === 'conquest') return CQ.toLobby();
   if (S.phase === 'party') return PG.toLobby();
@@ -530,7 +561,8 @@ function renderLobby() {
       <div class="qrwrap"><div id="qr"></div></div>
       <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
-      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}</div>
+      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button></div>
+      ${abuOn() ? `<div class="narrbox"><button class="btn small ghost" id="abuTest">${ic('play')}Hear Abu Shanab</button><small class="muted">Jokes between rounds and after answers</small></div>` : ''}
       ${S.narr ? `<div class="narrbox"><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
     <section class="crowd">
@@ -554,6 +586,8 @@ function renderLobby() {
   $('#narrVoice') && ($('#narrVoice').onchange = e => { S.voice = e.target.value; setVoice(S.voice); changed(); speak('Hello! I will be your narrator tonight.'); pregenAll(); });
   $('#narrTest') && ($('#narrTest').onclick = () => speak('Hello! I will be your narrator tonight.'));
   if (S.narr) pregenAll();
+  $('#abu').onclick = () => { S.abu = !abuOn(); setAbu(S.abu); changed(); renderLobby(); if (S.abu) speak(abuLine('hello')); else hush(); };
+  $('#abuTest') && ($('#abuTest').onclick = () => speak(abuAny()));
   $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
   $$('[data-game]').forEach(b => b.onclick = () => { S.game = b.dataset.game; if ((S.game === 'mafia' || (isParty(S.game) && !PARTY[S.game].teams)) && S.mode === 'teams') setMode('solo'); changed(); renderLobby(); });
@@ -775,10 +809,12 @@ function pregenAll() { if (!S.narr) return; pregen(['Hello! I will be your narra
 function narrateRound(force) {
   const r = S.round; if (!r?.how) return;
   const key = S.code + ':' + S.ri + ':' + r.type;
-  if (!force && (!S.narr || narrated === key)) return;
+  if (!force && ((!S.narr && !abuOn()) || narrated === key)) return;
   const first = narrated === '' && S.ri === 0;
   narrated = key;
-  speak([first && S.narr ? GAME_HOW.night : '', roundLine(r.type)]);
+  const t = r.type, abu = force ? [] : first ? [abuLine('start'), abuLine('first')]
+    : [abuLine(t === 'trivia' ? 'trivia' : t === 'spell' ? 'spell' : ['sudoku', 'mini', 'groups', 'wheel', 'lock', 'trail', 'target'].includes(t) ? 'puzzle' : isArcade(t) || isLive(t) ? 'quick' : 'round')];
+  speak([...abu, first && S.narr ? GAME_HOW.night : '', S.narr || force ? roundLine(t) : '']);
 }
 // the demo keeps playing while the intro screen redraws, so it is moved into each new screen, not restarted
 let demoNode = null, demoKey = '', stopDemo = null;
@@ -814,9 +850,12 @@ function runTimer() {
     if (S.phase !== 'q') return;
     const left = Math.max(0, S.qStart + dur * 1000 - Date.now()), sec = Math.ceil(left / 1000);
     ring.style.strokeDashoffset = C * (1 - left / (dur * 1000));
+    if (sec !== lastSec && abuOn() && abuQ !== S.qStart && !QUIET.has(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type)) {
+      if ((dur >= 20 && sec === 10) || (dur >= 90 && sec === Math.round(dur / 2))) { abuQ = S.qStart; const m = sec === 10 ? abuLine('hurry', .5) : abuLine('slow', .5); if (m) speak(m); }
+    }
     if (sec !== lastSec) { num.textContent = sec >= 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec; lastSec = sec; if (sec <= 5 && sec > 0) { fx.sound('tick'); num.parentElement.classList.add('hurry'); } }
     if (S.q.stages && S.q.type !== 'song') { const st = Math.min(S.q.stages - 1, Math.floor((dur * 1000 - left) / (dur * 1000 / S.q.stages))); if (st > S.q.stage) setStage(st); }
-    if (left <= 0) return doReveal();
+    if (left <= 0) { timeRanOut = true; return doReveal(); }
     timerRAF = requestAnimationFrame(tick);
   };
   tick();
@@ -978,6 +1017,7 @@ function renderBoard() {
   const order = st.map(x => x.id);
   $$('.bar').forEach(el => { const prev = lastOrder.indexOf(el.dataset.id), now = order.indexOf(el.dataset.id); if (prev >= 0 && prev !== now) el.animate([{ transform: `translateY(${(prev - now) * 100}%)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(0.77,0,0.175,1)' }); });
   lastOrder = order;
+  abuStandings(st);
   $('#next').onclick = () => more ? nextRound() : finish();
   $('#mid').onclick = midnight;
   $('#adj').onclick = adjust;
@@ -997,7 +1037,7 @@ function renderFinal() {
     <div class="podium">${pod(b, 2)}${pod(a, 1)}${pod(c, 3)}</div>
     <div class="row gap center"><button class="btn big" id="mid">Midnight countdown</button><button class="btn ghost" id="again">Play again with the same people</button></div></main>`);
   $('#mid').onclick = midnight;
-  $('#again').onclick = () => { S.phase = 'lobby'; S.ri = -1; S.round = null; Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {}; changed(); render(); };
+  $('#again').onclick = () => { if (abuOn()) speak(abuLine('bye')); S.phase = 'lobby'; S.ri = -1; S.round = null; Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {}; changed(); render(); };
 }
 
 // ---------- host controls (menu on the big screen) ----------
@@ -1064,8 +1104,8 @@ function midnight(auto) {
   $('.midnight')?.remove();
   // the game pauses for the countdown and picks up again when it closes
   if (S.phase === 'conquest' && CQ.hold) { midHeld = CQ.hold(true); }
-  if (auto && S.narr) speak(MIDNIGHT_LINES[0]);
   const target = nextMidnight(), year = target.getFullYear();
+  if (auto && S.narr) speak(MIDNIGHT_LINES[0]); else if (abuOn() && target - Date.now() > 70000) speak(abuLine('countdown'));
   const el = document.createElement('div'); el.className = 'midnight mid2';
   el.innerHTML = `<div class="mid-in"><p class="mid-brand">${ic('circle-dot')}Midnight Rounds</p>
     <p class="mid-label" id="mlabel">Countdown to ${year}</p>
@@ -1086,7 +1126,7 @@ function midnight(auto) {
         done = true; showSound.stopRiser(); el.classList.remove('last60', 'last10'); el.classList.add('boom');
         label.textContent = 'Happy New Year'; big.textContent = String(year); sub.textContent = 'كل عام وأنتم بخير';
         show.finale(60000); fx.confetti(20000);
-        if (S.narr) setTimeout(() => speak(MIDNIGHT_LINES[1]), 2500);
+        if (S.narr || abuOn()) setTimeout(() => speak([S.narr ? MIDNIGHT_LINES[1] : '', abuLine('newyear')]), 2500);
         el.insertAdjacentHTML('beforeend', `<p class="mfoot">${S.phase === 'conquest' ? 'The game carries on in a moment' : ''}</p>`);
         setTimeout(() => el.isConnected && closeMid(), 75000);
       }

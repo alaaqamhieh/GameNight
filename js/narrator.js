@@ -121,7 +121,8 @@ function browserSay(text, done) {
 // audio/voice/index.json lists what has been recorded; those lines play from the file, instantly and on any device.
 let recorded = {};
 const recReady = fetch('audio/voice/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { recorded = j?.lines || {}; }).catch(() => {});
-const recFile = text => recorded[String(text).trim()] || null;
+// a part that is already a file path (Abu Shanab's clips) plays as it is
+const recFile = text => /\.mp3$/.test(String(text)) ? String(text) : recorded[String(text).trim()] || null;
 export const hasRecording = text => !!recFile(text);
 export const voiceReady = () => recReady;
 export const lineFile = text => recFile(text);
