@@ -51,17 +51,19 @@ export function setAbu(v) {
   on = !!v;
   if (on && !preloaded) { preloaded = true; ALL.forEach(n => { const a = new Audio(); a.preload = 'auto'; a.src = F(n); }); }
 }
-const heard = {};
 // One clip for this moment, or '' when Abu is off. chance (0 to 1) lets busy moments speak only some of the time.
 export function abuLine(moment, chance = 1) {
   if (!on || Math.random() > chance) return '';
   const list = ABU[moment]; if (!list?.length) return '';
-  let h = heard[moment] ||= [];
-  if (h.length >= list.length) h = heard[moment] = [];
-  const left = list.filter(x => !h.includes(x)), n = left[Math.floor(Math.random() * left.length)];
-  h.push(n);
+  // a line plays once per game night; when a moment's lines are used up he stays quiet instead of repeating
+  const left = list.filter(x => !used.has(x)); if (!left.length) return '';
+  const n = left[Math.floor(Math.random() * left.length)];
+  used.add(n);
   return F(n);
 }
+let used = new Set();
+// a new game night starts with every line fresh
+export function resetAbu() { used = new Set(); }
 let anyHeard = [];
 // Any clip at all, for the lobby's "Hear Abu Shanab" button.
 export function abuAny() {

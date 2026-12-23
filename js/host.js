@@ -25,7 +25,7 @@ import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEnvKey } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
 import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile } from './narrator.js';
-import { abuLine, abuAny, setAbu, abuOn } from './abu.js';
+import { abuLine, abuAny, setAbu, abuOn, resetAbu } from './abu.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
 import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
@@ -344,11 +344,11 @@ async function fetchOnline(r, n, lvl) {
 // ---------- flow ----------
 async function startGame() {
   if (S.narr && S.game !== 'night' && S.game !== 'mafia' && GAME_HOW[S.game]) speak(GAME_HOW[S.game]); // Mafia has its own recorded narrator
-  if (S.game === 'mafia') return MF.start();
+  if (S.game === 'mafia') { resetAbu(); return MF.start(); }
   if (S.game === 'conquest') { if (abuOn()) speak([abuLine('conquest'), S.narr ? GAME_HOW.conquest : '']); return CQ.start(); }
   if (isParty(S.game)) { if (abuOn()) speak([abuLine(S.game), S.narr ? GAME_HOW[S.game] : '']); return PG.start(); }
   if (!Object.keys(S.players).length && !confirm2()) return;
-  abuBoard = { leader: null, order: [], ri: -2 };
+  abuBoard = { leader: null, order: [], ri: -2 }; resetAbu();
   Object.values(S.players).forEach(p => p.score = 0);
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
   S.ri = -1; narrated = '';
@@ -410,7 +410,7 @@ const QUIET = new Set(['song', 'spell', 'buzz']);
 let abuBoard = { leader: null, order: [], ri: -2 }, timeRanOut = false, abuQ = 0;
 // a short reaction after the answer is shown: how the room did, sometimes with a drum roll first
 function abuReveal(type, res) {
-  if (!abuOn() || QUIET.has(type) || isArcade(type) || isLive(type) || Math.random() > .7) return;
+  if (!abuOn() || QUIET.has(type) || isArcade(type) || isLive(type) || Math.random() > .4) return;
   const r = Object.values(res).filter(x => !x.author), n = r.length, ok = r.filter(x => x.ok).length;
   let m = '';
   if (n >= 2 && ok === n) m = 'allRight';
