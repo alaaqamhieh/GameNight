@@ -375,12 +375,24 @@ export function createParty(ctx) {
     return head(verdict, sub) + `<section class="pgstage pgresult"><div class="pgreveal"><div><small>The secret word</small><b>${esc(r.word)}</b></div><div><small>${r.imps.length > 1 ? 'The imposters' : 'The imposter'}</small><b>${r.imps.map(pill).join(' ')}</b></div>${r.won === 'steal' || (r.guess !== null && r.out) ? `<div><small>Their guess</small><b>${esc(r.guess || 'no guess')}</b></div>` : ''}</div><div class="pgtallies">${tallies}</div>${board()}</section>` + ctrls(r.round >= r.of ? 'Final scores' : 'Next round');
   }
 
+  // who passes to whom: everyone around a circle, pages move clockwise after every step
+  function skRing(r, isDone) {
+    const n = r.order.length, R = 40, pos = i => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [50 + R * Math.cos(a), 50 + R * Math.sin(a), a]; };
+    const gap = Math.min(.42, Math.PI / n * .55), arcs = r.order.map((_, i) => {
+      const a0 = -Math.PI / 2 + i * 2 * Math.PI / n + gap, a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / n - gap;
+      const p = a => `${(50 + R * Math.cos(a)).toFixed(2)} ${(50 + R * Math.sin(a)).toFixed(2)}`;
+      return `<path d="M ${p(a0)} A ${R} ${R} 0 0 1 ${p(a1)}" marker-end="url(#skarr)"/>`;
+    }).join('');
+    const people = r.order.map((id, i) => { const [x, y] = pos(i), p = ps()[id] || { name: '?', av: '' }, ok = isDone(id);
+      return `<div class="skr-p ${ok ? 'ok' : ''}" style="left:${x}%;top:${y}%"><span class="av">${avi(p.av)}${ok ? `<b>${ic('check')}</b>` : ''}</span><small>${esc(p.name)}</small></div>`; }).join('');
+    return `<div class="skring"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="skarr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>${arcs}</svg>${people}<p class="skr-mid">Pages pass<br>this way${ic('rotate-cw')}</p></div>`;
+  }
   function tvSketch(r) {
     if (r.phase === 'end') return head('Game over') + endScreen();
-    if (r.phase === 'pick') return head('Pick a word to draw') + `<section class="pgstage"><p class="pgsub">Everyone chooses one of three words on their phone. Keep it secret!</p><div class="pgready">${r.order.map(id => { const ok = r.books[skBookOf(id, 0)].entries.length; return `<span class="${ok ? 'ok' : ''}">${pill(id)}${ok ? ic('check') : ''}</span>`; }).join('')}</div></section>` + ctrls('Start drawing');
+    if (r.phase === 'pick') return head('Pick a word to draw') + `<section class="pgstage"><p class="pgsub">Everyone chooses one of three words on their phone. Keep it secret! After each step, your page goes to the next person around the circle.</p>${skRing(r, id => r.books[skBookOf(id, 0)].entries.length)}</section>` + ctrls('Start drawing');
     if (r.phase === 'step') {
       const k = skKind(r.step);
-      return head(k === 'draw' ? (r.step === 0 ? 'Draw your word' : 'Draw what you read') : 'Guess the drawing', `Step ${r.step + 1} of ${r.T}`) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic(k === 'draw' ? 'paintbrush' : 'pencil-line')}</span><p class="pgsub">${k === 'draw' ? 'No letters or numbers. Just draw!' : 'Type what you think the drawing shows.'}</p><div class="pgready">${r.order.map(id => `<span class="${r.done[id] ? 'ok' : ''}">${pill(id)}${r.done[id] ? ic('check') : ''}</span>`).join('')}</div><div class="pgsteps">${Array.from({ length: r.T }, (_, i) => `<i class="${i < r.step ? 'd' : i === r.step ? 'n' : ''}">${ic(skKind(i) === 'draw' ? 'paintbrush' : 'pencil-line')}</i>`).join('')}</div></section>` + ctrls('Move on');
+      return head(k === 'draw' ? (r.step === 0 ? 'Draw your word' : 'Draw what you read') : 'Guess the drawing', `Step ${r.step + 1} of ${r.T}`) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic(k === 'draw' ? 'paintbrush' : 'pencil-line')}</span><p class="pgsub">${k === 'draw' ? 'No letters or numbers. Just draw!' : 'Type what you think the drawing shows.'}</p>${skRing(r, id => r.done[id])}<div class="pgsteps">${Array.from({ length: r.T }, (_, i) => `<i class="${i < r.step ? 'd' : i === r.step ? 'n' : ''}">${ic(skKind(i) === 'draw' ? 'paintbrush' : 'pencil-line')}</i>`).join('')}</div></section>` + ctrls('Move on');
     }
     const b = r.books[r.rb], shown = b.entries.slice(0, r.re + 1);
     const card = (e, i) => e.kind === 'word' ? `<div class="pgcard word"><small>${pill(b.owner)} started with</small><b>${esc(e.v)}</b></div>`
