@@ -1,3 +1,6 @@
 786 lines, 96 to record, voice US_Emma
 model ready in 8s (float32, 4 threads)
 ok   7.0s  audio/voice/9b505f3b0c64.mp3  Garden.
+ok  19.0s  audio/voice/0bcbeb8f1dfa.mp3  A piece of land where flowers or vegetables are grown.
+ok  13.8s  audio/voice/d4cef4a956fd.mp3  Grandma grows mint in her garden.
+ok   7.3s  audio/voice/517d31a296b3.mp3  Monkey.
