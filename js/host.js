@@ -18,6 +18,7 @@ import { LIVE, isLive, createLive, PAL } from './live-host.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
 import { MAP } from './world.js';
+import { mount as mountShow, sound as showSound } from './show.js';
 import { fx } from './fx.js';
 import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
@@ -1064,32 +1065,57 @@ function midnight(auto) {
   // the game pauses for the countdown and picks up again when it closes
   if (S.phase === 'conquest' && CQ.hold) { midHeld = CQ.hold(true); }
   if (auto && S.narr) speak(MIDNIGHT_LINES[0]);
-  const el = document.createElement('div'); el.className = 'midnight';
-  el.innerHTML = `<button class="icon close" aria-label="Close">×</button><p class="kicker" id="mlabel">Until midnight</p><div class="mclock" id="mclock">--:--:--</div><p class="lede" id="msub"></p>`;
+  const target = nextMidnight(), year = target.getFullYear();
+  const el = document.createElement('div'); el.className = 'midnight mid2';
+  el.innerHTML = `<div class="mid-in"><p class="mid-brand">${ic('circle-dot')}Midnight Rounds</p>
+    <p class="mid-label" id="mlabel">Countdown to ${year}</p>
+    <div class="mid-flip" id="mflip"></div>
+    <div class="mid-big" id="mbig" aria-live="off"></div>
+    <p class="mid-sub" id="msub"></p></div>
+    ${CITY_SVG}<button class="icon close" aria-label="Close">${ic('x')}</button>`;
   document.body.append(el);
-  let done = false;
-  const target = nextMidnight();
-  const year = target.getFullYear();
+  const show = mountShow(el, { rate: .5 });
+  let done = false, lastS = -1;
+  const flip = $('#mflip', el), big = $('#mbig', el), sub = $('#msub', el), label = $('#mlabel', el);
+  const digits = (n, l) => `<div class="mf-unit"><div class="mf-d">${[...String(n).padStart(2, '0')].map(c => `<b>${c}</b>`).join('')}</div><small>${l}</small></div>`;
   const tick = () => {
     if (!el.isConnected) return;
     const left = target - Date.now();
     if (left <= 0) {
-      if (!done) { done = true; el.classList.add('boom'); $('#mlabel', el).textContent = ''; $('#mclock', el).textContent = `Happy New Year ${year}!`; $('#msub', el).textContent = 'كل عام وأنتم بخير'; fx.confetti(15000); fx.finale(30000); if (S.narr) setTimeout(() => speak(MIDNIGHT_LINES[1]), 1200); fx.sound('final'); boomSounds(); el.insertAdjacentHTML('beforeend', `<p class="mfoot">${S.phase === 'conquest' ? 'The game carries on in a moment' : ''}</p>`); setTimeout(() => el.isConnected && closeMid(), 40000); }
+      if (!done) {
+        done = true; showSound.stopRiser(); el.classList.remove('last60', 'last10'); el.classList.add('boom');
+        label.textContent = 'Happy New Year'; big.textContent = String(year); sub.textContent = 'كل عام وأنتم بخير';
+        show.finale(60000); fx.confetti(20000);
+        if (S.narr) setTimeout(() => speak(MIDNIGHT_LINES[1]), 2500);
+        el.insertAdjacentHTML('beforeend', `<p class="mfoot">${S.phase === 'conquest' ? 'The game carries on in a moment' : ''}</p>`);
+        setTimeout(() => el.isConnected && closeMid(), 75000);
+      }
       return;
     }
     const s = Math.ceil(left / 1000);
-    $('#mclock', el).textContent = s <= 10 ? String(s) : [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':');
-    el.classList.toggle('final10', s <= 10);
-    if (s <= 10) fx.sound('tick');
-    setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    if (s !== lastS) {
+      lastS = s;
+      if (s > 60) {
+        flip.innerHTML = digits(Math.floor(s / 3600), 'hours') + '<span class="mf-c">:</span>' + digits(Math.floor(s / 60) % 60, 'minutes') + '<span class="mf-c">:</span>' + digits(s % 60, 'seconds');
+      } else {
+        // the last minute takes over the screen: one big number that grows as midnight nears
+        el.classList.add('last60'); el.classList.toggle('last10', s <= 10);
+        el.style.setProperty('--grow', String(1 + (60 - s) / 60 * .9));
+        big.textContent = String(s); big.classList.remove('beat'); void big.offsetWidth; big.classList.add('beat');
+        label.textContent = s <= 10 ? 'Everyone count down!' : 'Get ready';
+        sub.textContent = s <= 10 ? '' : `Seconds until ${year}`;
+        showSound.riser((60 - s) / 60);
+        if (s <= 10) { showSound.hit(1 + (10 - s) * .05); show.rate(0); } else { showSound.heart((60 - s) / 60); show.rate(.3); }
+      }
+    }
+    setTimeout(tick, Math.min(250, 1000 - (Date.now() % 1000) + 5));
   };
   tick();
-  const closeMid = () => { el.remove(); if (midHeld) { midHeld = false; CQ.hold(false); } };
+  const closeMid = () => { show.stop(); showSound.stopRiser(); el.remove(); if (midHeld) { midHeld = false; CQ.hold(false); } };
   $('.close', el).onclick = closeMid;
   net.send({ t: 'midnight', at: target.getTime() - Date.now() });
 }
-// a few booms and crackles under the finale
-function boomSounds() { for (let i = 0; i < 14; i++) setTimeout(() => fx.sound(i % 3 ? 'pop' : 'boom'), 400 + i * 900 + Math.random() * 500); }
+const CITY_SVG = `<svg class="mid-city" viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150V96h40V70h30v26h22V54h46v42h18V80h40V40h14V20h8v20h14v56h30V66h52v30h24V58h18V44h40v14h18v38h28V76h50v20h26V34h12V12h6v22h12v62h34V70h44v26h22V60h48v36h30V84h38V48h56v48h24V64h40v32h28V40h30v56h40V74h44v22h30V52h52v44h24V82h36v-18h32v32h26V58h44v38h40V90h46v60z"/><g class="win"><rect x="150" y="70" width="4" height="5"/><rect x="160" y="84" width="4" height="5"/><rect x="300" y="72" width="4" height="5"/><rect x="420" y="80" width="4" height="5"/><rect x="560" y="60" width="4" height="5"/><rect x="580" y="74" width="4" height="5"/><rect x="760" y="56" width="4" height="5"/><rect x="900" y="66" width="4" height="5"/><rect x="1010" y="78" width="4" height="5"/><rect x="1100" y="60" width="4" height="5"/><rect x="1300" y="66" width="4" height="5"/></g></svg>`;
 // at one minute to midnight the TV takes over by itself, once
 setInterval(() => {
   const left = nextMidnight() - Date.now(), key = String(nextMidnight().getTime());

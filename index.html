@@ -22,35 +22,19 @@
 <div id="app">
   <main class="landing">
     <div class="sky" aria-hidden="true"></div>
+    <section class="fanart" aria-label="Some of the games"><div class="fan" id="fan"></div></section>
     <section class="hero">
       <div class="phone-brand"><span class="mark"></span>Midnight Rounds</div>
-      <h1>Game night</h1>
+      <h1>Game Night</h1>
+      <p class="yr">New Year's Eve, 2026</p>
+      <p class="pitch">Party games, puzzles and big games on one TV. Everyone plays on their own phone, no app needed.</p>
       <form id="quickjoin" class="quickjoin" autocomplete="off">
         <input id="qcode" maxlength="4" placeholder="CODE" aria-label="Room code" autocapitalize="characters">
         <button class="btn big" type="submit">Join</button>
       </form>
-      <p class="hostline"><a href="?host" id="hostlink">Host a game</a></p>
+      <p class="hostline"><a href="?host" id="hostlink"><span data-ic="tv"></span>Host on this screen</a></p>
+      <p class="fanhint"><span data-ic="mouse-pointer-click"></span>Tap a card to flip through the games</p>
       <details class="credits"><summary>Credits</summary>Map shapes from Natural Earth. Word lists from SCOWL. Optional online trivia from Open Trivia DB (CC BY-SA 4.0). Street views from Google Street View or Panoramax contributors (CC BY-SA 4.0). Song previews courtesy of Apple Music. 360° viewer: Pannellum (MIT). Guess map: Leaflet (BSD) with © OpenStreetMap contributors. Narrator voices: Kokoro-82M via kokoro-js (Apache-2.0). Icons: Lucide (ISC).</details>
-    </section>
-    <section class="heroart" aria-hidden="true">
-      <svg viewBox="0 0 400 400" class="clockart">
-        <circle cx="200" cy="200" r="150" fill="#17150f"/>
-        <circle cx="200" cy="200" r="150" fill="none" stroke="#e9c46a" stroke-width="10"/>
-        <g stroke="#e9c46a" stroke-width="8" stroke-linecap="round">
-          <line x1="200" y1="62" x2="200" y2="86"/><line x1="338" y1="200" x2="314" y2="200"/><line x1="200" y1="338" x2="200" y2="314"/><line x1="62" y1="200" x2="86" y2="200"/>
-        </g>
-        <line x1="200" y1="200" x2="200" y2="96" stroke="#e9c46a" stroke-width="14" stroke-linecap="round"/>
-        <line x1="200" y1="200" x2="206" y2="122" stroke="#f6dd9b" stroke-width="10" stroke-linecap="round"/>
-        <circle cx="200" cy="200" r="14" fill="#e9c46a"/>
-        <g class="bits">
-          <rect x="40" y="40" width="22" height="10" rx="3" fill="#e9c46a" transform="rotate(25 51 45)"/>
-          <rect x="330" y="60" width="22" height="10" rx="3" fill="#d4a84b" transform="rotate(-30 341 65)"/>
-          <circle cx="360" cy="300" r="9" fill="#f3ead7"/>
-          <rect x="30" y="320" width="22" height="10" rx="3" fill="#f6dd9b" transform="rotate(60 41 325)"/>
-          <circle cx="80" cy="150" r="6" fill="#fff"/>
-          <path d="M320 360 l10 -18 l10 18z" fill="#e9c46a"/>
-        </g>
-      </svg>
     </section>
   </main>
 </div>

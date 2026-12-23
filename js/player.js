@@ -751,12 +751,20 @@ function vBoard() { const { rank, of } = rankOf(); app.innerHTML = frame(`<secti
 function vFinal() { const { rank } = rankOf(); app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Final</p><div class="rankbig">#${rank}</div><h2>${rank === 1 ? 'Champion!' : rank <= 3 ? 'On the podium!' : 'Great game!'}</h2><p class="muted">Happy New Year!</p></section>`); if (rank <= 3) fx.confetti(4000); }
 
 function midnightPhone(at) {
-  const target = Date.now() + at; $('.midnight')?.remove();
-  const el = document.createElement('div'); el.className = 'midnight phone-mid';
-  el.innerHTML = `<button class="icon close" aria-label="Close">×</button><p class="kicker">Until midnight</p><div class="mclock" id="mclock"></div>`;
-  document.body.append(el); $('.close', el).onclick = () => el.remove();
-  const tick = () => { if (!el.isConnected) return; const left = target - Date.now(); if (left <= 0) { $('#mclock', el).textContent = 'Happy New Year!'; el.classList.add('boom'); fx.confetti(10000); if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 300]); return; }
-    const s = Math.ceil(left / 1000); $('#mclock', el).textContent = s <= 60 ? s : [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); setTimeout(tick, 250); };
+  const target = Date.now() + at; $('.midnight')?.remove(); window.__midShow?.stop();
+  const el = document.createElement('div'); el.className = 'midnight phone-mid mid2';
+  el.innerHTML = `<div class="mid-in"><p class="mid-label" id="mlabel">Until midnight</p><div class="mclock" id="mclock"></div><button class="btn big" id="mhorn" hidden>${ic('megaphone')}Blow a horn</button></div><button class="icon close" aria-label="Close">${ic('x')}</button>`;
+  document.body.append(el);
+  let show = null;
+  $('.close', el).onclick = () => { show?.stop(); el.remove(); };
+  const tick = () => { if (!el.isConnected) return; const left = target - Date.now();
+    if (left <= 0) {
+      $('#mlabel', el).textContent = 'Happy New Year!'; $('#mclock', el).textContent = String(new Date(target + 1000).getFullYear()); el.classList.remove('last60'); el.classList.add('boom'); fx.confetti(10000);
+      if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 300]);
+      import('./show.js').then(m => { if (!el.isConnected) return; show = window.__midShow = m.mount(el, { rate: 2, sound: false }); show.finale(45000); const h = $('#mhorn', el); h.hidden = false; h.onclick = () => m.sound.horn(0); });
+      return; }
+    const s = Math.ceil(left / 1000); el.classList.toggle('last60', s <= 60);
+    $('#mclock', el).textContent = s <= 60 ? s : [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); setTimeout(tick, 250); };
   tick();
 }
 
