@@ -9,12 +9,12 @@ const MAP_CSS = `.cq-t{fill:var(--fc);stroke:#0b0b0f;stroke-width:1.3;stroke-lin
 .cq-rg .rim{fill:none;stroke:var(--rc);stroke-width:7;stroke-linejoin:round;opacity:.95}.cq-rg.held .rim{stroke:var(--hc);stroke-width:8}
 #cqsea .s1{stop-color:#163543}#cqsea .s2{stop-color:#081218}
 .cq-seas text{fill:#7fa7b8;font:italic 600 14px Georgia,serif;letter-spacing:.12em;text-anchor:middle;opacity:.55}
-.cq-lanes line{stroke:#e9c46a;stroke-width:2;stroke-dasharray:5 6;opacity:.7}.cq-ptr line{stroke:#f3ead7;stroke-width:1.5;opacity:.7}.cq-ptr circle{fill:#f3ead7}
+.cq-lanes line{stroke:#d9b25f;stroke-width:2;stroke-dasharray:5 6;opacity:.7}.cq-ptr line{stroke:#f3ead7;stroke-width:1.5;opacity:.7}.cq-ptr circle{fill:#f3ead7}
 .cq-tex{display:none}
-.cq-realms rect{fill:#0b0b0fcc;stroke:#e9c46a55}.cq-realms text{fill:#f3ead7;font:700 11px Arial,sans-serif}.cq-realms .hd{fill:#e9c46a;font-size:9px;letter-spacing:.1em}
+.cq-realms rect{fill:#0b0b0fcc;stroke:#d9b25f55}.cq-realms text{fill:#f3ead7;font:700 11px Arial,sans-serif}.cq-realms .hd{fill:#d9b25f;font-size:9px;letter-spacing:.1em}
 .cq-b circle{fill:#141210;stroke:var(--fc);stroke-width:3.4}.cq-b text{fill:#f3ead7;font:800 15px Arial,sans-serif;text-anchor:middle}
 .cq-names3 text{fill:#fff8e6;font:800 15px Arial,sans-serif;stroke:#0b0b0f;stroke-width:3.6px;stroke-linejoin:round;paint-order:stroke;letter-spacing:.02em}
-.cq-b .army{color:var(--fc)}.cq-b .cap{fill:#e9c46a;stroke:var(--cc);stroke-width:1.6}`;
+.cq-b .army{color:var(--fc)}.cq-b .cap{fill:#d9b25f;stroke:var(--cc);stroke-width:1.6}`;
 
 export function svgImage(svg, keepRealms) {
   const src = svg.replace(/&(?![a-zA-Z]+;|#\d+;)/g, '&amp;').replace(/<image [^>]*\/>/g, '').replace('<svg class="cq-map', `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${VIEW.split(' ')[2]}" height="${VIEW.split(' ')[3]}" class="cq-map`).replace('</defs>', `<style>${MAP_CSS}${keepRealms ? "" : ".cq-realms{display:none}"}</style></defs>`);
@@ -32,7 +32,7 @@ export async function winnerCard(q, fac) {
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 90; i++) { g.globalAlpha = Math.random() * .6 + .2; g.fillStyle = '#f6dd9b'; g.beginPath(); g.arc(Math.random() * W, Math.random() * 300, Math.random() * 1.8 + .4, 0, 7); g.fill(); }
   g.globalAlpha = 1; g.textAlign = 'center';
-  g.fillStyle = '#e9c46a'; g.font = '700 30px Arial, sans-serif'; g.fillText('MIDNIGHT CONQUEST', W / 2, 92);
+  g.fillStyle = '#d9b25f'; g.font = '700 30px Arial, sans-serif'; g.fillText('MIDNIGHT CONQUEST', W / 2, 92);
   const date = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
   g.fillStyle = '#f3ead7aa'; g.font = '500 26px Arial, sans-serif'; g.fillText(E.daily ? `Daily map · ${date}` : date, W / 2, 132);
   // the winner, or the allies who won together
@@ -51,7 +51,7 @@ export async function winnerCard(q, fac) {
     const im = await svgImage(mapSVG({ own: q.own, arm: q.arm, color, names: false, figs: false, caps: null, look: 'classic' }));
     const [, , vw, vh] = VIEW.split(' ').map(Number), mw = W - 80, mh = Math.min(780, mw * vh / vw), my = 340 + (780 - mh) / 2;
     g.save(); g.beginPath(); g.roundRect(40, my, mw, mh, 28); g.clip(); g.drawImage(im, 40, my, mw, mh); g.restore();
-    g.strokeStyle = '#e9c46a88'; g.lineWidth = 3; g.beginPath(); g.roundRect(40, my, mw, mh, 28); g.stroke();
+    g.strokeStyle = '#d9b25f88'; g.lineWidth = 3; g.beginPath(); g.roundRect(40, my, mw, mh, 28); g.stroke();
   } catch (e) { console.warn('map image failed', e); }
   // the standings
   let y = 1150; g.textAlign = 'left';
@@ -60,7 +60,7 @@ export async function winnerCard(q, fac) {
     const x = 80 + i * 320;
     g.fillStyle = f.color; g.beginPath(); g.arc(x + 14, y - 12, 13, 0, 7); g.fill();
     fit(g, f.name, 250, 34, 700, 'Arial, sans-serif'); g.fillStyle = '#f3ead7'; g.fillText(f.name, x + 38, y);
-    g.fillStyle = '#e9c46a'; g.font = '700 28px Arial, sans-serif'; g.fillText(`${r.stars} stars · ${r.terr} lands`, x + 38, y + 42);
+    g.fillStyle = '#d9b25f'; g.font = '700 28px Arial, sans-serif'; g.fillText(`${r.stars} stars · ${r.terr} lands`, x + 38, y + 42);
   });
   g.textAlign = 'center'; g.fillStyle = '#f3ead777'; g.font = '500 24px Arial, sans-serif'; g.fillText(`Midnight Rounds · round ${Math.min(q.round, q.cfg?.rounds || q.round)}`, W / 2, H - 50);
   return new Promise(ok => {

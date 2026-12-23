@@ -83,7 +83,7 @@ export const THEMES = {
     name: 'Masquerade Manor', era: 'a haunted masked ball', town: 'Ravencourt Manor', bad: 'The Phantoms',
     roles: { mafia: 'Phantom', doctor: 'Physician', detective: 'Investigator', citizen: 'Guest' },
     icons: { mafia: 'ghost', doctor: 'stethoscope', detective: 'search', citizen: 'venetian-mask' },
-    colors: { mafia: '#ff5c8a', doctor: '#5ed6c0', detective: '#a9b8ff', citizen: '#e9c46a' },
+    colors: { mafia: '#ff5c8a', doctor: '#5ed6c0', detective: '#a9b8ff', citizen: '#d9b25f' },
     paper: 'A letter sealed in black wax', out: 'is shown to the front gates, and the doors lock behind them',
     people: ['the Countess', 'the Butler', 'the Opera Singer', 'the Painter', 'the Duke', 'the Governess', 'the Fortune Teller', 'the Gardener', 'the Admiral', 'the Poet', 'the Heiress', 'the Chef', 'the Magician', 'the Professor', 'the Violinist', 'the Maid', 'the Explorer', 'the Clockmaker'],
     lines: {
