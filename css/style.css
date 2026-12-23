@@ -1883,7 +1883,7 @@ canvas.arc{width:min(100%,440px,calc((100dvh - 150px) * 360 / 540));aspect-ratio
 .howto2.sm .hscore{flex-direction:column;align-items:flex-start;font-size:14px;padding:10px 12px}
 
 /* All-at-once games: TV canvas and phone controllers */
-.livecv{display:block;width:100%;height:min(72vh,calc(100vw * 9 / 16));border-radius:18px;background:#0e0c13;border:1px solid var(--line)}
+.livecv{display:block;width:100%;height:min(calc(100vh - 210px),calc((100vw - 32px) * 9 / 16));border-radius:18px;background:#0e0c13;border:1px solid var(--line)}
 main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 .lhead{display:flex;align-items:center;gap:10px;font-size:18px}
 .lsw{width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
@@ -2065,3 +2065,11 @@ main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 .sgopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}
 .sgopt:last-child{border-bottom:0}.sgopt b{font-size:16px}.sgopt small{opacity:.65;font-size:13px}
 .sgopt:active{background:#ffffff14}
+
+/* analog stick with no action button: one big pad */
+.lstick.solo{grid-template-columns:1fr;justify-items:center}
+.lstick.solo .lpad.stick{width:min(86vw,58vh)}
+.lhint{text-align:center;color:#f3ead799;font-size:14px;margin:10px 0 0}
+.dm-stick{margin:auto auto 6px;width:120px;height:120px;border-radius:50%;background:#ffffff0b;border:1px solid var(--line);display:grid;place-items:center}
+.dm-knob{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6dd9b,#e9c46a 60%,#b8862f);transition:transform .35s}
+.dm-knob.on{transform:translateX(30px)}

@@ -5,7 +5,7 @@ export const HOW = {
   dash: 'Swipe up to jump over crates. Swipe down to duck under bats. Your longest run counts.',
   mini: 'A small crossword. Tap a square and type with the letter keys. Tap the same square again to switch between across and down. Solve it fast for the most points.',
   guard: 'Your goal is your part of the ring on the TV. Hold the left or right button to move your paddle and keep the ball out. You have three lives. The last one with lives left wins.',
-  bumper: 'Hold the arrows to drive your bumper car, and tap Boost to ram. Push everyone off the shrinking island. Five rounds.',
+  bumper: 'Drag the knob on your phone to drive your bumper car. The further you push, the faster you go. Push everyone off the shrinking island. Five rounds.',
   trails: 'Your light line keeps growing. Hold left or right to steer, and do not hit any line or the wall. Lines leave small gaps you can slip through. Five rounds.',
   tiles: 'Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.',
   flap: 'Tap to fly up and slip through the gaps. Your best run counts.',

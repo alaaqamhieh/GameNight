@@ -34,7 +34,7 @@ export const LIKE = {
   flap: 'Tap to flap and fly through the gaps. It gets faster.',
   dodge: 'Swipe between three lanes to dodge cars and grab coins.',
   guard: 'Like air hockey with a ring of goals. Keep the ball out of yours.',
-  bumper: 'Like bumper cars on a shrinking island. Push everyone else off.',
+  bumper: 'Like bumper cars on a shrinking island. Drag the knob to drive and push everyone else off.',
   trails: 'Like a snake game for everyone at once. Steer your line and don\'t crash into any line.'
 };
 
@@ -114,7 +114,7 @@ const SCRIPTS = {
 // ---------- the TV half of the all-at-once games ----------
 const LIVE_TV = {
   guard(c, t, held) { c.clearRect(0, 0, 200, 140); c.strokeStyle = '#ffffff22'; c.lineWidth = 2; c.beginPath(); c.arc(100, 70, 56, 0, 7); c.stroke(); const a = -Math.PI / 2 + Math.sin(t * 1.1) * .5; c.strokeStyle = '#e9c46a'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.arc(100, 70, 58, a - .3, a + .3); c.stroke(); c.strokeStyle = '#7fc8a9'; c.beginPath(); c.arc(100, 70, 58, Math.PI / 2 - .3 + Math.sin(t) * .4, Math.PI / 2 + .3 + Math.sin(t) * .4); c.stroke(); const bx = 100 + Math.sin(t * 2.1) * 40, by = 70 + Math.cos(t * 1.7) * 40; c.fillStyle = '#fff'; c.beginPath(); c.arc(bx, by, 5, 0, 7); c.fill(); return Math.sin(t * 1.1) > 0 ? 1 : -1; },
-  bumper(c, t) { c.clearRect(0, 0, 200, 140); const R = 58 - (t % 8) * 2; c.fillStyle = '#2b2540'; c.beginPath(); c.arc(100, 70, R, 0, 7); c.fill(); c.strokeStyle = '#e9c46a'; c.setLineDash([6, 4]); c.lineWidth = 2; c.stroke(); c.setLineDash([]); const k = (t % 4) / 4, x1 = 70 + k * 40, x2 = 130 + (k > .6 ? (k - .6) * 120 : 0); c.fillStyle = '#e9c46a'; c.beginPath(); c.arc(x1, 70, 9, 0, 7); c.fill(); c.fillStyle = '#ff6b6b'; c.beginPath(); c.arc(x2, 70, 9, 0, 7); c.fill(); return k < .6 ? 'right' : 'boost'; },
+  bumper(c, t) { c.clearRect(0, 0, 200, 140); const R = 58 - (t % 8) * 2; c.fillStyle = '#2b2540'; c.beginPath(); c.arc(100, 70, R, 0, 7); c.fill(); c.strokeStyle = '#e9c46a'; c.setLineDash([6, 4]); c.lineWidth = 2; c.stroke(); c.setLineDash([]); const k = (t % 4) / 4, x1 = 70 + k * 40, x2 = 130 + (k > .6 ? (k - .6) * 120 : 0); c.fillStyle = '#e9c46a'; c.beginPath(); c.arc(x1, 70, 9, 0, 7); c.fill(); c.fillStyle = '#ff6b6b'; c.beginPath(); c.arc(x2, 70, 9, 0, 7); c.fill(); return 'right'; },
   trails(c, t) { c.fillStyle = '#0b0b0f'; c.fillRect(0, 0, 200, 140); const pts = (off, col, dir) => { c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); for (let s = 0; s < Math.min(t % 6, 6) * 20; s++) { const u = s / 20; const x = 30 + u * 25 + off, y = 70 + Math.sin(u * 1.3 * dir) * 35 * dir; if (s % 37 > 33) { c.moveTo(x, y); continue; } s ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }; pts(0, '#e9c46a', 1); pts(10, '#7fc8a9', -1); return Math.cos((t % 6) * 1.3) > 0 ? 1 : -1; }
 };
 
@@ -163,9 +163,9 @@ export function mountDemo(type, el, { small = false } = {}) {
 
   if (live) {
     const c = root.querySelector('.dm-tv canvas').getContext('2d');
-    const btns = type === 'bumper' ? `<div class="dm-dpad"><b data-a="up">${ic('arrow-up')}</b><b data-a="left">${ic('arrow-left')}</b><b data-a="right">${ic('arrow-right')}</b><b data-a="down">${ic('arrow-down')}</b></div><b class="dm-boost" data-a="boost">Boost</b>`
+    const btns = type === 'bumper' ? `<div class="dm-stick"><b class="dm-knob" data-a="right"></b></div>`
       : `<div class="dm-lr"><b data-a="-1">${ic('arrow-left')}</b><b data-a="1">${ic('arrow-right')}</b></div>`;
-    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Hold a button to move your paddle' : type === 'bumper' ? 'Hold the arrows to drive, tap Boost to ram' : 'Hold left or right to steer'}</p>${btns}`;
+    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Hold a button to move your paddle' : type === 'bumper' ? 'Drag the knob to drive. Push further to go faster' : 'Hold left or right to steer'}</p>${btns}`;
     let t = 0, last = performance.now(), cur = null;
     const tick = async now => {
       if (!alive) return; t += (now - last) / 1000; last = now;

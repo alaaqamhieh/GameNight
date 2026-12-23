@@ -475,7 +475,7 @@ function liveUI(t) {
   const pad = G.ctl === 'slide' ? `<div class="lpad slide" id="lpad"><i class="lknob" id="lknob"></i><span>Slide left and right</span></div>`
     : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="${G.left || 'Turn left'}">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="${G.right || 'Turn right'}">${ic('arrow-right')}</button></div>`
     : G.ctl === 'arrows' ? `<div class="larrows"><div class="ldpad">${[['up', 0, -1, 'arrow-up'], ['left', -1, 0, 'arrow-left'], ['right', 1, 0, 'arrow-right'], ['down', 0, 1, 'arrow-down']].map(([k, x, y, icon]) => `<button class="lbtn ld-${k}" data-ax="${x}" data-ay="${y}" aria-label="Move ${k}">${ic(icon)}</button>`).join('')}</div><button class="lact" id="lact">${G.action}</button></div>`
-    : `<div class="lstick"><div class="lpad stick" id="lpad"><i class="lknob" id="lknob"></i></div><button class="lact" id="lact">${G.action}</button></div>`;
+    : `<div class="lstick ${G.action ? '' : 'solo'}"><div class="lpad stick" id="lpad"><i class="lknob" id="lknob"></i></div>${G.action ? `<button class="lact" id="lact">${G.action}</button>` : ''}</div>${G.action ? '' : '<p class="lhint">Drag the knob. The further you push, the faster you go.</p>'}`;
   return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p>${pad}`;
 }
 function liveStatus() { const l = $('#lline'); if (l) l.textContent = liveInfo().line; }
@@ -483,7 +483,7 @@ function liveWire(t) {
   liveStatus();
   // controls are rounded off and sent only when they change, at most about four times a second
   const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
-  const gapMs = G.ctl === 'slide' || G.ctl === 'stick' ? 260 : 90;
+  const gapMs = G.ctl === 'slide' ? 260 : G.ctl === 'stick' ? 120 : 90;
   const out = force => {
     const key = JSON.stringify(v); if (!force && key === sentKey) return;
     const wait = gapMs - (Date.now() - sentAt);
@@ -509,16 +509,19 @@ function liveWire(t) {
   }
   if (G.ctl === 'stick') {
     let cx = 0, cy = 0, rad = 1;
-    const centre = () => { const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; rad = r.width / 2 - 20; };
+    const centre = () => { const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; rad = Math.max(30, (r.width - (knob.offsetWidth || 0)) / 2 - 4); };
     const set = e => { let x = (e.clientX - cx) / rad, y = (e.clientY - cy) / rad; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
-      const mm = Math.hypot(x, y) < .25 ? 0 : 1, a = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * Math.PI / 4; // eight directions
-      v = [Math.round(Math.cos(a) * mm * 100) / 100, Math.round(Math.sin(a) * mm * 100) / 100, v[2]]; knob.style.transform = `translate(${x * rad}px,${y * rad}px)`; out(); };
+      // analog: any direction, and how far you push sets the speed (rounded so small wobbles don't send)
+      const mm = Math.hypot(x, y) < .15 ? 0 : 1;
+      v = [Math.round(x * mm * 10) / 10, Math.round(y * mm * 10) / 10, v[2]]; knob.style.transform = `translate(${x * rad}px,${y * rad}px)`; out(); };
     pad.onpointerdown = e => { e.preventDefault(); centre(); pad.setPointerCapture?.(e.pointerId); set(e); };
     pad.onpointermove = e => { if (pad.hasPointerCapture?.(e.pointerId) || e.buttons) set(e); };
     pad.onpointerup = pad.onpointercancel = () => { v = [0, 0, v[2]]; knob.style.transform = ''; out(true); };
     const act = $('#lact');
-    act.onpointerdown = e => { e.preventDefault(); act.classList.add('on'); v = [v[0], v[1], 1]; out(true); navigator.vibrate?.(15); };
-    act.onpointerup = act.onpointercancel = act.onpointerleave = () => { act.classList.remove('on'); if (v[2]) { v = [v[0], v[1], 0]; out(true); } };
+    if (act) {
+      act.onpointerdown = e => { e.preventDefault(); act.classList.add('on'); v = [v[0], v[1], 1]; out(true); navigator.vibrate?.(15); };
+      act.onpointerup = act.onpointercancel = act.onpointerleave = () => { act.classList.remove('on'); if (v[2]) { v = [v[0], v[1], 0]; out(true); } };
+    }
   }
 }
 
