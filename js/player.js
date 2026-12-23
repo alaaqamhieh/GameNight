@@ -18,6 +18,7 @@ import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
 import { vParty, partyKey, partyClock } from './party-phone.js';
 import { vConquest, conquestKey, conquestClock, conquestMission } from './conquest-phone.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
+import { songPick } from './song-pick.js';
 
 const app = $('#app');
 const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get('p') || '') : '');
@@ -185,7 +186,7 @@ function vQ() {
       : `<p class="pq center">${esc(q.prompt)}</p><button class="buzzer" id="buzzer" aria-label="Buzz">BUZZ</button>`;
   }
   if (t === 'clues' || t === 'song') body = `${t === 'song' ? `<p class="kicker center">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div><p class="muted center small">Listen to the TV. Guess as many times as you like.</p>` : '<p class="kicker">What am I?</p><ol class="phints" id="phints"></ol>'}
-    <form id="gf" class="numform"><input id="guess" autocomplete="off" autocapitalize="off" placeholder="${t === 'song' ? 'Song title' : 'Your guess'}" maxlength="60" aria-label="Your guess"><p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
+    <form id="gf" class="numform ${t === 'song' ? 'sgform' : ''}"><input id="guess" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t === 'song' ? 'Type a song or an artist' : 'Your guess'}" maxlength="60" aria-label="Your guess">${t === 'song' ? '<div class="sglist" id="gsug" hidden></div>' : ''}<p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
   if (t === 'culture') body = `<ol class="phints" id="phints"></ol>${mapWrap()}`;
   if (t === 'street') body = `<div class="svfull" id="svfull">
       <div id="pwalk" class="svview"></div>
@@ -219,9 +220,10 @@ function vQ() {
   if (t === 'street') streetPin(answer, q);
   if (t === 'clues' || t === 'song') {
     const ans = unhide(q.k);
+    const sp = t === 'song' && $('#gsug') ? songPick($('#guess'), $('#gsug'), q.own, title => { $('#guess').value = title; $('#gf').requestSubmit(); }) : null;
     $('#gf').onsubmit = e => { e.preventDefault(); const g = $('#guess').value.trim(); if (!g) return;
       if (matches(g, ans)) { answer({ ok: true }, `You got it: ${ans[0]}`); fx.burst(); }
-      else { $('#gmsg2').textContent = 'Not it. Keep guessing!'; $('#guess').value = ''; $('#guess').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); } };
+      else { $('#gmsg2').textContent = 'Not it. Keep guessing!'; $('#guess').value = ''; sp?.clear(); $('#guess').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); } };
   }
   if (t === 'street' && $('#pwalk')) streetWire(q);
   updateStage();

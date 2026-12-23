@@ -2057,3 +2057,11 @@ main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 .tt-list{margin:10px auto;width:fit-content;max-width:100%;text-align:left;padding-left:1.4em;display:flex;flex-direction:column;gap:12px;font-family:var(--disp);font-size:clamp(24px,2.8vw,46px);line-height:1.15}
 .tt-list li.lie{color:#f4a261;text-decoration:line-through;text-decoration-thickness:3px}.tt-list li.true{opacity:.55}
 .pname.tt{text-align:left;justify-content:flex-start}
+
+/* Guess the Song: pick list that drops down as you type */
+.sgform{position:relative}
+.sglist{position:absolute;left:0;right:0;bottom:calc(100% + 8px);flex-direction:column-reverse;z-index:20;display:flex;max-height:46vh;overflow:auto;background:#1b1914;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #0009}
+.sglist[hidden]{display:none}
+.sgopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}
+.sgopt:last-child{border-bottom:0}.sgopt b{font-size:16px}.sgopt small{opacity:.65;font-size:13px}
+.sgopt:active{background:#ffffff14}
