@@ -390,7 +390,7 @@ function nextQ() {
     buzz: () => ({ prompt: Q.prompt }),
     clues: () => ({ k: hide(Q.answers), stage: 0, shown: Q.clues.slice(0, 1), stages: 5 }),
     culture: () => ({ stage: 0, shown: Q.hints.slice(0, 1), stages: 5 }),
-    song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev) }),
+    song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev), own: (custom().song || []).slice(0, 200).map(x => [String(x[0] || ''), String(x[1] || '')]) }),
     street: () => Q.g ? { g: 1, pano: Q.pano, head: Q.head, gk: Q.gk } : { id: Q.id, col: Q.col, sd: Q.sd, pano: Q.pano, az: Q.az }
   }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1, rounds: Q.rounds || 0 } : {});
   S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
