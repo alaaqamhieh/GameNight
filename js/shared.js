@@ -12,7 +12,7 @@ export const unhide = s => JSON.parse(decodeURIComponent(escape(atob(s.split('')
 export const decodeHTML = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
 
 export { PICK as AVATARS } from './icons.js';
-export const TEAM_COLORS = ['#e07a5f', '#e9c46a', '#7fb8a4', '#b7a3e0', '#e7a6b8', '#9cc98a'];
+export const TEAM_COLORS = ['#e07a5f', '#d9b25f', '#7fb8a4', '#b7a3e0', '#e7a6b8', '#9cc98a'];
 export const TEAM_NAMES = ['Fireworks', 'Confetti', 'Sparklers', 'Glitter', 'Party Hats', 'Noisemakers'];
 
 export const ROUNDS = {

@@ -155,7 +155,7 @@ function vIntro() {
     ${like ? `<p class="i2-like sm">${esc(like)}</p>` : `<p>${esc(r.blurb)}</p>`}
     ${practice ? `<div class="practice"><p class="kicker">Practice run, it doesn't count</p><canvas id="parc" class="arc" aria-label="Practice ${esc(r.name)}"></canvas></div>` : like ? `<div class="i2-demo sm" id="pdemo"></div>` : ''}
     ${HOWTO[r.type] ? howHTML(r.type, true) : r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}</section>`, 'tint-' + r.type);
-  if (practice) { const pal = S.pal || ['#e9c46a'], idx = S.players.findIndex(p => p.id === me.pid); arcGame = mountArcade(r.type, $('#parc'), { seed: 99, color: pal[Math.max(0, idx) % pal.length] }); }
+  if (practice) { const pal = S.pal || ['#d9b25f'], idx = S.players.findIndex(p => p.id === me.pid); arcGame = mountArcade(r.type, $('#parc'), { seed: 99, color: pal[Math.max(0, idx) % pal.length] }); }
   else if (like) pDemoStop = mountDemo(r.type, $('#pdemo'), { small: true });
 }
 function vLocked() {
@@ -422,7 +422,7 @@ function trailUI(q) {
   return `<p class="kicker center">${esc(q.clue)}</p>
     <p class="tr-count">${T.found.length} of ${T.words.length} words${spFound ? ` · ${ic('star')} theme word found` : ''}</p>
     <div class="tr-cur ${T.sel.length ? '' : 'msg'}" id="trcur">${T.sel.length ? esc(T.sel.map(i => q.grid[i]).join('')) : esc(T.msg || (T.done ? 'All found! Eyes on the TV.' : 'Drag across letters, or tap them one by one'))}</div>
-    <div class="trg ph" id="trg"><svg viewBox="0 0 360 480" aria-hidden="true"><defs><marker id="trarrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.2" markerHeight="2.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e9c46a"/></marker></defs>${lines}</svg>${[...q.grid].map((ch, i) => `<button class="${own[i] || ''} ${T.sel.includes(i) ? 'on' : ''} ${hint.has(i) ? 'hint' : ''}" data-i="${i}" ${own[i] || T.done ? 'disabled' : ''}>${ch}</button>`).join('')}</div>
+    <div class="trg ph" id="trg"><svg viewBox="0 0 360 480" aria-hidden="true"><defs><marker id="trarrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.2" markerHeight="2.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9b25f"/></marker></defs>${lines}</svg>${[...q.grid].map((ch, i) => `<button class="${own[i] || ''} ${T.sel.includes(i) ? 'on' : ''} ${hint.has(i) ? 'hint' : ''}" data-i="${i}" ${own[i] || T.done ? 'disabled' : ''}>${ch}</button>`).join('')}</div>
     ${T.done ? '' : `<div class="row gap"><button class="btn ghost" id="trhint" ${T.hints.length >= 3 ? 'disabled' : ''}>${ic('lightbulb')}Hint (${3 - T.hints.length} left)</button><button class="btn ghost" id="trclr" ${T.sel.length ? '' : 'disabled'}>Clear</button><button class="btn full" id="trok" ${T.sel.length >= 3 ? '' : 'disabled'}>Check</button></div>`}`;
 }
 function trailWire(q) {
@@ -463,7 +463,7 @@ function trailWire(q) {
 
 // ---------- all-at-once games: the phone is a controller ----------
 function liveInfo() {
-  const L = S.live || {}, col = L.color?.[me.pid] || '#e9c46a';
+  const L = S.live || {}, col = L.color?.[me.pid] || '#d9b25f';
   let line = 'Watch the TV and steer here';
   if (L.type === 'guard' && L.lives) line = L.lives[me.pid] > 0 ? `${L.lives[me.pid]} ${L.lives[me.pid] === 1 ? 'life' : 'lives'} left` : "You're out. Cheer the others on!";
   if (L.rounds && LIVE[L.type]?.rounds && L.round) line = `Round ${L.round} of ${L.rounds} · watch the TV`;
@@ -540,7 +540,7 @@ function arcadeWire(t) {
   const better = v => A.best == null || (lower ? v < A.best : v > A.best);
   arcGame?.stop();
   const ghosty = ['dash', 'dodge'].includes(t);
-  const pal = S.pal || ['#e9c46a'], myIdx = S.players.findIndex(p => p.id === me.pid), color = pal[Math.max(0, myIdx) % pal.length];
+  const pal = S.pal || ['#d9b25f'], myIdx = S.players.findIndex(p => p.id === me.pid), color = pal[Math.max(0, myIdx) % pal.length];
   // a clock on the phone: time left; when time is up, a run already going keeps going
   clearInterval(local.arcClock); local.arcClock = setInterval(() => { const el = $('#arcclock'); if (!el) return clearInterval(local.arcClock);
     if (S?.q?.over && !local.overAt) local.overAt = Date.now();

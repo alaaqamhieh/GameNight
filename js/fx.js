@@ -90,7 +90,7 @@ const SOUNDS = {
 };
 
 let canvas, parts = [], raf = 0, until = 0;
-const COLORS = ['#f6dd9b', '#e9c46a', '#d4a84b', '#f3ead7', '#fff4d6', '#c99a3e'];
+const COLORS = ['#f6dd9b', '#d9b25f', '#d4a84b', '#f3ead7', '#fff4d6', '#c99a3e'];
 function ensure() {
   if (canvas) return;
   canvas = document.createElement('canvas'); canvas.className = 'confetti';

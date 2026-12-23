@@ -13,7 +13,7 @@ export const PARTY = {
   hum: { name: 'Hum It', icon: 'music', blurb: 'Hum the song, they guess', min: 2, teams: true }
 };
 export const isParty = g => !!PARTY[g];
-export const PALETTE = ['#141210', '#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#3a86ff', '#8338ec', '#8d5524', '#ffffff'];
+export const PALETTE = ['#141210', '#e63946', '#f4a261', '#d9b25f', '#2a9d8f', '#3a86ff', '#8338ec', '#8d5524', '#ffffff'];
 
 export function partyDefaults() {
   return {
@@ -433,7 +433,7 @@ export function drawStrokes(cv, strokes, ms = 0) {
     for (let i = 2; i < Math.min(p.length, n * 2) - 2; i += 2) { const mx = (p[i] + p[i + 2]) / 2, my = (p[i + 1] + p[i + 3]) / 2; g.quadraticCurveTo(p[i] * k, p[i + 1] * k, mx * k, my * k); }
     const e = Math.min(p.length, n * 2) - 2; g.lineTo(p[e] * k, p[e + 1] * k); g.stroke();
   };
-  if (!ms || !total) { strokes.forEach(s => s.p.length && dot(s, s.p.length / 2)); if (!total) { g.fillStyle = '#9a8f7a'; g.font = `${28 * k}px Inter, sans-serif`; g.textAlign = 'center'; g.fillText('(nothing drawn)', W / 2, H / 2); } return; }
+  if (!ms || !total) { strokes.forEach(s => s.p.length && dot(s, s.p.length / 2)); if (!total) { g.fillStyle = '#9a8f7a'; g.font = `${28 * k}px Schibsted Grotesk, sans-serif`; g.textAlign = 'center'; g.fillText('(nothing drawn)', W / 2, H / 2); } return; }
   const t0 = performance.now(), id = cv.dataset.anim = Math.random();
   const frame = () => {
     if (cv.dataset.anim != id || !cv.isConnected) return;

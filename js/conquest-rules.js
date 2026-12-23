@@ -10,7 +10,7 @@ export const MIXED_SET = 10;       // one of each
 export const MAX_CARDS = 5;        // at 5 you must trade before placing
 export const NEUTRAL = 'wild';
 export const NEUTRAL_COLOR = '#6f6a5e';
-export const FACTION_COLORS = ['#e07a5f', '#e9c46a', '#7fb8a4', '#b7a3e0', '#e7a6b8', '#9cc98a'];
+export const FACTION_COLORS = ['#e07a5f', '#d9b25f', '#7fb8a4', '#b7a3e0', '#e7a6b8', '#9cc98a'];
 // extra armies each side places at the start, by number of sides (territories already hold 1 each)
 const DEPLOY = { 2: 13, 3: 12, 4: 9, 5: 7, 6: 6 };
 

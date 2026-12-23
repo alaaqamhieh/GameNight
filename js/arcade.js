@@ -10,7 +10,7 @@ export const ARCADE = {
   dodge: { name: 'Lane Dodge', how: 'Tap left or right, or swipe, to change lanes. Dodge the falling rocks and grab the coins.', unit: 'pts' }
 };
 export const isArcade = t => !!ARCADE[t];
-const W = 360, H = 540, GOLD = '#e9c46a', CREAM = '#f3ead7', TEAL = '#7fc8a9', RED = '#ff6b6b', NIGHT = '#0f0d14', PLUM = '#8f7bd6';
+const W = 360, H = 540, GOLD = '#d9b25f', CREAM = '#f3ead7', TEAL = '#7fc8a9', RED = '#ff6b6b', NIGHT = '#0f0d14', PLUM = '#8f7bd6';
 // a seeded random source, so every player gets the same course
 let RNG = Math.random;
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -71,7 +71,7 @@ const GAMES = {
         if (!over) { c.fillStyle = col(blocks.length); c.fillRect(cur.x, yOf(blocks.length), cur.w, BH - 2); }
         chunks.forEach(k => { c.fillStyle = '#ffffff55'; c.fillRect(k.x, k.y, k.w, BH - 2); });
         c.restore();
-        if (perfect > 1) { c.fillStyle = TEAL; c.font = '700 16px Inter,system-ui'; c.textAlign = 'center'; c.fillText(`Perfect x${perfect}`, W / 2, 120); }
+        if (perfect > 1) { c.fillStyle = TEAL; c.font = '700 16px Schibsted Grotesk,system-ui'; c.textAlign = 'center'; c.fillText(`Perfect x${perfect}`, W / 2, 120); }
       },
       get score() { return score; }, get over() { return over; }
     };
@@ -110,9 +110,9 @@ const GAMES = {
           if (o.bat) { c.fillStyle = PLUM; c.beginPath(); const fl = Math.sin(t * 18) * 6; c.moveTo(o.x, o.y + 10); c.lineTo(o.x + 12, o.y + fl); c.lineTo(o.x + 17, o.y + 10); c.lineTo(o.x + 22, o.y + fl); c.lineTo(o.x + 34, o.y + 10); c.lineTo(o.x + 17, o.y + 20); c.fill(); }
           else { c.fillStyle = '#9b6b3d'; c.fillRect(o.x, o.y, o.w, o.h); c.strokeStyle = '#6b4526'; c.lineWidth = 2; c.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2); c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(o.x + o.w, o.y + o.h); c.stroke(); }
         });
-        for (const gh of X.ghosts || []) { const gx = PX + (gh.v[0] - dist); if (gx < -40 || gx > W + 40) continue; c.globalAlpha = .3; buddy(c, gx, gh.v[1], 32, 44, gh.color); c.globalAlpha = .55; c.fillStyle = gh.color; c.font = '600 11px Inter,system-ui'; c.textAlign = 'center'; c.fillText(gh.name, gx + 16, gh.v[1] - 8); c.globalAlpha = 1; }
+        for (const gh of X.ghosts || []) { const gx = PX + (gh.v[0] - dist); if (gx < -40 || gx > W + 40) continue; c.globalAlpha = .3; buddy(c, gx, gh.v[1], 32, 44, gh.color); c.globalAlpha = .55; c.fillStyle = gh.color; c.font = '600 11px Schibsted Grotesk,system-ui'; c.textAlign = 'center'; c.fillText(gh.name, gx + 16, gh.v[1] - 8); c.globalAlpha = 1; }
         buddy(c, PX, p.y, 32, p.h, X.color);
-        if (!over && dist < 500) { c.fillStyle = '#ffffff88'; c.font = '600 14px Inter,system-ui'; c.textAlign = 'center'; c.fillText('Swipe up to jump  ·  Swipe down to duck', W / 2, 40); }
+        if (!over && dist < 500) { c.fillStyle = '#ffffff88'; c.font = '600 14px Schibsted Grotesk,system-ui'; c.textAlign = 'center'; c.fillText('Swipe up to jump  ·  Swipe down to duck', W / 2, 40); }
       },
       get pos() { return over ? null : [Math.round(dist), Math.round(p.y)]; },
       get score() { return Math.floor(dist / 10); }, get over() { return over; }
@@ -169,16 +169,16 @@ const GAMES = {
           const GAP = p.gap;
           for (const [y, h] of [[0, p.g], [p.g + GAP, H - 30 - p.g - GAP]]) { const g = c.createLinearGradient(p.x, 0, p.x + PW, 0); g.addColorStop(0, '#3a3150'); g.addColorStop(1, '#241e33'); c.fillStyle = g; c.fillRect(p.x, y, PW, h); }
           c.fillStyle = GOLD; c.fillRect(p.x - 4, p.g - 10, PW + 8, 10); c.fillRect(p.x - 4, p.g + GAP, PW + 8, 10);
-          c.fillStyle = '#e9c46a44'; c.beginPath(); c.arc(p.x + PW / 2, p.g - 18, 14, 0, 7); c.arc(p.x + PW / 2, p.g + GAP + 18, 14, 0, 7); c.fill();
+          c.fillStyle = '#d9b25f44'; c.beginPath(); c.arc(p.x + PW / 2, p.g - 18, 14, 0, 7); c.arc(p.x + PW / 2, p.g + GAP + 18, 14, 0, 7); c.fill();
         });
         c.fillStyle = '#231f2e'; c.fillRect(0, H - 30, W, 30); c.fillStyle = GOLD; c.fillRect(0, H - 30, W, 2);
-        for (const gh of X.ghosts || []) { const gx = BX + (gh.v[0] - dist); if (gx < -30 || gx > W + 30) continue; c.globalAlpha = .32; c.fillStyle = gh.color; c.beginPath(); c.arc(gx, gh.v[1], 14, 0, 7); c.fill(); c.globalAlpha = .55; c.font = '600 11px Inter,system-ui'; c.textAlign = 'center'; c.fillText(gh.name, gx, gh.v[1] - 20); c.globalAlpha = 1; }
+        for (const gh of X.ghosts || []) { const gx = BX + (gh.v[0] - dist); if (gx < -30 || gx > W + 30) continue; c.globalAlpha = .32; c.fillStyle = gh.color; c.beginPath(); c.arc(gx, gh.v[1], 14, 0, 7); c.fill(); c.globalAlpha = .55; c.font = '600 11px Schibsted Grotesk,system-ui'; c.textAlign = 'center'; c.fillText(gh.name, gx, gh.v[1] - 20); c.globalAlpha = 1; }
         c.save(); c.translate(BX, b.y); c.rotate(Math.max(-.5, Math.min(.9, b.vy / 700)));
         c.fillStyle = X.color || GOLD; c.beginPath(); c.arc(0, 0, 15, 0, 7); c.fill();
         c.fillStyle = CREAM; c.beginPath(); c.ellipse(-6, 4 + Math.sin(t * 20) * 3, 9, 5, -.4, 0, 7); c.fill();
         c.fillStyle = '#16130d'; c.beginPath(); c.arc(6, -4, 3, 0, 7); c.fill(); c.fillStyle = '#f08a4b'; c.beginPath(); c.moveTo(13, 0); c.lineTo(21, 3); c.lineTo(13, 6); c.fill();
         c.restore();
-        if (!started && !over) { c.fillStyle = CREAM; c.font = '600 16px Inter,system-ui'; c.textAlign = 'center'; c.fillText('Tap to fly', W / 2, H / 2 + 60); }
+        if (!started && !over) { c.fillStyle = CREAM; c.font = '600 16px Schibsted Grotesk,system-ui'; c.textAlign = 'center'; c.fillText('Tap to fly', W / 2, H / 2 + 60); }
       },
       get pos() { return started && !over ? [Math.round(dist), Math.round(b.y)] : null; },
       get score() { return score; }, get over() { return over; }
@@ -203,9 +203,9 @@ const GAMES = {
       draw(c) {
         c.fillStyle = st === 'go' ? GOLD : st === 'wait' ? '#2a1420' : NIGHT; c.fillRect(0, 0, W, H);
         c.textAlign = 'center'; c.fillStyle = st === 'go' ? '#16130d' : CREAM;
-        c.font = `800 ${st === 'go' ? 56 : 30}px Inter,system-ui`;
+        c.font = `800 ${st === 'go' ? 56 : 30}px Schibsted Grotesk,system-ui`;
         c.fillText(st === 'go' ? 'TAP!' : st === 'wait' ? 'Wait for gold' : st === 'done' ? `Average ${avg()} ms` : st === 'show' ? msg : '', W / 2, H / 2);
-        c.font = '600 15px Inter,system-ui'; c.fillStyle = st === 'go' ? '#16130d' : '#f3ead799';
+        c.font = '600 15px Schibsted Grotesk,system-ui'; c.fillStyle = st === 'go' ? '#16130d' : '#f3ead799';
         c.fillText(`Flash ${Math.min(N, times.length + (st === 'show' || st === 'done' ? 0 : 1))} of ${N}`, W / 2, H / 2 + 40);
         times.forEach((ms, i) => { c.fillStyle = ms >= 600 ? RED : TEAL; c.fillRect(W / 2 - 100 + i * 42, H - 70, 32, 6); });
       },
@@ -273,7 +273,7 @@ export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed 
     const X = { color, ghosts: state === 'play' ? ghosts() : [] }, open = canStart();
     if (state === 'intro') { g.draw(c, t, X); veil(c, open ? 'Tap to start' : "Time's up", open ? ARCADE[kind].how : 'Watch the TV for the results'); }
     else { g.draw(c, t, X); if (state === 'over') { const b = best(); veil(c, `${g.score} ${ARCADE[kind].unit}`, `${b !== null ? `Your best: ${b} ${ARCADE[kind].unit}. ` : ''}${open ? 'Tap to play again' : "Time's up, so that was your last run."}`); } }
-    if (kind !== 'reflex' && state === 'play') { c.fillStyle = kind === 'tiles' ? '#16130d' : CREAM; c.font = '800 30px Inter,system-ui'; c.textAlign = 'center'; c.fillText(g.score, W / 2, 46); }
+    if (kind !== 'reflex' && state === 'play') { c.fillStyle = kind === 'tiles' ? '#16130d' : CREAM; c.font = '800 30px Schibsted Grotesk,system-ui'; c.textAlign = 'center'; c.fillText(g.score, W / 2, 46); }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
@@ -282,8 +282,8 @@ export function mountArcade(kind, cv, { onScore, onEnd, best = () => null, seed 
 }
 function veil(c, big, small) {
   c.fillStyle = '#0b0b0fcc'; c.fillRect(0, 0, W, H);
-  c.fillStyle = GOLD; c.textAlign = 'center'; c.font = '800 34px Inter,system-ui'; c.fillText(big, W / 2, H / 2 - 30);
-  c.fillStyle = CREAM; c.font = '500 15px Inter,system-ui';
+  c.fillStyle = GOLD; c.textAlign = 'center'; c.font = '800 34px Schibsted Grotesk,system-ui'; c.fillText(big, W / 2, H / 2 - 30);
+  c.fillStyle = CREAM; c.font = '500 15px Schibsted Grotesk,system-ui';
   const words = small.split(' '); let line = '', y = H / 2 + 10;
   for (const w of words) { if (c.measureText(line + w).width > W - 60) { c.fillText(line, W / 2, y); line = ''; y += 22; } line += w + ' '; }
   c.fillText(line, W / 2, y);

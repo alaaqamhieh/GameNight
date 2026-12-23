@@ -8,7 +8,7 @@ export const LIVE = {
   trails: { name: 'Light Trails', ctl: 'turn', rounds: true }
 };
 export const isLive = t => !!LIVE[t];
-export const PAL = ['#e9c46a', '#7fc8a9', '#ff6b6b', '#9fd3ff', '#b388ff', '#f08a4b', '#f78fb3', '#c3e88d', '#4fd1c5', '#ffd166', '#80cbc4', '#e7a3ff'];
+export const PAL = ['#d9b25f', '#7fc8a9', '#ff6b6b', '#9fd3ff', '#b388ff', '#f08a4b', '#f78fb3', '#c3e88d', '#4fd1c5', '#ffd166', '#80cbc4', '#e7a3ff'];
 const W = 1600, H = 900, CX = 800, CY = 450, TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
@@ -213,10 +213,10 @@ export function createLive(ctx) {
     c.setTransform(k, 0, 0, k, (pw - W * k) / 2, (ph - H * k) / 2);
     DRAW[G.type](c, G);
     c.textAlign = 'center';
-    if (G.count > 0) { c.fillStyle = '#0b0b0fb0'; c.fillRect(0, 0, W, H); c.fillStyle = '#e9c46a'; c.font = '800 220px Inter,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Inter,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160); }
-    else if (G.bannerT > 0) { c.globalAlpha = Math.min(1, G.bannerT * 2); c.fillStyle = '#0b0b0fcc'; c.fillRect(CX - 470, 30, 940, 76); c.fillStyle = '#e9c46a'; c.font = '800 42px Inter,system-ui'; c.fillText(G.banner, CX, 82); c.globalAlpha = 1; }
+    if (G.count > 0) { c.fillStyle = '#0b0b0fb0'; c.fillRect(0, 0, W, H); c.fillStyle = '#d9b25f'; c.font = '800 220px Schibsted Grotesk,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160); }
+    else if (G.bannerT > 0) { c.globalAlpha = Math.min(1, G.bannerT * 2); c.fillStyle = '#0b0b0fcc'; c.fillRect(CX - 470, 30, 940, 76); c.fillStyle = '#d9b25f'; c.font = '800 42px Schibsted Grotesk,system-ui'; c.fillText(G.banner, CX, 82); c.globalAlpha = 1; }
   }
-  const label = (c, text, x, y, col, size = 24) => { c.font = `700 ${size}px Inter,system-ui`; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#0b0b0f'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); };
+  const label = (c, text, x, y, col, size = 24) => { c.font = `700 ${size}px Schibsted Grotesk,system-ui`; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#0b0b0f'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); };
   const DRAW = {
     guard(c, g) {
       c.fillStyle = '#ffffff06'; c.beginPath(); c.arc(CX, CY, GR, 0, TAU); c.fill();
@@ -228,11 +228,11 @@ export function createLive(ctx) {
         label(c, nameOf(id), lx, ly, out ? '#ffffff55' : col, 26);
         if (!out) for (let i = 0; i < g.lives[id]; i++) { c.fillStyle = col; c.beginPath(); c.arc(lx - (g.lives[id] - 1) * 10 + i * 20, ly + 18, 6, 0, TAU); c.fill(); }
       });
-      for (const b of g.balls) { c.fillStyle = b.wait > 0 ? '#ffffff55' : '#fff'; c.shadowColor = '#e9c46a'; c.shadowBlur = 24; c.beginPath(); c.arc(b.x, b.y, BR, 0, TAU); c.fill(); c.shadowBlur = 0; }
+      for (const b of g.balls) { c.fillStyle = b.wait > 0 ? '#ffffff55' : '#fff'; c.shadowColor = '#d9b25f'; c.shadowBlur = 24; c.beginPath(); c.arc(b.x, b.y, BR, 0, TAU); c.fill(); c.shadowBlur = 0; }
     },
     bumper(c, g) {
       const R = g.R; const gr = c.createRadialGradient(CX, CY, 20, CX, CY, R); gr.addColorStop(0, '#2b2540'); gr.addColorStop(1, '#1b1730'); c.fillStyle = gr; c.beginPath(); c.arc(CX, CY, R, 0, TAU); c.fill();
-      c.strokeStyle = '#e9c46a'; c.lineWidth = 6; c.setLineDash([22, 14]); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#d9b25f'; c.lineWidth = 6; c.setLineDash([22, 14]); c.stroke(); c.setLineDash([]);
       for (const [id, car] of Object.entries(g.cars)) {
         const col = g.color[id], s = car.alive ? 1 : Math.max(0, 1 - car.fall * 1.5); if (s <= 0) continue;
         c.save(); c.translate(car.x, car.y); c.scale(s, s); c.globalAlpha = car.alive ? 1 : s;
@@ -242,8 +242,8 @@ export function createLive(ctx) {
         c.restore(); if (car.alive) label(c, nameOf(id), car.x, car.y - 40, col, 22);
       }
       const rows = g.ids.map(id => [id, g.wins[id] || 0, g.kos[id] || 0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8);
-      c.textAlign = 'left'; rows.forEach(([id, w, k], i) => { c.fillStyle = g.color[id]; c.font = '700 22px Inter,system-ui'; c.fillText(`${nameOf(id)}  ${w} wins · ${k} KOs`, 30, 160 + i * 32); });
-      label(c, `Round ${g.round} of ${g.rounds}`, 1440, 160, '#e9c46a', 28);
+      c.textAlign = 'left'; rows.forEach(([id, w, k], i) => { c.fillStyle = g.color[id]; c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillText(`${nameOf(id)}  ${w} wins · ${k} KOs`, 30, 160 + i * 32); });
+      label(c, `Round ${g.round} of ${g.rounds}`, 1440, 160, '#d9b25f', 28);
     },
     soccer(c, g) {
       c.fillStyle = '#16352a'; c.fillRect(FX0, FY0, FX1 - FX0, FY1 - FY0);
@@ -255,11 +255,11 @@ export function createLive(ctx) {
       label(c, 'Red team', 260, 80, '#ff6b6b', 26); label(c, 'Blue team', 1340, 80, '#9fd3ff', 26);
     },
     trails(c, g) {
-      c.strokeStyle = '#e9c46a88'; c.lineWidth = 4; c.strokeRect(M, M, W - 2 * M, H - 2 * M);
+      c.strokeStyle = '#d9b25f88'; c.lineWidth = 4; c.strokeRect(M, M, W - 2 * M, H - 2 * M);
       c.strokeStyle = '#ffffff08'; c.lineWidth = 1; for (let x = M; x < W - M; x += 50) { c.beginPath(); c.moveTo(x, M); c.lineTo(x, H - M); c.stroke(); } for (let y = M; y < H - M; y += 50) { c.beginPath(); c.moveTo(M, y); c.lineTo(W - M, y); c.stroke(); }
       for (const it of g.items) {
         const pulse = 1 + Math.sin(it.t * 6) * .08; c.save(); c.translate(it.x, it.y); c.scale(pulse, pulse);
-        c.fillStyle = it.kind === 'fast' ? '#e9c46a' : '#b388ff'; c.shadowColor = c.fillStyle; c.shadowBlur = 20; c.beginPath(); c.arc(0, 0, 20, 0, TAU); c.fill(); c.shadowBlur = 0;
+        c.fillStyle = it.kind === 'fast' ? '#d9b25f' : '#b388ff'; c.shadowColor = c.fillStyle; c.shadowBlur = 20; c.beginPath(); c.arc(0, 0, 20, 0, TAU); c.fill(); c.shadowBlur = 0;
         c.fillStyle = '#16130d'; c.beginPath();
         if (it.kind === 'fast') { c.moveTo(3, -13); c.lineTo(-7, 2); c.lineTo(0, 2); c.lineTo(-3, 13); c.lineTo(7, -2); c.lineTo(0, -2); c.closePath(); }
         else { c.arc(0, -2, 9, Math.PI, 0); c.lineTo(9, 10); c.lineTo(5, 7); c.lineTo(1, 10); c.lineTo(-3, 7); c.lineTo(-9, 10); c.closePath(); }
@@ -270,14 +270,14 @@ export function createLive(ctx) {
         c.beginPath(); let pen = false; for (const p of h.path) { if (!p) { pen = false; continue; } pen ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); pen = true; } c.stroke(); c.shadowBlur = 0;
         if (!h.alive) continue;
         if (h.ghost > 0) { c.strokeStyle = '#b388ff'; c.lineWidth = 3; c.beginPath(); c.arc(h.x, h.y, 16, 0, TAU); c.stroke(); }
-        c.fillStyle = h.fast > 0 ? '#e9c46a' : '#fff'; c.beginPath(); c.arc(h.x, h.y, 8, 0, TAU); c.fill();
+        c.fillStyle = h.fast > 0 ? '#d9b25f' : '#fff'; c.beginPath(); c.arc(h.x, h.y, 8, 0, TAU); c.fill();
         if (g.rt < 1.2) { // safe start: show which way everyone is heading
           const ax = h.x + Math.cos(h.h) * 44, ay = h.y + Math.sin(h.h) * 44; c.strokeStyle = col; c.lineWidth = 5; c.beginPath(); c.moveTo(h.x, h.y); c.lineTo(ax, ay); c.stroke();
           c.fillStyle = col; c.beginPath(); c.moveTo(ax + Math.cos(h.h) * 14, ay + Math.sin(h.h) * 14); c.lineTo(ax + Math.cos(h.h + 2.3) * 12, ay + Math.sin(h.h + 2.3) * 12); c.lineTo(ax + Math.cos(h.h - 2.3) * 12, ay + Math.sin(h.h - 2.3) * 12); c.fill();
         }
         label(c, nameOf(id), h.x, h.y - 20, col, 20);
       }
-      c.fillStyle = '#0b0b0fcc'; c.fillRect(W - 300, H - 64, 270, 44); label(c, `Round ${g.round} of ${g.rounds}`, W - 165, H - 32, '#e9c46a', 26);
+      c.fillStyle = '#0b0b0fcc'; c.fillRect(W - 300, H - 64, 270, 44); label(c, `Round ${g.round} of ${g.rounds}`, W - 165, H - 32, '#d9b25f', 26);
     }
   };
 
