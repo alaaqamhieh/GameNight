@@ -43,6 +43,14 @@ export const ABU = {
   newyear: ['54-happy-new-year']
 };
 // 49 ("Final round! Double points!") is left out: the game has no double points.
+// how his face and hands play each moment on the TV
+const MOOD = { hello: 'happy', waiting: 'sassy', start: 'cheer', first: 'sassy', round: 'happy', trivia: 'sassy', spell: 'happy', puzzle: 'think', quick: 'cheer',
+  mafia: 'sassy', night: 'think', morning: 'shocked', conquest: 'sassy', sketch: 'happy', charades: 'sassy', hum: 'happy', imposter: 'sassy', tease: 'think',
+  right: 'cheer', wrong: 'shocked', close: 'think', allRight: 'cheer', hurry: 'shocked', slow: 'sassy', timesUp: 'shocked', scores: 'happy', leader: 'cheer',
+  comeback: 'cheer', tie: 'shocked', last: 'sad', lastQ: 'sassy', winner: 'cheer', second: 'happy', bye: 'happy', calm: 'think', countdown: 'cheer', newyear: 'cheer' };
+const moodByFile = {};
+for (const [k, list] of Object.entries(ABU)) for (const n of list) moodByFile[n] ||= MOOD[k];
+export const moodOf = src => { const m = String(src).match(/abu\/([^/]+)\.mp3/); return m ? moodByFile[m[1]] || 'happy' : ''; };
 const ALL = [...new Set(Object.values(ABU).flat())];
 
 let on = true, preloaded = false;

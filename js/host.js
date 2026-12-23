@@ -26,6 +26,7 @@ import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEn
 import { createMafia, mafiaDefaults } from './mafia-host.js';
 import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile } from './narrator.js';
 import { abuLine, abuAny, setAbu, abuOn, resetAbu } from './abu.js';
+import { showAbuFigure, abuFigureStage } from './abu-figure.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
 import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
@@ -87,7 +88,7 @@ function resumePrompt(saved) {
 function begin(state) {
   S = state;
   if (state.voice) setVoice(state.voice);
-  setAbu(state.abu !== false);
+  setAbu(state.abu !== false); showAbuFigure(abuOn());
   if (Array.isArray(S.plan)) S.plan = S.plan.filter(r => ROUNDS[r.type] && !ROUNDS[r.type].off);
   S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.maf.cfg = { ...mafiaDefaults().cfg, ...S.maf.cfg }; S.cq ||= conquestDefaults(); { const d = partyDefaults(); S.pg ||= d; for (const k of Object.keys(PARTY)) S.pg[k] = { ...d[k], ...S.pg[k] }; if (S.phase === 'party' && !S.pg.run) S.phase = 'lobby'; } if (S.cq.cfg && !S.cq.cfg.rules2) classicCfg(S.cq.cfg);
   window.__code = () => S.code;
@@ -549,6 +550,7 @@ function render() {
   if (S.phase !== 'q' || S.q?.type !== 'song') { try { audio?.pause(); } catch {} }
   cancelAnimationFrame(timerRAF);
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
+  abuFigureStage(S.phase);
   if (S.phase !== 'intro') endDemo();
   const f = { lobby: renderLobby, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render }[S.phase];
   f && f(); tickMidnight();
@@ -586,7 +588,7 @@ function renderLobby() {
   $('#narrVoice') && ($('#narrVoice').onchange = e => { S.voice = e.target.value; setVoice(S.voice); changed(); speak('Hello! I will be your narrator tonight.'); pregenAll(); });
   $('#narrTest') && ($('#narrTest').onclick = () => speak('Hello! I will be your narrator tonight.'));
   if (S.narr) pregenAll();
-  $('#abu').onclick = () => { S.abu = !abuOn(); setAbu(S.abu); changed(); renderLobby(); if (S.abu) speak(abuLine('hello')); else hush(); };
+  $('#abu').onclick = () => { S.abu = !abuOn(); setAbu(S.abu); showAbuFigure(S.abu); changed(); renderLobby(); if (S.abu) speak(abuLine('hello')); else hush(); };
   $('#abuTest') && ($('#abuTest').onclick = () => speak(abuAny()));
   $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));

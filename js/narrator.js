@@ -134,6 +134,9 @@ export const canSpeak = () => true;
 // Speak one or more parts in order. Uses the realistic voice when it's ready (waiting a little for a clip),
 // otherwise the browser voice.
 // late: for live commentary, skip a line whose realistic clip isn't ready within this many ms (instead of waiting).
+// lets Abu Shanab's figure move his mouth with whatever recorded clip is playing
+let audioWatch = () => {};
+export function onSpeakAudio(fn) { audioWatch = fn || (() => {}); }
 export async function speak(parts, { onend, late } = {}) {
   const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
   const my = ++token; hush(true);
@@ -144,7 +147,7 @@ export async function speak(parts, { onend, late } = {}) {
   for (const text of list) {
     if (my !== token) return;
     const rec = recFile(text);
-    if (rec) { await new Promise(done => { player = new Audio(rec); player.onended = done; player.onerror = done; player.play().catch(done); }); continue; }
+    if (rec) { await new Promise(done => { player = new Audio(rec); const me = player; player.onended = done; player.onerror = done; audioWatch(me); player.play().catch(done); }); continue; }
     continue; // not recorded yet: stay quiet rather than use a robotic voice
     let url = null;
     if (useReal && !ttsFailed) url = await Promise.race([clip(text), new Promise(r => setTimeout(() => r(null), late || (tts ? 25000 : 8000)))]).catch(() => null);
