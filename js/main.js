@@ -21,6 +21,7 @@ if (qs.has('host')) {
 } else {
   const keep = qs.has('local') ? '&local=1' : '';
   $('#hostlink').href = '?host' + keep;
+  import('./landing-fan.js').then(f => f.mountFan());
   $('#quickjoin').onsubmit = e => {
     e.preventDefault();
     const c = $('#qcode').value.trim().toUpperCase().replace(/[^A-Z]/g, '');
