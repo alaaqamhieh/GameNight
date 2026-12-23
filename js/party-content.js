@@ -1,3 +1,4 @@
+import { MORE2_IMPOSTER, MORE2_SKETCH, MORE2_CHARADES, MORE2_HUM } from './content-more2.js';
 // Word lists for Imposter, Sketch Relay, Charades and Hum It. All written for this app; family friendly.
 // Titles of films, shows and songs are named only so players can act or hum them.
 
@@ -123,3 +124,9 @@ export const HUM = {
   }
 };
 export const LEVEL_PTS = { easy: 1, medium: 2, hard: 3 };
+
+// extra words from content-more2.js
+for (const [cat, list] of Object.entries(MORE2_IMPOSTER)) (IMPOSTER[cat] ||= []).push(...list);
+for (const [lv, list] of Object.entries(MORE2_SKETCH)) (SKETCH[lv] ||= []).push(...list);
+for (const [cat, levels] of Object.entries(MORE2_CHARADES)) { CHARADES[cat] ||= {}; for (const [lv, list] of Object.entries(levels)) (CHARADES[cat][lv] ||= []).push(...list); }
+for (const [cat, levels] of Object.entries(MORE2_HUM)) { HUM[cat] ||= {}; for (const [lv, list] of Object.entries(levels)) (HUM[cat][lv] ||= []).push(...list); }

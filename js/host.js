@@ -49,13 +49,13 @@ const PRESETS = {
 };
 
 let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pin: new Set(), emoji: new Set(), gibberish: new Set(), lock: new Set(), trail: new Set(), mini: new Set(), groups: new Set(), wheel: new Set(), spell: new Set(), buzz: new Set(), clues: new Set(), culture: new Set(), song: new Set(), street: new Set() };
-// Questions already shown are remembered on this device for 12 hours after the last game,
-// so a second or third game on the same night gets new ones.
+// Questions already shown are remembered on this device for 90 days after the last game,
+// so later games, that night or weeks later, get new ones until a pool runs out.
 const USED_KEY = 'mr-used-v1';
 const qkey = x => { const v = x?.q ?? x?.l ?? x; return typeof v === 'string' || typeof v === 'number' ? String(v) : JSON.stringify(Array.isArray(v) ? v.slice(0, 2) : v); };
 function saveUsed() { try { localStorage.setItem(USED_KEY, JSON.stringify({ t: Date.now(), u: Object.fromEntries(Object.entries(used).map(([k, v]) => [k, [...v]])) })); } catch {} }
 function resetUsed() { Object.values(used).forEach(v => v.clear()); try { localStorage.removeItem(USED_KEY); } catch {} }
-try { const j = JSON.parse(localStorage.getItem(USED_KEY) || 'null'); if (j && Date.now() - j.t < 12 * 3600e3) for (const [k, v] of Object.entries(j.u || {})) if (used[k]) v.forEach(x => used[k].add(x)); } catch {}
+try { const j = JSON.parse(localStorage.getItem(USED_KEY) || 'null'); if (j && Date.now() - j.t < 90 * 864e5) for (const [k, v] of Object.entries(j.u || {})) if (used[k]) v.forEach(x => used[k].add(x)); } catch {}
 let timerRAF = 0, revealTimer = 0;
 
 function fresh(code) {
@@ -747,7 +747,7 @@ function ownEditor() {
     <label class="field"><b>Songs</b> <small>title | artist | YouTube link (optional) | start second (optional). Extra accepted titles go after a slash: Tamally Maak / تملي معاك</small><textarea id="ownS" rows="4" placeholder="Tamally Maak / تملي معاك | Amr Diab | https://youtu.be/... | 30">${esc(lines(C.song, x => x.filter(Boolean).join(' | ')))}</textarea></label>
     <label class="field"><b>Buzz In prompts</b> <small>one prompt per line</small><textarea id="ownB" rows="3" placeholder="Name this family photo moment">${esc((C.buzz || []).join('\n'))}</textarea></label>
     <div class="row gap"><button class="btn" id="saveOwn">Save</button><button class="btn ghost" id="copyOwn">Copy all as text</button><span id="ownMsg" class="muted"></span></div>
-    <div class="row gap"><button class="btn ghost" id="resetSeen">Let used questions come back</button><small class="muted">Questions shown in the last 12 hours are skipped so games don't repeat.</small></div>`);
+    <div class="row gap"><button class="btn ghost" id="resetSeen">Let used questions come back</button><small class="muted">Questions already shown are skipped until every question in a round has been used, so games don't repeat.</small></div>`);
   const parse = (id, min) => $(id, dlg).value.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p.length >= min && p.every((s, i) => i >= min || s));
   $('#saveOwn', dlg).onclick = () => {
     const next = { gibberish: parse('#ownG', 2).map(p => p.slice(0, 2)), trivia: parse('#ownT', 5).map(p => p.slice(0, 5)), emoji: parse('#ownE', 2).map(p => [p[0], p[1], p[2] || '']), buzz: $('#ownB', dlg).value.split('\n').map(s => s.trim()).filter(Boolean), song: parse('#ownS', 1).map(p => p.slice(0, 4)) };

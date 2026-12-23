@@ -1,3 +1,4 @@
+import { MORE2_SPELL } from './content-more2.js';
 // Spelling Bee words: [word, definition (never says the word), sentence (says the word), tier 1 to 4]
 // Every word, definition and sentence is recorded ahead of time in the natural voice (tools/voice).
 export const SPELL = [
@@ -71,3 +72,4 @@ export const SPELL = [
   ['miscellaneous', 'Made up of many different kinds of things.', 'The drawer is full of miscellaneous cables.', 4]
 ];
 export const spellLine = w => `${w[0].toUpperCase()}${w.slice(1)}.`; // the word on its own, said clearly
+SPELL.push(...MORE2_SPELL);
