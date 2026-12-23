@@ -40,7 +40,7 @@ const PRESETS = {
   ],
   quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
-  together: [{ type: 'guard', n: 1 }, { type: 'bumper', n: 1, rounds: 5 }, { type: 'trails', n: 1, rounds: 5 }],
+  together: [{ type: 'guard', n: 1 }, { type: 'bumper', n: 1, rounds: 5 }],
   arcade: [{ type: 'stack', n: 1 }, { type: 'dash', n: 1 }, { type: 'tiles', n: 1 }, { type: 'flap', n: 1 }, { type: 'dodge', n: 1 }],
   puzzles: [{ type: 'mini', n: 1 }, { type: 'trail', n: 1 }, { type: 'sudoku', n: 1, level: 'easy' }, { type: 'groups', n: 1 }, { type: 'lock', n: 1 }, { type: 'wheel', n: 1 }],
   words: [{ type: 'spell', n: 5 }, { type: 'lock', n: 1 }, { type: 'groups', n: 1 }, { type: 'wheel', n: 1 }, { type: 'gibberish', n: 6 }, { type: 'emoji', n: 6 }]

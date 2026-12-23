@@ -34,7 +34,7 @@ export const ROUNDS = {
   guard: { name: 'Goal Guard', blurb: 'Guard your goal. Last one standing wins.', dur: 150, n: 1, live: true },
   bumper: { name: 'Bumper Blast', blurb: 'Push everyone off the edge.', dur: 0, n: 1, live: true, rounds: 5 },
   soccer: { name: 'Table Soccer', blurb: 'Two teams, one ball.', dur: 240, n: 1, live: true, off: true }, // retired: Alaa asked to remove it
-  trails: { name: 'Light Trails', blurb: "Steer your line. Don't hit any line.", dur: 0, n: 1, live: true, rounds: 5 },
+  trails: { name: 'Light Trails', blurb: "Steer your line. Don't hit any line.", dur: 0, n: 1, live: true, rounds: 5, off: true },
   trail: { name: 'Theme Trail', blurb: 'Trace the hidden theme words.', dur: 240, n: 1 },
   mini: { name: 'Mini Crossword', blurb: 'A small crossword. Fill every square from the clues.', dur: 180, n: 1 },
   sudoku: { name: 'Sudoku', blurb: 'Fill the grid. Every number once per row, column and box.', dur: 240, n: 1 },
@@ -55,7 +55,7 @@ export const ROUND_CATS = [
   { key: 'decode', name: 'Say it and hear it', icon: 'ear', blurb: 'Read emojis, say silly sounds out loud, name the song.', types: ['emoji', 'gibberish', 'song'] },
   { key: 'puzzle', name: 'Puzzles', icon: 'puzzle', blurb: 'One bigger puzzle each. Solve it before time runs out.', types: ['mini', 'groups', 'trail', 'sudoku'] },
   { key: 'arcade', name: 'Quick reflexes', icon: 'gamepad-2', blurb: 'Everyone plays a short action game on their own phone. Best score wins.', types: ['stack', 'dash', 'tiles', 'flap', 'dodge'] },
-  { key: 'live', name: 'All at once on the TV', icon: 'users-round', blurb: 'Everyone plays together on the big screen and steers with their phone.', types: ['guard', 'bumper', 'trails'] }
+  { key: 'live', name: 'All at once on the TV', icon: 'users-round', blurb: 'Everyone plays together on the big screen and steers with their phone.', types: ['guard', 'bumper'] }
 ];
 export const STAGE_PTS = [1000, 800, 600, 450, 300, 200];
 export const SONG_CLIPS = [1, 2, 4, 7, 11, 16];

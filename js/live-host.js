@@ -3,7 +3,7 @@
 
 export const LIVE = {
   guard: { name: 'Goal Guard', ctl: 'turn', left: 'Move left', right: 'Move right' },
-  bumper: { name: 'Bumper Blast', ctl: 'arrows', action: 'Boost', rounds: true },
+  bumper: { name: 'Bumper Blast', ctl: 'stick', rounds: true },
   soccer: { name: 'Table Soccer', ctl: 'stick', action: 'Kick' },
   trails: { name: 'Light Trails', ctl: 'turn', rounds: true }
 };
@@ -49,7 +49,7 @@ export function createLive(ctx) {
   const GR = 400, BR = 13;
   const SETUP = {
     guard(ids) { const n = Math.max(1, ids.length); return { span: TAU / n, lives: Object.fromEntries(ids.map(id => [id, 3])), saves: {}, lost: {}, outOrder: [], balls: [], nextBall: 0, speed: 330, flash: {} }; },
-    bumper(ids) { return { R: 380, cars: spawnCars(ids, 380), wins: {}, kos: {}, round: 1, pause: 0 }; },
+    bumper(ids) { const R0 = bumperR(ids.length); return { R0, R: R0, cars: spawnCars(ids, R0), wins: {}, kos: {}, round: 1, pause: 0 }; },
     soccer(ids) {
       const team = {}; ids.forEach((id, i) => team[id] = S().mode === 'teams' && S().players[id]?.team ? (S().players[id].team === S().teams[0]?.id ? 'A' : 'B') : (i % 2 ? 'B' : 'A'));
       if (!ids.some(id => team[id] === 'B') && ids.length > 1) team[ids[ids.length - 1]] = 'B';
@@ -66,6 +66,8 @@ export function createLive(ctx) {
   function newBall(g) { const a = rnd(0, TAU); g.balls.push({ x: CX, y: CY, vx: Math.cos(a) * g.speed, vy: Math.sin(a) * g.speed, wait: .7 }); }
 
   // ---------- Bumper Blast ----------
+  // a bigger island for a bigger crowd, up to nearly the full height of the screen
+  const bumperR = n => Math.min(432, 370 + Math.max(0, n - 2) * 10);
   function spawnCars(ids, R) { return Object.fromEntries(ids.map((id, i) => { const a = i / ids.length * TAU; return [id, { x: CX + Math.cos(a) * R * .6, y: CY + Math.sin(a) * R * .6, vx: 0, vy: 0, alive: true, fall: 0, cd: 0, hit: null }]; })); }
 
   // ---------- Table Soccer ----------
@@ -112,15 +114,13 @@ export function createLive(ctx) {
       if (ids.length === 1 && alive.length === 0) { say('All 3 lives gone', 3); endGame(); }
     },
     bumper(g, dt) {
-      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); g.R = 380; g.cars = spawnCars(g.ids, 380); g.round++; g.rt = 0; } return; }
-      g.rt = (g.rt || 0) + dt; g.R = Math.max(210, 380 - Math.max(0, g.rt - 20) * 3);
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); g.R = g.R0; g.cars = spawnCars(g.ids, g.R0); g.round++; g.rt = 0; } return; }
+      g.rt = (g.rt || 0) + dt; g.R = Math.max(Math.round(g.R0 * .56), g.R0 - Math.max(0, g.rt - 20) * 3);
       const cars = Object.entries(g.cars);
       for (const [id, c] of cars) {
         if (!c.alive) { c.fall += dt; continue; }
         const v = inputs[id] || [0, 0, 0]; let ax = v[0] || 0, ay = v[1] || 0; const m = Math.hypot(ax, ay); if (m > 1) { ax /= m; ay /= m; }
         c.vx += ax * 1500 * dt; c.vy += ay * 1500 * dt;
-        c.cd -= dt;
-        if (g.press?.[id] && c.cd <= 0) { const dm = Math.hypot(ax, ay) > .2 ? [ax, ay] : [c.vx, c.vy]; const n = Math.hypot(...dm) || 1; c.vx += dm[0] / n * 620; c.vy += dm[1] / n * 620; c.cd = 1.6; }
         const f = Math.max(0, 1 - 2 * dt); c.vx *= f; c.vy *= f;
         const sp = Math.hypot(c.vx, c.vy); if (sp > 900) { c.vx *= 900 / sp; c.vy *= 900 / sp; }
         c.x += c.vx * dt; c.y += c.vy * dt;
@@ -239,7 +239,6 @@ export function createLive(ctx) {
         c.fillStyle = col; c.beginPath(); c.arc(0, 0, 28, 0, TAU); c.fill();
         c.fillStyle = '#16130d'; c.beginPath(); c.arc(0, 0, 14, 0, TAU); c.fill();
         const h = Math.atan2(car.vy, car.vx); c.fillStyle = '#fff'; c.beginPath(); c.arc(Math.cos(h) * 18, Math.sin(h) * 18, 5, 0, TAU); c.fill();
-        if (car.cd > 1.2) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 34, 0, TAU); c.stroke(); }
         c.restore(); if (car.alive) label(c, nameOf(id), car.x, car.y - 40, col, 22);
       }
       const rows = g.ids.map(id => [id, g.wins[id] || 0, g.kos[id] || 0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8);
