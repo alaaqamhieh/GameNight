@@ -1,0 +1,18 @@
+ming ok 35s design-a-1
+ming ok 12s design-a-2
+ming ok 17s design-a-3
+ming ok 18s design-a-4
+ming ok 32s design-b-1
+ming ok 20s design-b-2
+ming ok 17s design-b-3
+ming ok 14s design-b-4
+chatterbox arabic ok 60s design-a
+chatterbox en ok 40s design-a-accent-1
+chatterbox en ok 27s design-a-accent-2
+chatterbox en ok 22s design-a-accent-3
+chatterbox en ok 28s design-a-accent-4
+chatterbox arabic ok 52s design-b
+chatterbox en ok 42s design-b-accent-1
+chatterbox en ok 31s design-b-accent-2
+chatterbox en ok 20s design-b-accent-3
+chatterbox en ok 25s design-b-accent-4
