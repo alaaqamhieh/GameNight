@@ -488,7 +488,7 @@ function liveInfo() {
 }
 function liveUI(t) {
   const { col, line } = liveInfo(), G = LIVE[t];
-  const pad = G.ctl === 'hold' ? `<button class="lbig hold" id="lhold">${ic('gauge')}<b>${G.hold}</b><small>Let go before the tight ends</small></button>`
+  const pad = G.ctl === 'hold' ? `<button class="lbig hold" id="lhold">${ic('gauge')}<b>${G.hold}</b><small>Let go before the sharp corners</small></button>`
     : G.ctl === 'tap' ? `<button class="lbig tap" id="ltap">${ic('hand')}<b>${G.tap}</b><small>Tap as fast as you can</small></button>`
     : G.ctl === 'slide' ? `<div class="lpad slide" id="lpad"><i class="lknob" id="lknob"></i><span>Slide left and right</span></div>`
     : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="${G.left || 'Turn left'}">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="${G.right || 'Turn right'}">${ic('arrow-right')}</button></div>`

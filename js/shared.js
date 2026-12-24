@@ -34,7 +34,7 @@ export const ROUNDS = {
   guard: { name: 'Goal Guard', blurb: 'Guard your goal. Last one standing wins.', dur: 150, n: 1, live: true },
   bumper: { name: 'Bumper Blast', blurb: 'Push everyone off the edge.', dur: 0, n: 1, live: true, rounds: 5 },
   soccer: { name: 'Table Soccer', blurb: 'Two teams, one ball.', dur: 240, n: 1, live: true, off: true }, // retired: Alaa asked to remove it
-  race: { name: 'Figure Eight', blurb: 'Hold to race. Ease off on the tight ends.', dur: 0, n: 1, live: true },
+  race: { name: 'Grand Prix', blurb: 'Hold to race. Ease off before the corners.', dur: 0, n: 1, live: true },
   rope: { name: 'Pull the Rope', blurb: 'Tap fast to drag them over the line.', dur: 0, n: 1, live: true, rounds: 3 },
   pong: { name: 'Table Tennis', blurb: 'One on one. Winner stays on.', dur: 0, n: 1, live: true, rounds: 5 },
   trails: { name: 'Light Trails', blurb: "Steer your line. Don't hit any line.", dur: 0, n: 1, live: true, rounds: 5, off: true },

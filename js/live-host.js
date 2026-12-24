@@ -6,7 +6,7 @@ export const LIVE = {
   bumper: { name: 'Bumper Blast', ctl: 'stick', action: 'Boost', rounds: true },
   soccer: { name: 'Table Soccer', ctl: 'stick', action: 'Kick' },
   trails: { name: 'Light Trails', ctl: 'turn', rounds: true },
-  race: { name: 'Figure Eight', ctl: 'hold', hold: 'Hold to go' },
+  race: { name: 'Grand Prix', ctl: 'hold', hold: 'Hold to go' },
   rope: { name: 'Pull the Rope', ctl: 'tap', tap: 'Pull', rounds: true },
   pong: { name: 'Table Tennis', ctl: 'slide', fast: true }
 };
@@ -130,14 +130,29 @@ export function createLive(ctx) {
   // ---------- Figure Eight (racing) ----------
   // a figure-eight track with a bridge where the two loops cross: hold to speed up, ease off before the tight ends or you spin out
   const RACE_LAPS = 4, TRK = { pts: null, len: 0 };
+  // a proper circuit: long start straight, a fast sweeper, a tight hairpin, a little chicane and a long run home
+  const TRACK_CP = [[320, 150], [1250, 150], [1430, 220], [1450, 360], [1180, 410], [1080, 500], [1180, 590], [1450, 640], [1430, 780], [1250, 805], [1000, 800], [900, 745], [800, 800], [330, 805], [170, 720], [140, 450], [180, 240]];
+  const TRACK_W = 136;
   function trackInit() {
     if (TRK.pts) return;
-    const N = 1600, A = 610, B = 640, pts = []; let len = 0;
-    for (let i = 0; i <= N; i++) { const t = i / N * TAU, x = CX + A * Math.sin(t), y = CY + B / 2 * Math.sin(2 * t) * .98; if (i) len += Math.hypot(x - pts[i - 1].x, y - pts[i - 1].y); pts.push({ x, y, d: len, t }); }
-    for (let i = 0; i < pts.length; i++) { const a = pts[(i - 4 + N) % N], b = pts[i], c2 = pts[(i + 4) % N]; const ax = b.x - a.x, ay = b.y - a.y, bx = c2.x - b.x, by = c2.y - b.y; const cr = Math.abs(ax * by - ay * bx), la = Math.hypot(ax, ay), lb = Math.hypot(bx, by), lc = Math.hypot(c2.x - a.x, c2.y - a.y); const k = la && lb && lc ? 2 * cr / (la * lb * lc) : 0; b.safe = Math.min(900, Math.sqrt(1050 / Math.max(k, 1e-4))); b.nx = -(c2.y - a.y) / (lc || 1); b.ny = (c2.x - a.x) / (lc || 1); }
+    const cp = TRACK_CP, n = cp.length, raw = [];
+    for (let i = 0; i < n; i++) { const p0 = cp[(i - 1 + n) % n], p1 = cp[i], p2 = cp[(i + 1) % n], p3 = cp[(i + 2) % n];
+      for (let k = 0; k < 90; k++) { const t = k / 90, t2 = t * t, t3 = t2 * t; raw.push([0, 1].map(q => .5 * (2 * p1[q] + (-p0[q] + p2[q]) * t + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * t2 + (-p0[q] + 3 * p1[q] - 3 * p2[q] + p3[q]) * t3))); } }
+    raw.push(raw[0]);
+    const pts = []; let len = 0;
+    raw.forEach(([x, y], i) => { if (i) len += Math.hypot(x - raw[i - 1][0], y - raw[i - 1][1]); pts.push({ x, y, d: len }); });
+    const N = pts.length - 1;
+    for (let i = 0; i < pts.length; i++) { const a = pts[(i - 6 + N) % N], b = pts[i], c2 = pts[(i + 6) % N]; const ax = b.x - a.x, ay = b.y - a.y, bx = c2.x - b.x, by = c2.y - b.y; const cr = ax * by - ay * bx, la = Math.hypot(ax, ay), lb = Math.hypot(bx, by), lc = Math.hypot(c2.x - a.x, c2.y - a.y); const k = la && lb && lc ? 2 * Math.abs(cr) / (la * lb * lc) : 0; b.k = k; b.turn = Math.sign(cr); b.safe = Math.min(900, Math.sqrt(1100 / Math.max(k, 1e-4))); b.nx = -(c2.y - a.y) / (lc || 1); b.ny = (c2.x - a.x) / (lc || 1); }
     TRK.pts = pts; TRK.len = len;
+    // tyre stacks: a few on the outside of the tightest corners, only where they stay clear of the road
+    TRK.tyres = [];
+    for (let i = 0; i < N; i += 30) { const p = pts[i]; if (p.k < 1 / 230) continue; const out = -p.turn, x = p.x + p.nx * (TRACK_W / 2 + 38) * out, y = p.y + p.ny * (TRACK_W / 2 + 38) * out;
+      if (x < 24 || x > W - 24 || y < 24 || y > H - 24) continue;
+      if (pts.some(q => Math.hypot(q.x - x, q.y - y) < TRACK_W / 2 + 26)) continue;
+      if (TRK.tyres.some(t => Math.hypot(t.x - x, t.y - y) < 90)) continue;
+      TRK.tyres.push({ x, y, ax: p.ny, ay: -p.nx }); }
   }
-  const laneOf = (i, n) => (i - (n - 1) / 2) * Math.min(22, 120 / Math.max(1, n));
+  const laneOf = (i, n) => (i - (n - 1) / 2) * Math.min(24, 96 / Math.max(1, n - 1 || 1));
   function trackAt(d) { const L = TRK.len, x = ((d % L) + L) % L, P = TRK.pts; let lo = 0, hi = P.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].d < x) lo = m; else hi = m; } return P[hi]; }
   const safeAhead = (d, look) => { let m = 1e9; for (let k = 0; k <= look; k += 20) m = Math.min(m, trackAt(d + k).safe); return m; };
 
@@ -163,7 +178,7 @@ export function createLive(ctx) {
         let hold = (inputs[id]?.[0] || 0) > 0;
         if (isBot(id)) { const B = (g.bot ||= {})[id] ||= { skill: rnd(.88, 1) }; hold = c.v < safeAhead(c.s, 120 + c.v * .25) * B.skill * .97; }
         if (c.spin > 0) { c.spin -= dt; c.v *= Math.max(0, 1 - 4 * dt); }
-        else { c.v += (hold ? 520 : -700) * dt; c.v = Math.max(0, Math.min(680, c.v)); if (c.v > trackAt(c.s).safe * 1.06 && c.s > 0) { c.spin = 1.1; say(`${nameOf(id)} spins out`, 1.2); const P = trackAt(c.s); c.skid.push([P.x, P.y]); if (c.skid.length > 3) c.skid.shift(); } }
+        else { c.v += (hold ? 520 : -700) * dt; c.v = Math.max(0, Math.min(680, c.v)); if (c.v > trackAt(c.s).safe * 1.06 && c.s > 0) { c.spin = 1.1; say(`${nameOf(id)} spins out`, 1.2); const P = trackAt(c.s + TRK.len * .06); const sx = P.x + P.nx * c.lane, sy = P.y + P.ny * c.lane; (g.skids ||= []).push({ x: sx, y: sy, a: Math.atan2(P.ny, P.nx) + Math.PI / 2, t: g.t }); if (g.skids.length > 14) g.skids.shift(); for (let q = 0; q < 8; q++) (g.puffs ||= []).push({ x: sx + rnd(-14, 14), y: sy + rnd(-14, 14), r: rnd(10, 20), t: 0, life: rnd(.6, 1.1) }); } }
         c.s += c.v * dt;
         const lap = Math.floor(Math.max(0, c.s) / L); if (lap > c.lap) { c.lap = lap; if (lap >= g.laps) { c.done = g.t; g.order.push(id); if (!g.firstDone) g.firstDone = g.t; say(g.order.length === 1 ? `${nameOf(id)} wins the race!` : `${nameOf(id)} finishes ${g.order.length === 2 ? '2nd' : g.order.length === 3 ? '3rd' : g.order.length + 'th'}`, 2.2); ctx.changed(); } else if (g.order.length === 0 && lap === g.laps - 1 && !g.lastLap) { g.lastLap = 1; say('Last lap!', 1.4); } }
       }
@@ -181,6 +196,7 @@ export function createLive(ctx) {
         force[sd] += n; g.pulls[id] = (g.pulls[id] || 0) + n;
       }
       g.taps = {};
+      g.heat ||= { L: 0, R: 0 }; for (const sd of ['L', 'R']) g.heat[sd] = g.heat[sd] * Math.max(0, 1 - 4 * dt) + force[sd] / Math.max(1, size[sd]) * 1.2;
       // each side pulls with its average tapping, so a bigger team isn't an automatic win
       const push = (force.R / Math.max(1, size.R) - force.L / Math.max(1, size.L)) * .028;
       g.vel = g.vel * Math.max(0, 1 - 2.5 * dt) + push; g.pos += g.vel * dt * 2.2;
@@ -200,9 +216,9 @@ export function createLive(ctx) {
       const px = id => CX - TW - 30 + g.pad[id] * (TW * 2 + 60);
       if (!g.ball) { const dir = g.serve % 2 ? -1 : 1; g.ball = { x: CX, y: dir > 0 ? TY0 + 60 : TY1 - 60, vx: rnd(-120, 120), vy: 360 * dir, wait: .9 }; g.hits = 0; }
       const bl = g.ball; if (bl.wait > 0) { bl.wait -= dt; return; }
-      const py = bl.y; bl.x += bl.vx * dt; bl.y += bl.vy * dt;
+      const py = bl.y; bl.x += bl.vx * dt; bl.y += bl.vy * dt; (bl.trail ||= []).push([bl.x, bl.y]); if (bl.trail.length > 9) bl.trail.shift();
       if (bl.x < CX - TW - 80 || bl.x > CX + TW + 80) bl.vx = -bl.vx;
-      const hit = (id, y, dir) => { const off = (bl.x - px(id)) / (PW / 2); if (Math.abs(off) <= 1.15) { bl.y = y; const sp = Math.min(1100, Math.hypot(bl.vx, bl.vy) * 1.06 + 12); bl.vy = dir * sp * .92; bl.vx = off * sp * .55 + bl.vx * .2; g.hits++; g.flash = { id, t: .15 }; return true; } return false; };
+      const hit = (id, y, dir) => { const off = (bl.x - px(id)) / (PW / 2); if (Math.abs(off) <= 1.15) { bl.y = y; const sp = Math.min(1100, Math.hypot(bl.vx, bl.vy) * 1.06 + 12); bl.vy = dir * sp * .92; bl.vx = off * sp * .55 + bl.vx * .2; g.hits++; g.flash = { id, t: .25, x: bl.x, y: bl.y }; return true; } return false; };
       if (bl.vy < 0 && py > TY0 && bl.y <= TY0) hit(b, TY0, 1);
       if (bl.vy > 0 && py < TY1 && bl.y >= TY1) hit(a, TY1, -1);
       if (bl.y < TY0 - 40 || bl.y > TY1 + 40) {
@@ -355,73 +371,140 @@ export function createLive(ctx) {
     if (G.count > 0) { c.fillStyle = '#0b0b0fb0'; c.fillRect(0, 0, W, H); c.fillStyle = '#d9b25f'; c.font = '800 220px Schibsted Grotesk,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160); }
     else if (G.bannerT > 0) { c.globalAlpha = Math.min(1, G.bannerT * 2); c.fillStyle = '#0b0b0fcc'; c.fillRect(CX - 470, 30, 940, 76); c.fillStyle = '#d9b25f'; c.font = '800 42px Schibsted Grotesk,system-ui'; c.fillText(G.banner, CX, 82); c.globalAlpha = 1; }
   }
+  // a small racing car seen from above, pointing along ang, with a heavy outline like the rest of the art
+  function drawRaceCar(c, x, y, ang, col, v) {
+    const K = '#16130d';
+    c.save(); c.translate(x + 5, y + 7); c.rotate(ang); c.fillStyle = '#0004'; c.beginPath(); if (c.roundRect) c.roundRect(-24, -13, 50, 26, 8); else c.rect(-24, -13, 50, 26); c.fill(); c.restore();
+    c.save(); c.translate(x, y); c.rotate(ang); c.lineJoin = 'round'; c.strokeStyle = K; c.lineWidth = 4;
+    const box = (bx, by, w, h, f, r = 3) => { c.fillStyle = f; c.beginPath(); if (c.roundRect) c.roundRect(bx, by, w, h, r); else c.rect(bx, by, w, h); c.fill(); c.stroke(); };
+    box(-18, -17, 11, 8, K); box(-18, 9, 11, 8, K); box(9, -16, 10, 7, K); box(9, 9, 10, 7, K);
+    box(-26, -12, 7, 24, col, 2); box(20, -14, 7, 28, col, 2);
+    box(-20, -8, 44, 16, col, 7); box(-8, -11, 18, 22, col, 6);
+    c.fillStyle = '#f3ead7'; c.beginPath(); c.arc(-1, 0, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+    if (v > 500) { c.strokeStyle = '#ffffff55'; c.lineWidth = 3; c.beginPath(); c.moveTo(-34, -6); c.lineTo(-48, -6); c.moveTo(-34, 6); c.lineTo(-48, 6); c.stroke(); }
+    c.restore();
+  }
+  // a tug of war puller seen from above, leaning back from the rope; heat makes them strain and sweat
+  function drawPuller(c, x, y, dir, col, lean, t, heat) {
+    const K = '#16130d', skin = '#e9c39b';
+    c.save(); c.translate(x, y); c.scale(dir * 1.55, 1.55); c.rotate(-lean * .5);
+    c.fillStyle = '#0003'; c.beginPath(); c.ellipse(16, 14, 46, 30, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = K; c.lineWidth = 6; c.lineJoin = c.lineCap = 'round';
+    // feet dug in behind
+    for (const fy of [-16, 16]) { c.fillStyle = '#3b2a1c'; c.beginPath(); c.ellipse(54, fy, 13, 9, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    // body
+    c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(-4, -30, 56, 60, 22); else c.rect(-4, -30, 56, 60); c.fill(); c.stroke();
+    // arms reaching forward to the rope
+    for (const ay of [-20, 20]) { c.strokeStyle = K; c.lineWidth = 16; c.beginPath(); c.moveTo(14, ay); c.lineTo(-34, ay * .35); c.stroke(); c.strokeStyle = col; c.lineWidth = 9; c.beginPath(); c.moveTo(14, ay); c.lineTo(-34, ay * .35); c.stroke(); c.fillStyle = skin; c.strokeStyle = K; c.lineWidth = 5; c.beginPath(); c.arc(-38, ay * .3, 9, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    // head: hair on top, a bit of face toward the rope
+    c.fillStyle = K; c.beginPath(); c.arc(22, 0, 24, 0, Math.PI * 2); c.fill();
+    c.fillStyle = skin; c.beginPath(); c.arc(12, 0, 15, Math.PI * .55, Math.PI * 1.45); c.fill();
+    c.restore();
+    if (heat > .25) for (let k = 0; k < 3; k++) { const ph = (t * 2 + k / 3) % 1, a = -1.9 + k * .6; c.globalAlpha = 1 - ph; c.fillStyle = '#2a4a5c'; c.beginPath(); const sx = x + dir * 34 + Math.cos(a) * (54 + ph * 34) * dir, sy = y + Math.sin(a) * (54 + ph * 34); c.moveTo(sx, sy - 9); c.quadraticCurveTo(sx + 7, sy, sx, sy + 5); c.quadraticCurveTo(sx - 7, sy, sx, sy - 9); c.fill(); c.globalAlpha = 1; }
+  }
+  // a table tennis bat seen from above: round blade, handle toward the player
+  function drawPaddle(c, x, y, up, col, flash) {
+    const K = '#16130d', hy = up ? -1 : 1;
+    c.fillStyle = '#0003'; c.beginPath(); c.arc(x + 8, y + 10, 36, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = K; c.lineWidth = 6; c.lineJoin = 'round';
+    c.fillStyle = '#8a5a2b'; c.beginPath(); if (c.roundRect) c.roundRect(x - 10, hy > 0 ? y + 26 : y - 74, 20, 48, 6); else c.rect(x - 10, hy > 0 ? y + 26 : y - 74, 20, 48); c.fill(); c.stroke();
+    c.fillStyle = col; c.beginPath(); c.arc(x, y, 36, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#ffffff33'; c.beginPath(); c.arc(x - 10, y - 10, 12, 0, Math.PI * 2); c.fill();
+    if (flash) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 44 + (1 - flash / .25) * 10, 0, Math.PI * 2); c.stroke(); }
+  }
   const label = (c, text, x, y, col, size = 24) => { c.font = `700 ${size}px Schibsted Grotesk,system-ui`; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#0b0b0f'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); };
   const DRAW = {
     race(c, g) {
-      const P = TRK.pts, N = P.length - 1;
-      c.fillStyle = '#1f3a2c'; c.fillRect(0, 0, W, H);
-      const road = (from, to, under) => { c.lineCap = 'round'; c.lineJoin = 'round';
-        for (const [w, col] of [[176, '#e9e2d0'], [160, under ? '#2a2b31' : '#34353c']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let i = from; i <= to; i++) { const p = P[i % N]; i === from ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y); } c.stroke(); }
-        c.strokeStyle = '#d9b25f55'; c.lineWidth = 3; c.setLineDash([26, 22]); c.beginPath(); for (let i = from; i <= to; i++) { const p = P[i % N]; i === from ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y); } c.stroke(); c.setLineDash([]); };
-      // red and white curbs on the tight ends
-      for (let i = 0; i < N; i += 6) { const p = P[i]; if (p.safe > 520) continue; c.fillStyle = (i / 6) % 2 ? '#e2674a' : '#f3ead7'; c.beginPath(); c.arc(p.x + p.nx * 88, p.y + p.ny * 88, 7, 0, TAU); c.arc(p.x - p.nx * 88, p.y - p.ny * 88, 7, 0, TAU); c.fill(); }
-      road(0, N, true);
-      // the bridge: the stretch through the middle that runs over the other one
-      const b0 = Math.round(N * .44), b1 = Math.round(N * .56); c.shadowColor = '#000a'; c.shadowBlur = 30; road(b0, b1, false); c.shadowBlur = 0;
-      c.strokeStyle = '#d9b25f'; c.lineWidth = 6; for (const sg of [1, -1]) { c.beginPath(); for (let i = b0 + 8; i <= b1 - 8; i++) { const p = P[i]; const x = p.x + p.nx * 84 * sg, y = p.y + p.ny * 84 * sg; i === b0 + 8 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
-      // start line
-      const s0 = P[Math.round(N * .12)]; c.save(); c.translate(s0.x, s0.y); c.rotate(Math.atan2(s0.ny, s0.nx)); for (let k = 0; k < 10; k++) for (let j = 0; j < 2; j++) { c.fillStyle = (k + j) % 2 ? '#111' : '#fff'; c.fillRect(-80 + k * 16, -8 + j * 8, 16, 8); } c.restore();
-      for (const [id, car] of Object.entries(g.cars)) for (const [x, y] of car.skid) { c.fillStyle = '#0006'; c.beginPath(); c.ellipse(x, y, 26, 8, 0, 0, TAU); c.fill(); }
-      const ranked = Object.entries(g.cars).sort((x, y) => (y[1].done ? 1e9 - y[1].done : y[1].s) - (x[1].done ? 1e9 - x[1].done : x[1].s));
+      const P = TRK.pts, N = P.length - 1, K = '#16130d';
+      // grass with mowing stripes
+      c.fillStyle = '#4c9140'; c.fillRect(0, 0, W, H); c.fillStyle = '#468838'; for (let x = -H; x < W; x += 120) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 60, 0); c.lineTo(x + 60 + H, H); c.lineTo(x + H, H); c.fill(); }
+      const path = () => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath(); };
+      c.lineJoin = c.lineCap = 'round';
+      c.strokeStyle = '#0003'; c.lineWidth = TRACK_W + 30; c.save(); c.translate(8, 12); path(); c.stroke(); c.restore();
+      // red and white curbs where the track bends hard
+      c.lineWidth = TRACK_W + 22; c.strokeStyle = K; path(); c.stroke();
+      for (let i = 0; i < N; i += 7) { const p = P[i]; if (p.k < 1 / 380) continue; for (const sg of [1, -1]) { c.fillStyle = (i / 7) % 2 ? '#e2574a' : '#f3ead7'; c.save(); c.translate(p.x + p.nx * (TRACK_W / 2 + 4) * sg, p.y + p.ny * (TRACK_W / 2 + 4) * sg); c.rotate(Math.atan2(p.ny, p.nx)); c.fillRect(-6, -9, 12, 18); c.restore(); } }
+      c.lineWidth = TRACK_W; c.strokeStyle = '#34353b'; path(); c.stroke();
+      c.lineWidth = TRACK_W - 34; c.strokeStyle = '#393a41'; path(); c.stroke();
+      c.lineWidth = 2; c.strokeStyle = '#ffffff22'; c.setLineDash([30, 26]); path(); c.stroke(); c.setLineDash([]);
+      // tyre stacks on the outside of the tight corners, and a grandstand in the infield
+      for (const ty0 of TRK.tyres) { for (let q = -1; q <= 1; q++) { const tx = ty0.x + ty0.ax * q * 22, ty = ty0.y + ty0.ay * q * 22; c.fillStyle = K; c.beginPath(); c.arc(tx, ty, 11, 0, TAU); c.fill(); c.fillStyle = '#4b4c54'; c.beginPath(); c.arc(tx, ty, 4.5, 0, TAU); c.fill(); } }
+      c.fillStyle = '#0003'; c.fillRect(372, 312, 520, 74); c.fillStyle = '#2d3a4f'; c.strokeStyle = K; c.lineWidth = 6; c.fillRect(362, 300, 520, 74); c.strokeRect(362, 300, 520, 74);
+      for (let k = 0; k < 64; k++) { c.fillStyle = PAL[k % PAL.length]; c.beginPath(); c.arc(384 + (k % 32) * 15.5, 322 + Math.floor(k / 32) * 26 + Math.sin(g.t * 6 + k) * 2, 6, 0, TAU); c.fill(); }
+      // start and finish line
+      const s0 = trackAt(TRK.len * .06); c.save(); c.translate(s0.x, s0.y); c.rotate(Math.atan2(s0.ny, s0.nx)); for (let k = 0; k < 12; k++) for (let q = 0; q < 2; q++) { c.fillStyle = (k + q) % 2 ? K : '#fff'; c.fillRect(-TRACK_W / 2 + k * TRACK_W / 12, -10 + q * 10, TRACK_W / 12, 10); } c.restore();
+      // skid marks and smoke from spins
+      for (const sk of g.skids || []) { c.save(); c.translate(sk.x, sk.y); c.rotate(sk.a); c.strokeStyle = '#0000004d'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 26, -.6, .9); c.stroke(); c.beginPath(); c.arc(0, 0, 12, -.6, .9); c.stroke(); c.restore(); }
+      for (const f of g.puffs || []) { f.t += 1 / 60; const a = Math.max(0, 1 - f.t / f.life); c.fillStyle = `rgba(230,226,215,${a * .7})`; c.beginPath(); c.arc(f.x, f.y - f.t * 30, f.r * (1 + f.t * 1.5), 0, TAU); c.fill(); }
+      if (g.puffs) g.puffs = g.puffs.filter(f => f.t < f.life);
+      // the cars, drawn like little racing cars seen from above
       for (const [id, car] of Object.entries(g.cars)) {
-        const d = car.s + TRK.len * .12, p = trackAt(d), q = trackAt(d + 6), ang = Math.atan2(q.y - p.y, q.x - p.x) + (car.spin > 0 ? car.spin * 9 : 0), x = p.x + p.nx * car.lane, y = p.y + p.ny * car.lane, col = g.color[id];
-        const bridge = p === P[Math.max(b0, Math.min(b1, P.indexOf(p)))] ;
-        c.save(); c.translate(x, y); c.rotate(ang); c.scale(bridge ? 1.12 : 1, bridge ? 1.12 : 1);
-        c.fillStyle = '#16130d'; c.fillRect(-15, -15, 9, 6); c.fillRect(-15, 9, 9, 6); c.fillRect(8, -14, 8, 5); c.fillRect(8, 9, 8, 5);
-        c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(-18, -10, 38, 20, 7); else c.rect(-18, -10, 38, 20); c.fill(); c.fillStyle = '#16130dcc'; c.fillRect(0, -6, 8, 12); c.fillStyle = '#fff'; c.fillRect(16, -7, 4, 4); c.fillRect(16, 3, 4, 4);
-        c.restore(); label(c, nameOf(id), x, y - 26, col, 18);
+        const d = car.s + TRK.len * .06, p = trackAt(d), q = trackAt(d + 8), ang = Math.atan2(q.y - p.y, q.x - p.x) + (car.spin > 0 ? car.spin * 11 : 0), x = p.x + p.nx * car.lane, y = p.y + p.ny * car.lane, col = g.color[id];
+        drawRaceCar(c, x, y, ang, col, car.v);
+        label(c, nameOf(id), x, y - 32, col, 18);
       }
-      c.textAlign = 'left'; c.font = '700 20px Schibsted Grotesk,system-ui';
-      ranked.slice(0, 8).forEach(([id, car], i) => { c.fillStyle = g.color[id]; c.fillText(`${i + 1}. ${nameOf(id)}  ${car.done ? 'finished' : `lap ${Math.min(g.laps, car.lap + 1)} of ${g.laps}`}`, 24, 40 + i * 28); });
-      label(c, 'Hold to go, let go before the tight ends', 1290, 880, '#f3ead7aa', 20);
+      // standings on a card in the infield
+      const ranked = Object.entries(g.cars).sort((a, b) => (b[1].done ? 1e9 - b[1].done : b[1].s) - (a[1].done ? 1e9 - a[1].done : a[1].s));
+      c.fillStyle = '#0b0b0fcc'; c.strokeStyle = K; c.lineWidth = 5; c.beginPath(); if (c.roundRect) c.roundRect(362, 400, 520, 34 + Math.min(6, ranked.length) * 30, 14); else c.rect(362, 400, 520, 34 + Math.min(6, ranked.length) * 30); c.fill(); c.stroke();
+      c.textAlign = 'left'; c.font = '800 20px Schibsted Grotesk,system-ui'; c.fillStyle = '#d9b25f'; c.fillText(`Lap ${Math.min(g.laps, Math.max(0, ...ranked.map(([, r]) => r.lap)) + 1)} of ${g.laps}`, 382, 428);
+      ranked.slice(0, 6).forEach(([id, car], i) => { c.fillStyle = g.color[id]; c.fillText(`${i + 1}  ${nameOf(id)}`, 382, 458 + i * 30); c.fillStyle = '#f3ead7aa'; c.textAlign = 'right'; c.fillText(car.done ? 'finished' : car.spin > 0 ? 'spun out' : `lap ${Math.min(g.laps, car.lap + 1)}`, 862, 458 + i * 30); c.textAlign = 'left'; });
     },
     rope(c, g) {
-      c.fillStyle = '#5a7f4f'; c.fillRect(0, 0, W, H); c.fillStyle = '#4d6f43'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 40, H);
-      c.fillStyle = '#2d3a4f'; c.fillRect(CX - 90, 0, 180, H); c.fillStyle = '#f3ead7'; c.fillRect(CX - 94, 0, 6, H); c.fillRect(CX + 88, 0, 6, H);
-      const off = g.pos * 230, ropeY = CY, L = ['L', 'R'];
-      c.strokeStyle = '#a8763e'; c.lineWidth = 16; c.beginPath(); c.moveTo(120 + off, ropeY); c.lineTo(W - 120 + off, ropeY); c.stroke();
-      c.strokeStyle = '#7d5326'; c.lineWidth = 3; for (let x = 130; x < W - 120; x += 22) { c.beginPath(); c.moveTo(x + off, ropeY - 7); c.lineTo(x + 12 + off, ropeY + 7); c.stroke(); }
-      c.fillStyle = '#d9b25f'; c.beginPath(); c.moveTo(CX + off, ropeY - 34); c.lineTo(CX + off + 22, ropeY); c.lineTo(CX + off, ropeY + 34); c.lineTo(CX + off - 22, ropeY); c.closePath(); c.fill(); c.strokeStyle = '#16130d'; c.lineWidth = 4; c.stroke();
-      for (const sd of L) {
-        const ids = Object.keys(g.side).filter(id => g.side[id] === sd), dir = sd === 'L' ? -1 : 1;
-        ids.forEach((id, i) => { const x = CX + dir * (300 + i * 110) + off, lean = Math.sin(g.t * 14 + i) * 3 * (g.taps ? 1 : 0), col = id === 'cpu' ? '#d9b25f' : g.color[id];
-          c.save(); c.translate(x, ropeY); c.rotate(dir * .32 + lean * .01);
-          c.fillStyle = '#16130d55'; c.beginPath(); c.ellipse(0, 70, 34, 10, 0, 0, TAU); c.fill();
-          c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(-20, -46, 40, 70, 14); else c.rect(-20, -46, 40, 70); c.fill(); c.strokeStyle = '#16130d'; c.lineWidth = 5; c.stroke();
-          c.fillStyle = '#e8c39e'; c.beginPath(); c.arc(0, -64, 20, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#16130d'; c.beginPath(); c.arc(0, -74, 18, Math.PI * 1.05, Math.PI * 1.95); c.fill();
-          c.fillStyle = '#e8c39e'; c.beginPath(); c.arc(-dir * 22, 0, 9, 0, TAU); c.fill(); c.stroke();
-          c.restore(); label(c, nameOf(id), x, ropeY + 116, col, 20); });
+      const K = '#16130d', off = g.pos * 240, Y = CY + 20;
+      c.fillStyle = '#5aa27a'; c.fillRect(0, 0, W, H); c.fillStyle = '#549a72'; for (let y = 0; y < H; y += 90) c.fillRect(0, y, W, 45);
+      // the line in the middle: a muddy channel nobody wants to be dragged into
+      c.fillStyle = '#2c3e52'; c.fillRect(CX - 110, 0, 220, H); c.fillStyle = '#d7dde3'; c.fillRect(CX - 122, 0, 12, H); c.fillRect(CX + 110, 0, 12, H);
+      c.fillStyle = '#ffffff10'; for (let y = 30; y < H; y += 70) { c.beginPath(); c.ellipse(CX + Math.sin(y + g.t) * 40, y, 44, 6, 0, 0, TAU); c.fill(); }
+      // rope with a twisted look
+      const x0 = 60 + off, x1 = W - 60 + off;
+      c.strokeStyle = '#0003'; c.lineWidth = 18; c.beginPath(); c.moveTo(x0 + 6, Y + 10); c.lineTo(x1 + 6, Y + 10); c.stroke();
+      c.strokeStyle = K; c.lineWidth = 20; c.beginPath(); c.moveTo(x0, Y); c.lineTo(x1, Y); c.stroke();
+      c.strokeStyle = '#c47f3b'; c.lineWidth = 12; c.beginPath(); c.moveTo(x0, Y); c.lineTo(x1, Y); c.stroke();
+      c.strokeStyle = '#8a5222'; c.lineWidth = 3; for (let x = x0 + 4; x < x1; x += 16) { c.beginPath(); c.moveTo(x, Y - 6); c.lineTo(x + 9, Y + 6); c.stroke(); }
+      // the marker: drag it across your line to win
+      c.fillStyle = '#0003'; c.beginPath(); c.moveTo(CX + off + 6, Y - 32); c.lineTo(CX + off + 36, Y + 8); c.lineTo(CX + off + 6, Y + 48); c.lineTo(CX + off - 24, Y + 8); c.fill();
+      c.fillStyle = '#e8c63c'; c.strokeStyle = K; c.lineWidth = 6; c.beginPath(); c.moveTo(CX + off, Y - 40); c.lineTo(CX + off + 30, Y); c.lineTo(CX + off, Y + 40); c.lineTo(CX + off - 30, Y); c.closePath(); c.fill(); c.stroke();
+      for (const sd of ['L', 'R']) {
+        const ids = Object.keys(g.side).filter(id => g.side[id] === sd), dir = sd === 'L' ? -1 : 1, heat = Math.min(1.5, (g.heat?.[sd] || 0) / 4);
+        ids.forEach((id, i) => {
+          const col = id === 'cpu' ? '#d9b25f' : g.color[id], x = CX + dir * (250 + i * 170) + off, shake = Math.sin(g.t * 30 + i * 2) * 3 * heat, lean = .18 + heat * .14;
+          drawPuller(c, x + shake, Y, dir, col, lean, g.t + i, heat);
+          label(c, nameOf(id), x + dir * 30, Y + 150, col, 24);
+        });
       }
-      label(c, `${sideName(g, 'L')} ${g.wins.L || 0}`, 260, 70, '#f3ead7', 34); label(c, `${g.wins.R || 0} ${sideName(g, 'R')}`, W - 260, 70, '#f3ead7', 34);
-      label(c, `Round ${g.round} of ${g.rounds}`, CX, H - 40, '#d9b25f', 26);
+      c.textAlign = 'center';
+      for (const sd of ['L', 'R']) { const x = sd === 'L' ? 270 : W - 270; c.fillStyle = '#0b0b0fb3'; c.beginPath(); if (c.roundRect) c.roundRect(x - 190, 28, 380, 64, 18); else c.rect(x - 190, 28, 380, 64); c.fill(); label(c, `${sideName(g, sd)}  ${g.wins[sd] || 0}`, x, 72, '#f3ead7', 30); }
+      label(c, `Round ${g.round} of ${g.rounds}`, CX, H - 34, '#f3ead7', 26);
     },
     pong(c, g) {
-      const TW = 280, TY0 = 70, TY1 = 830, PW = 120;
-      c.fillStyle = '#b98f5a'; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#16130d55'; c.fillRect(CX - TW + 14, TY0 + 14, TW * 2, TY1 - TY0);
-      c.fillStyle = '#3f8f5a'; c.fillRect(CX - TW, TY0, TW * 2, TY1 - TY0); c.strokeStyle = '#16130d'; c.lineWidth = 8; c.strokeRect(CX - TW, TY0, TW * 2, TY1 - TY0);
-      c.fillStyle = '#f3ead7'; c.fillRect(CX - 3, TY0, 6, TY1 - TY0); c.fillStyle = '#16130d'; c.fillRect(CX - TW - 20, CY - 5, TW * 2 + 40, 10); c.fillStyle = '#f3ead7'; c.fillRect(CX - TW - 20, CY - 2, TW * 2 + 40, 3);
+      const TW = 280, TY0 = 70, TY1 = 830, K = '#16130d';
+      c.fillStyle = '#c9a46b'; c.fillRect(0, 0, W, H); c.fillStyle = '#c29d63'; for (let x = -H; x < W; x += 70) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 35, 0); c.lineTo(x + 35 + H, H); c.lineTo(x + H, H); c.fill(); }
+      // table
+      c.fillStyle = '#0003'; c.fillRect(CX - TW + 16, TY0 + 18, TW * 2, TY1 - TY0);
+      c.fillStyle = '#5fae3f'; c.fillRect(CX - TW, TY0, TW * 2, TY1 - TY0); c.strokeStyle = K; c.lineWidth = 12; c.strokeRect(CX - TW, TY0, TW * 2, TY1 - TY0);
+      c.fillStyle = '#e9efe4'; c.fillRect(CX - 5, TY0 + 6, 10, TY1 - TY0 - 12);
+      // net, with its shadow and posts
+      c.fillStyle = '#0003'; c.fillRect(CX - TW - 24, CY + 8, TW * 2 + 48, 10);
+      c.fillStyle = K; c.fillRect(CX - TW - 26, CY - 8, TW * 2 + 52, 16); c.fillStyle = '#e9efe4'; c.fillRect(CX - TW - 20, CY - 3, TW * 2 + 40, 6);
+      c.fillStyle = K; c.fillRect(CX - TW - 34, CY - 12, 14, 24); c.fillRect(CX + TW + 20, CY - 12, 14, 24);
       const [a, b] = g.cur, px = id => CX - TW - 30 + (g.pad[id] ?? .5) * (TW * 2 + 60);
-      for (const [id, y, up] of [[b, TY0 - 18, true], [a, TY1 + 18, false]]) { const col = id === 'cpu' ? '#d9b25f' : g.color[id], x = px(id), fl = g.flash?.id === id && g.flash.t > 0;
-        c.fillStyle = col; c.strokeStyle = '#16130d'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, PW / 2 * .62, 0, TAU); c.fill(); c.stroke(); c.fillRect(x - 9, up ? y - 70 : y + 30, 18, 40); c.strokeRect(x - 9, up ? y - 70 : y + 30, 18, 40);
-        if (fl) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, PW / 2, 0, TAU); c.stroke(); }
-        label(c, nameOf(id), up ? 360 : 360, up ? 120 : 800, col, 32); }
-      if (g.flash) g.flash.t -= 1 / 60;
-      label(c, `${g.pts[1]}`, CX + TW + 120, CY - 60, g.cur[1] === 'cpu' ? '#d9b25f' : g.color[b], 80); label(c, `${g.pts[0]}`, CX + TW + 120, CY + 110, g.color[a], 80);
-      const bl = g.ball; if (bl) { c.fillStyle = '#16130d44'; c.beginPath(); c.arc(bl.x + 8, bl.y + 10, 11, 0, TAU); c.fill(); c.fillStyle = bl.wait > 0 ? '#ffffff88' : '#fff'; c.beginPath(); c.arc(bl.x, bl.y, 11, 0, TAU); c.fill(); c.strokeStyle = '#16130d'; c.lineWidth = 3; c.stroke(); }
-      c.textAlign = 'left'; c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillStyle = '#16130d'; c.fillText(`Match ${g.match} of ${g.matches} · first to 5`, 1170, 60);
-      c.fillText('Next up', 1170, 110); g.q.slice(0, 6).forEach((id, i) => { c.fillStyle = id === 'cpu' ? '#6b4c1e' : g.color[id]; c.fillText(`${i + 1}. ${nameOf(id)}`, 1170, 146 + i * 32); });
-      const st = Object.entries(g.won).sort((x, y) => y[1] - x[1]).slice(0, 5); c.fillStyle = '#16130d'; c.fillText('Matches won', 60, 400); st.forEach(([id, n], i) => { c.fillStyle = id === 'cpu' ? '#6b4c1e' : g.color[id]; c.fillText(`${nameOf(id)}  ${n}`, 60, 436 + i * 32); });
+      const bl = g.ball;
+      // ball: a trail behind it, and a little hop over each half of the table
+      if (bl) {
+        const span = TY1 - TY0, u = Math.max(0, Math.min(1, (bl.y - TY0) / span)), z = bl.wait > 0 ? 0 : Math.abs(Math.sin(u * Math.PI * 2)) * 26;
+        if (bl.trail?.length > 2 && !bl.wait) { const tr = bl.trail; for (let k = 1; k < tr.length; k++) { c.strokeStyle = `rgba(255,255,255,${k / tr.length * .55})`; c.lineWidth = 3 + k * 1.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(tr[k - 1][0], tr[k - 1][1] - z * .6); c.lineTo(tr[k][0], tr[k][1] - z * .6); c.stroke(); } }
+        c.fillStyle = '#00000040'; c.beginPath(); c.ellipse(bl.x + 6 + z * .4, bl.y + 8 + z * .5, 11, 8, 0, 0, TAU); c.fill();
+        const r = 12 + z * .18; c.fillStyle = bl.wait > 0 ? '#ffffffaa' : '#fff'; c.strokeStyle = K; c.lineWidth = 5; c.beginPath(); c.arc(bl.x, bl.y - z, r, 0, TAU); c.fill(); c.stroke();
+      }
+      for (const [id, y, up] of [[b, TY0 - 26, true], [a, TY1 + 26, false]]) drawPaddle(c, px(id), y, up, id === 'cpu' ? '#d9b25f' : g.color[id], g.flash?.id === id && g.flash.t > 0 ? g.flash.t : 0);
+      if (g.flash && g.flash.t > 0) { const f = g.flash; c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; for (let k = 0; k < 5; k++) { const an = k / 5 * TAU + .3, r0 = 22 + (1 - f.t / .25) * 20; c.beginPath(); c.moveTo(f.x + Math.cos(an) * r0, f.y + Math.sin(an) * r0); c.lineTo(f.x + Math.cos(an) * (r0 + 14), f.y + Math.sin(an) * (r0 + 14)); c.stroke(); } f.t -= 1 / 60; }
+      // players and score beside the table
+      const chip = (id, y, score) => { const col = id === 'cpu' ? '#d9b25f' : g.color[id]; c.fillStyle = '#0b0b0fb3'; c.beginPath(); if (c.roundRect) c.roundRect(130, y - 46, 320, 92, 22); else c.rect(130, y - 46, 320, 92); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(176, y, 22, 0, TAU); c.fill(); c.strokeStyle = K; c.lineWidth = 5; c.stroke(); c.textAlign = 'left'; c.font = '800 28px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText(nameOf(id), 212, y + 10); c.textAlign = 'right'; c.font = '800 54px Schibsted Grotesk,system-ui'; c.fillStyle = col; c.fillText(score, 436, y + 19); };
+      chip(b, 220, g.pts[1]); chip(a, 680, g.pts[0]);
+      c.textAlign = 'left'; c.font = '800 22px Schibsted Grotesk,system-ui'; c.fillStyle = '#16130d'; c.fillText(`Match ${g.match} of ${g.matches} · first to 5`, 1140, 110);
+      c.fillStyle = '#0b0b0fb3'; c.beginPath(); if (c.roundRect) c.roundRect(1130, 140, 340, 60 + Math.min(6, g.q.length) * 40, 22); else c.rect(1130, 140, 340, 60 + Math.min(6, g.q.length) * 40); c.fill();
+      c.fillStyle = '#d9b25f'; c.fillText('Next up', 1156, 180); g.q.slice(0, 6).forEach((id, i) => { c.fillStyle = id === 'cpu' ? '#d9b25f' : g.color[id]; c.fillText(`${i + 1}. ${nameOf(id)}${g.won[id] ? `  · ${g.won[id]} won` : ''}`, 1156, 220 + i * 40); });
+      if (g.cur.some(id => g.streak[id] > 0)) { const w = g.cur.find(id => g.streak[id] > 0); c.fillStyle = '#16130d'; c.fillText(`${nameOf(w)} has won ${g.streak[w]} in a row`, 1140, 780); }
     },
     guard(c, g) {
       c.fillStyle = '#ffffff06'; c.beginPath(); c.arc(CX, CY, GR, 0, TAU); c.fill();

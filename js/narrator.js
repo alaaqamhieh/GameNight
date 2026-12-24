@@ -6,7 +6,7 @@ export const HOW = {
   mini: 'A small crossword. Tap a square and type with the letter keys. Tap the same square again to switch between across and down. Solve it fast for the most points.',
   guard: 'Your goal is your part of the ring on the TV. Hold the left or right button to move your paddle and keep the ball out. You have three lives. The last one with lives left wins.',
   bumper: 'Put your right thumb anywhere on the pad and drag to drive your bumper car. Tap Boost with your other thumb to ram. Push everyone off the island. Five rounds.',
-  race: 'Hold the big button on your phone to speed up around the figure eight. Let go before the tight ends, or you spin out. Four laps. First to finish wins.',
+  race: 'Hold the big button on your phone to speed up around the circuit. Let go before the sharp corners, or you spin out. Four laps. First to finish wins.',
   rope: 'Tug of war. Tap Pull on your phone as fast as you can to drag the rope over to your side. Best of three.',
   pong: 'Table tennis, one on one. Slide your finger to move your paddle. First to five points wins the match, the winner stays on, and the next player steps up.',
   trails: 'Your light line keeps growing. Hold left or right to steer, and do not hit any line or the wall. Lines leave small gaps you can slip through. Five rounds.',
