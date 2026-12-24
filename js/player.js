@@ -475,8 +475,9 @@ function liveUI(t) {
   const pad = G.ctl === 'slide' ? `<div class="lpad slide" id="lpad"><i class="lknob" id="lknob"></i><span>Slide left and right</span></div>`
     : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="${G.left || 'Turn left'}">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="${G.right || 'Turn right'}">${ic('arrow-right')}</button></div>`
     : G.ctl === 'arrows' ? `<div class="larrows"><div class="ldpad">${[['up', 0, -1, 'arrow-up'], ['left', -1, 0, 'arrow-left'], ['right', 1, 0, 'arrow-right'], ['down', 0, 1, 'arrow-down']].map(([k, x, y, icon]) => `<button class="lbtn ld-${k}" data-ax="${x}" data-ay="${y}" aria-label="Move ${k}">${ic(icon)}</button>`).join('')}</div><button class="lact" id="lact">${G.action}</button></div>`
-    // floating stick on the right for the right thumb: it centres wherever that thumb lands; the action button sits on the left for the other thumb
-    : `<div class="lfloat ${G.action ? '' : 'solo'}">${G.action ? `<button class="lact" id="lact">${G.action}</button>` : ''}<div class="lzone" id="lpad"><span class="lzhint">Put your thumb anywhere here and drag</span><i class="lbase" id="lbase"><i class="lknob" id="lknob"></i></i></div></div>`;
+    // floating stick on the right for the right thumb: it centres wherever that thumb lands; the action button sits on the left for the other thumb,
+    // and the whole left side counts as a press, so a thumb that lands next to the circle still works
+    : `<div class="lfloat ${G.action ? '' : 'solo'}">${G.action ? `<button class="lactzone" id="lact"><span class="lact">${G.action}</span></button>` : ''}<div class="lzone" id="lpad"><span class="lzhint">Put your thumb anywhere here and drag</span><i class="lbase" id="lbase"><i class="lknob" id="lknob"></i></i></div></div>`;
   // the knob and pad wear your colour on the TV, so you can tell which car is yours at a glance
   return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p><div class="lwrap" style="--pc:${col}">${pad}</div>`;
 }
