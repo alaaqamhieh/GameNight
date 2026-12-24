@@ -66,10 +66,36 @@ export function createLive(ctx) {
   function newBall(g) { const a = rnd(0, TAU); g.balls.push({ x: CX, y: CY, vx: Math.cos(a) * g.speed, vy: Math.sin(a) * g.speed, wait: .7 }); }
 
   // ---------- Bumper Blast ----------
-  // a wide oval island that fills the TV: about twice the room of the old circle, so nobody slides off by accident
-  const RY0 = 430, ASP = 1.4, rxOf = R => R * ASP;
-  const offIsland = (x, y, R) => Math.hypot((x - CX) / (rxOf(R) + 20), (y - CY) / (R + 20)) > 1; // most of the car has to be over the edge
-  function spawnCars(ids, R) { return Object.fromEntries(ids.map((id, i) => { const a = i / ids.length * TAU; return [id, { x: CX + Math.cos(a) * rxOf(R) * .55, y: CY + Math.sin(a) * R * .55, vx: 0, vy: 0, alive: true, fall: 0, cd: 0, hit: null }]; })); }
+  // a rounded rectangle that fills the whole TV under the scores; R is its half-height, and it shrinks late in a round
+  const RY0 = 410, ASP = 1.8, rxOf = R => R * ASP, cornerOf = R => 110 * R / RY0;
+  // how far a point is outside the rounded edge (negative = inside)
+  const edgeDist = (x, y, R) => { const hw = rxOf(R), r = cornerOf(R), qx = Math.max(Math.abs(x - CX) - (hw - r), 0), qy = Math.max(Math.abs(y - CY) - (R - r), 0); return (qx > 0 && qy > 0 ? Math.hypot(qx, qy) : Math.max(Math.abs(x - CX) - hw + r, Math.abs(y - CY) - R + r)) - r; };
+  const offIsland = (x, y, R) => edgeDist(x, y, R) > 20; // most of the car has to be over the edge
+  function spawnCars(ids, R) { return Object.fromEntries(ids.map((id, i) => { const a = i / ids.length * TAU; return [id, { x: CX + Math.cos(a) * rxOf(R) * .5, y: CY + Math.sin(a) * R * .5, vx: 0, vy: 0, alive: true, fall: 0, cd: 0, hit: null }]; })); }
+  // bots drive here on the TV, where they can see the island: they keep off the edge, line up behind someone near it and boost them off
+  const isBot = id => String(id).startsWith('bot');
+  function botDrive(g, id, c, cars) {
+    const B = (g.bot ||= {})[id] ||= { skill: rnd(.8, 1.05), next: 0, v: [0, 0], boost: false };
+    B.boost = false; if (g.rt < B.next) return B; B.next = g.rt + rnd(.08, .16) / B.skill;
+    const here = edgeDist(c.x, c.y, g.R), sp = Math.hypot(c.vx, c.vy);
+    // heading for the edge? brake and turn back toward the middle
+    const ahead = edgeDist(c.x + c.vx * .45, c.y + c.vy * .45, g.R);
+    const keep = Math.max(55, 95 * g.R / g.R0); if (here > -keep || ahead > -keep * .45) { const dx = CX - c.x, dy = CY - c.y, n = Math.hypot(dx, dy) || 1; B.v = [dx / n, dy / n]; return B; }
+    let best = null, bd = 1e9;
+    for (const [oid, o] of cars) if (oid !== id && o.alive) { const d = Math.hypot(o.x - c.x, o.y - c.y) + edgeDist(o.x, o.y, g.R) * -.6; if (d < bd) { bd = d; best = o; } }
+    if (!best) { B.v = [0, 0]; return B; }
+    // aim at a spot just behind the target, on the side away from its nearest edge, so the hit pushes it outward
+    const ox = best.x - CX, oy = best.y - CY, on = Math.hypot(ox / rxOf(1), oy) || 1, px = ox / rxOf(1) / on, py = oy / on, pn = Math.hypot(px, py) || 1;
+    const tx = best.x - px / pn * 46, ty = best.y - py / pn * 46;
+    let dx = tx - c.x, dy = ty - c.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    if (d < 70) { const ex = best.x - c.x, ey = best.y - c.y, en = Math.hypot(ex, ey) || 1; dx = ex / en; dy = ey / en; }
+    const wob = (1.05 - B.skill) * .9; B.v = [dx + rnd(-wob, wob), dy + rnd(-wob, wob)];
+    // boost when lined up, close, and the burst won't carry the bot off the edge too
+    const tdx = best.x - c.x, tdy = best.y - c.y, td = Math.hypot(tdx, tdy) || 1, lined = (tdx * dx + tdy * dy) / td;
+    if (c.cd <= 0 && td < 240 && lined > .9 && edgeDist(c.x + tdx / td * 200, c.y + tdy / td * 200, g.R) < -10 && Math.random() < B.skill * .85) B.boost = true;
+    if (sp > 700 && edgeDist(c.x + c.vx * .6, c.y + c.vy * .6, g.R) > -40) B.v = [-c.vx / sp, -c.vy / sp];
+    return B;
+  }
 
   // ---------- Table Soccer ----------
   const FX0 = 120, FX1 = 1480, FY0 = 110, FY1 = 790, GY0 = 340, GY1 = 560, SR = 32, KR = 18;
@@ -116,11 +142,13 @@ export function createLive(ctx) {
     },
     bumper(g, dt) {
       if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); g.R = g.R0; g.cars = spawnCars(g.ids, g.R0); g.round++; g.rt = 0; } return; }
-      g.rt = (g.rt || 0) + dt; g.R = Math.max(Math.round(g.R0 * .56), g.R0 - Math.max(0, g.rt - 25) * 3);
+      g.rt = (g.rt || 0) + dt; g.R = Math.max(Math.round(g.R0 * .38), g.R0 - Math.max(0, g.rt - 25) * 3); // shrinks from 25s on, down to a small last stand
       const cars = Object.entries(g.cars);
       for (const [id, c] of cars) {
         if (!c.alive) { c.fall += dt; continue; }
-        const v = inputs[id] || [0, 0, 0]; let ax = v[0] || 0, ay = v[1] || 0; const m = Math.hypot(ax, ay); if (m > 1) { ax /= m; ay /= m; }
+        let v = inputs[id] || [0, 0, 0];
+        if (isBot(id)) { const B = botDrive(g, id, c, cars); v = [B.v[0], B.v[1], 0]; if (B.boost) (g.press ||= {})[id] = true; else if (g.press) delete g.press[id]; }
+        let ax = v[0] || 0, ay = v[1] || 0; const m = Math.hypot(ax, ay); if (m > 1) { ax /= m; ay /= m; }
         c.vx += ax * 1500 * dt; c.vy += ay * 1500 * dt;
         // Boost: a burst the way you're steering (or rolling), then a short wait before the next one
         c.cd -= dt;
@@ -236,7 +264,7 @@ export function createLive(ctx) {
       for (const b of g.balls) { c.fillStyle = b.wait > 0 ? '#ffffff55' : '#fff'; c.shadowColor = '#d9b25f'; c.shadowBlur = 24; c.beginPath(); c.arc(b.x, b.y, BR, 0, TAU); c.fill(); c.shadowBlur = 0; }
     },
     bumper(c, g) {
-      const R = g.R; const gr = c.createRadialGradient(CX, CY, 20, CX, CY, rxOf(R)); gr.addColorStop(0, '#2b2540'); gr.addColorStop(1, '#1b1730'); c.fillStyle = gr; c.beginPath(); c.ellipse(CX, CY, rxOf(R), R, 0, 0, TAU); c.fill();
+      const R = g.R, hw = rxOf(R); const gr = c.createRadialGradient(CX, CY, 20, CX, CY, hw); gr.addColorStop(0, '#2b2540'); gr.addColorStop(1, '#1b1730'); c.fillStyle = gr; c.beginPath(); if (c.roundRect) c.roundRect(CX - hw, CY - R, hw * 2, R * 2, cornerOf(R)); else c.rect(CX - hw, CY - R, hw * 2, R * 2); c.fill();
       c.strokeStyle = '#d9b25f'; c.lineWidth = 6; c.setLineDash([22, 14]); c.stroke(); c.setLineDash([]);
       for (const [id, car] of Object.entries(g.cars)) {
         const col = g.color[id], s = car.alive ? 1 : Math.max(0, 1 - car.fall * 1.5); if (s <= 0) continue;
@@ -247,9 +275,11 @@ export function createLive(ctx) {
         const h = Math.atan2(car.vy, car.vx); c.fillStyle = '#fff'; c.beginPath(); c.arc(Math.cos(h) * 18, Math.sin(h) * 18, 5, 0, TAU); c.fill();
         c.restore(); if (car.alive) label(c, nameOf(id), car.x, car.y - 40, col, 22);
       }
-      const rows = g.ids.map(id => [id, g.wins[id] || 0, g.kos[id] || 0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8);
-      c.textAlign = 'left'; rows.forEach(([id, w, k], i) => { c.fillStyle = g.color[id]; c.font = '700 19px Schibsted Grotesk,system-ui'; c.fillText(`${nameOf(id)}  ${w} wins · ${k} KOs`, 22, 52 + i * 26); });
-      label(c, `Round ${g.round} of ${g.rounds}`, 1470, 52, '#d9b25f', 24);
+      // scores in one strip along the top, above the island
+      const rows = g.ids.map(id => [id, g.wins[id] || 0, g.kos[id] || 0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 10);
+      c.textAlign = 'left'; c.font = '700 17px Schibsted Grotesk,system-ui'; let sx = 24;
+      for (const [id, w, k] of rows) { const t = `${nameOf(id)} ${w}W ${k}KO`, tw = c.measureText(t).width; if (sx + tw > 1360) break; c.fillStyle = g.color[id]; c.fillText(t, sx, 28); sx += tw + 22; }
+      label(c, `Round ${g.round} of ${g.rounds}`, 1480, 28, '#d9b25f', 20);
     },
     soccer(c, g) {
       c.fillStyle = '#16352a'; c.fillRect(FX0, FY0, FX1 - FX0, FY1 - FY0);
