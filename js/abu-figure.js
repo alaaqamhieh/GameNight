@@ -70,7 +70,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 // a spring that overshoots a touch, so motion settles like a body and never snaps
 function spring(v, k = 70, z = .82) { return { v, x: v, vel: 0, k, z, to(t) { this.v = t; }, step(dt) { const c = 2 * Math.sqrt(this.k) * this.z; this.vel += (this.k * (this.v - this.x) - c * this.vel) * dt; this.x += this.vel * dt; return this.x; } }; }
 
-let el = null, $ = {}, raf = 0, placed = false, drag = null, home = null, spot = null, nextCheck = 0, clearFor = 0, last = 0, T = 0, cur = null, curMood = 'happy', visible = false, stage = 'lobby';
+let el = null, $ = {}, raf = 0, placed = false, compact = false, quietUntil = 0, drag = null, home = null, spot = null, nextCheck = 0, clearFor = 0, last = 0, T = 0, cur = null, curMood = 'happy', visible = false, stage = 'lobby';
 const arm = { R: [0, 1, 2, 3].map(i => spring(POSE.rest.R[i], 55)), L: [0, 1, 2, 3].map(i => spring(POSE.rest.L[i], 55)) };
 const P = { x: spring(0, 38, .86), y: spring(0, 38, .86) };
 const S = { brL: spring(0, 90), brR: spring(0, 90), tilt: spring(0, 90), q: spring(.9, 120), smile: spring(.6, 60), gx: spring(0, 160, .9), gy: spring(0, 160, .9),
@@ -189,7 +189,7 @@ function frame(now) {
 
   // size: full while he talks or between rounds, small in the corner while people answer
   const big = talking || ['lobby', 'intro', 'board', 'final', 'reveal'].includes(stage);
-  S.scale.to(big ? 1 : .6);
+  S.scale.to(big && !compact ? 1 : .6);
   el.style.transform = `scale(${sc.toFixed(3)})`;
   el.classList.toggle('front', !!document.querySelector('.midnight'));
   if (!drag && T > nextCheck) { nextCheck = T + .45; dodge(sc); }
@@ -217,23 +217,33 @@ function covered(x, y) {
 function score(x, y, sc) {
   const [w, h] = size(), vw = w * sc, vh = h * sc, vx = x + w * .85 * (1 - sc), vy = y + h * (1 - sc);
   let n = 0;
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) if (covered(vx + vw * (.24 + i * .17), vy + vh * (.08 + j * .2))) n++;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) if (covered(vx + vw * (.26 + i * .24), vy + vh * (.1 + j * .27))) n++;
   return n;
 }
 function goTo(sp) { spot = sp; const [x, y] = spotXY(sp); P.x.to(x); P.y.to(y); }
+// spots across the whole screen, tried after the corners when the corners are busy
+const GRID = []; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) GRID.push({ fx: i / 6, fy: j / 4 });
 function dodge(sc) {
   if (!visible || !spot) return;
-  const [cx, cy] = spotXY(spot), now = score(cx, cy, sc);
-  if (spot !== home) {
-    // go back to the host's spot once it has been clear for a moment
+  const full = ['lobby', 'intro', 'board', 'final', 'reveal'].includes(stage) ? 1 : .6;
+  const [cx, cy] = spotXY(spot), now = score(cx, cy, compact ? .6 : full);
+  // go back to the host's spot, at full size, once it has been clear for a moment
+  if (spot !== home || compact) {
     const [hx, hy] = spotXY(home);
-    clearFor = score(hx, hy, sc) === 0 ? clearFor + 1 : 0;
-    if (clearFor >= 3) { clearFor = 0; goTo(home); return; }
+    clearFor = score(hx, hy, full) === 0 ? clearFor + 1 : 0;
+    if (clearFor >= 3) { clearFor = 0; compact = false; goTo(home); return; }
   }
-  if (now === 0) return;
-  let best = null, bestN = now;
-  for (const sp of [home, ...SPOTS]) { const [x, y] = spotXY(sp), n = score(x, y, sc); if (n < bestN - 1 || (n === 0 && bestN > 0)) { best = sp; bestN = n; if (!n) break; } }
-  if (best && best !== spot) { goTo(best); S.hop.vel -= 60; }
+  if (now === 0 || T < quietUntil) return;
+  const [ox, oy] = spotXY(spot), near = a => { const [x, y] = spotXY(a); return Math.hypot(x - ox, y - oy); };
+  const list = [home, ...SPOTS, ...GRID.slice().sort((a, b) => near(a) - near(b))];
+  for (const size of [full, .6]) {
+    for (const sp of list) { const [x, y] = spotXY(sp); if (score(x, y, size) === 0) { compact = size < full; if (sp !== spot) { goTo(sp); S.hop.vel -= 60; } return; } }
+  }
+  // nowhere is completely clear: stand small where the least is behind him, and look again in a few seconds
+  let best = spot, bestN = now;
+  for (const sp of list) { const [x, y] = spotXY(sp), n = score(x, y, .6); if (n < bestN) { best = sp; bestN = n; } }
+  compact = true; if (best !== spot) goTo(best);
+  quietUntil = T + 3;
 }
 function startDrag(e) {
   if (e.button > 0) return;
