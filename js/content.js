@@ -1,4 +1,5 @@
 // Midnight Rounds built-in content. All questions written for this app.
+import { MORE2_TRIVIA, MORE2_HILO, MORE2_BALLPARK, MORE2_PINS, MORE2_EMOJI, MORE2_GIBBERISH, MORE2_CLUES, MORE2_CULTURES, MORE2_GROUPS, MORE2_SONGS, MORE2_SONG_ALT } from './content-more2.js';
 import { MORE_TRIVIA, MORE_HILO, MORE_BALLPARK, MORE_PINS, MORE_EMOJI, MORE_CLUES, MORE_CULTURES, MORE_GROUPS, MORE_SONGS, MORE_SONG_ALT, MORE_BUZZ } from './content-more.js';
 // Trivia format: [question, correct, wrong1, wrong2, wrong3]
 export const TRIVIA = {
@@ -640,3 +641,19 @@ export const SONG_DECOYS = [
   ['Shiny', 'Moana'], ['We Know the Way', 'Moana'], ['Dos Oruguitas', 'Encanto cast'], ['What Else Can I Do?', 'Encanto cast'],
   ['Remember Me', 'Coco'], ['You\'ve Got a Friend in Me', 'Toy Story'], ['Everything Is Awesome', 'The Lego Movie']
 ];
+
+// ---------- and the third batch from content-more2.js ----------
+for (const [cat, levels] of Object.entries(MORE2_TRIVIA)) {
+  TRIVIA[cat] ||= { easy: [], medium: [], hard: [] };
+  for (const [L, qs] of Object.entries(levels)) (TRIVIA[cat][L] ||= []).push(...qs);
+}
+for (const [cat, list] of Object.entries(MORE2_PINS)) (PINS[cat] ||= []).push(...list);
+for (const [cat, list] of Object.entries(MORE2_EMOJI)) (EMOJI[cat] ||= []).push(...list);
+HILO.push(...MORE2_HILO);
+BALLPARK.push(...MORE2_BALLPARK);
+GIBBERISH.push(...MORE2_GIBBERISH);
+CLUES.push(...MORE2_CLUES);
+CULTURES.push(...MORE2_CULTURES);
+GROUPS.push(...MORE2_GROUPS);
+SONGS.push(...MORE2_SONGS);
+Object.assign(SONG_ALT, MORE2_SONG_ALT);
