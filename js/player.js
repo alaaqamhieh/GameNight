@@ -19,6 +19,7 @@ import { vParty, partyKey, partyClock } from './party-phone.js';
 import { vConquest, conquestKey, conquestClock, conquestMission } from './conquest-phone.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
 import { songPick } from './song-pick.js';
+import { browseHTML, wireBrowse, rowsHTML, openGame, closeBrowse } from './browse-phone.js';
 
 const app = $('#app');
 const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get('p') || '') : '');
@@ -100,14 +101,14 @@ function rankOf() {
 }
 function render() {
   const answered = S.answered.includes(me.pid);
-  const key = S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
+  const key = S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : ''].join('|');
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
-  viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null; pDemoStop?.(); pDemoStop = null;
+  viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null; pDemoStop?.(); pDemoStop = null; closeBrowse();
   cancelAnimationFrame(barRAF);
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
-  const v = { lobby: vLobby, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
+  const v = { lobby: vLobby, pick: vPick, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
 // Full screen on phones. Android and most browsers allow it after a tap; iPhone Safari does not,
@@ -140,11 +141,25 @@ function vLobby() {
     ${S.wantFacts ? `<div id="aboutbox">${aboutHTML(me)}</div>` : ''}
     ${canFull() ? `<button class="btn ghost fsbtn" data-fs>${ic('maximize-2')}Play in full screen</button>` : ''}
     ${isIOS() && !standalone() && !canFull() ? `<p class="iostip">${ic('smartphone')}<span>For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>. Open Game Night from your home screen and join with the code if it asks.</span></p>` : ''}
+    ${S.game === 'night' ? browseHTML() : ''}
     <button class="linkbtn" id="rename">Change name or face</button></section>`, 'lobbyv');
+  wireBrowse(app, { color: myColor() });
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
   if ($('#aboutbox')) wireAbout($('#aboutbox'), me, send);
   $('#rename').onclick = () => { viewKey = ''; renderJoin(me.code, false); };
   lobbyCount();
+}
+const myColor = () => { const pal = S.pal || ['#d9b25f'], idx = S.players.findIndex(p => p.id === me.pid); return pal[Math.max(0, idx) % pal.length]; };
+// a team's turn to choose the next game: that team picks here, everyone else can look through the games
+function vPick() {
+  const P = S.pick; if (!P) return;
+  const mine = myState().team === P.team;
+  app.innerHTML = frame(`<section class="pbody"><p class="kicker">Pick ${P.n} of ${P.of}</p>
+    <h1 class="ptitle">${mine ? 'Your team picks the next game' : `${esc(P.name)} is picking`}</h1>
+    <p class="muted">${mine ? 'Tap a game to see how it plays, then pick it. Anyone on your team can pick.' : 'While you wait, look through the games and practise.'}</p>
+    <div class="browse open">${mine ? rowsHTML('data-tp', P.options) : rowsHTML('data-look')}</div></section>`, 'pickv');
+  if (mine) $$('[data-tp]').forEach(b => b.onclick = () => openGame(b.dataset.tp, { color: myColor(), pick: k => send('tpick', { type: k }) }));
+  else wireBrowse(app, { color: myColor() });
 }
 function lobbyCount() { const el = $('#lcount'); if (el) el.textContent = `${S.players.length} player${S.players.length === 1 ? '' : 's'} here`; }
 let pDemoStop = null;
@@ -467,12 +482,15 @@ function liveInfo() {
   let line = 'Watch the TV and steer here';
   if (L.type === 'guard' && L.lives) line = L.lives[me.pid] > 0 ? `${L.lives[me.pid]} ${L.lives[me.pid] === 1 ? 'life' : 'lives'} left` : "You're out. Cheer the others on!";
   if (L.rounds && LIVE[L.type]?.rounds && L.round) line = `Round ${L.round} of ${L.rounds} · watch the TV`;
+  if (L.info?.[me.pid]) line = L.info[me.pid];
   if (L.type === 'soccer' && L.team) line = `You're on the ${L.team[me.pid] === 'A' ? 'red' : 'blue'} team · ${L.score?.A ?? 0} to ${L.score?.B ?? 0}`;
   return { col, line };
 }
 function liveUI(t) {
   const { col, line } = liveInfo(), G = LIVE[t];
-  const pad = G.ctl === 'slide' ? `<div class="lpad slide" id="lpad"><i class="lknob" id="lknob"></i><span>Slide left and right</span></div>`
+  const pad = G.ctl === 'hold' ? `<button class="lbig hold" id="lhold">${ic('gauge')}<b>${G.hold}</b><small>Let go before the tight ends</small></button>`
+    : G.ctl === 'tap' ? `<button class="lbig tap" id="ltap">${ic('hand')}<b>${G.tap}</b><small>Tap as fast as you can</small></button>`
+    : G.ctl === 'slide' ? `<div class="lpad slide" id="lpad"><i class="lknob" id="lknob"></i><span>Slide left and right</span></div>`
     : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="${G.left || 'Turn left'}">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="${G.right || 'Turn right'}">${ic('arrow-right')}</button></div>`
     : G.ctl === 'arrows' ? `<div class="larrows"><div class="ldpad">${[['up', 0, -1, 'arrow-up'], ['left', -1, 0, 'arrow-left'], ['right', 1, 0, 'arrow-right'], ['down', 0, 1, 'arrow-down']].map(([k, x, y, icon]) => `<button class="lbtn ld-${k}" data-ax="${x}" data-ay="${y}" aria-label="Move ${k}">${ic(icon)}</button>`).join('')}</div><button class="lact" id="lact">${G.action}</button></div>`
     // floating stick on the right for the right thumb: it centres wherever that thumb lands; the action button sits on the left for the other thumb,
@@ -485,8 +503,8 @@ function liveStatus() { const l = $('#lline'); if (l) l.textContent = liveInfo()
 function liveWire(t) {
   liveStatus();
   // controls are rounded off and sent only when they change, at most about four times a second
-  const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
-  const gapMs = G.ctl === 'slide' ? 260 : G.ctl === 'stick' ? 120 : 90;
+  const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' || G.ctl === 'hold' || G.ctl === 'tap' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
+  const gapMs = G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90;
   const out = force => {
     const key = JSON.stringify(v); if (!force && key === sentKey) return;
     const wait = gapMs - (Date.now() - sentAt);
@@ -499,6 +517,11 @@ function liveWire(t) {
     const set = e => { const r = pad.getBoundingClientRect(); const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); v = [Math.round(u * 20) / 20]; knob.style.left = `${u * 100}%`; out(); };
     pad.onpointerdown = e => { e.preventDefault(); pad.setPointerCapture?.(e.pointerId); set(e); }; pad.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') set(e); };
   }
+  if (G.ctl === 'hold') { const b = $('#lhold'), held = new Set();
+    b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {} held.add(e.pointerId); b.classList.add('on'); v = [1]; out(true); navigator.vibrate?.(8); };
+    b.onpointerup = b.onpointercancel = e => { held.delete(e.pointerId); if (!held.size) { b.classList.remove('on'); v = [0]; out(true); } }; }
+  if (G.ctl === 'tap') { const b = $('#ltap'); let n = 0; // a running count, so taps sent together are never lost
+    b.onpointerdown = e => { e.preventDefault(); n++; v = [n]; out(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); navigator.vibrate?.(5); }; }
   if (G.ctl === 'turn') { const held = []; const apply = () => { v = [held.length ? held[held.length - 1] : 0]; out(); };
     $$('[data-d]').forEach(b => { const d = +b.dataset.d; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {} b.classList.add('on'); held.push(d); apply(); navigator.vibrate?.(8); }; b.onpointerup = b.onpointercancel = () => { b.classList.remove('on'); const i = held.lastIndexOf(d); if (i >= 0) held.splice(i, 1); apply(); }; }); }
   if (G.ctl === 'arrows') {

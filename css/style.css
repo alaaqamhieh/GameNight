@@ -1894,6 +1894,11 @@ main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 .lpad.stick{aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
 .lpad.stick .lknob{width:38%;aspect-ratio:1;border-radius:50%;background:var(--sun);box-shadow:0 6px 22px #0008;transition:transform .05s}
 .lwrap .lpad .lknob{background:var(--pc,var(--sun));box-shadow:0 0 0 4px #0006,0 6px 22px #0008}
+.lbig{width:100%;height:min(62vh,460px);border-radius:28px;border:4px solid var(--pc,#d9b25f);background:#ffffff0a;background:color-mix(in srgb,var(--pc,#d9b25f) 18%,transparent);color:var(--ink,#f3ead7);display:grid;place-content:center;justify-items:center;gap:8px;font:800 34px Schibsted Grotesk,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+.lbig svg{width:64px;height:64px;color:var(--pc,#d9b25f)}
+.lbig small{font:500 15px system-ui,sans-serif;opacity:.7}
+.lbig.on,.lbig.pop{background:color-mix(in srgb,var(--pc,#d9b25f) 45%,transparent);transform:scale(.98)}
+.lbig.pop{transition:transform .06s}
 .lfloat{display:grid;grid-template-columns:auto 1fr;align-items:stretch}
 .lfloat.solo{grid-template-columns:1fr}
 /* the tap area is the whole left side: out to the screen edge and right up to the steering pad */
@@ -2233,3 +2238,43 @@ body::before{opacity:.28;animation:none}
 .phone-mid.mid2.last60 .mclock{font-size:min(46vw,40vh);color:var(--sun)}
 .phone-mid.mid2.boom .mclock{color:var(--sun);font-size:min(30vw,26vh)}
 .phone-mid.mid2 #mhorn{position:relative;z-index:2;margin-top:18px}
+
+/* picture cards: every game shows a small drawing of how it plays */
+.thumb{display:block;width:100%;height:auto;border-radius:16px}
+.gamepick.pics button{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px 8px 10px;text-align:left}
+.gamepick.pics button>svg.thumb{width:100%;height:auto;grid-row:auto;margin-bottom:4px}
+.gamepick.pics button small{padding:0 2px}
+.gamegroups .ggroup:nth-child(1) .gamepick.many.pics{grid-template-columns:minmax(0,220px)}
+.rcar{position:relative}
+.rcat-tiles{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 4px;padding:2px 2px 8px;scrollbar-width:thin}
+.rtile.pic{flex:0 0 190px;scroll-snap-align:start;padding:8px 8px 10px}
+.rtile.pic .thumb{margin-bottom:6px}
+.rtile.pic.in .thumb{outline:3px solid var(--gold);outline-offset:-3px}
+.rcar-btn{position:absolute;top:58px;z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#0b0b0fd9;color:var(--cream);display:grid;place-items:center;cursor:pointer}
+.rcar-btn.prev{left:-6px}
+.rcar-btn.next{right:-6px}
+@media (hover:none){.rcar-btn{display:none}}
+
+/* look through the games on the phone */
+.browse{width:100%;text-align:left;margin:14px 0;border:1px solid var(--line);border-radius:18px;background:#ffffff08;padding:4px 12px 10px}
+.browse>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;font-family:var(--disp);font-weight:800;font-size:17px}
+.browse>summary::-webkit-details-marker{display:none}
+.browse>summary small{display:block;font:500 13px var(--body);opacity:.7}
+.browse>summary svg{width:24px;height:24px;color:var(--gold);flex:none}
+.browse.open{border:0;background:none;padding:0}
+.brow h3{font-size:14px;margin:12px 2px 6px;color:var(--gold);font-family:var(--disp)}
+.bcards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.bcard{flex:0 0 138px;scroll-snap-align:start;background:none;border:0;padding:0;color:var(--cream);text-align:left;font:700 14px var(--disp);display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.bsheet{position:fixed;inset:0;z-index:60;background:#0b0b0fcc;display:flex;align-items:flex-end;justify-content:center}
+.bsheet-in{position:relative;width:min(560px,100%);max-height:92vh;overflow:auto;background:#17140f;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.bclose{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#0b0b0f;color:var(--cream);display:grid;place-items:center}
+.bhead{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding-right:40px}
+.bhead h2{margin:0 0 4px;font-family:var(--disp)}
+.bhead p{margin:0;font-size:14px;opacity:.8}
+.bsheet .arc{width:100%}
+/* team turns */
+.turnsbox{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
+.turnsbox small{flex-basis:100%}
+.pickstage{padding:24px 32px;display:flex;flex-direction:column;gap:14px}
+.pickhead h1{margin:6px 0 2px;font-family:var(--disp)}
+.tpill.big{font-size:20px;padding:6px 14px}

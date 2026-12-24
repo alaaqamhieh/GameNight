@@ -5,7 +5,10 @@ export const LIVE = {
   guard: { name: 'Goal Guard', ctl: 'turn', left: 'Move left', right: 'Move right' },
   bumper: { name: 'Bumper Blast', ctl: 'stick', action: 'Boost', rounds: true },
   soccer: { name: 'Table Soccer', ctl: 'stick', action: 'Kick' },
-  trails: { name: 'Light Trails', ctl: 'turn', rounds: true }
+  trails: { name: 'Light Trails', ctl: 'turn', rounds: true },
+  race: { name: 'Figure Eight', ctl: 'hold', hold: 'Hold to go' },
+  rope: { name: 'Pull the Rope', ctl: 'tap', tap: 'Pull', rounds: true },
+  pong: { name: 'Table Tennis', ctl: 'slide', fast: true }
 };
 export const isLive = t => !!LIVE[t];
 export const PAL = ['#d9b25f', '#7fc8a9', '#ff6b6b', '#9fd3ff', '#b388ff', '#f08a4b', '#f78fb3', '#c3e88d', '#4fd1c5', '#ffd166', '#80cbc4', '#e7a3ff'];
@@ -17,7 +20,7 @@ const placePts = (order, n) => { const out = {}; order.forEach((id, i) => out[id
 export function createLive(ctx) {
   let G = null, raf = 0, last = 0, inputs = {};
   const S = () => ctx.S();
-  const nameOf = id => S().players[id]?.name || 'Player';
+  const nameOf = id => id === 'cpu' ? 'Abu Shanab' : S().players[id]?.name || 'Player';
   const teamOf = id => S().mode === 'teams' ? S().players[id]?.team || null : null;
   const sameTeam = (a, b) => { const t = teamOf(a); return !!t && t === teamOf(b); };
 
@@ -25,7 +28,7 @@ export function createLive(ctx) {
     stop(); inputs = {};
     // in team play everyone on a team shares the team's colour; otherwise each player gets their own
     const color = {}; ids.forEach((id, i) => { const t = teamOf(id); color[id] = (t && S().teams?.find(x => x.id === t)?.color) || PAL[i % PAL.length]; });
-    G = { type, ids, color, t: 0, count: 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(15, +opts.rounds || 5)), ...SETUP[type](ids) };
+    G = { type, ids, color, t: 0, count: 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(15, +opts.rounds || (type === 'rope' ? 3 : 5))), ...SETUP[type](ids, opts) };
     last = performance.now(); raf = requestAnimationFrame(loop);
     ctx.changed();
   }
@@ -34,6 +37,7 @@ export function createLive(ctx) {
     if (!G || !Array.isArray(v)) return;
     const prev = inputs[pid] || [];
     inputs[pid] = v.slice(0, 3).map(Number);
+    if (LIVE[G.type].ctl === 'tap') { const n = +v[0] || 0, was = G.tapSeen?.[pid] ?? n; (G.tapSeen ||= {})[pid] = n; if (n > was) (G.taps ||= {})[pid] = (G.taps[pid] || 0) + Math.min(6, n - was); }
     if ((LIVE[G.type].ctl === 'stick' || LIVE[G.type].ctl === 'arrows') && v[2] && !prev[2]) (G.press ||= {})[pid] = true;
   }
   function loop(now) {
@@ -58,7 +62,14 @@ export function createLive(ctx) {
       if (!ids.some(id => team[id] === 'B') && ids.length > 1) team[ids[ids.length - 1]] = 'B';
       return { team, score: { A: 0, B: 0 }, goals: {}, ...kickoff(ids, team), pause: 0, lastTouch: null };
     },
-    trails(ids) { return { pts: Object.fromEntries(ids.map(id => [id, 0])), wins: {}, round: 1, ...trailRound(ids), pause: 0 }; }
+    trails(ids) { return { pts: Object.fromEntries(ids.map(id => [id, 0])), wins: {}, round: 1, ...trailRound(ids), pause: 0 }; },
+    race(ids) { trackInit(); return { cars: Object.fromEntries(ids.map((id, i) => [id, { s: -i * 4, v: 0, lap: 0, spin: 0, lane: laneOf(i, ids.length), done: 0, skid: [] }])), order: [], laps: RACE_LAPS, firstDone: 0 }; },
+    rope(ids) { return { side: ropeSides(ids), pos: 0, vel: 0, wins: {}, round: 1, pause: 0, pulls: {}, rt: 0 }; },
+    pong(ids, opts) {
+      const q = [...ids]; if (q.length < 2) q.push('cpu');
+      const matches = Math.max(1, Math.min(15, +opts.rounds || Math.max(3, ids.length)));
+      return { q: q.slice(2), cur: [q[0], q[1]], pts: [0, 0], ball: null, serve: 0, wait: 1, pad: { [q[0]]: .5, [q[1]]: .5 }, won: {}, played: {}, scored: {}, streak: {}, best: {}, match: 1, matches, pause: 0, hits: 0 };
+    }
   };
   function guardPaddle(g, k, id) {
     const s0 = -Math.PI / 2 - g.span / 2 + k * g.span, c = s0 + g.span / 2;
@@ -116,7 +127,91 @@ export function createLive(ctx) {
     return { heads, grid: new Int32Array(GW * GH), stamp: new Float32Array(GW * GH), rt: 0, items: [], nextItem: 4 };
   }
 
+  // ---------- Figure Eight (racing) ----------
+  // a figure-eight track with a bridge where the two loops cross: hold to speed up, ease off before the tight ends or you spin out
+  const RACE_LAPS = 4, TRK = { pts: null, len: 0 };
+  function trackInit() {
+    if (TRK.pts) return;
+    const N = 1600, A = 610, B = 640, pts = []; let len = 0;
+    for (let i = 0; i <= N; i++) { const t = i / N * TAU, x = CX + A * Math.sin(t), y = CY + B / 2 * Math.sin(2 * t) * .98; if (i) len += Math.hypot(x - pts[i - 1].x, y - pts[i - 1].y); pts.push({ x, y, d: len, t }); }
+    for (let i = 0; i < pts.length; i++) { const a = pts[(i - 4 + N) % N], b = pts[i], c2 = pts[(i + 4) % N]; const ax = b.x - a.x, ay = b.y - a.y, bx = c2.x - b.x, by = c2.y - b.y; const cr = Math.abs(ax * by - ay * bx), la = Math.hypot(ax, ay), lb = Math.hypot(bx, by), lc = Math.hypot(c2.x - a.x, c2.y - a.y); const k = la && lb && lc ? 2 * cr / (la * lb * lc) : 0; b.safe = Math.min(900, Math.sqrt(1050 / Math.max(k, 1e-4))); b.nx = -(c2.y - a.y) / (lc || 1); b.ny = (c2.x - a.x) / (lc || 1); }
+    TRK.pts = pts; TRK.len = len;
+  }
+  const laneOf = (i, n) => (i - (n - 1) / 2) * Math.min(22, 120 / Math.max(1, n));
+  function trackAt(d) { const L = TRK.len, x = ((d % L) + L) % L, P = TRK.pts; let lo = 0, hi = P.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].d < x) lo = m; else hi = m; } return P[hi]; }
+  const safeAhead = (d, look) => { let m = 1e9; for (let k = 0; k <= look; k += 20) m = Math.min(m, trackAt(d + k).safe); return m; };
+
+  function nextMatch(g) {
+    if (g.match >= g.matches) return endGame();
+    const { w, l } = g.last; g.q.push(l); const ch = g.q.shift(); g.cur = [w, ch]; g.pts = [0, 0]; g.ball = null; g.serve = 0; g.pad[ch] = .5; g.match++; ctx.changed();
+  }
+  const sideName = (g, sd) => { const ids = Object.keys(g.side).filter(id => g.side[id] === sd), t = teamOf(ids.find(id => id !== 'cpu')); const tn = t && S().teams?.find(x => x.id === t)?.name; return tn || (ids.length === 1 ? nameOf(ids[0]) : sd === 'L' ? 'Left side' : 'Right side'); };
+  // ---------- Pull the Rope ----------
+  function ropeSides(ids) {
+    const side = {}, tids = [...new Set(ids.map(id => teamOf(id)).filter(Boolean))];
+    if (tids.length >= 2) ids.forEach(id => side[id] = tids.indexOf(teamOf(id)) % 2 ? 'R' : 'L');
+    else ids.forEach((id, i) => side[id] = i % 2 ? 'R' : 'L');
+    if (!ids.some(id => side[id] === 'R')) side.cpu = 'R';
+    return side;
+  }
+
   const STEP = {
+    race(g, dt) {
+      const L = TRK.len;
+      for (const [id, c] of Object.entries(g.cars)) {
+        if (c.done) continue;
+        let hold = (inputs[id]?.[0] || 0) > 0;
+        if (isBot(id)) { const B = (g.bot ||= {})[id] ||= { skill: rnd(.88, 1) }; hold = c.v < safeAhead(c.s, 120 + c.v * .25) * B.skill * .97; }
+        if (c.spin > 0) { c.spin -= dt; c.v *= Math.max(0, 1 - 4 * dt); }
+        else { c.v += (hold ? 520 : -700) * dt; c.v = Math.max(0, Math.min(680, c.v)); if (c.v > trackAt(c.s).safe * 1.06 && c.s > 0) { c.spin = 1.1; say(`${nameOf(id)} spins out`, 1.2); const P = trackAt(c.s); c.skid.push([P.x, P.y]); if (c.skid.length > 3) c.skid.shift(); } }
+        c.s += c.v * dt;
+        const lap = Math.floor(Math.max(0, c.s) / L); if (lap > c.lap) { c.lap = lap; if (lap >= g.laps) { c.done = g.t; g.order.push(id); if (!g.firstDone) g.firstDone = g.t; say(g.order.length === 1 ? `${nameOf(id)} wins the race!` : `${nameOf(id)} finishes ${g.order.length === 2 ? '2nd' : g.order.length === 3 ? '3rd' : g.order.length + 'th'}`, 2.2); ctx.changed(); } else if (g.order.length === 0 && lap === g.laps - 1 && !g.lastLap) { g.lastLap = 1; say('Last lap!', 1.4); } }
+      }
+      const left = Object.values(g.cars).filter(c => !c.done).length;
+      if (!left || (g.firstDone && g.t - g.firstDone > 20)) endGame();
+    },
+    rope(g, dt) {
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds || Object.values(g.wins).some(w => w > g.rounds / 2)) return endGame(); g.round++; g.pos = 0; g.vel = 0; g.rt = 0; } g.taps = {}; return; }
+      g.rt += dt;
+      const force = { L: 0, R: 0 }, size = { L: 0, R: 0 };
+      for (const [id, sd] of Object.entries(g.side)) {
+        size[sd]++;
+        let n = g.taps?.[id] || 0;
+        if (isBot(id) || id === 'cpu') { const B = (g.bot ||= {})[id] ||= { rate: rnd(5.5, 7.5), acc: 0 }; B.acc += B.rate * dt; n = Math.floor(B.acc); B.acc -= n; }
+        force[sd] += n; g.pulls[id] = (g.pulls[id] || 0) + n;
+      }
+      g.taps = {};
+      // each side pulls with its average tapping, so a bigger team isn't an automatic win
+      const push = (force.R / Math.max(1, size.R) - force.L / Math.max(1, size.L)) * .028;
+      g.vel = g.vel * Math.max(0, 1 - 2.5 * dt) + push; g.pos += g.vel * dt * 2.2;
+      if (Math.abs(g.pos) >= 1) { const w = g.pos > 0 ? 'R' : 'L'; g.wins[w] = (g.wins[w] || 0) + 1; say(`${sideName(g, w)} win${sideName(g, w).endsWith('side') ? 's' : ''} round ${g.round}!`, 2.4); g.pause = 2.6; ctx.changed(); }
+      else if (g.rt > 40) { const w = g.pos > 0 ? 'R' : 'L'; g.wins[w] = (g.wins[w] || 0) + 1; say(`Time! ${sideName(g, w)} pulled further`, 2.4); g.pause = 2.6; ctx.changed(); }
+    },
+    pong(g, dt) {
+      const TW = 280, TY0 = 70, TY1 = 830, PW = 120, BRp = 11;
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) nextMatch(g); return; }
+      const [a, b] = g.cur;
+      for (const id of g.cur) {
+        let u = inputs[id]?.[0]; if (!isFinite(u)) u = g.pad[id] ?? .5;
+        if (isBot(id) || id === 'cpu') { const bl = g.ball, B = (g.bot ||= {})[id] ||= { skill: id === 'cpu' ? .82 : rnd(.8, .95), aim: .5 }; if (bl && !bl.wait) { const tx = (bl.x - (CX - TW)) / (TW * 2); B.aim += (tx + (Math.random() - .5) * (1 - B.skill) * .6 - B.aim) * Math.min(1, dt * 7 * B.skill); } u = B.aim; }
+        if (id === b && !isBot(id) && id !== 'cpu') u = 1 - u; // the far player sees the table from their own end
+        g.pad[id] = (g.pad[id] ?? .5) + (Math.max(0, Math.min(1, u)) - (g.pad[id] ?? .5)) * Math.min(1, dt * 14);
+      }
+      const px = id => CX - TW - 30 + g.pad[id] * (TW * 2 + 60);
+      if (!g.ball) { const dir = g.serve % 2 ? -1 : 1; g.ball = { x: CX, y: dir > 0 ? TY0 + 60 : TY1 - 60, vx: rnd(-120, 120), vy: 360 * dir, wait: .9 }; g.hits = 0; }
+      const bl = g.ball; if (bl.wait > 0) { bl.wait -= dt; return; }
+      const py = bl.y; bl.x += bl.vx * dt; bl.y += bl.vy * dt;
+      if (bl.x < CX - TW - 80 || bl.x > CX + TW + 80) bl.vx = -bl.vx;
+      const hit = (id, y, dir) => { const off = (bl.x - px(id)) / (PW / 2); if (Math.abs(off) <= 1.15) { bl.y = y; const sp = Math.min(1100, Math.hypot(bl.vx, bl.vy) * 1.06 + 12); bl.vy = dir * sp * .92; bl.vx = off * sp * .55 + bl.vx * .2; g.hits++; g.flash = { id, t: .15 }; return true; } return false; };
+      if (bl.vy < 0 && py > TY0 && bl.y <= TY0) hit(b, TY0, 1);
+      if (bl.vy > 0 && py < TY1 && bl.y >= TY1) hit(a, TY1, -1);
+      if (bl.y < TY0 - 40 || bl.y > TY1 + 40) {
+        const k = bl.y < TY0 ? 0 : 1; g.pts[k]++; g.scored[g.cur[k]] = (g.scored[g.cur[k]] || 0) + 1; g.ball = null; g.serve++;
+        if (g.pts[k] >= 5) { const w = g.cur[k], l = g.cur[1 - k]; g.won[w] = (g.won[w] || 0) + 1; g.streak[w] = (g.streak[w] || 0) + 1; g.best[w] = Math.max(g.best[w] || 0, g.streak[w]); g.streak[l] = 0; [w, l].forEach(x => g.played[x] = (g.played[x] || 0) + 1);
+          say(g.match >= g.matches ? `${nameOf(w)} wins the last match!` : `${nameOf(w)} wins ${g.pts[k]} to ${g.pts[1 - k]} and stays on`, 2.6); g.pause = 2.8; g.last = { w, l }; ctx.changed(); }
+        else say(`Point to ${nameOf(g.cur[k])}: ${g.pts[0]} to ${g.pts[1]}`, 1.1);
+      }
+    },
     guard(g, dt) {
       const ids = g.ids, alive = ids.filter(id => g.lives[id] > 0);
         g.pad ||= {}; for (const id of ids) { const d = Math.max(-1, Math.min(1, inputs[id]?.[0] || 0)); g.pad[id] = Math.max(0, Math.min(1, (g.pad[id] ?? .5) + d * 1.15 * dt)); } // hold a button to move
@@ -262,6 +357,72 @@ export function createLive(ctx) {
   }
   const label = (c, text, x, y, col, size = 24) => { c.font = `700 ${size}px Schibsted Grotesk,system-ui`; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#0b0b0f'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); };
   const DRAW = {
+    race(c, g) {
+      const P = TRK.pts, N = P.length - 1;
+      c.fillStyle = '#1f3a2c'; c.fillRect(0, 0, W, H);
+      const road = (from, to, under) => { c.lineCap = 'round'; c.lineJoin = 'round';
+        for (const [w, col] of [[176, '#e9e2d0'], [160, under ? '#2a2b31' : '#34353c']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let i = from; i <= to; i++) { const p = P[i % N]; i === from ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y); } c.stroke(); }
+        c.strokeStyle = '#d9b25f55'; c.lineWidth = 3; c.setLineDash([26, 22]); c.beginPath(); for (let i = from; i <= to; i++) { const p = P[i % N]; i === from ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y); } c.stroke(); c.setLineDash([]); };
+      // red and white curbs on the tight ends
+      for (let i = 0; i < N; i += 6) { const p = P[i]; if (p.safe > 520) continue; c.fillStyle = (i / 6) % 2 ? '#e2674a' : '#f3ead7'; c.beginPath(); c.arc(p.x + p.nx * 88, p.y + p.ny * 88, 7, 0, TAU); c.arc(p.x - p.nx * 88, p.y - p.ny * 88, 7, 0, TAU); c.fill(); }
+      road(0, N, true);
+      // the bridge: the stretch through the middle that runs over the other one
+      const b0 = Math.round(N * .44), b1 = Math.round(N * .56); c.shadowColor = '#000a'; c.shadowBlur = 30; road(b0, b1, false); c.shadowBlur = 0;
+      c.strokeStyle = '#d9b25f'; c.lineWidth = 6; for (const sg of [1, -1]) { c.beginPath(); for (let i = b0 + 8; i <= b1 - 8; i++) { const p = P[i]; const x = p.x + p.nx * 84 * sg, y = p.y + p.ny * 84 * sg; i === b0 + 8 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
+      // start line
+      const s0 = P[Math.round(N * .12)]; c.save(); c.translate(s0.x, s0.y); c.rotate(Math.atan2(s0.ny, s0.nx)); for (let k = 0; k < 10; k++) for (let j = 0; j < 2; j++) { c.fillStyle = (k + j) % 2 ? '#111' : '#fff'; c.fillRect(-80 + k * 16, -8 + j * 8, 16, 8); } c.restore();
+      for (const [id, car] of Object.entries(g.cars)) for (const [x, y] of car.skid) { c.fillStyle = '#0006'; c.beginPath(); c.ellipse(x, y, 26, 8, 0, 0, TAU); c.fill(); }
+      const ranked = Object.entries(g.cars).sort((x, y) => (y[1].done ? 1e9 - y[1].done : y[1].s) - (x[1].done ? 1e9 - x[1].done : x[1].s));
+      for (const [id, car] of Object.entries(g.cars)) {
+        const d = car.s + TRK.len * .12, p = trackAt(d), q = trackAt(d + 6), ang = Math.atan2(q.y - p.y, q.x - p.x) + (car.spin > 0 ? car.spin * 9 : 0), x = p.x + p.nx * car.lane, y = p.y + p.ny * car.lane, col = g.color[id];
+        const bridge = p === P[Math.max(b0, Math.min(b1, P.indexOf(p)))] ;
+        c.save(); c.translate(x, y); c.rotate(ang); c.scale(bridge ? 1.12 : 1, bridge ? 1.12 : 1);
+        c.fillStyle = '#16130d'; c.fillRect(-15, -15, 9, 6); c.fillRect(-15, 9, 9, 6); c.fillRect(8, -14, 8, 5); c.fillRect(8, 9, 8, 5);
+        c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(-18, -10, 38, 20, 7); else c.rect(-18, -10, 38, 20); c.fill(); c.fillStyle = '#16130dcc'; c.fillRect(0, -6, 8, 12); c.fillStyle = '#fff'; c.fillRect(16, -7, 4, 4); c.fillRect(16, 3, 4, 4);
+        c.restore(); label(c, nameOf(id), x, y - 26, col, 18);
+      }
+      c.textAlign = 'left'; c.font = '700 20px Schibsted Grotesk,system-ui';
+      ranked.slice(0, 8).forEach(([id, car], i) => { c.fillStyle = g.color[id]; c.fillText(`${i + 1}. ${nameOf(id)}  ${car.done ? 'finished' : `lap ${Math.min(g.laps, car.lap + 1)} of ${g.laps}`}`, 24, 40 + i * 28); });
+      label(c, 'Hold to go, let go before the tight ends', 1290, 880, '#f3ead7aa', 20);
+    },
+    rope(c, g) {
+      c.fillStyle = '#5a7f4f'; c.fillRect(0, 0, W, H); c.fillStyle = '#4d6f43'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 40, H);
+      c.fillStyle = '#2d3a4f'; c.fillRect(CX - 90, 0, 180, H); c.fillStyle = '#f3ead7'; c.fillRect(CX - 94, 0, 6, H); c.fillRect(CX + 88, 0, 6, H);
+      const off = g.pos * 230, ropeY = CY, L = ['L', 'R'];
+      c.strokeStyle = '#a8763e'; c.lineWidth = 16; c.beginPath(); c.moveTo(120 + off, ropeY); c.lineTo(W - 120 + off, ropeY); c.stroke();
+      c.strokeStyle = '#7d5326'; c.lineWidth = 3; for (let x = 130; x < W - 120; x += 22) { c.beginPath(); c.moveTo(x + off, ropeY - 7); c.lineTo(x + 12 + off, ropeY + 7); c.stroke(); }
+      c.fillStyle = '#d9b25f'; c.beginPath(); c.moveTo(CX + off, ropeY - 34); c.lineTo(CX + off + 22, ropeY); c.lineTo(CX + off, ropeY + 34); c.lineTo(CX + off - 22, ropeY); c.closePath(); c.fill(); c.strokeStyle = '#16130d'; c.lineWidth = 4; c.stroke();
+      for (const sd of L) {
+        const ids = Object.keys(g.side).filter(id => g.side[id] === sd), dir = sd === 'L' ? -1 : 1;
+        ids.forEach((id, i) => { const x = CX + dir * (300 + i * 110) + off, lean = Math.sin(g.t * 14 + i) * 3 * (g.taps ? 1 : 0), col = id === 'cpu' ? '#d9b25f' : g.color[id];
+          c.save(); c.translate(x, ropeY); c.rotate(dir * .32 + lean * .01);
+          c.fillStyle = '#16130d55'; c.beginPath(); c.ellipse(0, 70, 34, 10, 0, 0, TAU); c.fill();
+          c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(-20, -46, 40, 70, 14); else c.rect(-20, -46, 40, 70); c.fill(); c.strokeStyle = '#16130d'; c.lineWidth = 5; c.stroke();
+          c.fillStyle = '#e8c39e'; c.beginPath(); c.arc(0, -64, 20, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#16130d'; c.beginPath(); c.arc(0, -74, 18, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+          c.fillStyle = '#e8c39e'; c.beginPath(); c.arc(-dir * 22, 0, 9, 0, TAU); c.fill(); c.stroke();
+          c.restore(); label(c, nameOf(id), x, ropeY + 116, col, 20); });
+      }
+      label(c, `${sideName(g, 'L')} ${g.wins.L || 0}`, 260, 70, '#f3ead7', 34); label(c, `${g.wins.R || 0} ${sideName(g, 'R')}`, W - 260, 70, '#f3ead7', 34);
+      label(c, `Round ${g.round} of ${g.rounds}`, CX, H - 40, '#d9b25f', 26);
+    },
+    pong(c, g) {
+      const TW = 280, TY0 = 70, TY1 = 830, PW = 120;
+      c.fillStyle = '#b98f5a'; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#16130d55'; c.fillRect(CX - TW + 14, TY0 + 14, TW * 2, TY1 - TY0);
+      c.fillStyle = '#3f8f5a'; c.fillRect(CX - TW, TY0, TW * 2, TY1 - TY0); c.strokeStyle = '#16130d'; c.lineWidth = 8; c.strokeRect(CX - TW, TY0, TW * 2, TY1 - TY0);
+      c.fillStyle = '#f3ead7'; c.fillRect(CX - 3, TY0, 6, TY1 - TY0); c.fillStyle = '#16130d'; c.fillRect(CX - TW - 20, CY - 5, TW * 2 + 40, 10); c.fillStyle = '#f3ead7'; c.fillRect(CX - TW - 20, CY - 2, TW * 2 + 40, 3);
+      const [a, b] = g.cur, px = id => CX - TW - 30 + (g.pad[id] ?? .5) * (TW * 2 + 60);
+      for (const [id, y, up] of [[b, TY0 - 18, true], [a, TY1 + 18, false]]) { const col = id === 'cpu' ? '#d9b25f' : g.color[id], x = px(id), fl = g.flash?.id === id && g.flash.t > 0;
+        c.fillStyle = col; c.strokeStyle = '#16130d'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, PW / 2 * .62, 0, TAU); c.fill(); c.stroke(); c.fillRect(x - 9, up ? y - 70 : y + 30, 18, 40); c.strokeRect(x - 9, up ? y - 70 : y + 30, 18, 40);
+        if (fl) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, PW / 2, 0, TAU); c.stroke(); }
+        label(c, nameOf(id), up ? 360 : 360, up ? 120 : 800, col, 32); }
+      if (g.flash) g.flash.t -= 1 / 60;
+      label(c, `${g.pts[1]}`, CX + TW + 120, CY - 60, g.cur[1] === 'cpu' ? '#d9b25f' : g.color[b], 80); label(c, `${g.pts[0]}`, CX + TW + 120, CY + 110, g.color[a], 80);
+      const bl = g.ball; if (bl) { c.fillStyle = '#16130d44'; c.beginPath(); c.arc(bl.x + 8, bl.y + 10, 11, 0, TAU); c.fill(); c.fillStyle = bl.wait > 0 ? '#ffffff88' : '#fff'; c.beginPath(); c.arc(bl.x, bl.y, 11, 0, TAU); c.fill(); c.strokeStyle = '#16130d'; c.lineWidth = 3; c.stroke(); }
+      c.textAlign = 'left'; c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillStyle = '#16130d'; c.fillText(`Match ${g.match} of ${g.matches} · first to 5`, 1170, 60);
+      c.fillText('Next up', 1170, 110); g.q.slice(0, 6).forEach((id, i) => { c.fillStyle = id === 'cpu' ? '#6b4c1e' : g.color[id]; c.fillText(`${i + 1}. ${nameOf(id)}`, 1170, 146 + i * 32); });
+      const st = Object.entries(g.won).sort((x, y) => y[1] - x[1]).slice(0, 5); c.fillStyle = '#16130d'; c.fillText('Matches won', 60, 400); st.forEach(([id, n], i) => { c.fillStyle = id === 'cpu' ? '#6b4c1e' : g.color[id]; c.fillText(`${nameOf(id)}  ${n}`, 60, 436 + i * 32); });
+    },
     guard(c, g) {
       c.fillStyle = '#ffffff06'; c.beginPath(); c.arc(CX, CY, GR, 0, TAU); c.fill();
       g.ids.forEach((id, k) => {
@@ -341,12 +502,19 @@ export function createLive(ctx) {
     }
     if (g.type === 'bumper') g.ids.forEach(id => { const w = g.wins[id] || 0, k = g.kos[id] || 0; out[id] = { pts: 50 + w * 200 + k * 60, ok: w > 0, txt: `${w} round win${w === 1 ? '' : 's'} · ${k} knockout${k === 1 ? '' : 's'}` }; });
     if (g.type === 'soccer') { const win = g.score.A === g.score.B ? null : g.score.A > g.score.B ? 'A' : 'B'; g.ids.forEach(id => { const gl = g.goals[id] || 0, T = g.team[id]; out[id] = { pts: (win === null ? 250 : win === T ? 400 : 150) + gl * 80, ok: win === T, txt: `${T === 'A' ? 'Red' : 'Blue'} team${win === null ? ' · draw' : win === T ? ' · won' : ''}${gl ? ` · ${gl} goal${gl > 1 ? 's' : ''}` : ''}` }; }); }
+    if (g.type === 'race') { const order = [...g.order, ...g.ids.filter(id => !g.cars[id].done).sort((a, b) => g.cars[b].s - g.cars[a].s)], pts = placePts(order, order.length); order.forEach((id, i) => out[id] = { pts: pts[id] + (g.cars[id].done ? 100 : 0), ok: i === 0, txt: g.cars[id].done ? `finished ${i + 1}${i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'}` : `lap ${Math.min(g.laps, g.cars[id].lap + 1)} of ${g.laps}` }); }
+    if (g.type === 'rope') { const win = (g.wins.L || 0) === (g.wins.R || 0) ? null : (g.wins.L || 0) > (g.wins.R || 0) ? 'L' : 'R'; g.ids.forEach(id => { const sd = g.side[id], p = g.pulls[id] || 0; out[id] = { pts: (win === null ? 250 : win === sd ? 400 : 150) + Math.min(150, p), ok: win === sd, txt: `${win === sd ? 'won' : win ? 'lost' : 'tied'} ${g.wins[sd] || 0} to ${g.wins[sd === 'L' ? 'R' : 'L'] || 0} · ${p} pulls` }; }); }
+    if (g.type === 'pong') { const order = [...g.ids].sort((a, b) => (g.won[b] || 0) - (g.won[a] || 0) || (g.best[b] || 0) - (g.best[a] || 0) || (g.scored[b] || 0) - (g.scored[a] || 0)), pts = placePts(order, order.length); order.forEach((id, i) => { const w = g.won[id] || 0; out[id] = { pts: pts[id] + w * 80, ok: i === 0 && w > 0, txt: `${w} match${w === 1 ? '' : 'es'} won · best run ${g.best[id] || 0} · ${g.scored[id] || 0} points` }; }); }
     if (g.type === 'trails') { const order = [...g.ids].sort((a, b) => (g.pts[b] || 0) - (g.pts[a] || 0)), pts = placePts(order, order.length); order.forEach((id, i) => out[id] = { pts: pts[id], ok: i === 0, txt: `${g.wins[id] || 0} round win${(g.wins[id] || 0) === 1 ? '' : 's'} · ${g.pts[id] || 0} point${(g.pts[id] || 0) === 1 ? "" : "s"}` }); }
     return out;
   }
   function pub() {
     const g = G; if (!g) return null;
-    return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over };
+    let info = null;
+    if (g.type === 'pong') { info = {}; g.cur.forEach(id => info[id] = `You're playing · ${g.pts[g.cur.indexOf(id)]} to ${g.pts[1 - g.cur.indexOf(id)]}`); g.q.forEach((id, i) => info[id] = i === 0 ? "You're up next" : `${i + 1} in line · watch the TV`); }
+    if (g.type === 'race') { info = {}; for (const [id, c] of Object.entries(g.cars)) info[id] = c.done ? 'Finished!' : c.spin > 0 ? 'Spun out! Hold to get going again' : `Lap ${Math.min(g.laps, c.lap + 1)} of ${g.laps}`; }
+    if (g.type === 'rope') { info = {}; for (const id of g.ids) info[id] = `You're on ${g.side[id] === 'L' ? 'the left' : 'the right'} · tap as fast as you can`; }
+    return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over, info, playing: g.type === 'pong' ? g.cur : null };
   }
   return { start, stop, input, results, pub, get active() { return !!G && !G.over; } };
 }

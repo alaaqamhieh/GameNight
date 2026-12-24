@@ -35,6 +35,9 @@ export const LIKE = {
   dodge: 'Swipe between three lanes to dodge cars and grab coins.',
   guard: 'Like air hockey with a ring of goals. Keep the ball out of yours.',
   bumper: 'Like bumper cars on a shrinking island. Drag the knob to drive, tap Boost to ram, and push everyone else off.',
+  race: 'A slot car race on a figure-eight with a bridge. Hold to go, let go on the tight ends or you spin out.',
+  rope: 'Tug of war. Tap as fast as you can to pull the rope over to your side.',
+  pong: 'Ping pong, one on one. Slide to move your paddle. The winner stays on and the next person steps up.',
   trails: 'Like a snake game for everyone at once. Steer your line and don\'t crash into any line.'
 };
 
@@ -115,6 +118,9 @@ const SCRIPTS = {
 const LIVE_TV = {
   guard(c, t, held) { c.clearRect(0, 0, 200, 140); c.strokeStyle = '#ffffff22'; c.lineWidth = 2; c.beginPath(); c.arc(100, 70, 56, 0, 7); c.stroke(); const a = -Math.PI / 2 + Math.sin(t * 1.1) * .5; c.strokeStyle = '#d9b25f'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.arc(100, 70, 58, a - .3, a + .3); c.stroke(); c.strokeStyle = '#7fc8a9'; c.beginPath(); c.arc(100, 70, 58, Math.PI / 2 - .3 + Math.sin(t) * .4, Math.PI / 2 + .3 + Math.sin(t) * .4); c.stroke(); const bx = 100 + Math.sin(t * 2.1) * 40, by = 70 + Math.cos(t * 1.7) * 40; c.fillStyle = '#fff'; c.beginPath(); c.arc(bx, by, 5, 0, 7); c.fill(); return Math.sin(t * 1.1) > 0 ? 1 : -1; },
   bumper(c, t) { c.clearRect(0, 0, 200, 140); const R = 58 - (t % 8) * 2; c.fillStyle = '#2b2540'; c.beginPath(); c.arc(100, 70, R, 0, 7); c.fill(); c.strokeStyle = '#d9b25f'; c.setLineDash([6, 4]); c.lineWidth = 2; c.stroke(); c.setLineDash([]); const k = (t % 4) / 4, x1 = 70 + k * 40, x2 = 130 + (k > .6 ? (k - .6) * 120 : 0); c.fillStyle = '#d9b25f'; c.beginPath(); c.arc(x1, 70, 9, 0, 7); c.fill(); c.fillStyle = '#ff6b6b'; c.beginPath(); c.arc(x2, 70, 9, 0, 7); c.fill(); return 'right'; },
+  race(c, t) { c.fillStyle = '#1f3a2c'; c.fillRect(0, 0, 200, 140); c.strokeStyle = '#34353c'; c.lineWidth = 16; c.lineJoin = c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 80; i++) { const u = i / 80 * 6.2832, x = 100 + 78 * Math.sin(u), y = 70 + 40 * Math.sin(2 * u); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); const ph = t % 6, u = ph / 6 * 6.2832, x = 100 + 78 * Math.sin(u), y = 70 + 40 * Math.sin(2 * u); c.fillStyle = '#e07a5f'; c.fillRect(x - 6, y - 4, 12, 8); const end = Math.abs(Math.cos(u)) < .45; return end ? 'off' : 'hold'; },
+  rope(c, t) { c.fillStyle = '#5a7f4f'; c.fillRect(0, 0, 200, 140); c.fillStyle = '#2d3a4f'; c.fillRect(88, 0, 24, 140); const off = Math.sin(t * .8) * 22; c.strokeStyle = '#a8763e'; c.lineWidth = 5; c.beginPath(); c.moveTo(20 + off, 70); c.lineTo(180 + off, 70); c.stroke(); c.fillStyle = '#d9b25f'; c.beginPath(); c.moveTo(100 + off, 60); c.lineTo(108 + off, 70); c.lineTo(100 + off, 80); c.lineTo(92 + off, 70); c.fill(); for (const [x, col] of [[45, '#e07a5f'], [155, '#7fb8a4']]) { c.fillStyle = col; c.fillRect(x + off - 6, 58, 12, 22); } return Math.floor(t * 6) % 2 ? 'tap' : 'up'; },
+  pong(c, t) { c.fillStyle = '#b98f5a'; c.fillRect(0, 0, 200, 140); c.fillStyle = '#3f8f5a'; c.fillRect(70, 10, 60, 120); c.fillStyle = '#16130d'; c.fillRect(64, 68, 72, 4); const bx = 100 + Math.sin(t * 2.3) * 24, by = 70 + Math.sin(t * 1.6) * 52; c.fillStyle = '#fff'; c.beginPath(); c.arc(bx, by, 3.5, 0, 7); c.fill(); c.fillStyle = '#e07a5f'; c.beginPath(); c.arc(100 + Math.sin(t * 2.3 - .3) * 24, 128, 7, 0, 7); c.fill(); c.fillStyle = '#7fb8a4'; c.beginPath(); c.arc(100 + Math.sin(t * 2.3 + .2) * 24, 12, 7, 0, 7); c.fill(); return Math.cos(t * 2.3 - .3) > 0 ? 1 : -1; },
   trails(c, t) { c.fillStyle = '#0b0b0f'; c.fillRect(0, 0, 200, 140); const pts = (off, col, dir) => { c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); for (let s = 0; s < Math.min(t % 6, 6) * 20; s++) { const u = s / 20; const x = 30 + u * 25 + off, y = 70 + Math.sin(u * 1.3 * dir) * 35 * dir; if (s % 37 > 33) { c.moveTo(x, y); continue; } s ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }; pts(0, '#d9b25f', 1); pts(10, '#7fc8a9', -1); return Math.cos((t % 6) * 1.3) > 0 ? 1 : -1; }
 };
 
@@ -164,8 +170,10 @@ export function mountDemo(type, el, { small = false } = {}) {
   if (live) {
     const c = root.querySelector('.dm-tv canvas').getContext('2d');
     const btns = type === 'bumper' ? `<div class="dm-stick"><b class="dm-knob" data-a="right"></b></div>`
+      : type === 'race' ? `<div class="dm-lr"><b data-a="hold" style="grid-column:1/-1">${ic('gauge')}</b></div>`
+      : type === 'rope' ? `<div class="dm-lr"><b data-a="tap" style="grid-column:1/-1">${ic('hand')}</b></div>`
       : `<div class="dm-lr"><b data-a="-1">${ic('arrow-left')}</b><b data-a="1">${ic('arrow-right')}</b></div>`;
-    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Hold a button to move your paddle' : type === 'bumper' ? 'Drag the knob to drive. Push further to go faster' : 'Hold left or right to steer'}</p>${btns}`;
+    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Hold a button to move your paddle' : type === 'bumper' ? 'Drag the knob to drive. Push further to go faster' : type === 'race' ? 'Hold to go. Let go on the tight ends' : type === 'rope' ? 'Tap Pull as fast as you can' : type === 'pong' ? 'Slide to move your paddle' : 'Hold left or right to steer'}</p>${btns}`;
     let t = 0, last = performance.now(), cur = null;
     const tick = async now => {
       if (!alive) return; t += (now - last) / 1000; last = now;

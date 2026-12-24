@@ -15,6 +15,7 @@ import { TRAILS } from './content-trail.js';
 import { HOWTO, howHTML } from './howto.js';
 import { mountDemo, LIKE } from './demo.js';
 import { LIVE, isLive, createLive, PAL } from './live-host.js';
+import { thumb } from './thumbs.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
 import { MAP } from './world.js';
@@ -113,7 +114,7 @@ function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
-    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null };
+    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null };
 }
 function push() { if (net && S) { net.send({ t: 'state', s: pub() }); if (S.phase === 'mafia') MF.pushPrivate(); if (S.phase === 'conquest') CQ.pushPrivate(); if (S.phase === 'party') PG.pushPrivate(); } }
 const MF = createMafia({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
@@ -154,6 +155,7 @@ function onMsg(m) {
   if (m.t === 'gp' && Array.isArray(m.v)) { ghosts[pid] = { v: m.v.slice(0, 3).map(Number), at: Date.now() }; if (Date.now() - ghostT > 1000) { ghostT = Date.now(); relayGhosts(); } return; }
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'about') { p.about = cleanAbout(m.about); if (typeof m.fact === 'string') p.fact = m.fact.trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
+  if (m.t === 'tpick') { if (S.phase === 'pick' && S.pick && p.team === S.pick.team && S.pick.options.includes(m.type)) doPick(m.type); return; }
   if (m.t === 'team' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote|accuse)$/.test(m.t)) { MF.onMsg(pid, m); return; }
   if (/^p(need|ready|clue|vote|guess|pick|sub|fav|start|lvl|got|skip|done|foul|save)$/.test(m.t)) { PG.onMsg(pid, m); return; }
@@ -353,8 +355,28 @@ async function startGame() {
   Object.values(S.players).forEach(p => p.score = 0);
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
   S.ri = -1; narrated = '';
+  S.tp = null;
+  if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
   nextRound();
 }
+// Team turns: in team play, teams take turns choosing the next game instead of following a set lineup
+const turnsOn = () => S.game === 'night' && S.mode === 'teams' && !!S.turns && activeTeams().length > 1;
+const activeTeams = () => S.teams.filter(t => Object.values(S.players).some(p => p.team === t.id));
+function goPick() {
+  const teams = activeTeams(); if (!teams.length) return finish();
+  const t = teams[S.tp.i % teams.length];
+  const options = Object.keys(ROUNDS).filter(k => !ROUNDS[k].off && !S.tp.played.includes(k) && (k !== 'whos' || Object.values(S.players).some(p => p.fact || aboutN(p))));
+  S.pick = { team: t.id, name: t.name, color: t.color, options, n: S.tp.i + 1, of: S.tp.total };
+  S.phase = 'pick'; S.q = null; S.reveal = null; changed(); render();
+  if (abuOn()) speak(`${t.name}, your pick.`);
+}
+function doPick(type) {
+  if (S.phase !== 'pick') return;
+  S.plan.push(newRound(type)); S.tp.played.push(type); S.tp.i++;
+  toast(`${S.pick.name} picked ${ROUNDS[type].name}`); S.pick = null;
+  S.ri = S.plan.length - 2; nextRound();
+}
+function restorePlan() { if (S._savedPlan) { S.plan = S._savedPlan; S._savedPlan = null; } S.tp = null; S.pick = null; }
 function confirm2() { if (!S._warned) speak(abuLine('waiting')); toast('Nobody has joined yet. Press Start again to play anyway.'); if (S._warned) return true; S._warned = true; return false; }
 
 async function nextRound() {
@@ -368,7 +390,7 @@ async function nextRound() {
     toast(r.type === 'whos' ? "Skipped Who's That: nobody has answered the About you questions on their phone yet." : 'Skipped a round with no questions.');
     S.ri++;
   }
-  if (S.ri >= S.plan.length) return finish();
+  if (S.ri >= S.plan.length) return S.tp && S.tp.i < S.tp.total ? goPick() : finish();
   S.qi = -1; changed(); render();
 }
 function nextQ() {
@@ -539,12 +561,23 @@ function backToLobby() {
   if (S.phase === 'conquest') return CQ.toLobby();
   if (S.phase === 'party') return PG.toLobby();
   stopQ(); LV.stop();
-  S.phase = 'lobby'; S.ri = -1; S.round = null; S.q = null; S.reveal = null; S.buzz = null;
+  restorePlan(); S.phase = 'lobby'; S.ri = -1; S.round = null; S.q = null; S.reveal = null; S.buzz = null;
   Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {};
   changed(); render();
 }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#tolobby')) askLobby(); });
 let tvWalk = null;
+function renderPick() {
+  const P = S.pick; if (!P) return;
+  const cats = roundCats().map(c => ({ ...c, types: c.types.filter(k => P.options.includes(k)) })).filter(c => c.types.length);
+  app.innerHTML = shell(`<main class="pickstage" style="--tc:${P.color}"><div class="pickhead"><span class="tpill big" style="--tc:${P.color}">${esc(P.name)}</span><h1>Your pick</h1><p class="muted">Pick ${P.n} of ${P.of}. Choose on a phone from your team, or tap a game here.</p></div>
+    ${cats.map(c => `<section class="rcat"><div class="rcat-head"><span class="rcat-ic">${ic(c.icon)}</span><div><b>${esc(c.name)}</b><small>${esc(c.blurb)}</small></div></div><div class="rcar"><button class="rcar-btn prev" data-car="-1" aria-label="Scroll left">${ic('chevron-left')}</button><div class="rcat-tiles">${c.types.map(k => `<button class="rtile pic" data-tpick="${k}">${thumb(k, ROUNDS[k].name)}<b>${esc(ROUNDS[k].name)}</b><small>${esc(ROUNDS[k].blurb)}</small></button>`).join('')}</div><button class="rcar-btn next" data-car="1" aria-label="Scroll right">${ic('chevron-right')}</button></div></section>`).join('')}
+    <div class="row gap"><button class="btn ghost" id="pickRandom">${ic('shuffle')}Pick one at random</button><button class="btn ghost" id="pickEnd">${ic('flag')}End the night here</button></div></main>`);
+  $$('[data-tpick]').forEach(b => b.onclick = () => doPick(b.dataset.tpick));
+  $$('[data-car]').forEach(b => b.onclick = () => { const row = b.parentElement.querySelector('.rcat-tiles'); row.scrollBy({ left: +b.dataset.car * row.clientWidth * .8, behavior: 'smooth' }); });
+  $('#pickRandom').onclick = () => doPick(P.options[Math.floor(Math.random() * P.options.length)]);
+  $('#pickEnd').onclick = () => { S.pick = null; S.tp.total = S.tp.i; finish(); };
+}
 function render() {
   try { tvWalk?.destroy(); } catch {} tvWalk = null;
   if (S.phase !== 'q' || S.q?.type !== 'song') { try { audio?.pause(); } catch {} }
@@ -552,7 +585,7 @@ function render() {
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
   abuFigureStage(S.phase);
   if (S.phase !== 'intro') endDemo();
-  const f = { lobby: renderLobby, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render }[S.phase];
+  const f = { lobby: renderLobby, pick: renderPick, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render }[S.phase];
   f && f(); tickMidnight();
 }
 
@@ -569,15 +602,15 @@ function renderLobby() {
     </section>
     <section class="crowd">
       <div class="gamegroups" role="radiogroup" aria-label="What are we playing?">
-        <div class="ggroup"><div class="ghead"><b>Game night</b><small>Short rounds, one scoreboard</small></div><div class="gamepick many"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${ic('party-popper', 'big')}Game night<small>Trivia, words, puzzles, action games</small></button></div></div>
-        <div class="ggroup"><div class="ghead"><b>Big games</b><small>One long game for the whole night</small></div><div class="gamepick many"><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${ic('venetian-mask', 'big')}Mafia<small>Find the hidden Mafia before they win</small></button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${CQI.swords}Conquest<small>Take over the world map</small></button></div></div>
-        <div class="ggroup"><div class="ghead"><b>Party games</b><small>Draw, act and guess out loud together</small></div><div class="gamepick many">${Object.entries(PARTY).map(([k, g]) => `<button data-game="${k}" class="${S.game === k ? 'on' : ''}">${ic(g.icon, 'big')}${g.name}<small>${g.blurb}</small></button>`).join('')}</div></div>
+        <div class="ggroup"><div class="ghead"><b>Game night</b><small>Short rounds, one scoreboard</small></div><div class="gamepick many pics"><button data-game="night" class="${S.game === 'night' ? 'on' : ''}">${thumb('night', 'Game night')}Game night<small>Trivia, words, puzzles, action games</small></button></div></div>
+        <div class="ggroup"><div class="ghead"><b>Big games</b><small>One long game for the whole night</small></div><div class="gamepick many pics"><button data-game="mafia" class="${S.game === 'mafia' ? 'on' : ''}">${thumb('mafia', 'Mafia')}Mafia<small>Find the hidden Mafia before they win</small></button><button data-game="conquest" class="${S.game === 'conquest' ? 'on' : ''}">${thumb('conquest', 'Conquest')}Conquest<small>Take over the world map</small></button></div></div>
+        <div class="ggroup"><div class="ghead"><b>Party games</b><small>Draw, act and guess out loud together</small></div><div class="gamepick many pics">${Object.entries(PARTY).map(([k, g]) => `<button data-game="${k}" class="${S.game === k ? 'on' : ''}">${thumb(k, g.name)}${g.name}<small>${g.blurb}</small></button>`).join('')}</div></div>
       </div>
       <div class="crowd-head"><h2><span id="pcount">0</span> players</h2>
         <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
       <div id="teamctl" class="teamctl"></div>
       <div id="players" class="players"></div>
-      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
+      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `${S.mode === 'teams' ? `<div class="turnsbox"><label class="sw"><input type="checkbox" id="turns" ${S.turns ? 'checked' : ''}><span>Teams take turns picking the next game</span></label>${S.turns ? `<label>Picks per team <select id="turnsPer">${[1, 2, 3, 4, 5].map(n => `<option ${n === (S.turnsPer || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="muted">The lineup below is skipped. Everyone can look through the games on their phone while they wait.</small>` : ''}</div>` : ''}<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
       <div id="lineup" class="lineup"></div>`}
     </section></main>`);
   drawQR();
@@ -596,6 +629,8 @@ function renderLobby() {
   if (S.game === 'conquest') { CQ.wireSetup(); renderPlayers(); tickMidnight(); return; }
   if (isParty(S.game)) { if (!PARTY[S.game].teams) { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; } const re = () => { $('#pgsetup').innerHTML = PG.setupHTML(S.game); PG.wireSetup(S.game, re); }; PG.wireSetup(S.game, re); renderPlayers(); tickMidnight(); return; }
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
+  $('#turns') && ($('#turns').onchange = e => { S.turns = e.target.checked; changed(); renderLobby(); });
+  $('#turnsPer') && ($('#turnsPer').onchange = e => { S.turnsPer = +e.target.value; changed(); });
   $('#editLineup').onclick = lineupEditor;
   $('#editOwn').onclick = ownEditor;
   renderPlayers(); renderLineupChips(); tickMidnight();
@@ -690,8 +725,10 @@ function lineupEditor() {
   const after = () => { changed(); renderLineupChips(); };
   const pick = () => {
     const cnt = {}; S.plan.forEach(r => cnt[r.type] = (cnt[r.type] || 0) + 1);
-    const tile = k => { const v = ROUNDS[k]; return `<button class="rtile ${cnt[k] ? 'in' : ''}" data-add="${k}" aria-pressed="${!!cnt[k]}" title="${cnt[k] ? 'Tap to remove' : 'Tap to add'}">${badge(k, 36)}<b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${cnt[k] ? `<span class="rcount">${cnt[k] > 1 ? cnt[k] + '×' : ic('check')}</span>` : ''}</button>`; };
-    $('#rpick', dlg).innerHTML = roundCats().map(c => `<section class="rcat"><div class="rcat-head"><span class="rcat-ic">${ic(c.icon)}</span><div><b>${esc(c.name)}</b><small>${esc(c.blurb)}</small></div></div><div class="rcat-tiles">${c.types.map(tile).join('')}</div></section>`).join('');
+    const tile = k => { const v = ROUNDS[k]; return `<button class="rtile pic ${cnt[k] ? 'in' : ''}" data-add="${k}" aria-pressed="${!!cnt[k]}" title="${cnt[k] ? 'Tap to remove' : 'Tap to add'}">${thumb(k, v.name)}<b>${esc(v.name)}</b><small>${esc(v.blurb)}</small>${cnt[k] ? `<span class="rcount">${cnt[k] > 1 ? cnt[k] + '×' : ic('check')}</span>` : ''}</button>`; };
+    $('#rpick', dlg).innerHTML = roundCats().map(c => `<section class="rcat"><div class="rcat-head"><span class="rcat-ic">${ic(c.icon)}</span><div><b>${esc(c.name)}</b><small>${esc(c.blurb)}</small></div></div><div class="rcar"><button class="rcar-btn prev" data-car="-1" aria-label="Scroll left">${ic('chevron-left')}</button><div class="rcat-tiles">${c.types.map(tile).join('')}</div><button class="rcar-btn next" data-car="1" aria-label="Scroll right">${ic('chevron-right')}</button></div></section>`).join('');
+    // each group is a row of picture cards you can swipe, or step through with the arrows on a TV
+    $$('[data-car]', dlg).forEach(b => b.onclick = () => { const row = b.parentElement.querySelector('.rcat-tiles'); row.scrollBy({ left: +b.dataset.car * row.clientWidth * .8, behavior: 'smooth' }); });
     // tap to add, tap again to take it out (the same game more than once: use "How many" instead)
     $$('[data-add]', dlg).forEach(b => b.onclick = () => {
       const k = b.dataset.add;
@@ -768,7 +805,7 @@ function roundOpts(r, i) {
   if (r.type === 'song') return `<div class="opts"><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
   if (r.type === 'sudoku') return `<div class="opts"><select data-opt="${i}:level" aria-label="Sudoku size">${Object.entries(SUDOKU_LEVELS).map(([k, v]) => `<option value="${k}" ${(r.level || 'easy') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>`;
   if (r.type === 'target') return `<div class="opts"><select data-opt="${i}:level" aria-label="Difficulty">${[['ladder', 'Easy to hard'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(([k, l]) => `<option value="${k}" ${(r.level || 'ladder') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
-  if (ROUNDS[r.type].rounds) return `<div class="opts"><label>Play <select data-opt="${i}:rounds" aria-label="How many rounds">${[3, 5, 7, 10].map(v => `<option value="${v}" ${(+r.rounds || ROUNDS[r.type].rounds) === v ? 'selected' : ''}>${v} rounds</option>`).join('')}</select></label><small class="muted">The game ends after the last round, not on a clock.</small></div>`;
+  if (ROUNDS[r.type].rounds) return `<div class="opts"><label>Play <select data-opt="${i}:rounds" aria-label="How many rounds">${[3, 5, 7, 10].map(v => `<option value="${v}" ${(+r.rounds || ROUNDS[r.type].rounds) === v ? 'selected' : ''}>${v} ${r.type === 'pong' ? 'matches' : 'rounds'}</option>`).join('')}</select></label><small class="muted">The game ends after the last round, not on a clock.</small></div>`;
   if (r.type === 'spell') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:dashes" ${r.dashes ? 'checked' : ''}>Show letter dashes (players see how many letters)</label></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
@@ -1039,7 +1076,7 @@ function renderFinal() {
     <div class="podium">${pod(b, 2)}${pod(a, 1)}${pod(c, 3)}</div>
     <div class="row gap center"><button class="btn big" id="mid">Midnight countdown</button><button class="btn ghost" id="again">Play again with the same people</button></div></main>`);
   $('#mid').onclick = midnight;
-  $('#again').onclick = () => { if (abuOn()) speak(abuLine('bye')); S.phase = 'lobby'; S.ri = -1; S.round = null; Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {}; changed(); render(); };
+  $('#again').onclick = () => { if (abuOn()) speak(abuLine('bye')); restorePlan(); S.phase = 'lobby'; S.ri = -1; S.round = null; Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {}; changed(); render(); };
 }
 
 // ---------- host controls (menu on the big screen) ----------
