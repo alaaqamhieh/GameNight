@@ -70,8 +70,9 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 // a spring that overshoots a touch, so motion settles like a body and never snaps
 function spring(v, k = 70, z = .82) { return { v, x: v, vel: 0, k, z, to(t) { this.v = t; }, step(dt) { const c = 2 * Math.sqrt(this.k) * this.z; this.vel += (this.k * (this.v - this.x) - c * this.vel) * dt; this.x += this.vel * dt; return this.x; } }; }
 
-let el = null, $ = {}, raf = 0, last = 0, T = 0, cur = null, curMood = 'happy', visible = false, stage = 'lobby';
+let el = null, $ = {}, raf = 0, placed = false, drag = null, home = null, spot = null, nextCheck = 0, clearFor = 0, last = 0, T = 0, cur = null, curMood = 'happy', visible = false, stage = 'lobby';
 const arm = { R: [0, 1, 2, 3].map(i => spring(POSE.rest.R[i], 55)), L: [0, 1, 2, 3].map(i => spring(POSE.rest.L[i], 55)) };
+const P = { x: spring(0, 38, .86), y: spring(0, 38, .86) };
 const S = { brL: spring(0, 90), brR: spring(0, 90), tilt: spring(0, 90), q: spring(.9, 120), smile: spring(.6, 60), gx: spring(0, 160, .9), gy: spring(0, 160, .9),
   head: spring(0, 40, .7), nod: spring(0, 120, .6), hop: spring(0, 160, .45), finger: spring(0, 120), scale: spring(1, 50, .9) };
 let mouth = 0, round = 0, blink = 1, nextBlink = 2, blinkT = -1, nextLook = 1, nextGesture = 0, pose = 'rest', tas = 0, tasV = 0, lastHead = 0, lastHeadV = 0, quietFor = 0, prevLevel = 0;
@@ -117,6 +118,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; T += dt;
   if (!visible) return;
+  if (!placed) { placed = true; const [x, y] = spotXY(home); P.x.x = P.x.v = x; P.y.x = P.y.v = y; }
   const md = MOOD[curMood] || MOOD.happy;
   const [lv, rd, talking] = level();
   // mouth: quick to open, a little slower to close, like real speech
@@ -147,7 +149,10 @@ function frame(now) {
   // body: breathing, a slow sway, a bounce on the words
   const breath = Math.sin(T * 1.6), sway = Math.sin(T * .9) * 1.3 + (talking ? Math.sin(T * 2.1) * 1.2 : 0);
   const bounce = talking ? -mouth * 2.2 : 0;
-  A('ab-all', 'transform', `translate(0 ${(hop + bounce).toFixed(2)}) rotate(${sway.toFixed(2)} 150 266)`);
+  const px = P.x.step(dt), py = P.y.step(dt), walk = clamp(Math.hypot(P.x.vel, P.y.vel) / 400, 0, 1);
+  el.style.left = px.toFixed(1) + 'px'; el.style.top = py.toFixed(1) + 'px';
+  const step = drag ? 0 : -Math.abs(Math.sin(T * 13)) * 9 * walk, lean = drag ? clamp(P.x.vel / 60, -12, 12) : clamp(P.x.vel / 90, -6, 6) * walk;
+  A('ab-all', 'transform', `translate(0 ${(hop + bounce + step).toFixed(2)}) rotate(${(sway + lean).toFixed(2)} 150 266)`);
   A('ab-torso', 'transform', `translate(150 262) scale(${(1 + breath * .008).toFixed(4)} ${(1 + breath * .014).toFixed(4)}) translate(-150 -262)`);
   A('ab-shadow', 'rx', (66 + hop * .4).toFixed(1));
   A('ab-head', 'transform', `translate(0 ${(breath * .9 + nod).toFixed(2)}) rotate(${head.toFixed(2)} 150 138)`);
@@ -187,14 +192,81 @@ function frame(now) {
   S.scale.to(big ? 1 : .6);
   el.style.transform = `scale(${sc.toFixed(3)})`;
   el.classList.toggle('front', !!document.querySelector('.midnight'));
+  if (!drag && T > nextCheck) { nextCheck = T + .45; dodge(sc); }
+}
+
+// ---- where he stands: a spot the host can drag him to, and stepping aside when words sit behind him ----
+const KEY = 'abu-spot-v1', M = 14;
+const size = () => [el.offsetWidth || 260, el.offsetHeight || 286];
+function spotXY(sp) { const [w, h] = size(); return [M + (innerWidth - w - 2 * M) * sp.fx, M + (innerHeight - h - M) * sp.fy]; }
+function loadHome() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && isFinite(v.fx) && isFinite(v.fy)) return { fx: clamp(v.fx, 0, 1), fy: clamp(v.fy, 0, 1) }; } catch {} return { fx: 1, fy: 1 }; }
+const SPOTS = [{ fx: 1, fy: 1 }, { fx: 0, fy: 1 }, { fx: 1, fy: .5 }, { fx: 0, fy: .5 }, { fx: 1, fy: 0 }, { fx: 0, fy: 0 }, { fx: .5, fy: 1 }];
+const SOLID = /^(BUTTON|INPUT|TEXTAREA|SELECT|A|LABEL|IMG|VIDEO)$/;
+// is there something people need to read or press at this point of the screen?
+function covered(x, y) {
+  if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+  for (const n of document.elementsFromPoint(x, y)) {
+    if (el.contains(n) || n === document.body || n === document.documentElement) continue;
+    if (SOLID.test(n.tagName)) return true;
+    if (n.tagName === 'CANVAS' || n.tagName.toLowerCase() === 'svg') { const r = n.getBoundingClientRect(); if (r.width * r.height < innerWidth * innerHeight * .6) return true; continue; }
+    for (const c of n.childNodes) if (c.nodeType === 3 && c.textContent.trim()) return true;
+  }
+  return false;
+}
+// how much readable stuff would sit behind him if he stood at x, y (his body only, at his current size)
+function score(x, y, sc) {
+  const [w, h] = size(), vw = w * sc, vh = h * sc, vx = x + w * .85 * (1 - sc), vy = y + h * (1 - sc);
+  let n = 0;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) if (covered(vx + vw * (.24 + i * .17), vy + vh * (.08 + j * .2))) n++;
+  return n;
+}
+function goTo(sp) { spot = sp; const [x, y] = spotXY(sp); P.x.to(x); P.y.to(y); }
+function dodge(sc) {
+  if (!visible || !spot) return;
+  const [cx, cy] = spotXY(spot), now = score(cx, cy, sc);
+  if (spot !== home) {
+    // go back to the host's spot once it has been clear for a moment
+    const [hx, hy] = spotXY(home);
+    clearFor = score(hx, hy, sc) === 0 ? clearFor + 1 : 0;
+    if (clearFor >= 3) { clearFor = 0; goTo(home); return; }
+  }
+  if (now === 0) return;
+  let best = null, bestN = now;
+  for (const sp of [home, ...SPOTS]) { const [x, y] = spotXY(sp), n = score(x, y, sc); if (n < bestN - 1 || (n === 0 && bestN > 0)) { best = sp; bestN = n; if (!n) break; } }
+  if (best && best !== spot) { goTo(best); S.hop.vel -= 60; }
+}
+function startDrag(e) {
+  if (e.button > 0) return;
+  e.preventDefault();
+  const r = el.getBoundingClientRect();
+  drag = { id: e.pointerId, dx: e.clientX - P.x.x, dy: e.clientY - P.y.x, moved: 0 };
+  el.classList.add('drag'); try { e.target.setPointerCapture(e.pointerId); } catch {}
+  setMood('shocked'); S.hop.vel -= 80;
+}
+function moveDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [w, h] = size(), x = clamp(e.clientX - drag.dx, -w * .3, innerWidth - w * .7), y = clamp(e.clientY - drag.dy, 0, innerHeight - h * .5);
+  drag.moved += Math.abs(x - P.x.v) + Math.abs(y - P.y.v);
+  P.x.to(x); P.y.to(y); P.x.x += (x - P.x.x) * .5; P.y.x += (y - P.y.x) * .5;
+}
+function endDrag(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  drag = null; el.classList.remove('drag');
+  const [w, h] = size();
+  home = { fx: clamp((P.x.v - M) / Math.max(1, innerWidth - w - 2 * M), 0, 1), fy: clamp((P.y.v - M) / Math.max(1, innerHeight - h - M), 0, 1) };
+  try { localStorage.setItem(KEY, JSON.stringify(home)); } catch {}
+  goTo(home); curMood = 'happy'; S.hop.vel -= 120; clearFor = 0;
 }
 
 export function mountAbuFigure() {
   if (el) return;
   const st = document.createElement('style');
-  st.textContent = `.abu-fig{position:fixed;right:1.2vw;bottom:0;height:min(30vh,300px);aspect-ratio:260/286;z-index:60;pointer-events:none;transform-origin:85% 100%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35));transition:opacity .45s ease,translate .55s cubic-bezier(.2,.8,.2,1)}
-.abu-fig svg{width:100%;height:100%;overflow:visible}
+  st.textContent = `.abu-fig{position:fixed;left:0;top:0;height:min(30vh,300px);aspect-ratio:260/286;z-index:60;pointer-events:none;transform-origin:85% 100%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35));transition:opacity .45s ease,translate .55s cubic-bezier(.2,.8,.2,1)}
+.abu-fig svg{width:100%;height:100%;overflow:visible;touch-action:none}
+.abu-fig #ab-all{pointer-events:visiblePainted;cursor:grab}
+.abu-fig.drag #ab-all{cursor:grabbing}
 .abu-fig.hide{opacity:0;translate:0 40%}
+.abu-fig.hide #ab-all{pointer-events:none}
 .abu-fig.front{z-index:1200}
 @media (max-width:700px){.abu-fig{height:22vh}}`;
   document.head.append(st);
@@ -202,6 +274,14 @@ export function mountAbuFigure() {
   document.body.append(el);
   el.querySelectorAll('[id^="ab-"]').forEach(n => $[n.id] = n);
   setPose('rest');
+  home = loadHome(); spot = home;
+  const body = $['ab-all'];
+  body.addEventListener('pointerdown', startDrag);
+  addEventListener('pointermove', moveDrag);
+  addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+  // double-click puts him back in the bottom-right corner
+  body.addEventListener('dblclick', () => { home = { fx: 1, fy: 1 }; try { localStorage.removeItem(KEY); } catch {} goTo(home); });
+  addEventListener('resize', () => spot && goTo(spot));
   raf = requestAnimationFrame(frame);
 }
 export function showAbuFigure(on) { if (!el) mountAbuFigure(); visible = !!on; el.classList.toggle('hide', !on); if (on) { last = 0; S.hop.vel -= 90; } }
