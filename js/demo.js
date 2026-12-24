@@ -34,7 +34,7 @@ export const LIKE = {
   flap: 'Tap to flap and fly through the gaps. It gets faster.',
   dodge: 'Swipe between three lanes to dodge cars and grab coins.',
   guard: 'Like air hockey with a ring of goals. Keep the ball out of yours.',
-  bumper: 'Like bumper cars on a shrinking island. Drag the knob to drive and push everyone else off.',
+  bumper: 'Like bumper cars on a shrinking island. Drag the knob to drive, tap Boost to ram, and push everyone else off.',
   trails: 'Like a snake game for everyone at once. Steer your line and don\'t crash into any line.'
 };
 

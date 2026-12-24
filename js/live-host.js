@@ -3,7 +3,7 @@
 
 export const LIVE = {
   guard: { name: 'Goal Guard', ctl: 'turn', left: 'Move left', right: 'Move right' },
-  bumper: { name: 'Bumper Blast', ctl: 'stick', rounds: true },
+  bumper: { name: 'Bumper Blast', ctl: 'stick', action: 'Boost', rounds: true },
   soccer: { name: 'Table Soccer', ctl: 'stick', action: 'Kick' },
   trails: { name: 'Light Trails', ctl: 'turn', rounds: true }
 };
@@ -49,7 +49,7 @@ export function createLive(ctx) {
   const GR = 400, BR = 13;
   const SETUP = {
     guard(ids) { const n = Math.max(1, ids.length); return { span: TAU / n, lives: Object.fromEntries(ids.map(id => [id, 3])), saves: {}, lost: {}, outOrder: [], balls: [], nextBall: 0, speed: 330, flash: {} }; },
-    bumper(ids) { const R0 = bumperR(ids.length); return { R0, R: R0, cars: spawnCars(ids, R0), wins: {}, kos: {}, round: 1, pause: 0 }; },
+    bumper(ids) { return { R0: RY0, R: RY0, cars: spawnCars(ids, RY0), wins: {}, kos: {}, round: 1, pause: 0 }; },
     soccer(ids) {
       const team = {}; ids.forEach((id, i) => team[id] = S().mode === 'teams' && S().players[id]?.team ? (S().players[id].team === S().teams[0]?.id ? 'A' : 'B') : (i % 2 ? 'B' : 'A'));
       if (!ids.some(id => team[id] === 'B') && ids.length > 1) team[ids[ids.length - 1]] = 'B';
@@ -66,9 +66,10 @@ export function createLive(ctx) {
   function newBall(g) { const a = rnd(0, TAU); g.balls.push({ x: CX, y: CY, vx: Math.cos(a) * g.speed, vy: Math.sin(a) * g.speed, wait: .7 }); }
 
   // ---------- Bumper Blast ----------
-  // a bigger island for a bigger crowd, up to nearly the full height of the screen
-  const bumperR = n => Math.min(432, 370 + Math.max(0, n - 2) * 10);
-  function spawnCars(ids, R) { return Object.fromEntries(ids.map((id, i) => { const a = i / ids.length * TAU; return [id, { x: CX + Math.cos(a) * R * .6, y: CY + Math.sin(a) * R * .6, vx: 0, vy: 0, alive: true, fall: 0, cd: 0, hit: null }]; })); }
+  // a wide oval island that fills the TV: about twice the room of the old circle, so nobody slides off by accident
+  const RY0 = 430, ASP = 1.4, rxOf = R => R * ASP;
+  const offIsland = (x, y, R) => Math.hypot((x - CX) / (rxOf(R) + 20), (y - CY) / (R + 20)) > 1; // most of the car has to be over the edge
+  function spawnCars(ids, R) { return Object.fromEntries(ids.map((id, i) => { const a = i / ids.length * TAU; return [id, { x: CX + Math.cos(a) * rxOf(R) * .55, y: CY + Math.sin(a) * R * .55, vx: 0, vy: 0, alive: true, fall: 0, cd: 0, hit: null }]; })); }
 
   // ---------- Table Soccer ----------
   const FX0 = 120, FX1 = 1480, FY0 = 110, FY1 = 790, GY0 = 340, GY1 = 560, SR = 32, KR = 18;
@@ -115,12 +116,16 @@ export function createLive(ctx) {
     },
     bumper(g, dt) {
       if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); g.R = g.R0; g.cars = spawnCars(g.ids, g.R0); g.round++; g.rt = 0; } return; }
-      g.rt = (g.rt || 0) + dt; g.R = Math.max(Math.round(g.R0 * .56), g.R0 - Math.max(0, g.rt - 20) * 3);
+      g.rt = (g.rt || 0) + dt; g.R = Math.max(Math.round(g.R0 * .56), g.R0 - Math.max(0, g.rt - 25) * 3);
       const cars = Object.entries(g.cars);
       for (const [id, c] of cars) {
         if (!c.alive) { c.fall += dt; continue; }
         const v = inputs[id] || [0, 0, 0]; let ax = v[0] || 0, ay = v[1] || 0; const m = Math.hypot(ax, ay); if (m > 1) { ax /= m; ay /= m; }
         c.vx += ax * 1500 * dt; c.vy += ay * 1500 * dt;
+        // Boost: a burst the way you're steering (or rolling), then a short wait before the next one
+        c.cd -= dt;
+        if (g.press?.[id] && c.cd <= 0) { const dm = Math.hypot(ax, ay) > .2 ? [ax, ay] : [c.vx, c.vy]; const n = Math.hypot(...dm) || 1; c.vx += dm[0] / n * 620; c.vy += dm[1] / n * 620; c.cd = 1.6; c.boost = .35; }
+        if (c.boost > 0) c.boost -= dt;
         const f = Math.max(0, 1 - 2 * dt); c.vx *= f; c.vy *= f;
         const sp = Math.hypot(c.vx, c.vy); if (sp > 900) { c.vx *= 900 / sp; c.vy *= 900 / sp; }
         c.x += c.vx * dt; c.y += c.vy * dt;
@@ -133,7 +138,7 @@ export function createLive(ctx) {
         const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv < 0) { const imp = -1.15 * rv; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny; }
         a.hit = { by: ib, t: g.t }; b.hit = { by: ia, t: g.t };
       }
-      for (const [id, c] of cars) if (c.alive && Math.hypot(c.x - CX, c.y - CY) > g.R + 10) {
+      for (const [id, c] of cars) if (c.alive && offIsland(c.x, c.y, g.R)) {
         c.alive = false; const by = c.hit && g.t - c.hit.t < 3 ? c.hit.by : null;
         if (by) { g.kos[by] = (g.kos[by] || 0) + 1; say(`${nameOf(by)} knocks off ${nameOf(id)}`, 1.6); } else say(`${nameOf(id)} falls off`, 1.6);
         ctx.changed();
@@ -231,19 +236,20 @@ export function createLive(ctx) {
       for (const b of g.balls) { c.fillStyle = b.wait > 0 ? '#ffffff55' : '#fff'; c.shadowColor = '#d9b25f'; c.shadowBlur = 24; c.beginPath(); c.arc(b.x, b.y, BR, 0, TAU); c.fill(); c.shadowBlur = 0; }
     },
     bumper(c, g) {
-      const R = g.R; const gr = c.createRadialGradient(CX, CY, 20, CX, CY, R); gr.addColorStop(0, '#2b2540'); gr.addColorStop(1, '#1b1730'); c.fillStyle = gr; c.beginPath(); c.arc(CX, CY, R, 0, TAU); c.fill();
+      const R = g.R; const gr = c.createRadialGradient(CX, CY, 20, CX, CY, rxOf(R)); gr.addColorStop(0, '#2b2540'); gr.addColorStop(1, '#1b1730'); c.fillStyle = gr; c.beginPath(); c.ellipse(CX, CY, rxOf(R), R, 0, 0, TAU); c.fill();
       c.strokeStyle = '#d9b25f'; c.lineWidth = 6; c.setLineDash([22, 14]); c.stroke(); c.setLineDash([]);
       for (const [id, car] of Object.entries(g.cars)) {
         const col = g.color[id], s = car.alive ? 1 : Math.max(0, 1 - car.fall * 1.5); if (s <= 0) continue;
         c.save(); c.translate(car.x, car.y); c.scale(s, s); c.globalAlpha = car.alive ? 1 : s;
+        if (car.boost > 0) { c.fillStyle = col + '55'; c.beginPath(); c.arc(0, 0, 28 + car.boost * 60, 0, TAU); c.fill(); }
         c.fillStyle = col; c.beginPath(); c.arc(0, 0, 28, 0, TAU); c.fill();
         c.fillStyle = '#16130d'; c.beginPath(); c.arc(0, 0, 14, 0, TAU); c.fill();
         const h = Math.atan2(car.vy, car.vx); c.fillStyle = '#fff'; c.beginPath(); c.arc(Math.cos(h) * 18, Math.sin(h) * 18, 5, 0, TAU); c.fill();
         c.restore(); if (car.alive) label(c, nameOf(id), car.x, car.y - 40, col, 22);
       }
       const rows = g.ids.map(id => [id, g.wins[id] || 0, g.kos[id] || 0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8);
-      c.textAlign = 'left'; rows.forEach(([id, w, k], i) => { c.fillStyle = g.color[id]; c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillText(`${nameOf(id)}  ${w} wins · ${k} KOs`, 30, 160 + i * 32); });
-      label(c, `Round ${g.round} of ${g.rounds}`, 1440, 160, '#d9b25f', 28);
+      c.textAlign = 'left'; rows.forEach(([id, w, k], i) => { c.fillStyle = g.color[id]; c.font = '700 19px Schibsted Grotesk,system-ui'; c.fillText(`${nameOf(id)}  ${w} wins · ${k} KOs`, 22, 52 + i * 26); });
+      label(c, `Round ${g.round} of ${g.rounds}`, 1470, 52, '#d9b25f', 24);
     },
     soccer(c, g) {
       c.fillStyle = '#16352a'; c.fillRect(FX0, FY0, FX1 - FX0, FY1 - FY0);

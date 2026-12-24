@@ -476,7 +476,8 @@ function liveUI(t) {
     : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="${G.left || 'Turn left'}">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="${G.right || 'Turn right'}">${ic('arrow-right')}</button></div>`
     : G.ctl === 'arrows' ? `<div class="larrows"><div class="ldpad">${[['up', 0, -1, 'arrow-up'], ['left', -1, 0, 'arrow-left'], ['right', 1, 0, 'arrow-right'], ['down', 0, 1, 'arrow-down']].map(([k, x, y, icon]) => `<button class="lbtn ld-${k}" data-ax="${x}" data-ay="${y}" aria-label="Move ${k}">${ic(icon)}</button>`).join('')}</div><button class="lact" id="lact">${G.action}</button></div>`
     : `<div class="lstick ${G.action ? '' : 'solo'}"><div class="lpad stick" id="lpad"><i class="lknob" id="lknob"></i></div>${G.action ? `<button class="lact" id="lact">${G.action}</button>` : ''}</div>${G.action ? '' : '<p class="lhint">Drag the knob. The further you push, the faster you go.</p>'}`;
-  return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p>${pad}`;
+  // the knob and pad wear your colour on the TV, so you can tell which car is yours at a glance
+  return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p><div class="lwrap" style="--pc:${col}">${pad}</div>`;
 }
 function liveStatus() { const l = $('#lline'); if (l) l.textContent = liveInfo().line; }
 function liveWire(t) {
