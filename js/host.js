@@ -1,6 +1,6 @@
 // Host screen: runs the game, owns the state, shows the big screen.
 import { connect, LOCAL, inputListen } from './net.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY } from './shared.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
@@ -504,17 +504,50 @@ function doReveal(force) {
   if (type === 'groups') extra.groups = Q.groups;
   if (type === 'wheel') extra.top = Q.w.filter(w => new Set(w).size === 7);
   if (type === 'lock') { extra.grids = {}; for (const p of all) { const g = S.ans[p.id]?.a || S.prog[p.id]; if (g?.rows) extra.grids[p.id] = g.rows; } }
-  applyPoints(res);
-  S.reveal = { text, res, ...extra };
+  const tg = applyPoints(res);
+  S.reveal = { text, res, tg, ...extra };
   S.phase = 'reveal'; changed(); render(); fx.sound('reveal');
   abuReveal(type, res); timeRanOut = false;
 }
 function applyPoints(res) {
   for (const [pid, r] of Object.entries(res)) if (S.players[pid]) S.players[pid].score += r.pts;
-  if (S.mode === 'teams') for (const t of S.teams) {
-    const mem = Object.values(S.players).filter(p => p.team === t.id);
-    if (mem.length) S.teamPts[t.id] = (S.teamPts[t.id] || 0) + Math.round(mem.reduce((s, p) => s + (res[p.id]?.pts || 0), 0) / mem.length);
+  if (S.mode !== 'teams') return null;
+  const tg = teamGain(res);
+  for (const [id, g] of Object.entries(tg)) S.teamPts[id] = (S.teamPts[id] || 0) + g.pts;
+  return tg;
+}
+// What each team earns for a question. The way of counting depends on the round, see TEAM_BY in shared.js.
+function teamGain(res) {
+  const type = S.round?.type, how = teamBy(type), author = type === 'whos' ? S.qs[S.qi]?.author : null, out = {};
+  // someone who left or has no phone doesn't pull a team's average down
+  const here = new Set(activePlayers().filter(p => !p.manual).map(p => p.id));
+  for (const t of S.teams) {
+    const all = Object.values(S.players).filter(p => p.team === t.id), mem = all.filter(p => res[p.id] && p.id !== author);
+    const top = list => list.reduce((b, p) => !b || res[p.id].pts > res[b.id].pts ? p : b, null);
+    let pts = 0, by = '';
+    if (how === 'vote') {
+      const v = teamVote(mem);
+      if (v) { pts = res[top(v).id].pts; by = `Team vote: ${res[v[0].id].txt}`; }
+      // a clue about someone on this team also earns for every other team's player it fooled
+      if (author && all.some(p => p.id === author)) { const n = Object.values(S.players).filter(p => p.team !== t.id && res[p.id] && !res[p.id].ok).length; if (n) { pts += n * 100; by += `${by ? ' · ' : ''}fooled ${n}`; } }
+    } else if (how === 'best' || how === 'buzz') {
+      const b = top(mem);
+      if (b && res[b.id].pts > 0) { pts = res[b.id].pts; by = `${how === 'buzz' ? 'Buzzed by' : 'Best answer:'} ${b.name}`; }
+    } else {
+      const n = all.filter(p => res[p.id] || here.has(p.id)).length;
+      if (n) pts = Math.round(mem.reduce((s, p) => s + res[p.id].pts, 0) / n);
+      if (n > 1) by = 'Team average';
+    }
+    if (all.length) out[t.id] = { pts, by };
   }
+  return out;
+}
+// The teammates behind the most picked answer. A tie goes to the answer that was picked first.
+function teamVote(mem) {
+  const groups = {};
+  for (const p of mem) if (S.ans[p.id]) (groups[S.ans[p.id].a] ||= []).push(p);
+  const first = g => Math.min(...g.map(p => S.ans[p.id].ms));
+  return Object.values(groups).sort((a, b) => b.length - a.length || first(a) - first(b))[0] || null;
 }
 // Ballpark: ranked by how close you were. Closest gets 1000, then it steps down; ties share a place.
 function ballparkRank(ans) {
@@ -535,7 +568,7 @@ function onBuzz(pid) {
 }
 function judgeBuzz(ok) {
   const pid = S.buzz.winner; if (!pid) return;
-  if (ok) { const res = { [pid]: { pts: 500, ok: true, txt: 'got it' } }; applyPoints(res); S.reveal = { text: S.players[pid]?.name + ' got it', res }; S.phase = 'reveal'; fx.sound('reveal'); }
+  if (ok) { const res = { [pid]: { pts: 500, ok: true, txt: 'got it' } }; const tg = applyPoints(res); S.reveal = { text: S.players[pid]?.name + ' got it', res, tg }; S.phase = 'reveal'; fx.sound('reveal'); }
   else { S.buzz.out.push(pid); S.buzz.winner = null; S.buzz.open = true; fx.sound('wrong'); }
   changed(); render();
 }
@@ -858,17 +891,18 @@ function narrateRound(force) {
 // the demo keeps playing while the intro screen redraws, so it is moved into each new screen, not restarted
 let demoNode = null, demoKey = '', stopDemo = null;
 function endDemo() { stopDemo?.(); stopDemo = null; demoNode = null; demoKey = ''; }
+const teamNote = type => S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(type))}</span></p>` : '';
 function renderIntro() {
   const r = S.round, like = LIKE[r.type], hasDemo = !!like;
   if (!hasDemo) endDemo();
   app.innerHTML = shell(hasDemo ? `<main class="intro intro2"><div class="i2-demo" id="demo"></div><div class="i2-text">
     <div class="i2-head">${badge(r.type, 56)}<div><p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1></div></div>
     <p class="i2-like">${esc(like)}</p>
-    ${HOWTO[r.type] ? howHTML(r.type, true) : ''}
+    ${HOWTO[r.type] ? howHTML(r.type, true) : ''}${teamNote(r.type)}
     <div class="row gap"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div>
   </div></main>` : `<main class="intro"><div class="intro-badge">${badge(r.type, 160)}</div>
     <p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1><p class="lede">${esc(r.blurb)}</p>
-    ${HOWTO[r.type] ? howHTML(r.type) : r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}
+    ${HOWTO[r.type] ? howHTML(r.type) : r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}${teamNote(r.type)}
     <div class="row gap center"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div></main>`, 'tint-' + r.type);
   if (hasDemo) {
     const key = S.code + ':' + S.ri + ':' + r.type, slot = $('#demo');
@@ -1026,7 +1060,7 @@ function renderReveal() {
   if (t === 'ballpark') body = `<h1 class="qtext small">${esc(q.text)}</h1><p class="answer-big">${esc(R.text)}</p>`;
   const rows = ps.map(p => ({ p, r: R.res[p.id] })).filter(x => x.r).sort((a, b) => b.r.pts - a.r.pts).slice(0, 12);
   const manual = ['emoji', 'gibberish'].includes(t);
-  const list = rows.length ? `<div class="results">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><span class="pts">+${fmt(r.pts)}</span>${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${ic(r.ok ? 'x' : 'check')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
+  const list = S.mode === 'teams' && R.tg ? teamResults(R, manual) : rows.length ? `<div class="results">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><span class="pts">+${fmt(r.pts)}</span>${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${ic(r.ok ? 'x' : 'check')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
   app.innerHTML = shell(`<main class="qstage reveal"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid"><div class="qbody">${body}</div>${list}</div>
     <footer class="qfoot"><div></div><div class="ctrls"><button class="btn big" data-next id="next">${S.qi + 1 >= S.qs.length ? 'See the scores' : 'Next'}</button></div></footer></main>`, 'tint-' + t);
   $('#next').onclick = nextQ;
@@ -1034,11 +1068,20 @@ function renderReveal() {
   if (rows.some(x => x.r.ok)) fx.burst();
   if (t === 'song' && S.qs[S.qi]?.prev) playFull();
 }
+// team play: one card per team with the points the team earned, and what each player answered under it
+function teamResults(R, manual) {
+  const cards = S.teams.filter(t => R.tg[t.id]).sort((a, b) => R.tg[b.id].pts - R.tg[a.id].pts);
+  return `<div class="results">${cards.map((t, i) => {
+    const mem = Object.values(S.players).filter(p => p.team === t.id && R.res[p.id]).sort((a, b) => R.res[b.id].pts - R.res[a.id].pts);
+    return `<div class="tres" style="--tc:${t.color};--d:${i * 70}ms"><div class="tres-h"><b>${esc(t.name)}</b><span class="pts">+${fmt(R.tg[t.id].pts)}</span>${R.tg[t.id].by ? `<span class="tres-by">${esc(R.tg[t.id].by)}</span>` : ''}</div>${mem.map(p => { const r = R.res[p.id];
+      return `<div class="tres-m ${r.ok ? 'ok' : 'no'}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><i class="mk">${ic(r.ok ? 'check' : 'x')}</i>${manual ? `<button class="btn small flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${r.ok ? 'Mark wrong' : 'Mark right'}</button>` : ''}</div>`; }).join('') || '<div class="tres-m none">No answer this time</div>'}</div>`; }).join('')}</div>`;
+}
 function flip(pid) {
   const R = S.reveal, r = R.res[pid], a = S.ans[pid], p = S.players[pid]; if (!r || !p) return;
   const val = r.ok ? 0 : 500 + speedPts(a?.ms ?? S.q.dur * 1000, S.q.dur);
   const delta = val - r.pts; p.score += delta; r.pts = val; r.ok = !r.ok;
-  if (S.mode === 'teams' && p.team) { const n = Object.values(S.players).filter(x => x.team === p.team).length || 1; S.teamPts[p.team] += Math.round(delta / n); }
+  const g = S.mode === 'teams' && R.tg?.[p.team];
+  if (g) { const was = g.pts; Object.assign(g, teamGain(R.res)[p.team]); S.teamPts[p.team] = (S.teamPts[p.team] || 0) + g.pts - was; }
   changed(); renderReveal();
 }
 
@@ -1062,12 +1105,13 @@ function renderBoard() {
   $('#adj').onclick = adjust;
 }
 function adjust() {
-  const dlg = openDialog('Adjust points', `<div class="adjlist">${Object.values(S.players).map(p => `<div class="adjrow"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span><b data-sc="${esc(p.id)}">${fmt(p.score)}</b><button class="btn small ghost" data-adj="${esc(p.id)}:-100">−100</button><button class="btn small ghost" data-adj="${esc(p.id)}:100">+100</button><button class="btn small ghost" data-adj="${esc(p.id)}:500">+500</button></div>`).join('')}</div>
+  const tm = S.mode === 'teams', list = tm ? S.teams.map(t => ({ id: t.id, name: t.name, color: t.color, score: S.teamPts[t.id] || 0 })) : Object.values(S.players);
+  const dlg = openDialog('Adjust points', `<div class="adjlist">${list.map(p => `<div class="adjrow">${tm ? `<i class="tdot" style="--tc:${p.color}"></i>` : `<span class="av">${avi(p.av)}</span>`}<span class="nm">${esc(p.name)}</span><b data-sc="${esc(p.id)}">${fmt(p.score)}</b><button class="btn small ghost" data-adj="${esc(p.id)}:-100">−100</button><button class="btn small ghost" data-adj="${esc(p.id)}:100">+100</button><button class="btn small ghost" data-adj="${esc(p.id)}:500">+500</button></div>`).join('')}</div>
     <div class="addrow"><input id="manName" placeholder="Add a player without a phone" maxlength="16"><button class="btn small" id="manAdd">Add</button></div>`);
-  $$('[data-adj]', dlg).forEach(b => b.onclick = () => { const [id, d] = b.dataset.adj.split(':'); const p = S.players[id]; p.score += +d;
-    if (S.mode === 'teams' && p.team) S.teamPts[p.team] = (S.teamPts[p.team] || 0) + Math.round(+d / (Object.values(S.players).filter(x => x.team === p.team).length || 1));
-    $(`[data-sc="${id}"]`, dlg).textContent = fmt(p.score); changed(); });
-  $('#manAdd', dlg).onclick = () => { const n = $('#manName', dlg).value.trim(); if (!n) return; const id = 'm' + uid(6); S.players[id] = { id, name: n.slice(0, 16), av: pick(['gift', 'star', 'gem', 'crown']), score: 0, seen: Date.now() + 864e5, team: S.mode === 'teams' ? smallestTeam() : undefined }; changed(); dlg.remove(); adjust(); };
+  $$('[data-adj]', dlg).forEach(b => b.onclick = () => { const [id, d] = b.dataset.adj.split(':');
+    const now = tm ? (S.teamPts[id] = (S.teamPts[id] || 0) + +d) : (S.players[id].score += +d);
+    $(`[data-sc="${id}"]`, dlg).textContent = fmt(now); changed(); });
+  $('#manAdd', dlg).onclick = () => { const n = $('#manName', dlg).value.trim(); if (!n) return; const id = 'm' + uid(6); S.players[id] = { id, name: n.slice(0, 16), av: pick(['gift', 'star', 'gem', 'crown']), score: 0, manual: true, seen: Date.now() + 864e5, team: S.mode === 'teams' ? smallestTeam() : undefined }; changed(); dlg.remove(); adjust(); };
 }
 function renderFinal() {
   const st = standings(), [a, b, c] = st;
