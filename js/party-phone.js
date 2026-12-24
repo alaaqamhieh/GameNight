@@ -24,7 +24,7 @@ export function vParty({ S, me, pp, send, frame, app }) {
   if (!G) { app.innerHTML = frame(`<section class="pbody center"><p class="muted">Getting the game ready…</p></section>`); return; }
   const g = PARTY[G.kind], pill = id => `<span class="pgp">${avi(P(id).av)}${esc(P(id).name)}</span>`;
   const clock = G.leftMs ? `<div class="pclock" id="ppclock"></div>` : '';
-  const gain = G.gain?.[me.pid] ? `<p class="ppgain">+${G.gain[me.pid]} this ${G.kind === 'sketch' ? 'game' : 'round'}</p>` : '';
+  const gain = G.gain?.[me.pid] && G.solo !== false ? `<p class="ppgain">+${G.gain[me.pid]} this ${G.kind === 'sketch' ? 'game' : 'round'}</p>` : '';
   const need = () => { clearTimeout(needT); needT = setTimeout(() => send('pneed'), 600); };
   let body = '', cls = 'ppg pp-' + G.kind;
   const head = t => `<p class="kicker center">${ic(g.icon)} ${esc(g.name)}${t ? ' · ' + t : ''}</p>`;

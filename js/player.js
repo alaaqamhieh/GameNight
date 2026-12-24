@@ -100,7 +100,7 @@ function rankOf() {
 }
 function render() {
   const answered = S.answered.includes(me.pid);
-  const key = S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : ''].join('|');
+  const key = S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null; pDemoStop?.(); pDemoStop = null;
   cancelAnimationFrame(barRAF);
@@ -123,7 +123,7 @@ document.addEventListener('fullscreenchange', () => { const b = document.getElem
 document.addEventListener('pointerup', e => { if (autoFull || !canFull() || !document.body.classList.contains('is-phone') || !S || S.phase === 'lobby' || document.fullscreenElement || e.target.closest('#pfs')) return; autoFull = true; toggleFull(); }, true);
 function frame(inner, cls = '') {
   const p = myState(), team = S.teams.find(t => t.id === p.team);
-  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}<span class="sc">${fmt(p.score || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
+  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
 }
 function runBar() {
   const el = $('#tbar'); if (!el || !localEnd) return;
@@ -742,10 +742,11 @@ function wheelWire() {
 // ---------- results ----------
 function vReveal() {
   const r = S.reveal?.res?.[me.pid], t = S.q?.type, { rank, of } = rankOf();
-  const lockSolved = t === 'lock' && local.lock;
+  const team = S.mode === 'teams' && S.teams.find(x => x.id === myState().team), tg = team && S.reveal?.tg?.[team.id];
   app.innerHTML = frame(`<section class="pbody center result ${r?.ok ? 'good' : r ? 'bad' : ''}">
     <div class="rbig">${r ? (r.author ? 'Nice bluff!' : r.ok ? (t === 'ballpark' || t === 'pin' ? 'Close!' : 'Correct!') : (r.pts > 0 ? 'Some points!' : 'Not this time')) : 'No answer'}</div>
-    <div class="rpts">+${fmt(r?.pts || 0)}</div>
+    <div class="rpts">+${fmt((tg ? tg.pts : r?.pts) || 0)}</div>
+    ${tg ? `<p class="rteam" style="--tc:${team.color}">for <b>${esc(team.name)}</b></p>` : ''}
     ${S.reveal?.text ? `<p class="ranswer">${esc(S.reveal.text)}</p>` : ''}
     ${r?.txt ? `<p class="muted">${esc(r.txt)}</p>` : ''}
     <p class="rrank">${S.mode === 'teams' ? 'Your team is' : "You're"} <b>#${rank}</b> of ${of}</p></section>`, 'tint-' + t);

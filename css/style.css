@@ -2233,3 +2233,25 @@ body::before{opacity:.28;animation:none}
 .phone-mid.mid2.last60 .mclock{font-size:min(46vw,40vh);color:var(--sun)}
 .phone-mid.mid2.boom .mclock{color:var(--sun);font-size:min(30vw,26vh)}
 .phone-mid.mid2 #mhorn{position:relative;z-index:2;margin-top:18px}
+
+/* team play: points belong to the team */
+.tres{background:var(--cream);color:var(--ink);border-radius:16px;padding:10px 14px;box-shadow:inset 6px 0 0 var(--tc);animation:slide 380ms var(--ease) both;animation-delay:var(--d)}
+.tres-h{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:20px}
+.tres-h b{overflow-wrap:anywhere;min-width:0}
+.tres-h .pts{font-family:var(--disp);font-size:28px;flex:none}
+.tres-m{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 0 0;font-size:15px}
+.tres-m .av{width:1.6em;height:1.6em;border-radius:50%;background:#221e15;color:var(--gold);display:grid;place-items:center}
+.tres-m .av .avi{width:65%;height:65%}
+.tres-m .nm{font-weight:800}
+.tres-m .tx{opacity:.75;overflow-wrap:anywhere}
+.tres-m .ic{width:18px;height:18px}
+.tres-m .mk{display:grid}
+.tres-m.no .mk{opacity:.45}
+.tres-m:has(.flip){grid-template-columns:auto auto minmax(0,1fr) auto auto}
+.tres-m .flip{background:#221e15;color:var(--cream);border:0;padding:5px 11px;font-size:13px;min-height:0}
+.tres-m.none{display:block;opacity:.7}
+.tdot{width:22px;height:22px;border-radius:50%;background:var(--tc)}
+.tnote{display:flex;gap:8px;align-items:center;justify-content:center;font-weight:700;color:var(--gold)}
+.i2-text .tnote{justify-content:flex-start}
+.tnote .ic{width:20px;height:20px;flex:none}
+.rteam{font-size:20px}.rteam b{color:var(--tc)}
