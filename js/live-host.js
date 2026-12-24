@@ -18,10 +18,13 @@ export function createLive(ctx) {
   let G = null, raf = 0, last = 0, inputs = {};
   const S = () => ctx.S();
   const nameOf = id => S().players[id]?.name || 'Player';
+  const teamOf = id => S().mode === 'teams' ? S().players[id]?.team || null : null;
+  const sameTeam = (a, b) => { const t = teamOf(a); return !!t && t === teamOf(b); };
 
   function start(type, ids, opts = {}) {
     stop(); inputs = {};
-    const color = {}; ids.forEach((id, i) => color[id] = PAL[i % PAL.length]);
+    // in team play everyone on a team shares the team's colour; otherwise each player gets their own
+    const color = {}; ids.forEach((id, i) => { const t = teamOf(id); color[id] = (t && S().teams?.find(x => x.id === t)?.color) || PAL[i % PAL.length]; });
     G = { type, ids, color, t: 0, count: 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(15, +opts.rounds || 5)), ...SETUP[type](ids) };
     last = performance.now(); raf = requestAnimationFrame(loop);
     ctx.changed();
@@ -82,7 +85,7 @@ export function createLive(ctx) {
     const ahead = edgeDist(c.x + c.vx * .45, c.y + c.vy * .45, g.R);
     const keep = Math.max(55, 95 * g.R / g.R0); if (here > -keep || ahead > -keep * .45) { const dx = CX - c.x, dy = CY - c.y, n = Math.hypot(dx, dy) || 1; B.v = [dx / n, dy / n]; return B; }
     let best = null, bd = 1e9;
-    for (const [oid, o] of cars) if (oid !== id && o.alive) { const d = Math.hypot(o.x - c.x, o.y - c.y) + edgeDist(o.x, o.y, g.R) * -.6; if (d < bd) { bd = d; best = o; } }
+    for (const [oid, o] of cars) if (oid !== id && o.alive && !sameTeam(id, oid)) { const d = Math.hypot(o.x - c.x, o.y - c.y) + edgeDist(o.x, o.y, g.R) * -.6; if (d < bd) { bd = d; best = o; } }
     if (!best) { B.v = [0, 0]; return B; }
     // aim at a spot just behind the target, on the side away from its nearest edge, so the hit pushes it outward
     const ox = best.x - CX, oy = best.y - CY, on = Math.hypot(ox / rxOf(1), oy) || 1, px = ox / rxOf(1) / on, py = oy / on, pn = Math.hypot(px, py) || 1;
@@ -167,12 +170,20 @@ export function createLive(ctx) {
         a.hit = { by: ib, t: g.t }; b.hit = { by: ia, t: g.t };
       }
       for (const [id, c] of cars) if (c.alive && offIsland(c.x, c.y, g.R)) {
-        c.alive = false; const by = c.hit && g.t - c.hit.t < 3 ? c.hit.by : null;
+        c.alive = false; const by = c.hit && g.t - c.hit.t < 3 && !sameTeam(c.hit.by, id) ? c.hit.by : null;
         if (by) { g.kos[by] = (g.kos[by] || 0) + 1; say(`${nameOf(by)} knocks off ${nameOf(id)}`, 1.6); } else say(`${nameOf(id)} falls off`, 1.6);
         ctx.changed();
       }
       const alive = cars.filter(([, c]) => c.alive);
-      if (cars.length > 1 && alive.length <= 1) { const w = alive[0]?.[0]; if (w) { g.wins[w] = (g.wins[w] || 0) + 1; say(g.round >= g.rounds ? `${nameOf(w)} wins the last round!` : `${nameOf(w)} wins round ${g.round} of ${g.rounds}!`, 2.6); } g.pause = 3; ctx.changed(); }
+      // in team play the round ends when only one team is left on the island, and everyone still on it gets the win
+      const byTeam = new Set(cars.map(([id]) => teamOf(id) || id)).size > 1, key = id => byTeam ? teamOf(id) || id : id; // all on one team: play it as everyone for themselves
+      const teamsLeft = new Set(alive.map(([id]) => key(id))), teamsIn = new Set(cars.map(([id]) => key(id)));
+      if (teamsIn.size > 1 && teamsLeft.size <= 1) {
+        const ws = alive.map(([id]) => id), t = ws[0] && teamOf(ws[0]), tname = t && S().teams?.find(x => x.id === t)?.name;
+        ws.forEach(w => g.wins[w] = (g.wins[w] || 0) + 1);
+        if (ws.length) { const who = tname || nameOf(ws[0]); say(g.round >= g.rounds ? `${who} wins the last round!` : `${who} wins round ${g.round} of ${g.rounds}!`, 2.6); }
+        g.pause = 3; ctx.changed();
+      }
     },
     soccer(g, dt) {
       if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) Object.assign(g, kickoff(g.ids, g.team)); return; }
