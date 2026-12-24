@@ -130,15 +130,13 @@ export const wheelPts = w => (w.length === 4 ? 1 : w.length) + (new Set(w).size 
 
 // ---------- team play ----------
 // How a team's points are counted in each round. Teams can be uneven, so points are never added up.
-// vote: tap-a-choice rounds, where the team's most picked answer counts (so spreading out over the choices doesn't pay)
 // best: rounds where you have to know or work out one answer, so one person cracking it is enough
 // buzz: first to buzz, in full
-// average: guesses by distance, solo puzzles and action games, where everyone's play counts
-const TEAM_BY = { trivia: 'vote', hilo: 'vote', whos: 'vote', emoji: 'best', gibberish: 'best', clues: 'best', song: 'best', spell: 'best', buzz: 'buzz' };
+// average: the team total divided by its players, for trivia and other tap-a-choice rounds, guesses by distance, solo puzzles and action games, where everyone's play counts
+const TEAM_BY = { emoji: 'best', gibberish: 'best', clues: 'best', song: 'best', spell: 'best', buzz: 'buzz' };
 export const teamBy = type => TEAM_BY[type] || 'average';
 export const teamRule = type => ({
-  vote: 'Team vote: your most picked answer counts, so agree on one. The fastest right pick sets the points.',
   best: "Best answer counts: your team gets its top player's points.",
   buzz: 'A right answer gives your team the full points.',
-  average: "Everyone counts: your team gets the average of its players' points."
+  average: "Everyone counts: your team's total is divided by its number of players."
 })[teamBy(type)];

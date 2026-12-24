@@ -525,29 +525,19 @@ function teamGain(res) {
     const all = Object.values(S.players).filter(p => p.team === t.id), mem = all.filter(p => res[p.id] && p.id !== author);
     const top = list => list.reduce((b, p) => !b || res[p.id].pts > res[b.id].pts ? p : b, null);
     let pts = 0, by = '';
-    if (how === 'vote') {
-      const v = teamVote(mem);
-      if (v) { pts = res[top(v).id].pts; by = `Team vote: ${res[v[0].id].txt}`; }
-      // a clue about someone on this team also earns for every other team's player it fooled
-      if (author && all.some(p => p.id === author)) { const n = Object.values(S.players).filter(p => p.team !== t.id && res[p.id] && !res[p.id].ok).length; if (n) { pts += n * 100; by += `${by ? ' · ' : ''}fooled ${n}`; } }
-    } else if (how === 'best' || how === 'buzz') {
+    if (how === 'best' || how === 'buzz') {
       const b = top(mem);
       if (b && res[b.id].pts > 0) { pts = res[b.id].pts; by = `${how === 'buzz' ? 'Buzzed by' : 'Best answer:'} ${b.name}`; }
     } else {
-      const n = all.filter(p => res[p.id] || here.has(p.id)).length;
+      const n = all.filter(p => p.id !== author && (res[p.id] || here.has(p.id))).length;
       if (n) pts = Math.round(mem.reduce((s, p) => s + res[p.id].pts, 0) / n);
-      if (n > 1) by = 'Team average';
+      if (n > 1) by = `Team total ÷ ${n} players`;
+      // a Who's That? clue about someone on this team also earns for every other team's player it fooled
+      if (author && all.some(p => p.id === author)) { const f = Object.values(S.players).filter(p => p.team !== t.id && res[p.id] && !res[p.id].ok).length; if (f) { pts += f * 100; by += `${by ? ' · ' : ''}fooled ${f}`; } }
     }
     if (all.length) out[t.id] = { pts, by };
   }
   return out;
-}
-// The teammates behind the most picked answer. A tie goes to the answer that was picked first.
-function teamVote(mem) {
-  const groups = {};
-  for (const p of mem) if (S.ans[p.id]) (groups[S.ans[p.id].a] ||= []).push(p);
-  const first = g => Math.min(...g.map(p => S.ans[p.id].ms));
-  return Object.values(groups).sort((a, b) => b.length - a.length || first(a) - first(b))[0] || null;
 }
 // Ballpark: ranked by how close you were. Closest gets 1000, then it steps down; ties share a place.
 function ballparkRank(ans) {
