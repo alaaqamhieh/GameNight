@@ -217,7 +217,8 @@ function covered(x, y) {
 function score(x, y, sc) {
   const [w, h] = size(), vw = w * sc, vh = h * sc, vx = x + w * .85 * (1 - sc), vy = y + h * (1 - sc);
   let n = 0;
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) if (covered(vx + vw * (.26 + i * .24), vy + vh * (.1 + j * .27))) n++;
+  // his body is narrow at the top (fez) and wider at the robe, so sample a column grid over that shape
+  for (let j = 0; j < 8; j++) { const fy = .05 + j * .128, half = fy < .35 ? .14 : .26; for (const fx of [.5 - half, .5 - half / 3, .5 + half / 3, .5 + half]) if (covered(vx + vw * fx, vy + vh * fy)) n++; }
   return n;
 }
 function goTo(sp) { spot = sp; const [x, y] = spotXY(sp); P.x.to(x); P.y.to(y); }
@@ -243,7 +244,7 @@ function dodge(sc) {
   let best = spot, bestN = now;
   for (const sp of list) { const [x, y] = spotXY(sp), n = score(x, y, .6); if (n < bestN) { best = sp; bestN = n; } }
   compact = true; if (best !== spot) goTo(best);
-  quietUntil = T + 3;
+  quietUntil = T + 6;
 }
 function startDrag(e) {
   if (e.button > 0) return;
