@@ -1,6 +1,6 @@
 // Host screen: runs the game, owns the state, shows the big screen.
 import { connect, LOCAL, inputListen } from './net.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
@@ -477,7 +477,8 @@ function doReveal(force) {
     if (type === 'pin' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = pinPts(d); ok = d < 500; txt = fmt(Math.round(d)) + ' km away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if ((type === 'emoji' || type === 'gibberish') && a) { ok = matches(a.a, Q.answers); pts = timed(ok, a); txt = String(a.a).slice(0, 60); }
     if ((type === 'clues' || type === 'song') && a) { ok = true; pts = STAGE_PTS[a.stage] || 150; txt = `${type === 'song' ? 'clip' : 'clue'} ${a.stage + 1}`; }
-    if ((type === 'street' || type === 'culture') && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = Math.round(pinPts(d) * (type === 'culture' ? EARLY[a.stage] : 1)); ok = d < 800; txt = fmt(Math.round(d)) + ' km away' + (type === 'culture' ? ` · hint ${a.stage + 1}` : ''); extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
+    if (type === 'street' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = streetPts(d); ok = d < 25; txt = distTxt(d) + ' away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d), dk: d }); }
+    if (type === 'culture' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = Math.round(pinPts(d) * (type === 'culture' ? EARLY[a.stage] : 1)); ok = d < 800; txt = fmt(Math.round(d)) + ' km away' + (type === 'culture' ? ` · hint ${a.stage + 1}` : ''); extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if (type === 'whos' && a) { if (Q.kind === 'tt') { ok = +a.a === Q.lie; txt = Q.opts[+a.a] || ''; } else { ok = a.a === Q.author; txt = S.players[a.a]?.name || ''; } pts = timed(ok, a); }
     if (type === 'lock') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; pts = ok ? 300 + (7 - g.tries) * 100 + Math.round(200 * Math.max(0, 1 - (a?.ms ?? dur * 1000) / (dur * 1000))) : 0; txt = ok ? `solved in ${g.tries}` : `${g.tries || 0} tries`; } }
     if (type === 'spell' && (a || S.prog[p.id])) { const g = a?.a || S.prog[p.id]; (extra.tries ||= {})[p.id] = (g.seen || [g.w]).filter(Boolean).slice(0, 12); }
@@ -492,6 +493,7 @@ function doReveal(force) {
     if (a || pts || S.prog[p.id]) res[p.id] = { pts, ok, txt };
   }
   if (type === 'ballpark') Object.assign(res, ballparkRank(Q.ans));
+  if (type === 'street') extra.rank = streetRank(res, extra.pins || []);
   if (isLive(type)) Object.assign(res, LV.results());
   if (isArcade(type)) { const sc = {}; for (const p of all) { const g = S.prog[p.id]; if (g && g.best != null) sc[p.id] = g.best; } const pts = arcadeRanks(sc, ARCADE[type].lower); for (const id of Object.keys(sc)) res[id] = { pts: pts[id] || 0, ok: true, txt: `best ${fmt(sc[id])} ${ARCADE[type].unit}${S.prog[id]?.runs > 1 ? ` · ${S.prog[id].runs} runs` : ''}` }; }
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
@@ -540,6 +542,22 @@ function teamGain(res) {
   return out;
 }
 // Ballpark: ranked by how close you were. Closest gets 1000, then it steps down; ties share a place.
+// Street Scout: on top of the closeness points, the closest three guesses get a bonus (ties share the place)
+function streetRank(res, pins) {
+  const list = pins.filter(p => res[p.pid]).sort((a, b) => a.dk - b.dk), out = [];
+  let place = 0;
+  list.forEach((p, i) => {
+    if (i && p.dk > list[i - 1].dk + .001) place = i;
+    const bonus = list.length > 1 ? (STREET_BONUS[place] || 0) : 0, r = res[p.pid];
+    r.pts += bonus; if (bonus) r.txt += ` · #${place + 1} closest +${bonus}`; if (place === 0 && list.length > 1) r.best = true;
+    out.push({ pid: p.pid, place: place + 1, d: distTxt(p.dk), close: r.pts - bonus, bonus, pts: r.pts });
+  });
+  return out;
+}
+// who got closest this round, with how the points add up
+function streetBoard(rank) {
+  return `<div class="sboard"><p class="sbhead">Closest guesses <small>closer = more points · top 3 get a bonus</small></p>${rank.slice(0, 8).map(r => { const pl = S.players[r.pid]; return `<div class="sbrow ${r.place === 1 ? 'first' : ''}"><b class="sbplace">${r.place}</b><span class="av">${avi(pl?.av || '')}</span><span class="sbname">${esc(pl?.name || '')}</span><span class="sbdist">${esc(r.d)}</span><span class="sbpts">${fmt(r.close)}${r.bonus ? `<em>+${r.bonus}</em>` : ''}</span></div>`; }).join('')}</div>`;
+}
 function ballparkRank(ans) {
   const out = {}, list = Object.entries(S.ans).map(([pid, a]) => ({ pid, g: Number(a.a) })).filter(x => S.players[x.pid] && isFinite(x.g)).map(x => ({ ...x, off: Math.abs(x.g - ans) })).sort((a, b) => a.off - b.off);
   const ladder = [1000, 750, 600, 500, 400, 300, 250, 200, 150];
@@ -991,7 +1009,7 @@ function renderQ() {
     : `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
   if (t === 'clues') body = `<p class="kicker">What am I?</p><div id="stagebox" class="stagebox">${stageHTML()}</div>`;
   if (t === 'culture') body = `<p class="kicker">Which country is this?</p><div class="twocol"><div id="stagebox" class="stagebox">${stageHTML()}</div><div class="mapbox small">${mapSVG()}</div></div>`;
-  if (t === 'street') body = `<figure class="photo walkfig"><div id="tvwalk" class="tvwalk"></div><figcaption><b>Walk around on your phone.</b> Where in the world is this?</figcaption></figure>`;
+  if (t === 'street') body = `<figure class="photo walkfig"><div id="tvwalk" class="tvwalk"></div><figcaption><b>Walk around on your phone.</b> Where in the world is this? Closer pins score more, and the closest three get a bonus.</figcaption></figure>`;
   if (t === 'song') {
     const Q = S.qs[S.qi];
     body = `<div class="vinyl ${songPlaying ? 'spin' : ''}" id="vinyl"><div class="label"></div></div><p class="kicker">Song ${q.i + 1} of ${q.of}</p><div id="stagebox" class="stagebox">${stageHTML()}</div>
@@ -1030,7 +1048,7 @@ function renderReveal() {
     const [tx, ty] = px(R.truth.lat, R.truth.lon);
     const pins = (R.pins || []).map(p => { const [x, y] = px(p.lat, p.lon); const pl = S.players[p.pid]; return `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" class="pinline"/><g class="ppin" transform="translate(${x},${y})"><circle r="9"/><text y="4" text-anchor="middle">${avi(pl?.av || '')}</text></g>`; }).join('');
     const SQ = S.qs[S.qi];
-    body = `${t === 'street' ? (q.g ? '' : `<img class="thumb" src="${esc(q.sd)}" alt="" referrerpolicy="no-referrer"><p class="muted small">Street view: ${esc(SQ?.credit || '')}</p>`) : `<h1 class="qtext small">${esc(q.clue || 'Which country?')}</h1>`}<div class="mapbox">${mapSVG(pins + `<g class="truth" transform="translate(${tx},${ty})"><circle r="14" class="pulse"/><circle r="7"/></g>`)}</div><p class="answer-line">${esc(R.text)}</p>`;
+    body = `${t === 'street' ? (q.g ? '' : `<img class="thumb" src="${esc(q.sd)}" alt="" referrerpolicy="no-referrer"><p class="muted small">Street view: ${esc(SQ?.credit || '')}</p>`) : `<h1 class="qtext small">${esc(q.clue || 'Which country?')}</h1>`}<div class="mapbox">${mapSVG(pins + `<g class="truth" transform="translate(${tx},${ty})"><circle r="14" class="pulse"/><circle r="7"/></g>`)}</div><p class="answer-line">${esc(R.text)}</p>${t === 'street' && R.rank?.length ? streetBoard(R.rank) : ''}`;
   } else if (t === 'groups') body = `<h1 class="qtext small">The four groups</h1><div class="gsolved">${R.groups.map((g, i) => `<div class="gband g${i}"><b>${esc(g[0])}</b><span>${g.slice(1).map(esc).join(', ')}</span></div>`).join('')}</div>`;
   else if (t === 'wheel') body = `<h1 class="qtext small">Letter Wheel</h1>${hexHTML(q.l, q.c)}<p class="answer-line">Words using every letter: ${R.top.map(w => esc(w.toUpperCase())).join(', ')}</p>`;
   else if (t === 'clues' || t === 'song') body = `<p class="kicker">${t === 'song' ? 'The song was' : 'The answer was'}</p><p class="answer-big">${esc(R.text)}</p>${t === 'song' && S.qs[S.qi]?.prev ? `<div class="songreveal">${S.qs[S.qi].art ? `<img src="${esc(S.qs[S.qi].art)}" alt="">` : ''}<a href="${esc(S.qs[S.qi].link)}" target="_blank" rel="noopener">Listen on Apple Music</a></div>` : t === 'song' && S.qs[S.qi]?.yt ? '<p class="muted">Playing the full chorus is up to you!</p>' : ''}`;

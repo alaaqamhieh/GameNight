@@ -2076,7 +2076,7 @@ main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 
 /* Guess the Song: pick list that drops down as you type */
 .sgform{position:relative}
-.sglist{position:absolute;left:0;right:0;bottom:calc(100% + 8px);flex-direction:column-reverse;z-index:20;display:flex;max-height:46vh;overflow:auto;background:#1b1914;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #0009}
+.sglist{position:static;margin-top:8px;flex-direction:column;z-index:20;display:flex;max-height:40vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#1b1914;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #0009}
 .sglist[hidden]{display:none}
 .sgopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}
 .sgopt:last-child{border-bottom:0}.sgopt b{font-size:16px}.sgopt small{opacity:.65;font-size:13px}
@@ -2303,3 +2303,20 @@ body::before{opacity:.28;animation:none}
 .tres-h{flex-wrap:wrap}.tres-h b{flex:1}
 .tres-by{flex-basis:100%;order:3;font-size:14px;font-weight:700;opacity:.75;margin-top:-8px;overflow-wrap:anywhere}
 .phone .tnote{font-size:15px;text-align:left}
+
+/* Guess the Song: while typing, hide the clip strip and help text so the box and the list fit above the keyboard */
+.pbody.sgtyping .pclip,.pbody.sgtyping>.kicker,.pbody.sgtyping>.muted{display:none}
+.pbody.sgtyping .sgform{scroll-margin-top:10px}
+.sgform input{scroll-margin-top:10px}
+
+/* Street Scout reveal: closest guesses */
+.sboard{margin:14px auto 0;max-width:760px;background:#0b0b0f99;border:1px solid var(--line);border-radius:18px;padding:12px 16px}
+.sbhead{margin:0 0 8px;font-weight:800;color:var(--gold);display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sbhead small{opacity:.7;color:inherit;font-weight:600;font-size:.8em}
+.sbrow{display:grid;grid-template-columns:34px 38px 1fr auto auto;align-items:center;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+.sbrow.first .sbplace{background:var(--gold);color:var(--ink)}
+.sbplace{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ffffff18}
+.sbname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbdist{opacity:.8;font-variant-numeric:tabular-nums}
+.sbpts{font-weight:800;font-variant-numeric:tabular-nums;min-width:110px;text-align:right}
+.sbpts em{font-style:normal;color:var(--gold);margin-left:6px}

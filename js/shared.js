@@ -118,6 +118,11 @@ export function ballparkPts(g, a) {
   return Math.round(1000 * r * r);
 }
 export const pinPts = d => Math.round(1000 * Math.exp(-d / 2500));
+// Street Scout: points grow fast as you get close, so the right street beats the right city, which beats the right country.
+// About 950 on the spot, 760 at 1 km, 640 at 5 km, 410 at 100 km, 230 at 1,000 km, 0 on the far side of the world.
+export const streetPts = d => Math.round(1000 * Math.max(0, 1 - Math.log10(1 + d / .05) / Math.log10(1 + 20000 / .05)));
+export const STREET_BONUS = [300, 200, 100];
+export const distTxt = d => d < 1 ? `${Math.max(10, Math.round(d * 100) * 10)} m` : d < 10 ? `${d.toFixed(1)} km` : `${fmt(Math.round(d))} km`;
 
 // Letter Lock: returns string of 'c' (right spot), 'p' (in word), 'x' (absent)
 export function lockEval(guess, ans) {

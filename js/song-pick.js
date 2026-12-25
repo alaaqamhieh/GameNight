@@ -27,9 +27,28 @@ export function songPick(input, box, own, onPick) {
       .sort((a, b) => (fold(b.title).startsWith(q) - fold(a.title).startsWith(q)) || a.title.localeCompare(b.title)).slice(0, 7);
     box.hidden = !hits.length;
     box.innerHTML = hits.map(s => `<button type="button" class="sgopt" data-song="${esc(s.title)}"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></button>`).join('');
-    box.querySelectorAll('[data-song]').forEach(b => b.onpointerdown = e => { e.preventDefault(); box.hidden = true; box.innerHTML = ''; onPick(b.dataset.song); });
+    fit();
   };
+  // the list sits right under the box you type in, and is only as tall as the space above the keyboard,
+  // so you can scroll it with the keyboard still open
+  const fit = () => {
+    if (box.hidden) return;
+    const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : innerHeight, top = box.getBoundingClientRect().top;
+    box.style.maxHeight = Math.max(120, bottom - top - 12) + 'px';
+  };
+  // a tap picks a song; a drag only scrolls the list, and touching the list never closes the keyboard
+  let start = null;
+  box.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, t: e.target.closest('[data-song]') }; if (e.pointerType === 'mouse') e.preventDefault(); });
+  box.addEventListener('pointerup', e => { const s = start; start = null; if (!s?.t || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) return; e.preventDefault(); box.hidden = true; box.innerHTML = ''; onPick(s.t.dataset.song); });
+  box.addEventListener('pointercancel', () => { start = null; });
+  box.addEventListener('scroll', () => { start = null; }, { passive: true });
+  box.addEventListener('click', e => e.preventDefault());
+  // while typing, the song screen tucks its other bits away and brings the box to the top, above the keyboard
+  const screen = input.closest('.pbody');
+  const up = () => { screen?.classList.add('sgtyping'); setTimeout(() => { input.scrollIntoView({ block: 'start', behavior: 'smooth' }); fit(); }, 280); };
+  input.addEventListener('focus', () => { up(); show(); });
   input.addEventListener('input', show);
-  input.addEventListener('focus', show);
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) screen?.classList.remove('sgtyping'); }, 200));
+  window.visualViewport?.addEventListener('resize', fit);
   return { clear: () => { box.innerHTML = ''; box.hidden = true; } };
 }

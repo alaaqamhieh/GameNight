@@ -212,7 +212,7 @@ function vQ() {
       <div class="svmap" id="svmap" hidden>
         <div class="lmap" id="lmap"></div>
         <div class="svmaphead"><button class="svbtn" id="svback">${ic('eye')}Back to street</button><span class="svclock" aria-label="Time left"></span></div>
-        <p class="svpinhelp" id="pinhelp">Tap the map to drop your pin</p>
+        <p class="svpinhelp" id="pinhelp">Tap the map to drop your pin. Closer is more points, so aim for the street.</p>
         <button class="btn big svlock" id="lockpin" disabled>${ic('map-pin')}Lock in pin</button>
       </div></div>`;
   if (t === 'lock') body = lockUI();
@@ -239,7 +239,7 @@ function vQ() {
     const sp = t === 'song' && $('#gsug') ? songPick($('#guess'), $('#gsug'), q.own, title => { $('#guess').value = title; $('#gf').requestSubmit(); }) : null;
     $('#gf').onsubmit = e => { e.preventDefault(); const g = $('#guess').value.trim(); if (!g) return;
       if (matches(g, ans)) { answer({ ok: true }, `You got it: ${ans[0]}`); fx.burst(); }
-      else { $('#gmsg2').textContent = 'Not it. Keep guessing!'; $('#guess').value = ''; sp?.clear(); $('#guess').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); } };
+      else { $('#gmsg2').textContent = 'Not it. Keep guessing!'; sp?.clear(); if (t === 'song') { $('#guess').focus(); $('#guess').select(); } else $('#guess').value = ''; $('#guess').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); } };
   }
   if (t === 'street' && $('#pwalk')) streetWire(q);
   updateStage();
