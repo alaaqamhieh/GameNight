@@ -2320,3 +2320,9 @@ body::before{opacity:.28;animation:none}
 .sbdist{opacity:.8;font-variant-numeric:tabular-nums}
 .sbpts{font-weight:800;font-variant-numeric:tabular-nums;min-width:110px;text-align:right}
 .sbpts em{font-style:normal;color:var(--gold);margin-left:6px}
+
+/* Guess the Song (easy mode): a bar above the list with a button that puts the keyboard away */
+.sgbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;opacity:.85}
+.sgbar[hidden]{display:none}
+.sghide{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#ffffff10;color:inherit;font:inherit;font-weight:700}
+.sghide .ic{width:16px;height:16px}

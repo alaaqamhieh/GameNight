@@ -22,10 +22,10 @@ export function songPick(input, box, own, onPick) {
   load().then(c => { list = c.slice(); (own || []).forEach(([t, a]) => { const names = String(t).split(/\s+\/\s+/); if (!list.some(x => fold(x.title) === fold(names[0]))) list.push({ title: names[0], artist: a || '', key: fold([t, a].join(' ')) }); }); });
   const show = () => {
     const q = fold(input.value), toks = q.split(' ').filter(Boolean);
-    if (q.length < 2 || !list.length) { box.innerHTML = ''; box.hidden = true; return; }
+    if (q.length < 2 || !list.length) { box.innerHTML = ''; box.hidden = true; if (bar) bar.hidden = true; return; }
     const hits = list.filter(s => toks.every(t => s.key.split(' ').some(w => w.startsWith(t)) || s.key.includes(t)))
-      .sort((a, b) => (fold(b.title).startsWith(q) - fold(a.title).startsWith(q)) || a.title.localeCompare(b.title)).slice(0, 7);
-    box.hidden = !hits.length;
+      .sort((a, b) => (fold(b.title).startsWith(q) - fold(a.title).startsWith(q)) || a.title.localeCompare(b.title)).slice(0, 12);
+    box.hidden = !hits.length; if (bar) bar.hidden = box.hidden;
     box.innerHTML = hits.map(s => `<button type="button" class="sgopt" data-song="${esc(s.title)}"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></button>`).join('');
     fit();
   };
@@ -38,6 +38,11 @@ export function songPick(input, box, own, onPick) {
   };
   // a tap picks a song; a drag only scrolls the list, and touching the list never closes the keyboard
   let start = null;
+  const bar = document.getElementById('sgbar');
+  const hideKeys = () => { input.blur(); setTimeout(fit, 350); };
+  bar?.querySelector('#sghide')?.addEventListener('pointerdown', e => { e.preventDefault(); hideKeys(); });
+  // starting to scroll the list puts the keyboard away, so the whole list has room
+  box.addEventListener('touchmove', () => { if (document.activeElement === input) hideKeys(); }, { passive: true });
   box.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, t: e.target.closest('[data-song]') }; if (e.pointerType === 'mouse') e.preventDefault(); });
   box.addEventListener('pointerup', e => { const s = start; start = null; if (!s?.t || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) return; e.preventDefault(); box.hidden = true; box.innerHTML = ''; onPick(s.t.dataset.song); });
   box.addEventListener('pointercancel', () => { start = null; });
@@ -48,7 +53,8 @@ export function songPick(input, box, own, onPick) {
   const up = () => { screen?.classList.add('sgtyping'); setTimeout(() => { input.scrollIntoView({ block: 'start', behavior: 'smooth' }); fit(); }, 280); };
   input.addEventListener('focus', () => { up(); show(); });
   input.addEventListener('input', show);
-  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) screen?.classList.remove('sgtyping'); }, 200));
+  // when the keyboard goes away the list stays open; tap the box again to type more
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input && box.hidden) screen?.classList.remove('sgtyping'); fit(); }, 350));
   window.visualViewport?.addEventListener('resize', fit);
-  return { clear: () => { box.innerHTML = ''; box.hidden = true; } };
+  return { clear: () => { box.innerHTML = ''; box.hidden = true; if (bar) bar.hidden = true; } };
 }

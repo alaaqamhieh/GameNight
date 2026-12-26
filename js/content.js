@@ -1,5 +1,6 @@
 // Midnight Rounds built-in content. All questions written for this app.
 import { MORE2_TRIVIA, MORE2_HILO, MORE2_BALLPARK, MORE2_PINS, MORE2_EMOJI, MORE2_GIBBERISH, MORE2_CLUES, MORE2_CULTURES, MORE2_GROUPS, MORE2_SONGS, MORE2_SONG_ALT } from './content-more2.js';
+import { EXTRA_SONGS } from './song-cats.js';
 import { MORE_TRIVIA, MORE_HILO, MORE_BALLPARK, MORE_PINS, MORE_EMOJI, MORE_CLUES, MORE_CULTURES, MORE_GROUPS, MORE_SONGS, MORE_SONG_ALT, MORE_BUZZ } from './content-more.js';
 // Trivia format: [question, correct, wrong1, wrong2, wrong3]
 export const TRIVIA = {
@@ -656,4 +657,5 @@ CLUES.push(...MORE2_CLUES);
 CULTURES.push(...MORE2_CULTURES);
 GROUPS.push(...MORE2_GROUPS);
 SONGS.push(...MORE2_SONGS);
+for (const s of EXTRA_SONGS) if (!SONGS.some(x => x[0].toLowerCase() === s[0].toLowerCase() && x[1].split(/[ (&]/)[0] === s[1].split(/[ (&]/)[0])) SONGS.push(s);
 Object.assign(SONG_ALT, MORE2_SONG_ALT);

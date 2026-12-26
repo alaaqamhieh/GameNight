@@ -1,5 +1,7 @@
 // Host screen: runs the game, owns the state, shows the big screen.
 import { connect, LOCAL, inputListen } from './net.js';
+import { SONG_KINDS, songCat } from './song-cats.js';
+import { SONG_IDS } from './song-ids.js';
 import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
@@ -270,8 +272,7 @@ async function buildRound(r) {
     case 'whos': return buildWhos(n);
     case 'clues': return take('clues', CLUES).map(c => ({ answers: [c[0], ...c.slice(2)], clues: c[1] }));
     case 'culture': return take('culture', CULTURES).map(c => ({ name: c[0], lat: c[1], lon: c[2], hints: c[3] }));
-    case 'song': { const own = C.song || []; const pool = r.ownOnly && own.length ? own : [...own, ...SONGS]; const list = take('song', pool).map(x => { const names = String(x[0]).split(/\s+\/\s+/).filter(Boolean); return { title: names[0], artist: x[1] || '', yt: ytId(x[2] || ''), start: +x[3] || 0, answers: [...names, ...(SONG_ALT[names[0]] || [])] }; });
-      return Promise.all(list.map(async q => { if (!q.yt) { const r = await itunes(`${q.title} ${q.artist.replace(/\(.*?\)|\bft\..*$/gi, '')}`, q.artist); if (r?.previewUrl) Object.assign(q, { prev: r.previewUrl, art: (r.artworkUrl100 || '').replace('100x100', '600x600'), link: r.trackViewUrl || '' }); } return q; })); }
+    case 'song': return pickSongs(r, n, C, take);
     case 'street': return fetchStreets(n);
     case 'buzz': { const pool = [...(C.buzz || []), ...BUZZ]; return Array.from({ length: n }, (_, i) => ({ prompt: pool[i % pool.length] })); }
   }
@@ -418,7 +419,7 @@ function nextQ() {
     buzz: () => ({ prompt: Q.prompt }),
     clues: () => ({ k: hide(Q.answers), stage: 0, shown: Q.clues.slice(0, 1), stages: 5 }),
     culture: () => ({ stage: 0, shown: Q.hints.slice(0, 1), stages: 5 }),
-    song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev), own: (custom().song || []).slice(0, 200).map(x => [String(x[0] || ''), String(x[1] || '')]) }),
+    song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev), hard: S.plan[S.ri]?.mode === 'hard' ? 1 : 0, own: (custom().song || []).slice(0, 200).map(x => [String(x[0] || ''), String(x[1] || '')]) }),
     street: () => Q.g ? { g: 1, pano: Q.pano, head: Q.head, gk: Q.gk } : { id: Q.id, col: Q.col, sd: Q.sd, pano: Q.pano, az: Q.az }
   }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1, rounds: Q.rounds || 0 } : {});
   S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
@@ -843,7 +844,7 @@ function roundOpts(r, i) {
   if (r.type === 'pin') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Pin category"><option value="">Anywhere (mix)</option>${Object.keys(PINS).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'emoji') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Emoji topic"><option value="">All topics (mix)</option>${Object.keys(EMOJI).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'street') return `<small class="muted">${hasEnvKey() || localKey() ? 'Uses Google Street View.' : 'Uses open street photos.'} ${esc(ROUNDS.street.blurb)}</small>`;
-  if (r.type === 'song') return `<div class="opts"><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
+  if (r.type === 'song') return `<div class="opts"><label>Music <select data-opt="${i}:kind" aria-label="Kind of music">${SONG_KINDS.map(([k, v]) => `<option value="${k}" ${(r.kind || 'mix') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>Mode <select data-opt="${i}:mode" aria-label="Easy or hard"><option value="easy" ${r.mode !== 'hard' ? 'selected' : ''}>Easy: pick from a list</option><option value="hard" ${r.mode === 'hard' ? 'selected' : ''}>Hard: type it, no list</option></select></label><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
   if (r.type === 'sudoku') return `<div class="opts"><select data-opt="${i}:level" aria-label="Sudoku size">${Object.entries(SUDOKU_LEVELS).map(([k, v]) => `<option value="${k}" ${(r.level || 'easy') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>`;
   if (r.type === 'target') return `<div class="opts"><select data-opt="${i}:level" aria-label="Difficulty">${[['ladder', 'Easy to hard'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(([k, l]) => `<option value="${k}" ${(r.level || 'ladder') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
   if (ROUNDS[r.type].rounds) return `<div class="opts"><label>Play <select data-opt="${i}:rounds" aria-label="How many rounds">${[3, 5, 7, 10].map(v => `<option value="${v}" ${(+r.rounds || ROUNDS[r.type].rounds) === v ? 'selected' : ''}>${v} ${r.type === 'pong' ? 'matches' : 'rounds'}</option>`).join('')}</select></label><small class="muted">The game ends after the last round, not on a clock.</small></div>`;
@@ -1261,6 +1262,51 @@ function toast(msg) { const t = $('#toast'); if (!t) return; t.textContent = msg
 
 // ---------- Song Snippet ----------
 let songPlaying = false, yt = null, ytReady = null, clipTimer = 0, audio = null;
+// Guess the Song: pick songs of the chosen kind (a mixed round takes at most one movie song),
+// then get each one's clip. A clip is used only when Apple's track has the same title and artist,
+// so a song can never play under another song's name. Songs with no matching clip are swapped out.
+async function pickSongs(r, n, C, take) {
+  const own = C.song || [], kind = r.kind || 'mix';
+  let pool = r.ownOnly && own.length ? own : [...own, ...SONGS.filter(x => kind === 'mix' || songCat(x[0]) === kind)];
+  if (pool.length < n) pool = [...own, ...SONGS];
+  const mk = x => { const names = String(x[0]).split(/\s+\/\s+/).filter(Boolean); return { title: names[0], names, artist: x[1] || '', yt: ytId(x[2] || ''), start: +x[3] || 0, answers: [...names, ...(SONG_ALT[names[0]] || [])], own: own.includes(x) }; };
+  const cand = take('song', pool, Math.min(pool.length, n * 3)).map(mk), out = [];
+  let movies = 0;
+  for (const q of cand) {
+    if (out.length >= n) break;
+    if (kind === 'mix' && !q.own && songCat(q.title) === 'movies') { if (movies >= 1) continue; }
+    if (!q.yt) { const t = await songClip(q); if (!t) continue; Object.assign(q, { prev: t.previewUrl, art: (t.artworkUrl100 || '').replace('100x100', '600x600'), link: t.trackViewUrl || '' }); }
+    if (!q.own && songCat(q.title) === 'movies') movies++;
+    out.push(q);
+  }
+  return out;
+}
+const songFold = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/\b(feat|ft)\b.*$/, '').replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
+const songArtistWords = a => songFold(String(a).replace(/\(.*?\)/g, ' ').replace(/\b(ft|feat)\b.*$/i, '').replace(/\bcast\b/gi, '')).split(' ').filter(w => w.length > 2 || /^[a-z0-9]{2}$/.test(w));
+const SONG_BAD = /karaoke|tribute|instrumental|lullab|made famous|in the style of|cover|piano version|music box|8-bit|workout/i;
+// does this Apple track really match our song?
+function songMatch(t, q) {
+  if (!t?.previewUrl || SONG_BAD.test(`${t.trackName} ${t.collectionName} ${t.artistName}`)) return false;
+  const titles = [...q.names, ...(SONG_ALT[q.title] || [])].map(songFold).filter(Boolean);
+  if (!titles.includes(songFold(t.trackName))) return false;
+  const aw = songArtistWords(q.artist), hay = songFold(`${t.artistName} ${t.collectionName}`);
+  return !aw.length || aw.some(w => hay.split(' ').includes(w));
+}
+async function songClip(q) {
+  const id = SONG_IDS[`${q.title}|${q.artist}`];
+  if (id) { const j = await itunesJSON(`lookup?id=${id}&entity=song`); const t = (j?.results || []).find(x => x.trackId === id); if (t?.previewUrl) return t; }
+  const term = `${q.title} ${songArtistWords(q.artist).slice(0, 2).join(' ')}`;
+  const j = await itunesJSON(`search?term=${encodeURIComponent(term)}&entity=song&limit=25`);
+  return (j?.results || []).find(t => songMatch(t, q)) || null;
+}
+function itunesJSON(path) {
+  return new Promise(res => {
+    const cb = 'it' + Math.random().toString(36).slice(2), sc = document.createElement('script');
+    const done = v => { clearTimeout(t); delete window[cb]; sc.remove(); res(v); }, t = setTimeout(() => done(null), 7000);
+    window[cb] = j => done(j); sc.onerror = () => done(null);
+    sc.src = `https://itunes.apple.com/${path}${path.includes('?') ? '&' : '?'}callback=${cb}`; document.head.append(sc);
+  });
+}
 function itunes(term, artist = '') {
   const want = artist.toLowerCase().replace(/\(.*?\)|\bft\..*$|&.*$/g, '').trim().split(/\s+/).sort((a, b) => b.length - a.length)[0] || '';
   return new Promise(res => {

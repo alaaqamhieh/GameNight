@@ -1,0 +1,30 @@
+# Checks the Guess the Song list against Apple's catalogue and saves the exact track for each song.
+name: Check songs
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['js/song-cats.js', 'js/content.js', 'js/content-more.js', 'js/content-more2.js', 'tools/songs/verify.mjs', '.github/workflows/songs.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: songs-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check every song
+        run: node tools/songs/verify.mjs
+      - name: Save the results to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/song-ids.js tools/songs/report.md
+          git commit -m "Check songs against Apple's catalogue [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done

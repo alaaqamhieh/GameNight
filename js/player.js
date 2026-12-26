@@ -201,8 +201,8 @@ function vQ() {
       : out ? `<div class="center"><h2>You're out for this one</h2><p class="muted">Wait for the next prompt.</p></div>`
       : `<p class="pq center">${esc(q.prompt)}</p><button class="buzzer" id="buzzer" aria-label="Buzz">BUZZ</button>`;
   }
-  if (t === 'clues' || t === 'song') body = `${t === 'song' ? `<p class="kicker center">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div><p class="muted center small">Listen to the TV. Guess as many times as you like.</p>` : '<p class="kicker">What am I?</p><ol class="phints" id="phints"></ol>'}
-    <form id="gf" class="numform ${t === 'song' ? 'sgform' : ''}"><input id="guess" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t === 'song' ? 'Type a song or an artist' : 'Your guess'}" maxlength="60" aria-label="Your guess">${t === 'song' ? '<div class="sglist" id="gsug" hidden></div>' : ''}<p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
+  if (t === 'clues' || t === 'song') body = `${t === 'song' ? `<p class="kicker center">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div><p class="muted center small">${q.hard ? 'Hard mode: type the title yourself, no list.' : 'Listen to the TV. Guess as many times as you like.'}</p>` : '<p class="kicker">What am I?</p><ol class="phints" id="phints"></ol>'}
+    <form id="gf" class="numform ${t === 'song' ? 'sgform' : ''}"><input id="guess" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t === 'song' ? (q.hard ? 'Type the song title' : 'Type a song or an artist') : 'Your guess'}" maxlength="60" aria-label="Your guess">${t === 'song' && !q.hard ? `<div class="sgbar" id="sgbar" hidden><span>Tap a song to guess it</span><button type="button" class="sghide" id="sghide">${ic('keyboard')}Hide keyboard</button></div><div class="sglist" id="gsug" hidden></div>` : ''}<p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
   if (t === 'culture') body = `<ol class="phints" id="phints"></ol>${mapWrap()}`;
   if (t === 'street') body = `<div class="svfull" id="svfull">
       <div id="pwalk" class="svview"></div>
