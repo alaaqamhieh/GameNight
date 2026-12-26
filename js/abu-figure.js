@@ -81,6 +81,7 @@ let mouth = 0, round = 0, blink = 1, nextBlink = 2, blinkT = -1, nextLook = 1, n
 let ctx = null, an = null, td = null, fd = null; const routed = new WeakSet();
 function ensureCtx() { try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume(); } catch {} }
 addEventListener('pointerdown', ensureCtx, { capture: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) try { ctx?.suspend(); } catch {} });
 addEventListener('keydown', ensureCtx, { capture: true });
 function route(a) {
   if (!ctx || ctx.state !== 'running' || routed.has(a)) return;

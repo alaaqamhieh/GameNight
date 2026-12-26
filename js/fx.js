@@ -11,6 +11,11 @@ function ac() {
 // with a silent blip so Safari treats the sound as started by the person
 // iPhones mute web sound when the ring switch is on silent; as a 'playback' session it plays like a video does
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+// On a phone that is only a controller, a 'playback' session makes iPhones show the game as a music player on the
+// lock screen. Phones use 'ambient' instead (the lock screen stays clear; sounds then follow the silent switch),
+// and the sound engine sleeps whenever the page is hidden.
+let phone = false;
+function quietMedia() { try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch {} }
 const touchy = matchMedia('(pointer: coarse)').matches;
 // on phones, a clear button until the first tap turns sound on
 let gate = null;
@@ -24,7 +29,8 @@ function showGate() {
 if (typeof document === 'undefined') {} else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showGate); else setTimeout(showGate, 0);
 const unlock = () => { const c = ac(); if (!c || c.state === 'running' && unlock.done) return; try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlock.done = true; gate?.remove(); } catch {} };
 ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, unlock, { passive: true }));
-typeof document !== 'undefined' && document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx?.state === 'suspended') ctx.resume().catch(() => {}); });
+typeof document !== 'undefined' && document.addEventListener('visibilitychange', () => { if (document.hidden) { try { ctx?.suspend(); } catch {} quietMedia(); } else if (ctx?.state === 'suspended') ctx.resume().catch(() => {}); });
+typeof addEventListener !== 'undefined' && addEventListener('pagehide', () => { try { ctx?.suspend(); } catch {} quietMedia(); });
 const live = () => { const c = ac(); return c && !muted && vol > 0 ? c : null; };
 function tone(f, d = .12, type = 'sine', v = .15, when = 0, f2 = 0) {
   const c = live(); if (!c) return;
@@ -131,6 +137,7 @@ function skyLoop(t) {
 }
 
 export const fx = {
+  phoneMode() { phone = true; try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {} quietMedia(); },
   sky(on) {
     if (reduce) return;
     if (!sky) { sky = document.createElement('canvas'); sky.className = 'skycanvas'; document.body.prepend(sky); const fit = () => { sky.width = innerWidth * devicePixelRatio; sky.height = innerHeight * devicePixelRatio; }; fit(); addEventListener('resize', fit); }

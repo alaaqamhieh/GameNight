@@ -30,6 +30,7 @@ let mp = null, mpRaw = '', pp = null, ppRaw = '', cpRaw = '', pWalk = null, net 
 const valid5 = new Set(VALID5.split(' '));
 
 export function startPlayer(code) {
+  fx.phoneMode();
   code = (code || me.code || '').toUpperCase();
   renderJoin(code, true);
 }

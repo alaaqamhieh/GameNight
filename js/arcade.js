@@ -22,7 +22,7 @@ let quietN = 0; // demos that play themselves make no sound
 function tone(freq, ms = 90, type = 'triangle', vol = .08) {
   if (quietN > 0) return;
   try {
-    AC ||= new (window.AudioContext || window.webkitAudioContext)();
+    AC ||= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); clearTimeout(tone.t); tone.t = setTimeout(() => { try { AC.suspend(); } catch {} }, 2500);
     const o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.value = freq; g.gain.value = vol;
     g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + ms / 1000);

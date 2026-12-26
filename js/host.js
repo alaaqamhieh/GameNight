@@ -625,6 +625,8 @@ function renderPick() {
 function render() {
   try { tvWalk?.destroy(); } catch {} tvWalk = null;
   if (S.phase !== 'q' || S.q?.type !== 'song') { try { audio?.pause(); } catch {} }
+  // once the song round is over, let go of the clip so the phone's lock screen stops showing a player
+  if (audio && S.phase !== 'q' && S.phase !== 'reveal') { try { audio.removeAttribute('src'); audio.load(); } catch {} try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch {} }
   cancelAnimationFrame(timerRAF);
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
   abuFigureStage(S.phase);
