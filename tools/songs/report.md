@@ -1,6 +1,6 @@
 # Song check
 
-204 matched, 6 with no exact match (these are skipped in games).
+203 matched, 7 with no exact match (these are skipped in games).
 
 ## No exact match
 - Tamally Maak (Amr Diab), arabic
@@ -8,6 +8,7 @@
 - Lm3allem (Saad Lamjarred), arabic
 - Inta Eih (Nancy Ajram), arabic
 - Ana La Habibi (Fairuz), arabic
+- Ya Ana Ya Ana (Fairuz), arabic
 - Ya Bent El Sultan (Ahmed Adaweya), arabic
 
 ## Matched
@@ -17,8 +18,8 @@
 | Uptown Funk | Mark Ronson ft. Bruno Mars | hits | Uptown Funk (feat. Bruno Mars) | Mark Ronson | Uptown Special |
 | Let It Go | Idina Menzel (Frozen) | movies | Let It Go | Idina Menzel | Frozen (Original Motion Picture Soundtrack) [Deluxe Edition] |
 | Shape of You | Ed Sheeran | hits | Shape of You | Ed Sheeran | ÷ (Deluxe) |
-| Waka Waka | Shakira | pop | Waka Waka (This Time for Africa) [K-Mix] | Shakira | Sale el Sol |
-| Wavin' Flag | K'naan | pop | Wavin' Flag (Coca-Cola Celebration Mix) | K'naan | Troubadour |
+| Waka Waka | Shakira | pop | Waka Waka (Esto es Africa) [feat. Freshlyground] | Shakira | Waka Waka (Esto es Africa) [feat. Freshlyground] - Single |
+| Wavin' Flag | K'naan | pop | Wavin' Flag | K'naan | Troubadour |
 | Hotline Bling | Drake | hiphop | Hotline Bling | Drake | Views |
 | Blinding Lights | The Weeknd | hits | Blinding Lights | The Weeknd | After Hours |
 | Counting Stars | OneRepublic | hits | Counting Stars | OneRepublic | Native (Deluxe) |
@@ -74,7 +75,7 @@
 | Surface Pressure | Encanto cast | movies | Surface Pressure | Jessica Darrow | Encanto (Original Motion Picture Soundtrack) |
 | You're Welcome | Dwayne Johnson (Moana) | movies | You're Welcome | Dwayne Johnson & Disney | Moana (Original Motion Picture Soundtrack) |
 | Under the Sea | The Little Mermaid | movies | Under the Sea | Samuel E. Wright | The Little Mermaid (Original Motion Picture Soundtrack) [Special Edition] |
-| Hakuna Matata | The Lion King cast | movies | Hakuna Matata (From "the Lion King 1½") | Joseph Williams, Nathan Lane, Ernie Sabella & Jason Weaver | Best of the Lion King |
+| Hakuna Matata | The Lion King cast | movies | Hakuna Matata | Billy Eichner, Seth Rogen, JD McCrary & Donald Glover | The Lion King (Original Motion Picture Soundtrack) |
 | A Whole New World | Aladdin | movies | A Whole New World | Mena Massoud & Naomi Scott | Aladdin (Original Motion Picture Soundtrack) [with Benj Pasek, Justin Paul & Pasek & Paul] |
 | Into the Unknown | Idina Menzel (Frozen 2) | movies | Into the Unknown | Idina Menzel & AURORA | Frozen 2 (Original Motion Picture Soundtrack) [Deluxe Edition] |
 | Watermelon Sugar | Harry Styles | hits | Watermelon Sugar | Harry Styles | Fine Line |
@@ -121,7 +122,6 @@
 | Didi | Khaled | arabic | Didi | Khaled | Khaled |
 | Aicha | Khaled | arabic | Aicha | Khaled | Hafla (Live) |
 | Sidi Mansour | Saber Rebai | arabic | Sidi Mansour | Saber Rebai | Sidi Mansour |
-| Ya Ana Ya Ana | Fairuz | arabic | YA ANA YA ANA (feat. Fairuz) | What If ? | YA ANA YA ANA (feat. Fairuz) - Single |
 | Ah Ya Leil | Sherine | arabic | Ah Ya Leil | Sherine | Free Mix Vol. 3 |
 | Birds of a Feather | Billie Eilish | hits | BIRDS OF A FEATHER | Billie Eilish | HIT ME HARD AND SOFT |
 | Lose Control | Teddy Swims | hits | Lose Control | Teddy Swims | I've Tried Everything But Therapy (Part 1) |
@@ -200,7 +200,7 @@
 | Girls Just Want to Have Fun | Cyndi Lauper | throwback | Girls Just Want to Have Fun | Cyndi Lauper | She's So Unusual |
 | Wake Me Up Before You Go-Go | Wham! | throwback | Wake Me Up Before You Go-Go | Wham! | Make It Big |
 | Livin' la Vida Loca | Ricky Martin | throwback | Livin' la Vida Loca | Ricky Martin | Ricky Martin |
-| Macarena | Los del Río | throwback | Macarena (feat. Los Del Río) | Monodisco | Macarena (feat. Los Del Río) - Single |
+| Macarena | Los del Río | throwback | Macarena | Los del Río | Así Fue: Mis Mejores Canciones |
 | Like a Prayer | Madonna | throwback | Like a Prayer | Madonna | Like a Prayer |
 | Stayin' Alive | Bee Gees | throwback | Stayin' Alive | Bee Gees | Staying Alive (Original Motion Picture Soundtrack) |
 | I Will Survive | Gloria Gaynor | throwback | I Will Survive | Gloria Gaynor | 20th Century Masters - The Millennium Collection: The Best of Gloria Gaynor |
@@ -213,7 +213,7 @@
 | No Scrubs | TLC | throwback | No Scrubs | TLC | FanMail |
 | Waterfalls | TLC | throwback | Waterfalls | TLC | CrazySexyCool |
 | Barbie Girl | Aqua | throwback | Barbie Girl | Aqua | Barbie Girl - Single |
-| Blue (Da Ba Dee) | Eiffel 65 | throwback | Blue (Da Ba Dee) [Gabry Ponte Ice Pop Mix] | Eiffel 65 | Blue (Da Ba Dee) - Single |
+| Blue (Da Ba Dee) | Eiffel 65 | throwback | Blue (Da Ba Dee) [Gabry Ponte Ice Pop Radio] | Eiffel 65 | Blue (Da Ba Dee) - Single |
 | My Heart Will Go On | Céline Dion | movies | My Heart Will Go On (Love Theme from "Titanic") | Céline Dion | My Love - Essential Collection |
 | Circle of Life | Carmen Twillie (The Lion King) | movies | Circle of Life (From "The Lion King") | Carmen Twillie & Lebo M | Disney's Greatest, Vol. 1 |
 | This Is Me | Keala Settle (The Greatest Showman) | movies | This Is Me | Keala Settle & The Greatest Showman Ensemble | The Greatest Showman (Original Motion Picture Soundtrack) |
