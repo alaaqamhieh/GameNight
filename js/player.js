@@ -188,7 +188,7 @@ function vQ() {
   if (t === 'hilo') body = `<p class="pq">${esc(q.prompt)}</p><div class="pvs"><button class="pch c0 ${q.ai ? 'pic' : ''}" data-a="0" ${q.ai ? `style="--img:url('${esc(q.ai)}')"` : ''}><span>${esc(q.a)}</span></button><span class="vs">or</span><button class="pch c1 ${q.bi ? 'pic' : ''}" data-a="1" ${q.bi ? `style="--img:url('${esc(q.bi)}')"` : ''}><span>${esc(q.b)}</span></button></div>`;
   if (t === 'ballpark') body = `<p class="pq">${esc(q.text)}</p><form id="nf" class="numform"><input id="num" inputmode="decimal" autocomplete="off" placeholder="Your guess" aria-label="Your guess"><span class="unit">${esc(q.unit)}</span><button class="btn big full">Lock in</button></form>`;
   if (t === 'emoji' || t === 'gibberish') body = `${t === 'emoji' ? `<div class="pemoji">${esc(q.emo)}</div>${q.hint ? `<p class="muted center">It's a ${esc(q.hint.toLowerCase())}</p>` : ''}` : `<p class="kicker center">Say it out loud</p><p class="pgib">${esc(q.gib)}</p>`}
-    <form id="tf" class="numform"><input id="txt" autocomplete="off" autocapitalize="off" placeholder="Your answer" maxlength="60" aria-label="Your answer"><button class="btn big full">Lock in</button></form>`;
+    ${t === 'gibberish' ? gibKeysUI() : '<form id="tf" class="numform"><input id="txt" autocomplete="off" autocapitalize="off" placeholder="Your answer" maxlength="60" aria-label="Your answer"><button class="btn big full">Lock in</button></form>'}`;
   if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p>${mapWrap()}`;
   if (t === 'whos') {
     if (q.author === me.pid) body = `<div class="center"><h2>This one's about you!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
@@ -231,6 +231,7 @@ function vQ() {
   $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' && S.q.kind !== 'tt' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
   $('#nf') && ($('#nf').onsubmit = e => { e.preventDefault(); const v = parseFloat($('#num').value.replace(/[, ]/g, '')); if (!isFinite(v)) return; answer(v, fmt(v) + ' ' + q.unit); });
   $('#tf') && ($('#tf').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v) return; answer(v, v); });
+  if ($('#gibkeys')) gibKeysWire(v => answer(v, v));
   $('#buzzer') && ($('#buzzer').onpointerdown = () => { send('buzz'); $('#buzzer').classList.add('hit'); if (navigator.vibrate) navigator.vibrate(80); });
   if (t === 'pin' || t === 'culture') pinUI(answer);
   if (t === 'street') streetPin(answer, q);
@@ -263,6 +264,33 @@ function updateStage() {
   const q = S.q; if (!q) return;
   const h = $('#phints'); if (h && q.shown) h.innerHTML = q.shown.map((x, i) => `<li class="${i === q.shown.length - 1 ? 'new' : ''}">${esc(x)}</li>`).join('');
   const c = $('#pclip'); if (c && q.type === 'song') c.innerHTML = SONG_CLIPS.map((s, i) => `<span class="${i < q.stage ? 'past' : i === q.stage ? 'now' : ''}">${s}s</span>`).join('');
+}
+
+// ---------- Gibberish: the game's own keyboard ----------
+// The phone's keyboard has a microphone, and a phone that hears gibberish read out often types the real answer.
+// A web page cannot hide that microphone, so this round never opens the phone's keyboard and uses its own keys instead.
+function gibKeysUI() {
+  const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  return `<div class="gibans" id="gibans" aria-live="polite"><span id="gibtxt"></span><i class="gibcaret"></i></div>
+    <div class="gibkeys" id="gibkeys">${rows.map((r, i) => `<div class="gkrow">${i === 2 ? `<button type="button" class="gk wide" data-k="clear" aria-label="Clear">${ic('x')}</button>` : ''}${[...r].map(ch => `<button type="button" class="gk" data-k="${ch}">${ch}</button>`).join('')}${i === 2 ? `<button type="button" class="gk wide" data-k="back" aria-label="Delete">${ic('delete')}</button>` : ''}</div>`).join('')}
+      <div class="gkrow"><button type="button" class="gk" data-k="'">'</button><button type="button" class="gk space" data-k=" ">space</button><button type="button" class="gk enter" data-k="enter">Enter</button></div></div>`;
+}
+function gibKeysWire(submit) {
+  let v = ''; const out = $('#gibtxt'), show = () => { out.textContent = v; $('#gibans').classList.toggle('empty', !v); };
+  show();
+  $('#gibkeys').addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-k]'); if (!b) return; e.preventDefault();
+    const k = b.dataset.k;
+    if (k === 'back') v = v.slice(0, -1); else if (k === 'clear') v = '';
+    else if (k === 'enter') { if (v.trim()) submit(v.trim()); return; }
+    else if (v.length < 60 && !(k === ' ' && (!v || v.endsWith(' ')))) v += k === ' ' || k === "'" ? k : (v && !v.endsWith(' ') ? k.toLowerCase() : k);
+    b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 90);
+    if (navigator.vibrate) navigator.vibrate(8);
+    show();
+  });
+  // a physical keyboard still works, and Enter sends
+  const onKey = e => { if (!$('#gibkeys')) return removeEventListener('keydown', onKey); if (e.key === 'Enter') { if (v.trim()) submit(v.trim()); } else if (e.key === 'Backspace') v = v.slice(0, -1); else if (/^[a-z' ]$/i.test(e.key) && v.length < 60) v += e.key; else return; e.preventDefault(); show(); };
+  addEventListener('keydown', onKey);
 }
 
 // ---------- Street Scout: full-screen street view, GeoGuessr style ----------

@@ -2326,3 +2326,17 @@ body::before{opacity:.28;animation:none}
 .sgbar[hidden]{display:none}
 .sghide{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#ffffff10;color:inherit;font:inherit;font-weight:700}
 .sghide .ic{width:16px;height:16px}
+
+/* Gibberish: the game's own keyboard, so the phone's microphone never comes up */
+.gibans{min-height:56px;margin:10px 0 12px;padding:14px 16px;border-radius:16px;background:#ffffff10;border:1px solid var(--line);font-size:22px;font-weight:800;display:flex;align-items:center;word-break:break-word}
+.gibans.empty::before{content:'Tap the letters below';opacity:.45;font-weight:600;font-size:16px}
+.gibcaret{display:inline-block;width:2px;height:1.1em;margin-left:2px;background:var(--gold);animation:gibblink 1s steps(1) infinite}
+@keyframes gibblink{50%{opacity:0}}
+.gibkeys{display:flex;flex-direction:column;gap:7px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.gkrow{display:flex;gap:5px;justify-content:center}
+.gk{flex:1 1 0;max-width:44px;min-width:0;height:48px;border:0;border-radius:9px;background:#3a362d;color:#f3ead7;font:700 18px/1 inherit;font-family:inherit;box-shadow:0 2px 0 #0008;display:grid;place-items:center;padding:0}
+.gk .ic{width:20px;height:20px}
+.gk.wide{max-width:58px;flex:1.4 1 0;background:#2a2721}
+.gk.space{max-width:none;flex:5 1 0;font-size:15px;font-weight:600}
+.gk.enter{max-width:none;flex:2.2 1 0;background:var(--gold);color:var(--ink);font-size:16px}
+.gk.down,.gk:active{transform:translateY(2px);box-shadow:none;filter:brightness(1.25)}
