@@ -1280,6 +1280,7 @@ async function pickSongs(r, n, C, take) {
   for (const q of cand) {
     if (out.length >= n) break;
     if (kind === 'mix' && !q.own && songCat(q.title) === 'movies') { if (movies >= 1) continue; }
+    if (!q.yt && !q.own && !SONG_IDS[`${q.title}|${q.artist}`]) continue; // only songs the song check matched
     if (!q.yt) { const t = await songClip(q); if (!t) continue; Object.assign(q, { prev: t.previewUrl, art: (t.artworkUrl100 || '').replace('100x100', '600x600'), link: t.trackViewUrl || '' }); }
     if (!q.own && songCat(q.title) === 'movies') movies++;
     out.push(q);
