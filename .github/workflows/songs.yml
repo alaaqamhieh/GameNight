@@ -3,7 +3,7 @@ name: Check songs
 on:
   push:
     branches-ignore: [main]
-    paths: ['js/song-cats.js', 'js/content.js', 'js/content-more.js', 'js/content-more2.js', 'tools/songs/verify.mjs', '.github/workflows/songs.yml']
+    paths: ['js/song-cats.js', 'js/content.js', 'js/content-more.js', 'js/content-more2.js', 'tools/songs/verify.mjs', 'js/song-match.js', '.github/workflows/songs.yml']
   workflow_dispatch:
 permissions:
   contents: write

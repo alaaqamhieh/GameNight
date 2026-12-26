@@ -3,6 +3,7 @@ import { connect, LOCAL, inputListen } from './net.js';
 import { SONG_KINDS, songCat } from './song-cats.js';
 import { HARD_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
+import { songArtistWords, bestTrack } from './song-match.js';
 import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
@@ -1283,23 +1284,12 @@ async function pickSongs(r, n, C, take) {
   }
   return out;
 }
-const songFold = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/\b(feat|ft)\b.*$/, '').replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
-const songArtistWords = a => songFold(String(a).replace(/\(.*?\)/g, ' ').replace(/\b(ft|feat)\b.*$/i, '').replace(/\bcast\b/gi, '')).split(' ').filter(w => w.length > 2 || /^[a-z0-9]{2}$/.test(w));
-const SONG_BAD = /karaoke|tribute|instrumental|lullab|made famous|in the style of|cover|piano version|music box|8-bit|workout/i;
-// does this Apple track really match our song?
-function songMatch(t, q) {
-  if (!t?.previewUrl || SONG_BAD.test(`${t.trackName} ${t.collectionName} ${t.artistName}`)) return false;
-  const titles = [...q.names, ...(SONG_ALT[q.title] || [])].map(songFold).filter(Boolean);
-  if (!titles.includes(songFold(t.trackName))) return false;
-  const aw = songArtistWords(q.artist), hay = songFold(`${t.artistName} ${t.collectionName}`);
-  return !aw.length || aw.some(w => hay.split(' ').includes(w));
-}
 async function songClip(q) {
   const id = SONG_IDS[`${q.title}|${q.artist}`];
   if (id) { const j = await itunesJSON(`lookup?id=${id}&entity=song`); const t = (j?.results || []).find(x => x.trackId === id); if (t?.previewUrl) return t; }
   const term = `${q.title} ${songArtistWords(q.artist).slice(0, 2).join(' ')}`;
   const j = await itunesJSON(`search?term=${encodeURIComponent(term)}&entity=song&limit=25`);
-  return (j?.results || []).find(t => songMatch(t, q)) || null;
+  return bestTrack(j?.results, q, SONG_ALT[q.title] || []);
 }
 function itunesJSON(path) {
   return new Promise(res => {
