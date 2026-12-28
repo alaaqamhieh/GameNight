@@ -122,12 +122,12 @@ export function createLive(ctx) {
   // ---------- Light Trails ----------
   const CELL = 8, GW = Math.ceil(W / CELL), GH = Math.ceil(H / CELL), M = 30;
   function trailRound(ids) {
-    // everyone starts on a ring facing the middle; lines start after a short safe start
-    const heads = {}; ids.forEach((id, i) => { const a = i / ids.length * TAU + .3; heads[id] = { x: CX + Math.cos(a) * 340, y: CY + Math.sin(a) * 270, h: a + Math.PI, alive: true, path: [], gap: 0, nextGap: rnd(2.2, 3.6), fast: 0, ghost: 0 }; });
+    // everyone starts on a ring, all heading the same way round it, so nobody is pointed at anyone at the start
+    const heads = {}; ids.forEach((id, i) => { const a = i / ids.length * TAU + .3; heads[id] = { x: CX + Math.cos(a) * 340, y: CY + Math.sin(a) * 270, h: a + Math.PI / 2, alive: true, path: [], gap: 0, nextGap: rnd(2.2, 3.6), fast: 0, ghost: 0 }; });
     return { heads, grid: new Int32Array(GW * GH), stamp: new Float32Array(GW * GH), rt: 0, items: [], nextItem: 4 };
   }
 
-  // ---------- Figure Eight (racing) ----------
+  // ---------- Grand Prix (racing) ----------
   // a figure-eight track with a bridge where the two loops cross: hold to speed up, ease off before the tight ends or you spin out
   const RACE_LAPS = 4, TRK = { pts: null, len: 0 };
   // a proper circuit: long start straight, a fast sweeper, a tight hairpin, a little chicane and a long run home
@@ -369,7 +369,8 @@ export function createLive(ctx) {
     DRAW[G.type](c, G);
     c.textAlign = 'center';
     if (G.count > 0) { c.fillStyle = '#0b0b0fb0'; c.fillRect(0, 0, W, H); c.fillStyle = '#d9b25f'; c.font = '800 220px Schibsted Grotesk,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160); }
-    else if (G.bannerT > 0) { c.globalAlpha = Math.min(1, G.bannerT * 2); c.fillStyle = '#0b0b0fcc'; c.fillRect(CX - 470, 30, 940, 76); c.fillStyle = '#d9b25f'; c.font = '800 42px Schibsted Grotesk,system-ui'; c.fillText(G.banner, CX, 82); c.globalAlpha = 1; }
+    else if (G.bannerT > 0) { c.globalAlpha = Math.min(1, G.bannerT * 2); if (G.type === 'guard') { c.font = '800 30px Schibsted Grotesk,system-ui'; const bw = Math.min(560, c.measureText(G.banner).width + 48); c.fillStyle = '#0b0b0fcc'; c.beginPath(); if (c.roundRect) c.roundRect(24, 24, bw, 64, 18); else c.rect(24, 24, bw, 64); c.fill(); c.fillStyle = '#d9b25f'; c.textAlign = 'left'; c.fillText(G.banner, 48, 67); c.textAlign = 'center'; } // top-left corner, clear of the field and every name
+    else { c.fillStyle = '#0b0b0fcc'; c.fillRect(CX - 470, 30, 940, 76); c.fillStyle = '#d9b25f'; c.font = '800 42px Schibsted Grotesk,system-ui'; c.fillText(G.banner, CX, 82); } c.globalAlpha = 1; }
   }
   // a small racing car seen from above, pointing along ang, with a heavy outline like the rest of the art
   function drawRaceCar(c, x, y, ang, col, v) {
@@ -533,7 +534,9 @@ export function createLive(ctx) {
       // scores in one strip along the top, above the island
       const rows = g.ids.map(id => [id, g.wins[id] || 0, g.kos[id] || 0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 10);
       c.textAlign = 'left'; c.font = '700 17px Schibsted Grotesk,system-ui'; let sx = 24;
-      for (const [id, w, k] of rows) { const t = `${nameOf(id)} ${w}W ${k}KO`, tw = c.measureText(t).width; if (sx + tw > 1360) break; c.fillStyle = g.color[id]; c.fillText(t, sx, 28); sx += tw + 22; }
+      // a score chip per player, big enough to read from the couch
+      c.font = '800 26px Schibsted Grotesk,system-ui';
+      for (const [id, w, k] of rows) { const t = `${nameOf(id)}  ${w} ${w === 1 ? 'win' : 'wins'} · ${k} KO`, tw = c.measureText(t).width + 36; if (sx + tw > 1380) break; c.fillStyle = '#0b0b0fd9'; c.beginPath(); if (c.roundRect) c.roundRect(sx, 4, tw, 44, 22); else c.rect(sx, 4, tw, 44); c.fill(); c.fillStyle = g.color[id]; c.fillText(t, sx + 18, 35); sx += tw + 10; }
       label(c, `Round ${g.round} of ${g.rounds}`, 1480, 28, '#d9b25f', 20);
     },
     soccer(c, g) {

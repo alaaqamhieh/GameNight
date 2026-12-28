@@ -42,12 +42,12 @@ const CUSTOM_KEY = 'mr-custom';
 const PRESETS = {
   full: [
     { type: 'trivia', n: 8, cats: [], level: 'ladder', src: 'built' },
-    { type: 'hilo', n: 6 }, { type: 'emoji', n: 6 }, { type: 'pin', n: 5, cat: 'Landmarks' },
-    { type: 'gibberish', n: 6 }, { type: 'lock', n: 1 }, { type: 'ballpark', n: 5 },
-    { type: 'street', n: 4 }, { type: 'groups', n: 1 }, { type: 'clues', n: 4 }, { type: 'culture', n: 4 },
+    { type: 'hilo', n: 6 }, { type: 'race', n: 1 }, { type: 'emoji', n: 6 }, { type: 'pin', n: 5, cat: 'Landmarks' },
+    { type: 'gibberish', n: 6 }, { type: 'lock', n: 1 }, { type: 'rope', n: 1, rounds: 3 }, { type: 'ballpark', n: 5 },
+    { type: 'street', n: 4 }, { type: 'groups', n: 1 }, { type: 'clues', n: 4 }, { type: 'bumper', n: 1, rounds: 5 }, { type: 'culture', n: 4 },
     { type: 'song', n: 5 }, { type: 'whos', n: 6 }
   ],
-  quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
+  quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'race', n: 1 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
   together: [{ type: 'guard', n: 1 }, { type: 'bumper', n: 1, rounds: 5 }],
   arcade: [{ type: 'stack', n: 1 }, { type: 'dash', n: 1 }, { type: 'tiles', n: 1 }, { type: 'flap', n: 1 }, { type: 'dodge', n: 1 }],

@@ -23,8 +23,8 @@ export const ROUNDS = {
   emoji: { name: 'Emoji Decode', blurb: 'Decode the emojis.', dur: 40, n: 6 },
   gibberish: { name: 'Gibberish', blurb: 'Say it out loud.', dur: 45, n: 6 },
   lock: { name: 'Letter Lock', blurb: 'Guess the word in 6 tries.', dur: 150, n: 1 },
-  groups: { name: 'Four by Four', blurb: 'Find the 4 groups.', dur: 180, n: 1 },
-  wheel: { name: 'Letter Wheel', blurb: 'Use the middle letter.', dur: 120, n: 1 },
+  groups: { name: 'Four by Four', blurb: 'Find the 4 groups.', dur: 150, n: 1 },
+  wheel: { name: 'Letter Wheel', blurb: 'Use the middle letter.', dur: 90, n: 1 },
   stack: { name: 'Stack Up', blurb: 'Tap to stack the tallest tower.', dur: 60, n: 1, arcade: true },
   dash: { name: 'Dash and Duck', blurb: 'Jump and duck. It speeds up.', dur: 60, n: 1, arcade: true },
   tiles: { name: 'Tile Tap', blurb: 'Tap the falling tiles in time.', dur: 60, n: 1, arcade: true },
@@ -38,9 +38,9 @@ export const ROUNDS = {
   rope: { name: 'Pull the Rope', blurb: 'Tap fast to drag them over the line.', dur: 0, n: 1, live: true, rounds: 3 },
   pong: { name: 'Table Tennis', blurb: 'One on one. Winner stays on.', dur: 0, n: 1, live: true, rounds: 5 },
   trails: { name: 'Light Trails', blurb: "Steer your line. Don't hit any line.", dur: 0, n: 1, live: true, rounds: 5, off: true },
-  trail: { name: 'Theme Trail', blurb: 'Trace the hidden theme words.', dur: 240, n: 1 },
-  mini: { name: 'Mini Crossword', blurb: 'A small crossword. Fill every square from the clues.', dur: 180, n: 1 },
-  sudoku: { name: 'Sudoku', blurb: 'Fill the grid. Every number once per row, column and box.', dur: 240, n: 1 },
+  trail: { name: 'Theme Trail', blurb: 'Trace the hidden theme words.', dur: 180, n: 1 },
+  mini: { name: 'Mini Crossword', blurb: 'A small crossword. Fill every square from the clues.', dur: 120, n: 1 },
+  sudoku: { name: 'Sudoku', blurb: 'Fill the grid. Every number once per row, column and box.', dur: 180, n: 1 },
   target: { name: 'Number Target', blurb: 'Combine the numbers to hit the target.', dur: 90, n: 4, off: true }, // retired: Alaa didn't like it
   spell: { name: 'Spelling Bee', blurb: 'Hear it. Spell it.', dur: 40, n: 5 },
   whos: { name: "Who's That?", blurb: 'Guess who it is, spot the lie', dur: 25, n: 6 },
@@ -52,13 +52,13 @@ export const ROUNDS = {
 };
 // Groups for the round picker, in the order shown. Each round sits in one group.
 export const ROUND_CATS = [
-  { key: 'know', name: 'Trivia and knowledge', icon: 'circle-help', blurb: 'Answer on your phone. Right and fast scores the most.', types: ['trivia', 'hilo', 'ballpark', 'clues', 'whos'] },
+  { key: 'know', name: 'Trivia and knowledge', icon: 'circle-help', blurb: 'Answer on your phone. Right and fast scores the most.', types: ['trivia', 'hilo', 'ballpark', 'clues', 'whos', 'buzz'] },
   { key: 'map', name: 'Map and travel', icon: 'globe', blurb: 'Guess the place from a map, a street or a culture.', types: ['pin', 'street', 'culture'] },
   { key: 'words', name: 'Words and spelling', icon: 'type', blurb: 'Letters, words and spelling, at your own pace.', types: ['lock', 'wheel', 'spell'] },
   { key: 'decode', name: 'Say it and hear it', icon: 'ear', blurb: 'Read emojis, say silly sounds out loud, name the song.', types: ['emoji', 'gibberish', 'song'] },
-  { key: 'puzzle', name: 'Puzzles', icon: 'puzzle', blurb: 'One bigger puzzle each. Solve it before time runs out.', types: ['mini', 'groups', 'trail', 'sudoku'] },
-  { key: 'arcade', name: 'Quick reflexes', icon: 'gamepad-2', blurb: 'Everyone plays a short action game on their own phone. Best score wins.', types: ['stack', 'dash', 'tiles', 'flap', 'dodge'] },
-  { key: 'live', name: 'All at once on the TV', icon: 'users-round', blurb: 'Everyone plays together on the big screen and steers with their phone.', types: ['guard', 'bumper', 'race', 'rope', 'pong'] }
+  { key: 'puzzle', name: 'Puzzles', icon: 'puzzle', blurb: 'One bigger puzzle each. Solve it before time runs out.', types: ['mini', 'groups', 'trail', 'target', 'sudoku'] },
+  { key: 'arcade', name: 'Quick reflexes', icon: 'gamepad-2', blurb: 'Everyone plays a short action game on their own phone. Best score wins.', types: ['stack', 'dash', 'tiles', 'flap', 'dodge', 'reflex'] },
+  { key: 'live', name: 'All at once on the TV', icon: 'users-round', blurb: 'Everyone plays together on the big screen and steers with their phone.', types: ['race', 'bumper', 'rope', 'pong', 'guard', 'soccer', 'trails'] }
 ];
 export const STAGE_PTS = [1000, 800, 600, 450, 300, 200];
 export const SONG_CLIPS = [1, 2, 4, 7, 11, 16];
