@@ -378,8 +378,9 @@ async function startGame() {
   S.ri = -1; narrated = '';
   S.tp = null;
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
-  if (SD.wantsCeremony()) return SD.ceremony(nextRound);
-  nextRound();
+  const open = () => SD.wantsBlitz() ? SD.blitz(nextRound) : nextRound();
+  if (SD.wantsCeremony()) return SD.ceremony(open);
+  open();
 }
 // Team turns: in team play, teams take turns choosing the next game instead of following a set lineup
 const turnsOn = () => S.game === 'night' && S.mode === 'teams' && !!S.turns && activeTeams().length > 1;
@@ -711,7 +712,7 @@ function renderLobby() {
 }
 function sdBox() {
   const c = SD.cfg(), sel = (k, list) => `<select data-sd="${k}">${list.map(([v, l]) => `<option value="${v}" ${c[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  return `<div class="turnsbox">${S.mode === 'teams' ? `<label>Captains ${sel('caps', [['both', 'Room votes, then they fight for it'], ['vote', 'Room votes'], ['hang', 'Everyone fights for it'], ['off', 'No captains, keep these teams']])}</label>` : ''}<label>Twists between rounds ${sel('twists', [['some', 'Every other round'], ['every', 'After every round'], ['off', 'Off']])}</label><label class="sw"><input type="checkbox" data-sd="allin" ${c.allin ? 'checked' : ''}><span>All-in bet before the last round</span></label>${S.mode === 'teams' ? '<small class="muted">With captains on, the draft replaces the teams below when you press Start.</small>' : ''}</div>`;
+  return `<div class="turnsbox">${S.mode === 'teams' ? `<label>Captains ${sel('caps', [['both', 'Room votes, then they fight for it'], ['vote', 'Room votes'], ['hang', 'Everyone fights for it'], ['off', 'No captains, keep these teams']])}</label>` : ''}<label class="sw"><input type="checkbox" data-sd="blitz" ${c.blitz !== false ? 'checked' : ''}><span>Open with Quick Fire, a run of tiny games</span></label><label>Twists between rounds ${sel('twists', [['some', 'Every other round'], ['every', 'After every round'], ['off', 'Off']])}</label><label class="sw"><input type="checkbox" data-sd="allin" ${c.allin ? 'checked' : ''}><span>All-in bet before the last round</span></label>${S.mode === 'teams' ? '<small class="muted">With captains on, the draft replaces the teams below when you press Start.</small>' : ''}</div>`;
 }
 function twistMenu() {
   const dlg = openDialog('Play a twist now', `<div class="hmenu">${Object.entries(TWISTS).map(([k, t]) => `<button class="btn ghost sdmenu" data-tw="${k}" ${SD.can(k) ? '' : 'disabled'}>${ic(t.icon)}<span><b>${t.name}</b><small>${t.blurb}</small></span></button>`).join('')}</div>`);

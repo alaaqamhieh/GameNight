@@ -52,6 +52,7 @@ function bot(code, i) {
     const one = a => a[Math.floor(Math.random() * a.length)], say = (v, k = 'v', ms = 1500 + Math.random() * 6000) => setTimeout(() => S.sd?.id === d.id && net.send({ t: 'sd', pid, k, v, id: d.id }), ms);
     const others = S.players.filter(p => p.id !== pid).map(p => p.id), k = d.kind, st = d.step;
     if (st === 'cvote') say(one(others));
+    if (st === 'bq') { const m = d.m; say(m.t === 'tap' ? 25 + Math.floor(Math.random() * 25) : m.t === 'still' ? +(Math.random() < .85) : m.t === 'five' ? 4 + Math.random() * 2 : m.t === 'odd' ? Math.random() < .8 ? m.at : 0 : Math.floor(Math.random() * m.o.length), 'v', m.t === 'tap' || m.t === 'still' ? m.s * 1000 : m.t === 'five' ? 5000 : 900 + Math.random() * 3500); }
     if (st === 'hang') { if (d.alive.includes(pid)) { const ms = 13000 + Math.random() * 25000, t0 = Date.now(); say(0, 'fall', ms); const iv = setInterval(() => { const x = 1 - (Date.now() - t0) / ms; if (S.sd?.step !== 'hang' || x <= 0) return clearInterval(iv); if (Date.now() - t0 > 4000) net.send({ t: 'sd', pid, k: 'pos', v: Math.min(1, x + .1 + Math.random() * .15) }); }, d.noms.length > 12 ? 2000 : 900); } else if (!d.noms.includes(pid)) for (let i = 0; i < 5; i++) say(one(d.alive), 'shove', 5000 + i * 5000 + Math.random() * 3000); }
     if (st === 'draft' && d.turn === side && lead) say(one(d.pool), 'v', 700);
     if (st === 'free' && d.chooser === pid) say(one(d.open), 'v', 700);

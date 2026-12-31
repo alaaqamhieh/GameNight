@@ -4,17 +4,18 @@ import { $, $$, esc, shuffle, pick, fmt } from './shared.js';
 import { fx } from './fx.js';
 import { sound as show } from './show.js';
 import { ic, avi } from './icons.js';
+import { makeRun, publicPart, score as judge, tvArt } from './blitz.js';
 
-export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true });
+export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true, blitz: true });
 export const TWISTS = {
-  cut: { name: 'The Cut', icon: 'scissors', blurb: 'Every captain must knock out one teammate', rules: ['Every captain picks one teammate to knock out, or takes the fall themself.', 'No choice in 30 seconds means the captain is out.', 'Knocked-out players keep playing. The best of them each round gets back in.'] },
-  floor: { name: 'Crowded Floor', icon: 'users-round', blurb: 'The busiest floor falls', rules: ['Stand on a floor. The most crowded floor falls.', 'In the last 5 seconds the lights go out, and you can still move.', 'Fallen players vote for one more floor to break.'] },
-  freeze: { name: 'The Clock Is Watching', icon: 'eye', blurb: 'Run while it sleeps, freeze when it looks', rules: ['Hold the button to run. Let go before the clock opens its eyes.', 'Move while it is watching and you are out.', 'Reach the line. The more people fall, the bigger the prize.'] },
-  split: { name: 'Share or Snatch', icon: 'handshake', blurb: 'Two sides, one pot, one secret choice', rules: ['Both share: split the pot.', 'One snatches: they take it all.', 'Both snatch: nobody gets anything. Make promises. Keep them or don\'t.'] },
-  offer: { name: 'The Briefcase', icon: 'coins', blurb: 'How much to betray your people?', rules: ['One player gets an offer that keeps climbing.', 'Take it and betray everyone, or stay loyal.', 'Everyone else: beg, threaten, promise.'] },
-  fuse: { name: 'Last Nerve', icon: 'flame', blurb: 'Hold on until just before it blows', rules: ['Every team sends one champion. Captains choose.', 'Champions hold the button while the fuse burns and the pot grows.', 'The last one to let go before it blows takes the pot. Still holding when it blows? You\'re out.'] },
-  vault: { name: 'Three Vaults', icon: 'lock', blurb: 'Last place robs someone', rules: ['Last place picks a target to rob.', 'The target hides an alarm in one of three vaults, then says where it is. They can lie.', 'Open a clean vault and steal the points. Hit the alarm and they get paid.'] },
-  pact: { name: 'Secret Handshake', icon: 'heart', blurb: 'Pick each other or get played', rules: ['Secretly pick one player to shake hands with.', 'If they picked you too, you both score.', 'If they didn\'t, they score off you. Promise everyone, pick one.'] }
+  cut: { name: 'The Cut', icon: 'scissors', blurb: 'Every captain must knock out one teammate', rules: ['Every captain knocks out one teammate.', 'The best knocked-out player each round gets back in.'] },
+  floor: { name: 'Crowded Floor', icon: 'users-round', blurb: 'The busiest floor falls', rules: ['Pick a floor. The most crowded one falls.', 'The lights go out at the end. You can still move.'] },
+  freeze: { name: 'The Clock Is Watching', icon: 'eye', blurb: 'Run while it sleeps, freeze when it looks', rules: ['Hold to run. Let go before the clock wakes up.', 'Get caught moving and you\'re out.'] },
+  split: { name: 'Share or Snatch', icon: 'handshake', blurb: 'Two sides, one pot, one secret choice', rules: ['Both share: split the points. One snatches: they take it all.', 'Both snatch: nobody gets anything.'] },
+  offer: { name: 'The Briefcase', icon: 'coins', blurb: 'How much to betray your people?', rules: ['One player gets a bribe that keeps growing.', 'Take it and betray your team, or stay loyal.'] },
+  fuse: { name: 'Last Nerve', icon: 'flame', blurb: 'Hold on until just before it blows', rules: ['Each team sends one champion to hold a button.', 'Last to let go before the bomb blows wins. Too late and you\'re out.'] },
+  vault: { name: 'Three Vaults', icon: 'lock', blurb: 'Last place robs someone', rules: ['Last place robs another team. One vault has an alarm.', 'The other team says where it is. They can lie.'] },
+  pact: { name: 'Secret Handshake', icon: 'heart', blurb: 'Pick each other or get played', rules: ['Secretly pick someone. If they picked you too, you both score.', 'If they didn\'t, they score off you.'] }
 };
 const QS = [
   ['Who is the best looking person here?', 'Best looking'], ['Who would you follow into battle?', 'Born leader'], ['Who could talk their way out of anything?', 'Smooth talker'],
@@ -117,6 +118,17 @@ export function createShowdown(ctx) {
   function drafted(pid, tid) { pl(pid).team = tid; P().last = [pid, tid]; fx.sound('capture'); draftNext(); }
   // fill every open seat at random (host skip)
   function autofill() { const T = S().teams; shuffle(pool()).forEach(id => { pl(id).team = T.slice().sort((a, b) => members(a.id).length - members(b.id).length)[0].id; }); T.forEach(t => { if (!t.cap || pl(t.cap)?.team !== t.id) t.cap = phones(t.id)[0]?.id; }); }
+
+  // ---------- Quick Fire: the opening run of tiny games ----------
+  const wantsBlitz = () => S().game === 'night' && cfg().blitz !== false && here().length >= 2 && (!teams() || sides().length > 1);
+  function blitz(cb) { done = cb; const list = makeRun(); start('blitz', 'bintro', 0, { of: list.length, tot: {} }, { list, i: -1 }); show.hit(.8); }
+  function blitzNext() { const s = D().sec, p = P(); s.i++; if (s.i >= s.list.length) { sides().forEach(id => p.tot[id] && give(id, p.tot[id])); win(); return go('result'); } s.got = {}; s.t0 = 0; Object.assign(p, { m: publicPart(s.list[s.i]), n: s.i + 1, res: null }); show.hit(.5); go('bgo', 1.9); }
+  function blitzPlay() { const m = P().m; D().sec.t0 = now(); go('bq', m.s + .9); D().end = now() + (m.s + .9) * 1000; }
+  function blitzRes() {
+    const s = D().sec, p = P(), m = s.list[s.i], ids = here().map(x => x.id), r = judge(m, s.got, ids, nm); p.was = { ...p.tot }; p.add = {};
+    sides().forEach(t => { const mine = teams() ? ids.filter(id => pl(id).team === t) : [t]; const x = mine.length ? Math.round(mine.reduce((a, id) => a + (r.out[id] || 0), 0) / mine.length * 10) * 10 : 0; p.add[t] = x; p.tot[t] = (p.tot[t] || 0) + x; });
+    p.res = { big: r.big, line: r.line }; fx.sound('hold'); go('bres', 3.6);
+  }
 
   // ---------- which twist, and when ----------
   function can(k) {
@@ -224,6 +236,7 @@ export function createShowdown(ctx) {
   // ---------- time ran out, or everyone has answered ----------
   function timeout() {
     const d = D(), p = P(), s = d.sec, k = d.kind, st = d.step;
+    if (st === 'bgo') return blitzPlay(); if (st === 'bq') return blitzRes(); if (st === 'bres') return blitzNext();
     if (st === 'cvote') return voteResult(); if (st === 'cres') return nextVote(); if (st === 'hang') return hangEnd();
     if (st === 'draft') return drafted(pick(pool()), p.turn); if (st === 'free') return drafted(p.chooser, pick(p.open));
     if (k === 'cut') {
@@ -268,6 +281,7 @@ export function createShowdown(ctx) {
     if (m.k === 'fall') return fall(pid);
     if (m.k === 'shove') { if (st === 'hang' && p.alive.includes(v) && !p.noms.includes(pid)) ctx.net().send({ t: 'shove', to: v, by: nm(pid) }); return; }
     if (m.id !== d.id) return; // a tap that belongs to an earlier step
+    if (st === 'bq') { if (Number.isFinite(v) && !s.got[pid] && pl(pid)) { s.got[pid] = { v: Math.max(-1, Math.min(120, v)), at: Math.max(0, Math.min(1, (d.end - now()) / 1000 / p.m.s)) }; act(pid); if (here().every(x => s.got[x.id])) d.end = Math.min(d.end, now() + 500); refresh(); } return; }
     const isP = id => typeof id === 'string' && !!pl(id);
     if (st === 'cvote' && isP(v) && v !== pid) { s.now[pid] = v; act(pid); if (allIn(here().map(x => x.id))) soon(); refresh(); }
     else if (st === 'draft' && pid === (capOf(p.turn) || pid) && pl(pid).team === p.turn && isP(v) && !pl(v).team) return drafted(v, p.turn);
@@ -289,6 +303,7 @@ export function createShowdown(ctx) {
   }
   function next() {
     const d = D(), st = d.step;
+    if (st === 'bintro') return blitzNext();
     if (st === 'cintro') return cfg().caps === 'hang' ? nominees() : nextVote();
     if (st === 'cvote' || st === 'cres') { d.end = 0; return timeout(); }
     if (st === 'cnoms') return hangStart();
@@ -328,6 +343,11 @@ export function createShowdown(ctx) {
   function body() {
     const d = D(), p = P(), st = d.step, k = d.kind, T = TWISTS[k], N = here().map(x => x.id);
     if (st === 'intro') { const t = k === 'allin' ? { name: 'All In', icon: 'flame', rules: ['One round left. Everyone knocked out is back in.', `Every ${teams() ? 'captain' : 'player'} secretly bets part of their score on the last round.`, 'Finish the round in the top half and win your bet. Finish below and lose it.'] } : T; return `<p class="kicker">${k === 'allin' ? 'Before the final round' : 'Twist'}</p><div class="sdicon">${ic(t.icon)}</div><h1 class="mega sdname">${t.name}</h1><ol class="sdrules">${t.rules.map((r, i) => `<li style="--i:${i}">${esc(r)}</li>`).join('')}</ol>`; }
+    if (st === 'bintro') return `<p class="kicker">Warm up</p><div class="sdicon">${ic('zap')}</div><h1 class="mega sdname">Quick Fire</h1><ol class="sdrules"><li style="--i:0">${p.of} tiny games, a few seconds each.</li><li style="--i:1">Look at the TV, then play on your phone.</li></ol>`;
+    if (st === 'bgo') return `<div class="bzgo"><p class="kicker">${p.n} of ${p.of}</p><h1 class="mega">${esc(p.m.say)}</h1></div>`;
+    if (st === 'bq') return `<div class="bztop"><h1 class="mega">${esc(p.m.say)}</h1></div>${tvArt(p.m)}<div class="bzbar"><i style="animation-duration:${p.m.s}s"></i></div>`;
+    if (st === 'bres') return `<p class="kicker">${esc(p.m.say)}</p><h1 class="mega bzbig">${esc(p.res.big)}</h1><p class="lede">${esc(p.res.line)}</p>${bzRace()}`;
+    if (k === 'blitz') return `<p class="kicker">Quick Fire</p><h1 class="mega">${esc(label(Object.entries(p.tot).sort((a, b) => b[1] - a[1])[0]?.[0]))} ${teams() ? 'start on top' : 'starts on top'}</h1>${bzRace()}`;
     if (st === 'cintro') return `<p class="kicker">Before anything starts</p><div class="sdicon">${ic('crown')}</div><h1 class="mega sdname">Who deserves to lead?</h1><ol class="sdrules">${[p.mode !== 'hang' && 'Everyone votes on their phone. Votes are secret, results are not.', p.mode !== 'vote' && `${p.mode === 'hang' ? 'Everyone gets' : 'The most voted players get'} dragged toward a pit. Tap to stay out. The last ${p.n} become captains.`, 'Captains take turns drafting their teams.'].filter(Boolean).map((r, i) => `<li style="--i:${i}">${r}</li>`).join('')}</ol>`;
     if (st === 'cvote') return `<p class="kicker">Vote ${p.qn} of ${p.qof}</p><h1 class="mega">${esc(p.q)}</h1>${clock()}<div id="sdlive">${acted(N)}</div>`;
     if (st === 'cres') return `<p class="kicker">${esc(p.q)}</p>${p.top.length ? `<div class="sdtop">${p.top.map(([id, n], i) => `<div class="t${i}" style="--i:${2 - i}"><span class="av huge">${avi(pl(id)?.av || '')}</span><b>${esc(nm(id))}</b><small>${n} vote${n > 1 ? 's' : ''}</small></div>`).join('')}</div><h1 class="mega sdlate">${esc(p.title)}: ${esc(nm(p.top[0][0]))}</h1>` : '<h1 class="mega">Nobody voted</h1>'}`;
@@ -359,6 +379,7 @@ export function createShowdown(ctx) {
   const tally = (o, v) => Object.values(o || {}).filter(x => x === v).length;
   const tipsHTML = () => `<div class="sdtips">${[0, 1, 2].map(i => { const n = tally(D().sec.tips, i); return `<span class="${n ? 'on' : ''}">${n ? `${n} say${n === 1 ? 's' : ''} open ${i + 1}` : '&nbsp;'}</span>`; }).join('')}</div>`;
   const crowdHTML = () => { const c = D().sec.crowd, g = tally(c, 'go'), y = tally(c, 'stay'); return `<div class="sdcrowd" style="--g:${g + y ? g / (g + y) : .5}"><b>Take it ${g}</b><i></i><b>${y} Don't</b></div>`; };
+  const bzRace = () => { const p = P(), end = D().step === 'result', ids = sides().sort((a, b) => (p.tot[b] || 0) - (p.tot[a] || 0)).slice(0, 6), top = Math.max(1, ...Object.values(p.tot)); return `<div class="bzrace">${ids.map(t => `<div style="--tc:${color(t)};--from:${end ? 0 : (p.was[t] || 0) / top};--to:${(p.tot[t] || 0) / top}"><b>${esc(label(t))}</b><span><i></i></span><strong>${fmt(p.tot[t] || 0)}${end ? '' : `<small>+${p.add[t] || 0}</small>`}</strong></div>`).join('')}</div>`; };
   const cutLive = () => sides().map(t => side(t, P().ready?.includes(t) ? 'rdy' : 'wait')).join('');
   const betLive = () => sides().slice(0, 24).map(t => side(t, P().ready?.includes(t) ? 'rdy' : 'wait')).join('');
   const pitHead = () => { const p = P(), n = p.alive.length - nT(); return now() - D().sec.t0 < 4000 ? 'Get ready to tap' : n > 0 ? `${n} more must fall` : 'We have our captains'; };
@@ -379,11 +400,11 @@ export function createShowdown(ctx) {
   }
   function render() {
     const d = D(); if (!d) return; const st = d.step;
-    const lab = { cintro: 'Start the vote', cvote: 'Close the vote', cres: 'Next', cnoms: 'Start', ccaps: 'Start the draft', cdone: 'Start the games', intro: 'Go', result: 'Continue' }[st];
+    const lab = { bintro: 'Go', cintro: 'Start the vote', cvote: 'Close the vote', cres: 'Next', cnoms: 'Start', ccaps: 'Start the draft', cdone: 'Start the games', intro: 'Go', result: 'Continue' }[st];
     if (st === 'cintro' && cfg().caps === 'hang') d.lab = 'Show the challenge';
-    ctx.app().innerHTML = ctx.shell(`<main class="sd k-${d.kind} s-${st}">${body()}<footer class="sdfoot">${lab && !(st === 'result' && P().beat != null && !busyDone()) ? `<button class="btn big" data-next id="sdnext">${st === 'cintro' && d.lab || lab}</button>` : ''}${st === 'result' || st === 'cdone' ? '' : `<button class="btn small ghost" id="sdskip">${ic('skip-forward')}${d.kind === 'caps' ? 'Skip, random teams' : 'Skip this twist'}</button>`}</footer></main>`);
+    ctx.app().innerHTML = ctx.shell(`<main class="sd k-${d.kind} s-${st}" ${d.kind === 'blitz' && P().m && st !== 'result' ? `style="--bz:${P().m.hue}"` : ''}>${body()}<footer class="sdfoot">${lab && !(st === 'result' && P().beat != null && !busyDone()) ? `<button class="btn big" data-next id="sdnext">${st === 'cintro' && d.lab || lab}</button>` : ''}${st === 'result' || st === 'cdone' ? '' : `<button class="btn small ghost" id="sdskip">${ic('skip-forward')}${d.kind === 'caps' ? 'Skip, random teams' : d.kind === 'blitz' ? 'Skip the warm up' : 'Skip this twist'}</button>`}</footer></main>`);
     $('#sdnext') && ($('#sdnext').onclick = next); $('#sdskip') && ($('#sdskip').onclick = skip);
     if (st === 'run' || st === 'hang') refresh();
   }
-  return { render, onMsg, pub, between, ceremony, wantsCeremony, onBoard, play, can, stop: () => { if (S().sd) stop(); show.stopRiser(); }, skip, cfg };
+  return { render, onMsg, pub, between, blitz, wantsBlitz, ceremony, wantsCeremony, onBoard, play, can, stop: () => { if (S().sd) stop(); show.stopRiser(); }, skip, cfg };
 }

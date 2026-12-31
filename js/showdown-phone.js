@@ -2,6 +2,7 @@
 import { $, $$, esc, fmt } from './shared.js';
 import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
+import { view as bzView, play as bzPlay } from './blitz.js';
 
 let reactAt = 0, mine = {}, armed = false, end = 0, endId = 0, raf = 0, grip = null, run = null;
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
@@ -26,7 +27,13 @@ export function vShowdown({ S, me, send, frame, app }) {
   const btns = list => `<div class="sdbtns">${list.map(([v, t, s = '', c = '']) => `<button class="sdbig ${c} ${mine.v === v ? 'on' : ''}" data-v="${v}"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
   const capWait = t => wait(`${esc(P(capId).name)} decides`, t);
   let b = '', c = 'center';
-  if (st === 'intro' || st === 'cintro') b = wait('Something is coming…', 'Eyes on the TV.');
+  if (k === 'blitz' && ['bgo', 'bq', 'bres'].includes(st)) {
+    const add = d.add?.[mySide];
+    app.innerHTML = frame(`<section class="pbody bzphone center" id="bzroot" style="--bz:${d.m.hue}"><h1 class="ptitle">${esc(st === 'bres' ? d.res.big : d.m.say)}</h1>${st === 'bq' ? `<div class="bzbar"><i style="animation-duration:${d.m.s}s;animation-delay:${-Math.max(0, d.m.s + .9 - (end - Date.now()) / 1000)}s"></i></div>${d.acted.includes(me.pid) ? '<p class="muted">Got it</p>' : bzView(d.m)}` : st === 'bres' ? `<div class="rpts">+${add || 0}</div>${tm ? `<p class="muted">for ${esc(lab(mySide))}</p>` : ''}` : '<p class="muted">Get ready</p>'}</section>`, 'sdphone');
+    if (st === 'bq' && !d.acted.includes(me.pid)) bzPlay($('#bzroot'), d.m, () => (end - Date.now()) / 1000 - .9, v => say('v', v), buzz); else if (st === 'bgo') buzz(30);
+    return;
+  }
+  if (st === 'intro' || st === 'cintro' || st === 'bintro') b = wait('Something is coming…', 'Eyes on the TV.');
   else if (st === 'cvote') { c = ''; b = `<p class="pq">${esc(d.q)}</p>${people(S.players.filter(p => p.id !== me.pid).map(p => p.id).sort((x, y) => P(x).name.localeCompare(P(y).name)))}`; }
   else if (st === 'cres') b = d.top?.[0]?.[0] === me.pid ? wait(`They chose you!`, esc(d.title)) : wait('Look at the TV', 'The room has spoken.');
   else if (st === 'cnoms') b = d.noms.includes(me.pid) ? wait('You\'re a contender', 'You\'ll be roped and dragged toward the pit. Tap as fast as you can to stay out of it.') : wait('Pick your favourites', 'You\'ll be able to pull the others in.');
