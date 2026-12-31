@@ -1,4072 +1,3250 @@
 [
  {
-  "text": "Hello! I will be your narrator tonight.",
-  "note": "[dramatic, low] ",
-  "group": "1night"
- },
- {
-  "text": "Narrator is on. I will explain each game before it starts.",
-  "note": "[dramatic, low] ",
-  "group": "1night"
- },
- {
   "text": "Welcome to game night! Everyone plays on their phone, and the scores add up on this screen. Before each round, I will explain how it works. Good luck!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Before anything starts, we need captains. Vote on your phone. Who deserves to lead?",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Who is the best looking person here?",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "We have our captains!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Captains, choose your teams.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "The teams are set. Let the games begin!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Quick Fire! Nine tiny games, a few seconds each. Look at the TV, then play on your phone.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Tap as fast as you can!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Tap the colour, not the word.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Do not touch your phone.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "How many are on the TV?",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Tap the odd one out.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Tap after exactly five seconds.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Pick the side fewer people pick.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "The Cut. Every captain must knock out one teammate.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "And the player going out is...",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Crowded Floor. Pick a floor. The most crowded one falls.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "The Clock Is Watching. Hold to run. Let go before the clock wakes up.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Share or Snatch. Share it, or snatch it all. Can you trust them?",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "The Briefcase. One player gets a bribe that keeps growing. Will they betray you?",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Last Nerve. Hold the button, and let go before the bomb blows. The last one to let go wins.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Three Vaults. One of them has an alarm. Can you tell who is lying?",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Secret Handshake. Pick someone in secret, and hope they pick you too.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "The Circle. Step in for points. But if too many step in, everyone inside loses.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "The circle holds!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Too many!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "One round left. Captains, how much do you dare to bet?",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Betrayal!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Loyal to the end!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "And the winner is...",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "One minute to midnight! Gather round for the countdown.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Happy New Year, everyone!",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Trivia Ladder. Four answers appear on the TV and on your phone. Tap the right one. You get more points for answering faster, and harder questions are worth more.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Higher or Lower. Two things appear. Pick the one that is bigger, or smaller if the question says so. Faster correct answers score more.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Ballpark. Type your best number guess. Nobody needs to be exact: the closest guess gets the most points, the next closest gets a bit less, and so on.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Pin Drop. Read the clue, then drop a pin on the map on your phone. Pinch to zoom in and drag to move around. The closer your pin, the more points you get.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Emoji Decode. The emojis spell out something. Work out what it is and type your answer. Faster correct answers score more.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Gibberish. The words look like nonsense, but say them out loud, fast, and they sound like a real phrase. Type the real phrase as soon as you hear it.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Letter Lock. Guess the secret five letter word in six tries. Green means the right letter in the right spot, yellow means the letter is in the word but somewhere else, and gray means it is not in the word at all.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Four by Four. Sixteen words hide four groups of four. Pick four words that belong together and submit. You can make four mistakes before you are out.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Letter Wheel. Make as many words as you can from the letters. Every word needs at least four letters and must use the middle letter. Using all seven letters earns a big bonus.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Stack Up. Tap to drop the sliding block on the tower. Anything hanging over the edge is cut off. Your best tower counts.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Dash and Duck. Swipe up to jump over crates. Swipe down to duck under bats. Your longest run counts.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Tile Tap. Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Flap Through. Tap to fly up and slip through the gaps. Your best run counts.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Lane Dodge. Tap left or right to change lanes. Dodge the rocks and grab the coins. Your best run counts.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Goal Guard. Your goal is your part of the ring on the TV. Drag on the pad to move your paddle and keep the ball out. Tap Dash to jump across fast. You have three lives. The last one with lives left wins.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Bumper Blast. Put your right thumb anywhere on the pad and drag to drive your bumper car. Tap Boost with your other thumb to ram. Push everyone off the island. Five rounds.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Grand Prix. Put your right thumb anywhere on the pad and drag to drive. Tap Boost with your other thumb for a burst of speed. The grass slows you down. Four laps. First to finish wins.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Pull the Rope. Tug of war. Tap Pull on your phone as fast as you can to drag the rope over to your side. Best of three.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Table Tennis. Table tennis, one on one. Drag left or right to move your paddle, and tap Smash to hit harder. First to five points wins the match, the winner stays on, and the next player steps up.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Theme Trail. Every letter in the grid belongs to one theme word. Trace touching letters on your phone to spell them, up, down, sideways or corner to corner. One longer word names the theme and stretches across the grid.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Mini Crossword. A small crossword. Tap a square and type with the letter keys. Tap the same square again to switch between across and down. Solve it fast for the most points.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Sudoku. Fill every empty square so each number appears once in every row, every column and every box. Tap a square, then tap a number. A wrong number counts as a slip. Finish fast with few slips for the most points.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Spelling Bee. Listen to the word, then spell it on your phone. Tap Definition or Sentence for a hint, but each hint costs a few points. Wrong? Keep trying until time runs out. The words get harder each time.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Who's That?. Clues about the people in this room appear on the screen. Guess who each one is about, or spot the lie in two truths and a lie. If it is about you, keep a straight face: you score for everyone you fool.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Guess the Song. A short clip of a song plays, then a longer one, then longer again. Type the song title as soon as you know it. The earlier you get it, the more points you score. Arabic spelling counts too.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Clue Climb. Clues appear one at a time. Guess what it is as early as you can. You can guess as often as you like, and the fewer clues you need, the more points you get.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Street Scout. You are dropped somewhere in the world. Look around and walk along the street on your phone, then tap Guess and drop a pin where you think you are. The closer your pin, the more points, so try for the street, not just the city. The closest three get a bonus.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Culture Trail. Hints about a country appear one by one. Drop a pin on that country as early as you can. Early, accurate pins score the most.",
-  "note": "[dramatic, low] ",
   "group": "1night"
  },
  {
   "text": "Welcome to Mafia. Each of you gets a secret role on your phone. At night the Mafia picks someone to take out, and during the day everyone talks and votes on who they think the Mafia is. The town wins by finding all the Mafia. The Mafia wins by outnumbering the town.",
-  "note": "[dramatic, low] ",
   "group": "2party"
  },
  {
   "text": "Welcome to Midnight Conquest. Each side starts with territories on the map. On your turn, place your new armies, attack neighbouring territories to take them over, then move your armies to strengthen your borders. Holding a whole realm earns bonus armies every turn, and taking a territory earns a card you can trade in for more. When the rounds run out, the side with the most stars wins.",
-  "note": "[dramatic, low] ",
   "group": "2party"
  },
  {
   "text": "Port Ashford. A city of rain, neon, and secrets. Somewhere in this room, the Syndicate is already at work. Look at your phone, and trust no one.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Everybody knows their part. Collars up, hats down. The first night begins.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The rain picks up. The neon signs buzz and flicker out. Eyes on your own phone, and not a sound.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Midnight in Port Ashford. A car with no headlights rolls slowly down the street. Make your moves.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Another night. Somewhere a saxophone plays a sad tune, and the Syndicate meets in the back room.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Morning. The paper boy is shouting the headline before the sun is up. They found a body in the alley behind the jazz club, and a single ace of spades on the ground.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Dawn breaks over the docks. A coat, a hat, and a pair of shoes were found at the end of pier nine. Their owner was not.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The milkman found the door wide open and the radio still playing. The Syndicate has struck again.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Morning in Port Ashford. A black car was seen leaving the hotel at three in the morning. One room is now very, very quiet.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The city wakes up to sirens. A red rose was left on a doorstep, the Syndicate's calling card.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The sun comes up, and every chair at the diner is full. The Syndicate came calling last night, but a surgeon worked until dawn and saved a life.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Gunshots in the night, and yet everyone is here. A steady pair of hands patched someone up just in time.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "A quiet night in Port Ashford, which is exactly what makes the Inspector nervous.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The rain washed the streets clean. Nobody was hurt. For now.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Pull up a chair. Somebody at this table is lying through their teeth. You have a few minutes to find out who.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The city wants answers. Ask hard questions, watch for shaking hands, and follow the money.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Time is up. Vote on your phones. Who rides the midnight train out of town?",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The verdict is in. The city has chosen.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Hands are raised, and the case is closed.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The room is split. Nobody leaves town tonight.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "They were with the Syndicate.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "They were innocent. The real gangsters are still among you.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Before they go, one last word. Make it count.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The last of the Syndicate is behind bars. For the first time in years, the sun shines on Port Ashford. The citizens win!",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The Syndicate owns every street, every club, and every vote in Port Ashford. The gangsters win!",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Welcome to Thornwick, a village at the edge of a very old forest. When the moon is full, some neighbours are not quite human. Look at your phone, and keep your secret.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The moon is rising. Bolt your doors. The first night begins.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The full moon rises over Thornwick. Somewhere in the trees, something howls. Keep your eyes on your own phone.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The candles go out one by one. The forest is listening. Make your choice in silence.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Night again. The dogs will not stop barking, and the Pack is hungry.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The rooster crows, and the village gathers at the well. There are claw marks on a cottage door, and one bed is empty.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Morning mist hangs over the fields. Wolf tracks lead from the forest to the village square, and back again.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The bell ringer sounds the alarm at dawn. A lantern lies broken in the lane, still warm.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Sunrise. The sheep are restless and the chickens are silent. Thornwick has lost one of its own.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The village wakes to torn curtains and muddy paw prints across a kitchen floor. The Pack was here.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The sun rises, and everyone is here. Something prowled the lanes last night, but a healer's herbs were stronger.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "A howl, a scream, and then silence. Yet every villager is here this morning. The Healer was watching.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "A peaceful night. Even the wolves were sleeping.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Only the wind moved through Thornwick last night. Everyone is safe.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Gather in the square. One of these friendly faces grows fur at night. Who is it?",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Talk it over by the fire. Who was out late? Who smells of the forest?",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The sun is setting. Vote on your phones. Who will be sent away from Thornwick?",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The village has decided.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The torches are lit, and the choice is made.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The village cannot agree. Everyone goes home, and bolts the door.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "They were a werewolf.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "They were only a villager. The wolves are still among you.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "They may say a few last words before they go.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The last wolf is gone, and the forest is quiet at last. Thornwick sleeps soundly. The villagers win!",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The howling never stops now. Thornwick belongs to the Pack. The werewolves win!",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Welcome to the Oasis of Zahra, where the bazaar never sleeps and every lamp hides a story. Tonight, a band of thieves walks among the merchants. Look at your phone, and guard your secret.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The call of the night owl echoes over the dunes. The first night begins.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The lanterns of the bazaar go dark, and the desert wind sweeps through the empty market. Eyes on your own phone.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "A crescent moon hangs over the palm trees. Somewhere, a secret door opens in the rock. Make your choice in silence.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Night falls on the oasis. The camels kneel, the fires burn low, and the thieves gather.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The call to morning wakes the oasis. A merchant's tent stands empty, the carpets thrown aside, and a curved dagger left in the sand.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Dawn over the dunes. Footprints lead from the well into the desert, and the wind is already covering them.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The bazaar opens, but one stall stays shut. Only a broken lantern and a trail of spilled spices remain.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Sunrise in Zahra. A camel wandered back to town alone, its saddle empty.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The town crier rings his bell at first light. The thieves struck in the night, and a seat by the fountain is empty.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Morning comes, and every merchant opens their stall. The thieves crept in last night, but the Healer's remedies saved a life.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "A cry rang out in the night, yet no one is missing. A wise healer was awake and ready.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "A calm night. Only the stars moved over the oasis.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The desert was silent, and the thieves stayed in their cave. Everyone is safe.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Gather by the fountain. Somewhere in this bazaar, a thief is smiling and pouring the tea. Find them.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Speak, merchants. Who was seen near the old well? Whose purse grew heavier overnight?",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The sun sets over the dunes. Vote on your phones. Who will be sent into the desert?",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The elders have spoken.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The oasis has made its choice.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The council cannot agree. The tea goes cold, and nobody leaves.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "They were one of the thieves.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "They were an honest merchant. The thieves are still among you.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "They may speak their final words before the caravan leaves.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The last thief is caught, and the treasure is returned. Music fills the bazaar of Zahra once more. The merchants win!",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The thieves now rule the oasis, and every lamp belongs to them. The thieves win!",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Welcome to the masquerade at Ravencourt Manor. Behind the masks and the music, some guests are not what they seem. Look at your phone, and do not let your mask slip.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The grandfather clock strikes twelve. The candles dim. The first night begins.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The orchestra stops mid song. One by one, the candles go out across the ballroom. Eyes on your own phone.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "A cold draft moves through the long hallway, and the portraits seem to watch you. Make your choice in silence.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Midnight at Ravencourt. Somewhere upstairs, a door creaks open by itself.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Morning light comes through the stained glass. In the library, a chair sits empty, and a white mask lies cracked on the floor.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The guests gather for breakfast. One place setting is untouched, and the candle beside it was snuffed out in the night.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Dawn at Ravencourt. A music box is playing alone in the ballroom, and its owner is nowhere to be found.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The butler rings the morning bell. The east wing is silent, and a velvet glove lies on the stairs.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The fog lifts from the gardens. Footsteps lead into the maze, and none come out.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Morning, and every guest is accounted for. A phantom visited a bedroom last night, but the Physician arrived in time.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "A scream in the night, a slammed door, and yet all the guests are here. Someone was saved.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "A strangely quiet night. Even the ghosts kept to themselves.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Only the clock moved last night. Every guest is safe.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Gather in the drawing room. Behind one of these masks hides a phantom. Who is it?",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Talk, dear guests. Who left the ballroom early? Whose candle was still burning at three?",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The clock strikes six. Vote on your phones. Who will be shown the door?",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The guests have decided.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The masks turn, and the choice is made.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The guests are divided. The ball goes on, for now.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Behind the mask, a phantom.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "Behind the mask, an innocent guest. The phantoms remain.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "One final word before the doors close behind them.",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The last phantom fades with the dawn. The curtains open, and the music plays again. The guests win!",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
   "text": "The candles will never be lit again. Ravencourt belongs to the Phantoms. The phantoms win!",
-  "note": "[dramatic, low] ",
   "group": "3mafia"
  },
  {
-  "text": "Your goal is to win the night. Knock out every other side, finish your secret mission, or hold the most stars when the last round ends.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Your goal is to win the night. Knock out every other side, or hold the most stars when the last round ends.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "You will get a secret mission on your phone. Keep it hidden. Finish it on your turn and you win at once.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Every territory you hold is one star. Holding a whole region adds bonus stars.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The map is split into territories. Each colour on it is one side.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Every turn starts with new armies. Tap your own land to place them.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Then attack a territory next to yours. You roll up to three dice, and they roll up to two.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The highest dice face off. The higher one wins, and a tie goes to the defender.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Say you roll six, four and two, and they roll five and five. Your six beats their five, so they lose one army. Your four loses to their five, so you lose one.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Roll throws the dice once, so you can stop and think. Blitz keeps rolling for you until you take the land, or you are down to one army.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Knock out every defender and the land is yours. Choose how many armies march in.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "When you are done attacking, make one move between your own lands, then end your turn.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Take a territory on your turn to earn a card. Trade three cards for extra armies.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Hold every territory in a region to get its bonus armies every turn. The list on the map shows each bonus.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "That is everything. Grow your side, guard your secret, and good luck, everyone!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "That is everything. Grow your side, collect stars, and good luck, everyone!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Defenders, tap your phone to roll your dice!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tap your own territories on your phone to place them, then press Done placing.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Now attack! Tap one of your territories with two or more armies, then an enemy territory next to it. Roll throws the dice once. Blitz keeps rolling. When you are finished, press Done attacking.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Choose how many armies march in, then press Move.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Last step. You can move armies between your own connected territories to strengthen a border, or just press End turn.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Fifteen seconds left.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Everyone, place your starting armies on your phone. Tap your own territories, then press Done.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "You have five cards, so trade three of them first.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The hero rides into battle!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Here are all the secret missions. Each side gets one of them, in secret. Look at your phone, and do not show anyone. Finish your mission on your turn and you win at once.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "I will explain each step of every turn out loud.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Step 1. The goal. Win the night one of three ways: knock out every other side, finish your secret mission (if missions are on), or hold the most stars when the last round ends. Stars: 1 per territory plus the bonus of each whole region. Knocked out? You join the side that beat you. Step 2. Place armies. Each turn you get new armies: 1 for every 3 territories you hold (at least 3), plus a bonus for every whole region you own. Tap your own land to drop them, then press Done. Step 3. Attack a neighbour. Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Example: you roll 6, 4, 2 and they roll 5, 5. Your 6 beats their 5 (they lose 1), your 4 loses to their 5 (you lose 1), and your 2 is not used. Roll throws once. Blitz keeps rolling until you take the land or have 1 army left. Step 4. Move in, regroup, earn cards. Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn. Take at least one territory on your turn to earn a card, and trade 3 cards for bonus armies.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "All armies placed. Let the conquest begin!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Time is up.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Istanbul falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Istanbul, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Ankara falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Ankara, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Gaziantep falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Gaziantep, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Cyprus falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Cyprus, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Aleppo falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Aleppo, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Damascus falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Damascus, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Lebanon falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Lebanon, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Palestine falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Palestine, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Jordan falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Jordan, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mosul falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mosul, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Baghdad falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Baghdad, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Basra falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Basra, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Kuwait falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Kuwait, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Jeddah falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Jeddah, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Riyadh falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Riyadh, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Abha falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Abha, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sanaa falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sanaa, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Aden falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Aden, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Dammam falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Dammam, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Qatar & Bahrain falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Qatar & Bahrain, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "UAE falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "UAE, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Oman falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Oman, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Cairo falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Cairo, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sinai falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sinai, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Aswan falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Aswan, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tripoli falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tripoli, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Benghazi falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Benghazi, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Khartoum falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Khartoum, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tehran falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tehran, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mashhad falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mashhad, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Isfahan falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Isfahan, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Ahvaz falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Ahvaz, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Shiraz falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Shiraz, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Bandar Abbas falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Bandar Abbas, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Turkey & Cyprus conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The Levant conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Iraq & Kuwait conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Saudi & Yemen conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Gulf States conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "North Africa conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Iran conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Rabat falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Rabat, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western Sahara falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western Sahara, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Nouakchott falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Nouakchott, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Algiers falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Algiers, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tamanrasset falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tamanrasset, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tunis falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tunis, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sabha falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sabha, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "El Fasher falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "El Fasher, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Djibouti falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Djibouti, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Hargeisa falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Hargeisa, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Bosaso falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Bosaso, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mogadishu falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mogadishu, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Amman falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Amman, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tabuk falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Tabuk, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Muscat falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Muscat, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Salalah falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Salalah, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mukalla falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mukalla, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The Maghreb conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Libya conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The Nile conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The Horn conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Saudi Arabia conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Gulf & Oman conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Yemen conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Ireland falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Ireland, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Scotland falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Scotland, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "York falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "York, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "London falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "London, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Iceland falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Iceland, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Norway falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Norway, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sweden falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sweden, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Finland falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Finland, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Denmark falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Denmark, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Paris falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Paris, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Lyon falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Lyon, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Bordeaux falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Bordeaux, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Low Countries falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Low Countries, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Lisbon falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Lisbon, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Madrid falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Madrid, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Seville falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Seville, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Barcelona falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Barcelona, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Berlin falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Berlin, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Munich falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Munich, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Warsaw falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Warsaw, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Prague falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Prague, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Budapest falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Budapest, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Milan falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Milan, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Rome falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Rome, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The Alps falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The Alps, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Belgrade falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Belgrade, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Athens falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Athens, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sofia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sofia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Bucharest falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Bucharest, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Anatolia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Anatolia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Lviv falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Lviv, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Kyiv falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Kyiv, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Minsk falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Minsk, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The Baltics falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The Baltics, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Moscow falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Moscow, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The British Isles conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The North conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "France & Benelux conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Iberia conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Central Europe conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Italy & the Alps conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The Balkans & Anatolia conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "The East conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Alaska falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Alaska, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western Canada falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western Canada, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Eastern Canada falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Eastern Canada, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Greenland falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Greenland, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western US falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western US, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Eastern US falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Eastern US, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mexico & Caribbean falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mexico & Caribbean, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Colombia & Venezuela falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Colombia & Venezuela, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Brazil falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Brazil, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Peru & Bolivia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Peru & Bolivia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Argentina & Chile falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Argentina & Chile, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Britain & Ireland falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Britain & Ireland, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Scandinavia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Scandinavia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western Europe falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western Europe, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Central Europe falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Central Europe, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Southern Europe falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Southern Europe, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Eastern Europe falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Eastern Europe, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "North Africa falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "North Africa, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Egypt & Sudan falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Egypt & Sudan, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "West Africa falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "West Africa, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Central Africa falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Central Africa, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "East Africa falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "East Africa, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Southern Africa falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Southern Africa, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Turkey & Levant falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Turkey & Levant, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Arabia & Iraq falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Arabia & Iraq, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Iran & Afghanistan falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Iran & Afghanistan, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Central Asia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Central Asia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "India falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "India, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "China falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "China, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mongolia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Mongolia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Siberia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Siberia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Far East falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Far East, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Japan & Korea falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Japan & Korea, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Southeast Asia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Southeast Asia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Indonesia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Indonesia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western Australia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Western Australia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Eastern Australia falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Eastern Australia, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "New Zealand falls!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "New Zealand, a capital city, has fallen!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "North America conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "South America conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Europe conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Africa conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Middle East conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Asia conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Oceania conquered!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Fireworks, it's your turn.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Fireworks is knocked out!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Fireworks wins Midnight Conquest!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Confetti, it's your turn.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Confetti is knocked out!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Confetti wins Midnight Conquest!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sparklers, it's your turn.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sparklers is knocked out!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sparklers wins Midnight Conquest!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Glitter, it's your turn.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Glitter is knocked out!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Glitter wins Midnight Conquest!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Party Hats, it's your turn.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Party Hats is knocked out!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Party Hats wins Midnight Conquest!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Noisemakers, it's your turn.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Noisemakers is knocked out!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Noisemakers wins Midnight Conquest!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Next up. It's your turn.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A side is knocked out!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "We have a winner! Well played, everyone.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A secret mission is complete!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Allies to the end!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "They win together!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A spy slips behind enemy lines.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Charge!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "For glory!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Hold nothing back!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Forward, together!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Victory or nothing!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Here we come!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Sound the drums!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "No retreat!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A truce has been broken!",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A truce is agreed. No attacks between them for two rounds.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A sandstorm sweeps Saudi & Yemen. Attacks into it roll one die fewer.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A sandstorm sweeps North Africa. Attacks into it roll one die fewer.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Snow blocks the passes in Turkey & Cyprus. Its defenders roll an extra die.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Snow blocks the passes in Iran. Its defenders roll an extra die.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Storm at sea. No attacks along the sea routes this round.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Good harvest. Every side gets 2 extra armies on its turn this round.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Battle fever. Attackers win ties this round.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A sandstorm sweeps Saudi Arabia. Attacks into it roll one die fewer.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A sandstorm sweeps Libya. Attacks into it roll one die fewer.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Snow blocks the passes in The Maghreb. Its defenders roll an extra die.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Snow blocks the passes in The Levant. Its defenders roll an extra die.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A sandstorm sweeps Iberia. Attacks into it roll one die fewer.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A sandstorm sweeps The Balkans & Anatolia. Attacks into it roll one die fewer.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Snow blocks the passes in The North. Its defenders roll an extra die.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Snow blocks the passes in The East. Its defenders roll an extra die.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A sandstorm sweeps Africa. Attacks into it roll one die fewer.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "A sandstorm sweeps Middle East. Attacks into it roll one die fewer.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Snow blocks the passes in North America. Its defenders roll an extra die.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
-  "text": "Snow blocks the passes in Europe. Its defenders roll an extra die.",
-  "note": "[dramatic, low] ",
-  "group": "4conquest"
- },
- {
   "text": "Castle.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A large, strong building with thick walls and towers, where kings and queens once lived.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The children built a sand castle at the beach.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Rabbit.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A small furry animal with long ears that hops.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A rabbit ran across the garden.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Pencil.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A thin wooden tool for writing or drawing, with grey lead inside.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Can I borrow a pencil for the quiz?",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Island.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A piece of land with water all around it.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We took a boat to a small island.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Friend.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Someone you know well and like spending time with.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "My best friend is coming to dinner.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Laugh.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "To make happy sounds when something is funny.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "His jokes always make me laugh.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Bridge.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Something built over a river or road so people can cross it.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We walked across the old stone bridge.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Guitar.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A musical instrument with strings that you strum or pluck.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "She played the guitar by the fire.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Honey.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A sweet, sticky food that bees make.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "I like honey in my tea.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Thunder.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The loud rumbling sound that comes after lightning.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The thunder woke up the whole house.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Orange.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A round citrus fruit, or the colour between red and yellow.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "She squeezed an orange for fresh juice.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Juice.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The liquid that comes out of fruit when you squeeze it.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Would you like a glass of apple juice?",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "School.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A place where children go to learn.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The new school opens in September.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Circle.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A perfectly round shape.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Everyone sat in a circle on the floor.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Planet.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A large round body, like Earth or Mars, that moves around a star.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Jupiter is the biggest planet.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Winter.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The coldest season of the year.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "It snows a lot here in winter.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Calendar.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A chart that shows the days, weeks and months of a year.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Mark the party on the calendar.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Library.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A building full of books that people can borrow.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "I return my books to the library on Fridays.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "February.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The second month of the year.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "My birthday is in February.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Wednesday.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The day of the week between Tuesday and Thursday.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We play football every Wednesday.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Receive.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "To get something that someone gives or sends you.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Did you receive my message?",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Beautiful.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Very pleasing to look at.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "What a beautiful sunset!",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Tomorrow.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The day after today.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "See you tomorrow morning.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Believe.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "To think that something is true.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "I believe we can win this game.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Restaurant.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A place where you pay to sit and eat a meal.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We booked a table at a new restaurant.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Chocolate.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A sweet brown food made from roasted cocoa beans.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "She baked a chocolate cake.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Science.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The study of the natural world through watching and testing.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Science is her favourite subject.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Separate.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "To move things apart, or kept apart from each other.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Please separate the paper from the plastic.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Knowledge.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Facts and understanding that you have learned.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "His knowledge of history is amazing.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Address.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The details of where a person lives or where a letter goes.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Write your address on the envelope.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Surprise.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Something you did not expect to happen.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We threw him a surprise party.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Favourite.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The one you like best.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Blue is my favourite colour.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Rhythm.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A strong, repeated pattern of beats in music or movement.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Clap along to the rhythm.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Embarrass.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "To make someone feel shy, awkward or ashamed.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Please don't embarrass me in front of my friends.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Necessary.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Needed, so that you cannot do without it.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Is it necessary to bring a coat?",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Occasionally.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Sometimes, but not often.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We occasionally eat out on Sundays.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Accommodate.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "To make room for someone or give them what they need.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The hall can accommodate two hundred guests.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Silhouette.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The dark outline of something against a bright background.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We saw the silhouette of a camel against the sunset.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Mischievous.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Playful in a way that causes small trouble.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The mischievous puppy hid my shoe.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Questionnaire.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A set of written questions that many people answer.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Please fill in this short questionnaire.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Fahrenheit.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A temperature scale where water freezes at thirty two degrees.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "It was ninety degrees Fahrenheit today.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Pharaoh.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A king of ancient Egypt.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The pharaoh was buried with gold.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Maintenance.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The work of keeping something in good condition.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The lift is closed for maintenance.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Millennium.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A period of one thousand years.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "People celebrated the new millennium in the year two thousand.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Conscience.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The inner sense of what is right and wrong.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "My conscience told me to tell the truth.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Definitely.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Without any doubt.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We will definitely be there on time.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Camouflage.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Colours or patterns that help something hide in its surroundings.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The lizard's camouflage made it hard to spot.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Guarantee.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A firm promise that something will happen or work.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "I can't guarantee it will be sunny.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Onomatopoeia.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A word that sounds like the noise it describes, like buzz or splash.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Boom is a fun example of onomatopoeia.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Connoisseur.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "An expert who can judge fine things, like food or art.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "My uncle is a coffee connoisseur.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Chrysanthemum.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A garden flower with many layers of petals, often yellow or white.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "She planted a chrysanthemum by the door.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Pneumonia.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A serious illness that affects the lungs.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "He stayed in bed with pneumonia.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Handkerchief.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A small square of cloth for wiping your nose or eyes.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Grandpa always carries a handkerchief.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Mnemonic.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A pattern or rhyme that helps you remember something.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We used a mnemonic to remember the planets.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Colonel.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A senior officer in an army, pronounced like kernel.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The colonel gave the order to march.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Rendezvous.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "An arranged meeting at a set time and place.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Our rendezvous is at the café at noon.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Kaleidoscope.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A tube with mirrors and coloured glass that makes changing patterns.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The kaleidoscope showed a hundred colours.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Idiosyncrasy.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "An unusual habit or way of behaving that belongs to one person.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Humming while cooking is my idiosyncrasy.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Bourgeois.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Belonging to the comfortable, well-off middle class.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The film pokes fun at bourgeois manners.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Sacrilegious.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Treating something holy or respected with no respect at all.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Putting ketchup on that dish felt sacrilegious.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Entrepreneur.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A person who starts their own business.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The young entrepreneur opened three shops.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Conscientious.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Careful to do your work well and do the right thing.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "She is a conscientious student who never misses homework.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Bureaucracy.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A system with many rules, forms and offices.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Getting a visa means a lot of bureaucracy.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Miscellaneous.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Made up of many different kinds of things.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The drawer is full of miscellaneous cables.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Garden.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A piece of land where flowers or vegetables are grown.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Grandma grows mint in her garden.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Monkey.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A clever, playful animal that climbs trees and has a long tail.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The monkey grabbed a banana.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Yellow.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The colour of lemons and sunflowers.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "She wore a bright yellow scarf.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Candle.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A stick of wax with a string in the middle that you light.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We lit a candle on the cake.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Pocket.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A small bag sewn into your clothes for keeping things.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "He kept the keys in his pocket.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Basket.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A container woven from thin strips, often with a handle.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We packed the picnic basket.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Jacket.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A short coat you wear over your clothes.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Take a jacket, it is cold outside.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Puzzle.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A game or problem you have to think hard to solve.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The whole family worked on the puzzle.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Hockey.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A game played on ice with sticks and a puck.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "We watched hockey on Saturday night.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Squirrel.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A small furry animal with a bushy tail that collects nuts.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A squirrel ran up the maple tree.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Government.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The group of people who run a country.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The government built a new hospital.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Neighbour.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A person who lives next door or nearby.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Our neighbour brought us a plate of cookies.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Vacuum.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A machine that sucks up dust and dirt from the floor.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Please vacuum the living room before the guests come.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Weird.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Strange and unusual.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "That was a weird dream.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Excellent.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Extremely good.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "You did an excellent job on the test.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Difference.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The way two things are not the same.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Can you spot the difference between the pictures?",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Exhausted.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Very, very tired.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "After the long trip we were exhausted.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Privilege.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A special right or advantage that only some people have.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "It is a privilege to meet you.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Committee.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A small group of people chosen to plan or decide something.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The party committee picked the music.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Parliament.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The group of elected people who make a country's laws.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Parliament meets in Ottawa.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Mysterious.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Hard to explain or understand; full of secrets.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A mysterious letter arrived with no name.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Cemetery.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A place where people are buried.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The old cemetery is on top of the hill.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Recommend.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "To say that something is good and someone should try it.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "I recommend the knafeh at that bakery.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Occurrence.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Something that happens.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Snow in April is a common occurrence here.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Liaison.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A person who helps two groups talk and work together.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "She acts as the liaison between the school and parents.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Mayonnaise.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A thick, creamy white sauce made from egg yolks and oil.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Pass the mayonnaise for the sandwiches.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Pharmaceutical.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "To do with medicines and drugs made to treat illness.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "He works for a pharmaceutical company.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Worcestershire.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A dark, tangy English sauce, also an English county.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Add a splash of Worcestershire sauce.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Dachshund.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A small dog with a long body and very short legs.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The dachshund waddled across the room.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Fluorescent.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Very bright, glowing colours, or a kind of tube light.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The runners wore fluorescent vests.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Acquiesce.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "To agree to something quietly, without arguing.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "In the end, Dad had to acquiesce to the kids.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "Chauffeur.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "A person whose job is to drive someone else around.",
-  "note": "",
   "group": "5spell"
  },
  {
   "text": "The chauffeur opened the car door.",
-  "note": "",
   "group": "5spell"
+ },
+ {
+  "text": "Your goal is to win the night. Knock out every other side, finish your secret mission, or hold the most stars when the last round ends.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Your goal is to win the night. Knock out every other side, or hold the most stars when the last round ends.",
+  "group": "4conquest"
+ },
+ {
+  "text": "You will get a secret mission on your phone. Keep it hidden. Finish it on your turn and you win at once.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Every territory you hold is one star. Holding a whole region adds bonus stars.",
+  "group": "4conquest"
+ },
+ {
+  "text": "The map is split into territories. Each colour on it is one side.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Every turn starts with new armies. Tap your own land to place them.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Then attack a territory next to yours. You roll up to three dice, and they roll up to two.",
+  "group": "4conquest"
+ },
+ {
+  "text": "The highest dice face off. The higher one wins, and a tie goes to the defender.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Say you roll six, four and two, and they roll five and five. Your six beats their five, so they lose one army. Your four loses to their five, so you lose one.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Roll throws the dice once, so you can stop and think. Blitz keeps rolling for you until you take the land, or you are down to one army.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Knock out every defender and the land is yours. Choose how many armies march in.",
+  "group": "4conquest"
+ },
+ {
+  "text": "When you are done attacking, make one move between your own lands, then end your turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Take a territory on your turn to earn a card. Trade three cards for extra armies.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Hold every territory in a region to get its bonus armies every turn. The list on the map shows each bonus.",
+  "group": "4conquest"
+ },
+ {
+  "text": "That is everything. Grow your side, guard your secret, and good luck, everyone!",
+  "group": "4conquest"
+ },
+ {
+  "text": "That is everything. Grow your side, collect stars, and good luck, everyone!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Defenders, tap your phone to roll your dice!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tap your own territories on your phone to place them, then press Done placing.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Now attack! Tap one of your territories with two or more armies, then an enemy territory next to it. Roll throws the dice once. Blitz keeps rolling. When you are finished, press Done attacking.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Choose how many armies march in, then press Move.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Last step. You can move armies between your own connected territories to strengthen a border, or just press End turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Fifteen seconds left.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Everyone, place your starting armies on your phone. Tap your own territories, then press Done.",
+  "group": "4conquest"
+ },
+ {
+  "text": "You have five cards, so trade three of them first.",
+  "group": "4conquest"
+ },
+ {
+  "text": "The hero rides into battle!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Here are all the secret missions. Each side gets one of them, in secret. Look at your phone, and do not show anyone. Finish your mission on your turn and you win at once.",
+  "group": "4conquest"
+ },
+ {
+  "text": "I will explain each step of every turn out loud.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Step 1. The goal. Win the night one of three ways: knock out every other side, finish your secret mission (if missions are on), or hold the most stars when the last round ends. Stars: 1 per territory plus the bonus of each whole region. Knocked out? You join the side that beat you. Step 2. Place armies. Each turn you get new armies: 1 for every 3 territories you hold (at least 3), plus a bonus for every whole region you own. Tap your own land to drop them, then press Done. Step 3. Attack a neighbour. Tap one of your territories with 2 or more armies, then an enemy territory touching it (dotted lines are sea routes). You roll up to 3 dice, they roll up to 2. Highest dice face off: higher wins, a tie goes to the defender. Each loss removes 1 army. Example: you roll 6, 4, 2 and they roll 5, 5. Your 6 beats their 5 (they lose 1), your 4 loses to their 5 (you lose 1), and your 2 is not used. Roll throws once. Blitz keeps rolling until you take the land or have 1 army left. Step 4. Move in, regroup, earn cards. Wipe out the defenders and the territory is yours: choose how many armies march in. When you are done attacking, make one move between your own connected territories, then end your turn. Take at least one territory on your turn to earn a card, and trade 3 cards for bonus armies.",
+  "group": "4conquest"
+ },
+ {
+  "text": "All armies placed. Let the conquest begin!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Time is up.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Istanbul falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Istanbul, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Ankara falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Ankara, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Gaziantep falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Gaziantep, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Cyprus falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Cyprus, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Aleppo falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Aleppo, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Damascus falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Damascus, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Lebanon falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Lebanon, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Palestine falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Palestine, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Jordan falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Jordan, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mosul falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mosul, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Baghdad falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Baghdad, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Basra falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Basra, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Kuwait falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Kuwait, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Jeddah falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Jeddah, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Riyadh falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Riyadh, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Abha falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Abha, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sanaa falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sanaa, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Aden falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Aden, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Dammam falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Dammam, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Qatar & Bahrain falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Qatar & Bahrain, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "UAE falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "UAE, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Oman falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Oman, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Cairo falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Cairo, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sinai falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sinai, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Aswan falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Aswan, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tripoli falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tripoli, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Benghazi falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Benghazi, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Khartoum falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Khartoum, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tehran falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tehran, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mashhad falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mashhad, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Isfahan falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Isfahan, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Ahvaz falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Ahvaz, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Shiraz falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Shiraz, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Bandar Abbas falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Bandar Abbas, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Turkey & Cyprus conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The Levant conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Iraq & Kuwait conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Saudi & Yemen conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Gulf States conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "North Africa conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Iran conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Rabat falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Rabat, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western Sahara falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western Sahara, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Nouakchott falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Nouakchott, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Algiers falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Algiers, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tamanrasset falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tamanrasset, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tunis falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tunis, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sabha falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sabha, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "El Fasher falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "El Fasher, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Djibouti falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Djibouti, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Hargeisa falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Hargeisa, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Bosaso falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Bosaso, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mogadishu falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mogadishu, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Amman falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Amman, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tabuk falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Tabuk, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Muscat falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Muscat, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Salalah falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Salalah, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mukalla falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mukalla, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The Maghreb conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Libya conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The Nile conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The Horn conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Saudi Arabia conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Gulf & Oman conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Yemen conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Ireland falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Ireland, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Scotland falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Scotland, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "York falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "York, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "London falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "London, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Iceland falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Iceland, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Norway falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Norway, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sweden falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sweden, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Finland falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Finland, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Denmark falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Denmark, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Paris falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Paris, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Lyon falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Lyon, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Bordeaux falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Bordeaux, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Low Countries falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Low Countries, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Lisbon falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Lisbon, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Madrid falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Madrid, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Seville falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Seville, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Barcelona falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Barcelona, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Berlin falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Berlin, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Munich falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Munich, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Warsaw falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Warsaw, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Prague falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Prague, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Budapest falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Budapest, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Milan falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Milan, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Rome falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Rome, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The Alps falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The Alps, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Belgrade falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Belgrade, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Athens falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Athens, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sofia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sofia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Bucharest falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Bucharest, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Anatolia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Anatolia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Lviv falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Lviv, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Kyiv falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Kyiv, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Minsk falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Minsk, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The Baltics falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The Baltics, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Moscow falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Moscow, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The British Isles conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The North conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "France & Benelux conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Iberia conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Central Europe conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Italy & the Alps conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The Balkans & Anatolia conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "The East conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Alaska falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Alaska, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western Canada falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western Canada, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Eastern Canada falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Eastern Canada, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Greenland falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Greenland, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western US falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western US, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Eastern US falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Eastern US, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mexico & Caribbean falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mexico & Caribbean, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Colombia & Venezuela falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Colombia & Venezuela, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Brazil falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Brazil, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Peru & Bolivia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Peru & Bolivia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Argentina & Chile falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Argentina & Chile, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Britain & Ireland falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Britain & Ireland, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Scandinavia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Scandinavia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western Europe falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western Europe, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Central Europe falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Central Europe, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Southern Europe falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Southern Europe, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Eastern Europe falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Eastern Europe, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "North Africa falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "North Africa, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Egypt & Sudan falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Egypt & Sudan, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "West Africa falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "West Africa, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Central Africa falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Central Africa, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "East Africa falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "East Africa, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Southern Africa falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Southern Africa, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Turkey & Levant falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Turkey & Levant, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Arabia & Iraq falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Arabia & Iraq, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Iran & Afghanistan falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Iran & Afghanistan, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Central Asia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Central Asia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "India falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "India, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "China falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "China, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mongolia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Mongolia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Siberia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Siberia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Far East falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Far East, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Japan & Korea falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Japan & Korea, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Southeast Asia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Southeast Asia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Indonesia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Indonesia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western Australia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Western Australia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Eastern Australia falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Eastern Australia, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "New Zealand falls!",
+  "group": "4conquest"
+ },
+ {
+  "text": "New Zealand, a capital city, has fallen!",
+  "group": "4conquest"
+ },
+ {
+  "text": "North America conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "South America conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Europe conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Africa conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Middle East conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Asia conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Oceania conquered!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Fireworks, it's your turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Fireworks is knocked out!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Fireworks wins Midnight Conquest!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Confetti, it's your turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Confetti is knocked out!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Confetti wins Midnight Conquest!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sparklers, it's your turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sparklers is knocked out!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sparklers wins Midnight Conquest!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Glitter, it's your turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Glitter is knocked out!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Glitter wins Midnight Conquest!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Party Hats, it's your turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Party Hats is knocked out!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Party Hats wins Midnight Conquest!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Noisemakers, it's your turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Noisemakers is knocked out!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Noisemakers wins Midnight Conquest!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Next up. It's your turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A side is knocked out!",
+  "group": "4conquest"
+ },
+ {
+  "text": "We have a winner! Well played, everyone.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A secret mission is complete!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Allies to the end!",
+  "group": "4conquest"
+ },
+ {
+  "text": "They win together!",
+  "group": "4conquest"
+ },
+ {
+  "text": "A spy slips behind enemy lines.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Charge!",
+  "group": "4conquest"
+ },
+ {
+  "text": "For glory!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Hold nothing back!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Forward, together!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Victory or nothing!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Here we come!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Sound the drums!",
+  "group": "4conquest"
+ },
+ {
+  "text": "No retreat!",
+  "group": "4conquest"
+ },
+ {
+  "text": "A truce has been broken!",
+  "group": "4conquest"
+ },
+ {
+  "text": "A truce is agreed. No attacks between them for two rounds.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A sandstorm sweeps Saudi & Yemen. Attacks into it roll one die fewer.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A sandstorm sweeps North Africa. Attacks into it roll one die fewer.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Snow blocks the passes in Turkey & Cyprus. Its defenders roll an extra die.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Snow blocks the passes in Iran. Its defenders roll an extra die.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Storm at sea. No attacks along the sea routes this round.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Good harvest. Every side gets 2 extra armies on its turn this round.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Battle fever. Attackers win ties this round.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A sandstorm sweeps Saudi Arabia. Attacks into it roll one die fewer.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A sandstorm sweeps Libya. Attacks into it roll one die fewer.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Snow blocks the passes in The Maghreb. Its defenders roll an extra die.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Snow blocks the passes in The Levant. Its defenders roll an extra die.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A sandstorm sweeps Iberia. Attacks into it roll one die fewer.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A sandstorm sweeps The Balkans & Anatolia. Attacks into it roll one die fewer.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Snow blocks the passes in The North. Its defenders roll an extra die.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Snow blocks the passes in The East. Its defenders roll an extra die.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A sandstorm sweeps Africa. Attacks into it roll one die fewer.",
+  "group": "4conquest"
+ },
+ {
+  "text": "A sandstorm sweeps Middle East. Attacks into it roll one die fewer.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Snow blocks the passes in North America. Its defenders roll an extra die.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Snow blocks the passes in Europe. Its defenders roll an extra die.",
+  "group": "4conquest"
  }
 ]

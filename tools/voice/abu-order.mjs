@@ -8,7 +8,6 @@ const night=has([...Object.values(SHOWDOWN),...MIDNIGHT_LINES,GAME_HOW.night,...
 const maf=has(allThemeLines()),sp=has(SPELL.flatMap(([w,d,s])=>[spellLine(w),d,s])),party=has(Object.values(GAME_HOW));
 const off=has(Object.keys(ROUNDS).filter(t=>ROUNDS[t].off).map(t=>`${ROUNDS[t].name}. ${HOW[t]||''}`));
 for(const t of L){const k=night.has(t)?'1night':party.has(t)?'2party':maf.has(t)?'3mafia':off.has(t)?'9off':sp.has(t)?'5spell':'4conquest';(g[k]||=[]).push(t)}
-const NOTE = { '1night': '[dramatic, low] ', '2party': '[dramatic, low] ', '3mafia': '[dramatic, low] ', '4conquest': '[dramatic, low] ', '5spell': '' }; // spelling words stay plain, so they are clear
-const out = Object.keys(NOTE).flatMap(k => (g[k] || []).map(text => ({ text, note: NOTE[k], group: k })));
+const out = ['1night', '2party', '3mafia', '5spell', '4conquest'].flatMap(k => (g[k] || []).filter(t => !/^(Hello! I will be your narrator|Narrator is on)/.test(t)).map(text => ({ text, group: k })));
 writeFileSync(new URL('./abu-lines.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
-console.log(out.length, 'lines,', out.reduce((a, x) => a + x.text.length + x.note.length, 0), 'credits');
+console.log(out.length, 'lines,', out.reduce((a, x) => a + x.text.length, 0), 'characters');

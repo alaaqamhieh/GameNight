@@ -5,7 +5,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); DIR
 KEY = os.environ.get('ELEVENLABS_API_KEY', '').strip()
 CFG = json.load(open(os.path.join(ROOT, 'tools/voice/eleven.json')))
 os.makedirs(os.path.join(ROOT, DIR), exist_ok=True)
+NOTE = CFG.get('note', '').strip()
 rows = [r for r in json.load(open(os.path.join(ROOT, 'tools/voice/abu-lines.json'))) if r['group'] in CFG['groups']]
+for r in rows: r['note'] = '' if r['group'] == '5spell' or not NOTE else NOTE + ' '  # spelling words stay plain, so they are clear
 done, stop = {}, []
 def name(r): return f"{DIR}/{hashlib.sha1((r['note'] + r['text']).encode()).hexdigest()[:12]}.mp3"
 def rec(r):
