@@ -444,12 +444,28 @@
   "file": "audio/voice/7a252c380ffb.mp3"
  },
  {
+  "text": "Before anything starts, we need captains. No votes. No favourites. You will fight for it!",
+  "file": "audio/voice/69b2dfcd53e8.mp3"
+ },
+ {
   "text": "Who is the best looking person here?",
   "file": "audio/voice/fd603f822a10.mp3"
  },
  {
-  "text": "Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!",
-  "file": "audio/voice/db6b3421af1b.mp3"
+  "text": "Race to the finish! Tap as fast as you can. The first ones across become captains!",
+  "file": "audio/voice/eaba452655ed.mp3"
+ },
+ {
+  "text": "Green means run. Red means stop! Tap on red, and you go backwards. The first ones across become captains!",
+  "file": "audio/voice/b20b36dae366.mp3"
+ },
+ {
+  "text": "Left, right, left, right! Take turns, or you trip. The first ones across become captains!",
+  "file": "audio/voice/3533a83e6daa.mp3"
+ },
+ {
+  "text": "Tap the numbers in order, from one to twenty. The fastest fingers become captains!",
+  "file": "audio/voice/ecec81160142.mp3"
  },
  {
   "text": "We have our captains!",
@@ -498,6 +514,10 @@
  {
   "text": "The Cut. Every captain must knock out one teammate.",
   "file": "audio/voice/e3e1aebfd705.mp3"
+ },
+ {
+  "text": "The Cut. Every team must knock out one of its own.",
+  "file": "audio/voice/5c901d64f6ae.mp3"
  },
  {
   "text": "And the player going out is...",
@@ -554,6 +574,10 @@
  {
   "text": "One round left. Captains, how much do you dare to bet?",
   "file": "audio/voice/e0efed09e299.mp3"
+ },
+ {
+  "text": "One round left. How much do you dare to bet?",
+  "file": "audio/voice/56cb8f70c22e.mp3"
  },
  {
   "text": "Betrayal!",
@@ -1872,8 +1896,8 @@
   "file": "audio/voice/dd8f37398982.mp3"
  },
  {
-  "text": "Table Tennis. Just like Pong. Drag to move, tap Smash to hit harder. The winner stays on.",
-  "file": "audio/voice/4a3d751da54d.mp3"
+  "text": "Table Tennis. Just like Pong, with a partner. Cover your side, tap Smash to hit harder. Lose, and you're out.",
+  "file": "audio/voice/3df570ed0dab.mp3"
  },
  {
   "text": "Light Trails. Just like Snake. Drag to turn. Do not hit any line or the wall. The last one moving wins.",

@@ -2,7 +2,7 @@
 import { connect, LOCAL, hostLanes, pushGap, setPro, PLAN } from './net.js';
 const isPro = () => PLAN === 'pro';
 import { SONG_KINDS, songCat } from './song-cats.js';
-import { HARD_GIBBERISH } from './gib-hard.js';
+import { HARD_GIBBERISH, EXPERT_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
 import { songArtistWords, bestTrack } from './song-match.js';
 import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
@@ -37,11 +37,12 @@ import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEn
 import { createMafia, mafiaDefaults } from './mafia-host.js';
 import { HOW, GAME_HOW, abuNarrates, abuJokes, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, STAGE, speaking } from './narrator.js';
 import { music } from './music.js';
+import { crowdTV, crowdClear } from './crowd.js';
 import { abuLine, abuAny, setAbu, setAbuDir, abuOn, resetAbu } from './abu.js';
 import { showAbuFigure, abuFigureStage } from './abu-figure.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
-import { countAnswers, pickAwards } from './awards.js';
+import { count, countAnswers, pickAwards } from './awards.js';
 import { createShowdown, sdDefaults, TWISTS } from './showdown-host.js';
 import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
 
@@ -56,11 +57,11 @@ const PRESETS = {
     { type: 'street', n: 4 }, { type: 'groups', n: 1 }, { type: 'clues', n: 4 }, { type: 'bumper', n: 1, rounds: 5 }, { type: 'culture', n: 4 },
     { type: 'song', n: 5 }, { type: 'whos', n: 6 }
   ],
-  // for 16 or more phones: quick rounds everyone can play at once, and no steering games, which send too many messages
+  // for 16 or more phones. Like a TV show: start easy and loud, never two of the same kind in a row, bodies then brains,
+  // the knockout in the middle, the social round late, and a fast trivia finish with everything on the line
   big: [
-    { type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'hilo', n: 6 }, { type: 'emoji', n: 5 }, { type: 'rope', n: 1, rounds: 3 },
-    { type: 'gibberish', n: 5 }, { type: 'pin', n: 4, cat: 'Landmarks' }, { type: 'stack', n: 1 }, { type: 'song', n: 5 }, { type: 'ballpark', n: 4 },
-    { type: 'clues', n: 4 }, { type: 'whos', n: 5 }, { type: 'trivia', n: 5, cats: [], level: 'ladder', src: 'built' }
+    { type: 'hilo', n: 5 }, { type: 'rope', n: 1, rounds: 3 }, { type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'emoji', n: 5 },
+    { type: 'pong', n: 1 }, { type: 'gibberish', n: 5 }, { type: 'whos', n: 5 }, { type: 'stack', n: 1 }, { type: 'song', n: 5 }, { type: 'trivia', n: 5, cats: [], level: 'ladder', src: 'built' }
   ],
   quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'race', n: 1 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
@@ -127,14 +128,14 @@ function begin(state) {
   });
   document.addEventListener('click', e => { if (e.target.closest('#hostmenu')) hostMenu(); });
   render(); tickMidnight();
-  if (LOCAL) window.__host = { get S() { return S; }, get CQ() { return CQ; }, get PG() { return PG; }, get LV() { return LV; }, changed, render };
+  if (LOCAL) window.__host = { get S() { return S; }, get CQ() { return CQ; }, get PG() { return PG; }, get LV() { return LV; }, get SD() { return SD; }, changed, render };
 }
 
 // ---------- networking ----------
 function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
-  return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
+  return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q, quiet: S.quiet ? 1 : undefined, drafting: drafting() ? 1 : undefined,
     answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
@@ -149,7 +150,9 @@ const MF = createMafia({ S: () => S, net: () => net, changed: () => changed(), r
 const PG = createParty({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m) });
 const CQ = createConquest({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
 const SD = createShowdown({ S: () => S, net: () => net, changed: () => changed(), push: () => push(), now: () => pushNow(), active: () => activePlayers(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, winTune: () => music.win(), say: k => { if (S.narr && SHOWDOWN[k]) speak(SHOWDOWN[k]); } });
-wearTeams(p => S?.mode === 'teams' && p.team ? S.teams.find(t => t.id === p.team)?.color : null);
+// while captains are going to pick the teams, nobody has one yet: no team choice on phones and no team colours
+const drafting = () => S.phase === 'lobby' && S.game === 'night' && S.mode === 'teams' && SD.cfg().caps !== 'off';
+wearTeams(p => S?.mode === 'teams' && p.team && !drafting() ? S.teams.find(t => t.id === p.team)?.color : null);
 function changed() { save(); push(); pushSecret(); }
 const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true) });
 const ghosts = {}, lastIn = {}; let ghostT = 0, lanes = null;
@@ -175,7 +178,7 @@ function onMsg(m) {
     const name = String(m.name || '').trim().slice(0, 16) || 'Player';
     const p = S.players[pid] || { id: pid, score: 0 };
     Object.assign(p, { name, av: freeCast(pid, m.av, p.av), seen: Date.now() });
-    if (S.mode === 'teams' && (S.phase === 'lobby' || (!S.players[pid] && !(S.phase === 'sd' && S.sd?.kind === 'caps')))) p.team = S.teams.some(t => t.id === m.team) ? m.team : (p.team ?? smallestTeam());
+    if (S.mode === 'teams' && (S.phase === 'lobby' || (!S.players[pid] && !(S.phase === 'sd' && S.sd?.kind === 'caps')))) p.team = S.phase === 'lobby' && !drafting() && S.teams.some(t => t.id === m.team) ? m.team : (p.team ?? smallestTeam()); // late arrivals always join the smallest team
     const isNew = !S.players[pid];
     S.players[pid] = p;
     if (isNew) { fx.sound('join'); if (S.phase === 'lobby') { enter(p); const n = Object.keys(S.players).length, l = STAGE['in' + n]; if (l && n > welcomed && abuOn()) { welcomed = n; if (!speaking()) speak(l); } } }
@@ -188,6 +191,7 @@ function onMsg(m) {
   if (!p) { net.send({ t: 'who', pid, to: pid }); return; }
   p.seen = Date.now();
   if (m.t === 'hi') return;
+  if (m.t === 'crowd') { if (S.quiet) return; const k = crowdTV(p, m, { type: !(S.phase === 'q' && !isLive(S.q?.type) && !isArcade(S.q?.type)) }); if (k) count(S, pid, 'cheer', k); return; }
   if (m.t === 'look') { p.av = freeCast(pid, m.av, p.av); changed(); if (S.phase === 'lobby') { const el = $$('.pchip').find(x => x.dataset.pid === pid)?.querySelector('.bdy'); if (el) el.innerHTML = buddy(p); } return; }
   if (m.t === 'in') { lastIn[pid] = Date.now(); LV.input(pid, m.v); return; }
   if (m.t === 'gp' && Array.isArray(m.v)) { ghosts[pid] = { v: m.v.slice(0, 3).map(Number), at: Date.now() }; if (Date.now() - ghostT > 1000) { ghostT = Date.now(); relayGhosts(); } return; }
@@ -196,7 +200,7 @@ function onMsg(m) {
   if (m.t === 'tpick') { if (S.phase === 'pick' && S.pick && p.team === S.pick.team && S.pick.options.includes(m.type)) doPick(m.type); return; }
   if (m.t === 'tname') { const t = S.mode === 'teams' && S.teams.find(t => t.cap === pid && t.id === p.team && t.id !== 'fallen'), n = String(m.name || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); if (!t || !n || n === t.name || S.teams.some(x => x !== t && x.name.toLowerCase() === n.toLowerCase())) return; const old = t.name; t.name = n; changed(); swapText(app, old, n); toast(`${old} is now ${n}`); return; }
   if (m.t === 'sd') { SD.onMsg(pid, m); return; }
-  if (m.t === 'team' && S.phase === 'lobby' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
+  if (m.t === 'team' && S.phase === 'lobby' && !drafting() && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote|accuse)$/.test(m.t)) { MF.onMsg(pid, m); return; }
   if (/^p(need|ready|clue|vote|guess|pick|sub|fav|start|lvl|got|skip|done|foul|save)$/.test(m.t)) { PG.onMsg(pid, m); return; }
   if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel|truce|truceok|cry|spy|ready|cheer|defroll)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
@@ -254,6 +258,12 @@ function buildWhos(n) {
   return ps.length >= 2 ? out : [];
 }
 function activePlayers() { return Object.values(S.players).filter(p => Date.now() - (p.seen || 0) < 20000); }
+// teams start the night even: never more than one player apart. Whoever joined a big team last moves to the smallest one
+function evenTeams() {
+  if (S.mode !== 'teams' || S.teams.length < 2) return; const of = id => Object.values(S.players).filter(p => p.team === id);
+  Object.values(S.players).forEach(p => { if (!S.teams.some(t => t.id === p.team)) p.team = smallestTeam(); });
+  for (let i = 0; i < 60; i++) { const by = S.teams.map(t => [t.id, of(t.id)]).sort((a, b) => b[1].length - a[1].length), big = by[0], small = by.at(-1); if (big[1].length - small[1].length <= 1) return; big[1].at(-1).team = small[0]; }
+}
 function smallestTeam() { const c = {}; S.teams.forEach(t => c[t.id] = 0); Object.values(S.players).forEach(p => { if (c[p.team] != null) c[p.team]++; }); return S.teams.slice().sort((a, b) => c[a.id] - c[b.id])[0]?.id; }
 
 // ---------- question building ----------
@@ -267,7 +277,7 @@ async function buildRound(r) {
     if (got.length < k) { const seen = shuffle(pool.filter(x => used[type].has(qkey(x)))); got = got.concat(seen.slice(0, k - got.length)); seen.forEach(x => used[type].delete(qkey(x))); }
     got.forEach(x => used[type].add(qkey(x))); saveUsed(); return got;
   };
-  if (isLive(r.type)) return [{ kind: r.type, rounds: +r.rounds || ROUNDS[r.type].rounds || 0 }];
+  if (isLive(r.type)) return [{ kind: r.type, rounds: +r.rounds || ROUNDS[r.type].rounds || 0, one: r.one ? 1 : undefined }];
   if (isArcade(r.type)) return Array.from({ length: n }, () => ({ kind: r.type, seed: Math.random() * 1e9 | 0 }));
   switch (r.type) {
     case 'trivia': {
@@ -280,7 +290,7 @@ async function buildRound(r) {
       let list;
       const tq = x => ({ text: x.q[0], ...mixChoices(x.q.slice(1)), cat: x.c, level: x.L });
       if (lvl === 'ladder') {
-        const per = [Math.ceil(n / 3), Math.ceil(n / 3), n - 2 * Math.ceil(n / 3)];
+        const e = Math.ceil(n / 3), m2 = Math.min(e, n - e), per = [e, m2, n - e - m2];
         list = ['easy', 'medium', 'hard'].flatMap((L, i) => take('trivia', pool.filter(x => x.L === L || x.c === 'Your questions'), per[i]).map(x => ({ ...x, L })));
       } else if (lvl === 'mixed') list = take('trivia', pool);
       else list = take('trivia', pool.filter(x => x.L === lvl || x.c === 'Your questions'));
@@ -292,7 +302,7 @@ async function buildRound(r) {
     case 'ballpark': return take('ballpark', BALLPARK).map(b => ({ text: b[0], ans: b[1], unit: b[2] }));
     case 'pin': { const pool = PINS[r.cat] || Object.values(PINS).flat(); return take('pin', pool).map(p => ({ clue: p[0], name: p[1], lat: p[2], lon: p[3], cat: r.cat || 'Anywhere' })); }
     case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
-    case 'gibberish': { const own = C.gibberish || [], lv = r.level || 'hard'; const pool = r.ownOnly && own.length ? own : [...(lv === 'easy' ? GIBBERISH : lv === 'hard' ? HARD_GIBBERISH : [...GIBBERISH, ...HARD_GIBBERISH]), ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
+    case 'gibberish': { const own = C.gibberish || [], lv = r.level || 'hard'; const pool = r.ownOnly && own.length ? own : [...(lv === 'easy' ? [...GIBBERISH, ...HARD_GIBBERISH] : lv === 'hard' ? EXPERT_GIBBERISH : [...GIBBERISH, ...HARD_GIBBERISH, ...EXPERT_GIBBERISH]), ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
     case 'lock': return take('lock', LOCK_WORDS).map(w => ({ word: w }));
     case 'trail': return take('trail', TRAILS);
     case 'mini': return take('mini', MINIS).map(m => { const L = miniLayout(m.g); return { g: m.g, a: L.across.map(x => [x.n, m.c[x.word]]), d: L.down.map(x => [x.n, m.c[x.word]]) }; });
@@ -398,7 +408,7 @@ async function startGame() {
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
   Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sdfake: false, sdfell: [], sdfellAt: null, sd: null, aw: {}, awl: null, awi: null });
   S.ri = -1; narrated = '';
-  S.tp = null;
+  S.tp = null; evenTeams();
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
   const open = () => SD.wantsBlitz() ? SD.blitz(nextRound) : nextRound();
   const go = () => { opened = false; if (SD.wantsCeremony()) SD.ceremony(open); else open(); };
@@ -411,7 +421,7 @@ const turnsOn = () => S.game === 'night' && S.mode === 'teams' && !!S.turns && a
 const activeTeams = () => S.teams.filter(t => Object.values(S.players).some(p => p.team === t.id));
 function goPick() {
   const teams = activeTeams(); if (!teams.length) return finish();
-  const t = teams[S.tp.i % teams.length];
+  const own = teams.filter(x => x.id !== 'fallen'), t = own[S.tp.i % own.length]; // The Comeback's team plays, but the turns stay with the original teams
   const options = Object.keys(ROUNDS).filter(k => !ROUNDS[k].off && !S.tp.played.includes(k) && !(STEER.includes(k) && !isPro() && Object.keys(S.players).length >= 16) && (k !== 'whos' || Object.values(S.players).some(p => p.fact || aboutN(p))));
   S.pick = { team: t.id, name: t.name, color: t.color, options, n: S.tp.i + 1, of: S.tp.total };
   S.phase = 'pick'; S.q = null; S.reveal = null; changed(); render();
@@ -449,7 +459,7 @@ function nextQ() {
   const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: Q.dur || ROUNDS[type].dur };
   const P = {
     trivia: () => ({ text: Q.text, choices: Q.choices, cat: Q.cat, level: Q.level }),
-    hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label, ai: Q.a.img, bi: Q.b.img, topic: Q.topic, av: hiloNum(Q.a.val, Q.unit), unit: Q.unit === 'year' ? '' : Q.unit, by: [...new Set([Q.a.by, Q.b.by])].filter(Boolean).join(', ') }),
+    hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label, ai: Q.a.img, bi: Q.b.img, topic: Q.topic, unit: Q.unit === 'year' ? '' : Q.unit, by: [...new Set([Q.a.by, Q.b.by])].filter(Boolean).join(', ') }),
     ballpark: () => ({ text: Q.text, unit: Q.unit }),
     pin: () => ({ clue: Q.clue, cat: Q.cat }),
     emoji: () => ({ emo: Q.emo, hint: Q.hint }),
@@ -472,7 +482,7 @@ function nextQ() {
   }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1, rounds: Q.rounds || 0 } : {});
   S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
   S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
-  if (isLive(type)) LV.start(type, activePlayers().map(p => p.id), { rounds: Q.rounds });
+  if (isLive(type)) LV.start(type, activePlayers().map(p => p.id), { rounds: Q.rounds, one: Q.one });
   for (const k of Object.keys(ghosts)) delete ghosts[k];
   S.phase = 'q'; changed(); render(); fx.sound('q');
   if (S.ri === S.plan.length - 1 && S.qi === S.qs.length - 1 && S.qs.length > 1 && !QUIET.has(type) && !isArcade(type) && !isLive(type)) speak(abuLine('lastQ'));
@@ -551,7 +561,7 @@ function doReveal(force) {
     pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', mini: () => '', trail: () => Q.words.find(w => w[2])?.[0] || '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => Q.kind === 'tt' ? Q.opts[Q.lie] : S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]?.() || '';
   if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
   songAuto = false; songHalt(); stopSong();
-  if (type === 'hilo') { extra.correct = Q.correct; extra.bv = Q.b.val; }
+  if (type === 'hilo') { extra.correct = Q.correct; extra.av = Q.a.val; extra.bv = Q.b.val; }
   if (type === 'trivia') extra.correct = Q.correct;
   if (type === 'groups') extra.groups = Q.groups;
   if (type === 'wheel') extra.top = Q.w.filter(w => new Set(w).size === 7);
@@ -707,11 +717,14 @@ function render() {
   f && f(); showTime(); tickMidnight(); setMood();
 }
 // Background music: lively between games, quiet while people think, off when a round makes its own sound.
-const NO_MUSIC = ['song', 'spell', 'street', 'culture', 'rope', 'race', 'bumper', 'guard', 'pong'];
+const NO_MUSIC = ['song', 'spell', 'culture', 'street'];
+const TUNE = { trivia: 'quiz', ballpark: 'quiz', pin: 'quiz', hilo: 'pop', emoji: 'pop', whos: 'sneaky', clues: 'sneaky', buzz: 'sneaky', gibberish: 'puzzle', groups: 'puzzle', lock: 'puzzle', wheel: 'puzzle', mini: 'puzzle', sudoku: 'puzzle', trail: 'puzzle', target: 'puzzle' };
+const tuneOf = t => NO_MUSIC.includes(t) ? null : TUNE[t] || (isLive(t) || isArcade(t) ? 'arena' : 'think');
+music.hurryWhen(() => S?.phase === 'q' && S.q?.dur > 8 && S.qStart + S.q.dur * 1000 - Date.now() < 5500);
 music.duckWhen(() => speaking());
 function setMood() {
   const ph = S.phase, t = S.q?.type;
-  music.mood($('.midnight') ? null : ph === 'sd' ? SD.mood() : ph === 'q' ? NO_MUSIC.includes(t) ? null : 'think' : ph === 'reveal' ? NO_MUSIC.includes(t) ? null : 'think' : ph === 'final' ? S.finAt > Date.now() ? null : 'party' : ['lobby', 'intro', 'board', 'pick'].includes(ph) ? 'party' : null);
+  music.mood($('.midnight') ? null : ph === 'sd' ? SD.mood() : ph === 'q' ? tuneOf(t) : ph === 'reveal' ? NO_MUSIC.includes(t) ? null : isLive(t) || isArcade(t) ? 'party' : tuneOf(t) : ph === 'final' ? S.finAt > Date.now() ? null : 'dabke' : ph === 'board' ? 'dabke' : ['lobby', 'intro', 'pick'].includes(ph) ? 'party' : null);
 }
 
 function renderLobby() {
@@ -754,7 +767,7 @@ function renderLobby() {
   if (S.game === 'conquest') { CQ.wireSetup(); renderPlayers(); tickMidnight(); return; }
   if (isParty(S.game)) { if (!PARTY[S.game].teams) { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; } const re = () => { $('#pgsetup').innerHTML = PG.setupHTML(S.game); PG.wireSetup(S.game, re); }; PG.wireSetup(S.game, re); renderPlayers(); tickMidnight(); return; }
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
-  $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); });
+  $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); renderPlayers(); });
   $('#music') && ($('#music').onclick = () => { music.toggle(); renderLobby(); });
   $('#turns') && ($('#turns').onchange = e => { S.turns = e.target.checked; changed(); renderLobby(); });
   $('#turnsPer') && ($('#turnsPer').onchange = e => { S.turnsPer = +e.target.value; changed(); });
@@ -763,11 +776,11 @@ function renderLobby() {
   renderPlayers(); renderLineupChips(); tickMidnight();
 }
 // Steering games send a stream of messages from every phone, too many for the free plan in a big room
-const STEER = ['race', 'bumper', 'guard', 'pong', 'soccer', 'trails'];
+const STEER = ['race', 'bumper', 'guard', 'soccer', 'trails']; // table tennis is fine: only the four who are playing send anything
 function bigNote() {
   const box = $('#bignote'); if (!box) return; const n = Object.keys(S.players).length, bad = !isPro() && n >= 16 && !S.turns ? S.plan.filter(r => STEER.includes(r.type)) : [];
   box.innerHTML = bad.length ? `<div class="turnsbox"><small>${n} phones are too many for ${esc([...new Set(bad.map(r => ROUNDS[r.type].name))].join(' and '))} to run smoothly.</small><button class="btn small" id="bigfix">Switch to the big team night</button></div>` : '';
-  $('#bigfix') && ($('#bigfix').onclick = () => { S.plan = structuredClone(PRESETS.big); changed(); renderLobby(); });
+  $('#bigfix') && ($('#bigfix').onclick = () => { S.plan = structuredClone(PRESETS.big); (S.sdc ||= sdDefaults()).twists = 'every'; changed(); renderLobby(); });
 }
 function sdBox() {
   const c = SD.cfg(), sel = (k, list) => `<select data-sd="${k}">${list.map(([v, l]) => `<option value="${v}" ${c[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -805,11 +818,12 @@ function renderPlayers() {
   const now = Date.now();
   const chip = p => `<div class="pchip ${now - (p.seen || 0) > 20000 ? 'away' : ''}" data-pid="${esc(p.id)}"><span class="av bdy">${buddy(p)}</span><span class="nm">${esc(p.name)}</span>${p.fact ? '<span class="fact-dot" title="Fun fact in"></span>' : ''}<button class="x" data-kick="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></div>`;
   if (S.mode === 'teams') {
-    $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="shuffleTeams">Shuffle teams</button><button class="btn small ghost" id="newNames">${ic('shuffle')}New names</button>`;
+    $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${drafting() ? '' : '<button class="btn small ghost" id="shuffleTeams">Shuffle teams</button>'}<button class="btn small ghost" id="newNames">${ic('shuffle')}New names</button>`;
     $('#newNames').onclick = dealNames;
     $('#nteams').onchange = e => { Object.values(S.players).forEach(p => delete p.team); makeTeams(+e.target.value); changed(); renderPlayers(); };
-    $('#shuffleTeams').onclick = () => { Object.values(S.players).forEach(p => delete p.team); makeTeams(S.nTeams); changed(); renderPlayers(); };
-    box.innerHTML = `<div class="teamcols">${S.teams.map(t => `<div class="teamcol" style="--tc:${t.color}"><input class="tname" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">
+    if ($('#shuffleTeams')) $('#shuffleTeams').onclick = () => { Object.values(S.players).forEach(p => delete p.team); makeTeams(S.nTeams); changed(); renderPlayers(); };
+    if (drafting()) box.innerHTML = `<div class="dteams">${S.teams.map(t => `<input class="tname" style="--tc:${t.color}" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">`).join('')}</div><p class="muted dnote">No teams yet. The captains pick them after you press Start.</p><div class="dpool">${ps.map(chip).join('') || '<p class="muted waiting">Waiting for players…</p>'}</div>`;
+    else box.innerHTML = `<div class="teamcols">${S.teams.map(t => `<div class="teamcol" style="--tc:${t.color}"><input class="tname" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">
       ${ps.filter(p => p.team === t.id).map(chip).join('') || '<p class="muted">Waiting for players</p>'}</div>`).join('')}</div>`;
     $$('.tname').forEach(i => i.onchange = () => { const t = S.teams.find(t => t.id === i.dataset.team); t.name = i.value.trim().slice(0, NAME_MAX) || t.name; changed(); });
   } else {
@@ -846,6 +860,7 @@ function renderLineupChips() {
 function summary(r) {
   if (r.type === 'trivia') return `${r.n} Qs · ${r.src === 'online' ? 'online' : (r.cats?.length ? r.cats.length + ' categories' : 'all categories')} · ${r.level}`;
   if (r.type === 'pin') return `${r.n} · ${esc(r.cat || 'Anywhere')}`;
+  if (r.type === 'pong') return r.one ? '1 on 1' : '2 on 2';
   if (ROUNDS[r.type].rounds) return `${+r.rounds || ROUNDS[r.type].rounds} rounds`;
   if (isArcade(r.type) || isLive(r.type)) return `${ROUNDS[r.type].dur} seconds`;
   if (['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
@@ -933,7 +948,7 @@ function lineupEditor() {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   };
   keyReady.then(() => { if (dlg.isConnected && S.plan.some(r => r.type === 'street')) draw(); });
-  $$('[data-preset]', dlg).forEach(b => b.onclick = () => { S.plan = structuredClone(PRESETS[b.dataset.preset]); after(); draw(); });
+  $$('[data-preset]', dlg).forEach(b => b.onclick = () => { S.plan = structuredClone(PRESETS[b.dataset.preset]); if (b.dataset.preset === 'big') (S.sdc ||= sdDefaults()).twists = 'every'; after(); draw(); });
   $('[data-clear]', dlg).onclick = () => { S.plan = []; after(); draw(); };
   draw();
 }
@@ -952,7 +967,8 @@ function roundOpts(r, i) {
   if (r.type === 'song') return `<div class="opts"><label>Music <select data-opt="${i}:kind" aria-label="Kind of music">${SONG_KINDS.map(([k, v]) => `<option value="${k}" ${(r.kind || 'mix') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>Mode <select data-opt="${i}:mode" aria-label="Easy or hard"><option value="easy" ${r.mode !== 'hard' ? 'selected' : ''}>Easy: pick from a list</option><option value="hard" ${r.mode === 'hard' ? 'selected' : ''}>Hard: type it, no list</option></select></label><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
   if (r.type === 'sudoku') return `<div class="opts"><select data-opt="${i}:level" aria-label="Sudoku size">${Object.entries(SUDOKU_LEVELS).map(([k, v]) => `<option value="${k}" ${(r.level || 'easy') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>`;
   if (r.type === 'target') return `<div class="opts"><select data-opt="${i}:level" aria-label="Difficulty">${[['ladder', 'Easy to hard'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(([k, l]) => `<option value="${k}" ${(r.level || 'ladder') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
-  if (ROUNDS[r.type].rounds) return `<div class="opts"><label>Play <select data-opt="${i}:rounds" aria-label="How many rounds">${[3, 5, 7, 10].map(v => `<option value="${v}" ${(+r.rounds || ROUNDS[r.type].rounds) === v ? 'selected' : ''}>${v} ${r.type === 'pong' ? 'matches' : 'rounds'}</option>`).join('')}</select></label><small class="muted">The game ends after the last round, not on a clock.</small></div>`;
+  if (r.type === 'pong') return `<div class="opts"><label>Play <select data-opt="${i}:one" aria-label="How many on each side"><option value="">2 on 2</option><option value="1" ${r.one ? 'selected' : ''}>1 on 1</option></select></label><small class="muted">A knockout: lose and you're out.</small></div>`;
+  if (ROUNDS[r.type].rounds) return `<div class="opts"><label>Play <select data-opt="${i}:rounds" aria-label="How many rounds">${[3, 5, 7, 10].map(v => `<option value="${v}" ${(+r.rounds || ROUNDS[r.type].rounds) === v ? 'selected' : ''}>${v} rounds</option>`).join('')}</select></label><small class="muted">The game ends after the last round, not on a clock.</small></div>`;
   if (r.type === 'spell') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:dashes" ${r.dashes ? 'checked' : ''}>Show letter dashes (players see how many letters)</label></div>`;
   if (r.type === 'gibberish') return `<div class="opts"><label>Level <select data-opt="${i}:level" aria-label="How hard">${[['hard', 'Hard'], ['mix', 'Mix of easy and hard'], ['easy', 'Easy']].map(([k, v]) => `<option value="${k}" ${(r.level || 'hard') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own phrases</label></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
@@ -1000,7 +1016,7 @@ function narrateRound(force) {
   const first = narrated === '' && S.ri === 0;
   narrated = key;
   const t = r.type, abu = force ? [] : first ? [abuLine('start'), abuLine('first')]
-    : [abuLine(t === 'trivia' ? 'trivia' : t === 'spell' ? 'spell' : ['sudoku', 'mini', 'groups', 'wheel', 'lock', 'trail', 'target'].includes(t) ? 'puzzle' : isArcade(t) || isLive(t) ? 'quick' : 'round')];
+    : [abuLine(t === 'trivia' ? 'trivia' : t === 'spell' ? 'spell' : ['sudoku', 'mini', 'groups', 'wheel', 'lock', 'trail', 'target'].includes(t) ? 'puzzle' : t === 'rope' ? 'quick' : 'round')]; // his "quick" joke says to tap fast, which is only true for Pull the Rope
   speak([...abu, first && S.narr ? GAME_HOW.night : '', S.narr || force ? roundLine(t) : '']);
 }
 // the demo keeps playing while the intro screen redraws, so it is moved into each new screen, not restarted
@@ -1130,7 +1146,7 @@ function renderQ() {
     body = `<h1 class="qtext">${esc(q.prompt)}</h1>${w ? `<div class="buzzed"><span class="av huge">${avi(w.av)}</span><h2>${esc(w.name)} buzzed!</h2><div class="row gap center"><button class="btn big good" id="bOk">Correct</button><button class="btn big bad" id="bNo">Wrong</button></div></div>`
       : `<div class="buzz-wait"><div class="buzz-ring"></div><p class="lede">${ic('bell', 'big')}</p>${S.buzz?.out?.length ? `<p class="muted">Out this time: ${S.buzz.out.map(id => esc(S.players[id]?.name)).join(', ')}</p>` : ''}</div>`}`;
   }
-  const ctrls = t === 'buzz' ? `<button class="btn ghost" id="skip">Skip</button>` : `<button class="btn ghost" id="revealNow" data-next>Reveal now</button>`;
+  const ctrls = t === 'buzz' ? `<button class="btn ghost" id="skip">Skip</button>` : `<button class="btn ghost" id="revealNow" data-next>${isLive(t) || isArcade(t) ? "Finish now" : "Reveal now"}</button>`;
   app.innerHTML = shell(`<main class="qstage">${head}<div class="qbody">${body}</div><footer class="qfoot">${t === 'buzz' ? '<div></div>' : statusHTML()}${timerHTML(q.dur)}<div class="ctrls">${ctrls}</div></footer></main>`, 'tint-' + t);
   $('#revealNow') && ($('#revealNow').onclick = doReveal);
   if (t === 'spell') wireSpell(q);
@@ -1266,35 +1282,40 @@ function renderFinal() {
 const NO_EXTRA = ['whos', 'buzz'];
 function hostMenu() {
   const ph = S.phase, inRound = ['intro', 'q', 'reveal'].includes(ph), t = S.round?.type;
-  const canExtra = inRound && S.qs.length && !NO_EXTRA.includes(t);
+  const play = isLive(t) || isArcade(t), canExtra = inRound && S.qs.length && !play && !NO_EXTRA.includes(t), name = esc(ROUNDS[t]?.name || 'round');
+  // the words follow the game: one game at a time has no questions, a puzzle is a puzzle, a song is a song
+  const one = { song: 'song', whos: 'clue', clues: 'mystery', street: 'street', culture: 'country', pin: 'place', spell: 'word', emoji: 'emoji puzzle', gibberish: 'phrase', hilo: 'pair', buzz: 'prompt' }[t] || (['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini', 'target'].includes(t) ? 'puzzle' : 'question');
+  const left = S.tp ? Math.max(0, S.tp.total - S.tp.i) : Math.max(0, S.plan.length - S.ri - 1), leftTxt = n => `${n === 1 ? 'Game' : 'Games'} left after this one: ${n}`;
   const dlg = openDialog('Host controls', `<div class="hmenu">
-    ${ph === 'q' ? `<button class="btn" data-h="reveal">${ic('eye')}Reveal the answer now</button><button class="btn ghost" data-h="skipq">${ic('skip-forward')}Skip this question (no points)</button>` : ''}
-    ${canExtra ? `<button class="btn ghost" data-h="extra1">${ic('plus')}Add 1 more question to this round</button><button class="btn ghost" data-h="extra3">${ic('plus')}Add 3 more</button>` : ''}
-    ${inRound && canSpeak() && S.round?.how ? `<button class="btn ghost" data-h="explain">${ic('volume-2')}Explain this round out loud</button>` : ''}
-    ${inRound ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End this round, show the leaderboard</button>` : ''}
+    ${ph === 'q' ? `<button class="btn" data-h="reveal">${ic(play ? 'flag' : 'eye')}${play ? `Finish ${name} now and count the scores` : 'Reveal the answer now'}</button><button class="btn ghost" data-h="skipq">${ic('skip-forward')}Skip this ${play ? 'game' : one} (no points)</button>` : ''}
+    ${canExtra ? `<button class="btn ghost" data-h="extra1">${ic('plus')}Add 1 more ${one}</button><button class="btn ghost" data-h="extra3">${ic('plus')}Add 3 more</button>` : ''}
+    ${inRound && canSpeak() && S.round?.how ? `<button class="btn ghost" data-h="explain">${ic('volume-2')}Explain ${name} out loud</button>` : ''}
+    ${inRound && !(play && ph === 'q') ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End ${name}, show the leaderboard</button>` : ''}
     ${t === 'song' ? `<label class="field hadd"><b>Time between clips</b><select id="hGap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${songGapSecs() === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label>` : ''}
-    <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${roundCats().map(c => `<optgroup label="${esc(c.name)}">${c.types.map(k => `<option value="${k}">${esc(ROUNDS[k].name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <label class="field hadd"><b>Add a game after this one</b><select id="hAddType"><option value="">Choose a game…</option>${roundCats().map(c => `<optgroup label="${esc(c.name)}">${c.types.map(k => `<option value="${k}">${esc(ROUNDS[k].name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
+    <button class="btn ghost" data-h="crowd">${ic('megaphone')}Crowd reactions: ${S.quiet ? 'off' : 'on'}</button>
     <button class="btn ghost" data-h="music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button>
     <button class="btn bad" data-h="end">${ic('flag')}End the game now</button>
-    <p class="muted small" id="hmsg">Rounds left after this: ${Math.max(0, S.plan.length - S.ri - 1)}</p></div>`);
+    <p class="muted small" id="hmsg">${leftTxt(left)}</p></div>`);
   const msg = t => { const m = $('#hmsg', dlg); if (m) m.textContent = t; };
   const close = () => { dlg.classList.add('out'); setTimeout(() => dlg.remove(), 180); };
   $$('[data-h]', dlg).forEach(b => b.onclick = async () => {
     const h = b.dataset.h;
     if (h === 'reveal') { close(); doReveal(); }
     if (h === 'skipq') { close(); skipQuestion(); }
-    if (h === 'extra1' || h === 'extra3') { b.disabled = true; msg('Getting questions…'); const n = await addExtra(h === 'extra1' ? 1 : 3); msg(n ? `Added ${n}. This round now has ${S.qs.length}.` : 'No more questions of this kind right now.'); b.disabled = false; }
+    if (h === 'extra1' || h === 'extra3') { b.disabled = true; msg('Getting more…'); const n = await addExtra(h === 'extra1' ? 1 : 3); msg(n ? `Added ${n}. This round now has ${S.qs.length}.` : 'No more of this kind right now.'); b.disabled = false; }
     if (h === 'endround') { close(); endRound(); }
     if (h === 'explain') { close(); narrateRound(true); }
     if (h === 'adjust') { adjust(); }
+    if (h === 'crowd') { S.quiet = !S.quiet; if (S.quiet) crowdClear(); b.innerHTML = `${ic('megaphone')}Crowd reactions: ${S.quiet ? 'off' : 'on'}`; changed(); }
     if (h === 'music') { const on = music.toggle(); b.innerHTML = `${ic('music')}Music: ${on ? 'on' : 'off'}`; }
     if (h === 'midnight') { close(); midnight(); }
     if (h === 'end') { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `${ic('flag')}Tap again to end the game`; return; } close(); endGame(); }
   });
   $('#hGap', dlg) && ($('#hGap', dlg).onchange = e => { if (S.plan[S.ri]) { S.plan[S.ri].gap = +e.target.value; changed(); msg(`Clips now wait ${e.target.value} seconds.`); } });
-  $('#hAddType', dlg).onchange = e => { const ty = e.target.value; if (!ty) return; addRoundNext(ty); e.target.value = ''; msg(`Added ${ROUNDS[ty].name}. It comes next. Rounds left after this: ${S.plan.length - S.ri - 1}`); };
+  $('#hAddType', dlg).onchange = e => { const ty = e.target.value; if (!ty) return; addRoundNext(ty); e.target.value = ''; msg(`Added ${ROUNDS[ty].name}. It comes next.`); };
 }
 function stopQ() { clearTimeout(revealTimer); cancelAnimationFrame(timerRAF); songAuto = false; songHalt(); stopSong(); }
 function skipQuestion() { if (S.phase !== 'q') return; stopQ(); nextQ(); }
@@ -1573,16 +1594,17 @@ function wireSpell(q) {
 
 // Higher or Lower: years without a comma, everything else with one
 const hiloNum = (v, unit) => unit === 'year' ? String(v) : fmt(v);
-// the first card shows its number, the second one hides it until the reveal, when it counts up
+// both numbers stay hidden (and are not sent to phones) until the reveal, when they count up together
 function hiloCards(q, R) {
-  const card = (i, name, img, num) => `<div class="vs-card c${i} ${img ? 'pic' : ''} ${R ? (R.correct === i ? 'right' : 'dim') : ''}" ${img ? `style="--img:url('${esc(new URL(img, document.baseURI).href)}')"` : ''}><span class="hl-plate"><b>${esc(name)}</b><em ${i && R ? `data-hlup="${R.bv}"` : ''}>${num}</em>${q.unit ? `<small>${esc(q.unit)}</small>` : ''}</span></div>`;
-  return `<div class="versus hl">${card(0, q.a, q.ai, esc(q.av))}<div class="vs">or</div>${card(1, q.b, q.bi, '?')}</div>${!R && q.by ? `<p class="pcredit">Photos from Wikimedia Commons: ${esc(q.by)}</p>` : ''}`;
+  const card = (i, name, img) => `<div class="vs-card c${i} ${img ? 'pic' : ''} ${R ? (R.correct === i ? 'right' : 'dim') : ''}" ${img ? `style="--img:url('${esc(new URL(img, document.baseURI).href)}')"` : ''}><span class="hl-plate"><b>${esc(name)}</b><em ${R ? `data-hlup="${i ? R.bv : R.av}"` : ''}>?</em>${q.unit ? `<small>${esc(q.unit)}</small>` : ''}</span></div>`;
+  return `<div class="versus hl">${card(0, q.a, q.ai)}<div class="vs">or</div>${card(1, q.b, q.bi)}</div>${!R && q.by ? `<p class="pcredit">Photos from Wikimedia Commons: ${esc(q.by)}</p>` : ''}`;
 }
 function hiloCount() {
-  const el = $('[data-hlup]'); if (!el) return;
+  $$('[data-hlup]').forEach(el => {
   const to = +el.dataset.hlup, year = S.q.unit === '', dec = (String(to).split('.')[1] || '').length, show = v => { el.textContent = year ? String(Math.round(v)) : fmt(v.toFixed(dec)); };
   const step = () => { if (!el.isConnected) return; const k = Math.min(1, revAgo() / REV_MS); show(k >= 1 ? to : year ? to - 40 * (1 - k) ** 2 : to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
   step();
+  });
 }
 // load the pictures while the round is introduced, but never hold the game up for them
 function preload(qs) {

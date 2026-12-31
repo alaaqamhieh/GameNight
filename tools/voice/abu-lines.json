@@ -28,11 +28,27 @@
   "group": "1night"
  },
  {
+  "text": "Before anything starts, we need captains. No votes. No favourites. You will fight for it!",
+  "group": "1night"
+ },
+ {
   "text": "Who is the best looking person here?",
   "group": "1night"
  },
  {
-  "text": "Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!",
+  "text": "Race to the finish! Tap as fast as you can. The first ones across become captains!",
+  "group": "1night"
+ },
+ {
+  "text": "Green means run. Red means stop! Tap on red, and you go backwards. The first ones across become captains!",
+  "group": "1night"
+ },
+ {
+  "text": "Left, right, left, right! Take turns, or you trip. The first ones across become captains!",
+  "group": "1night"
+ },
+ {
+  "text": "Tap the numbers in order, from one to twenty. The fastest fingers become captains!",
   "group": "1night"
  },
  {
@@ -81,6 +97,10 @@
  },
  {
   "text": "The Cut. Every captain must knock out one teammate.",
+  "group": "1night"
+ },
+ {
+  "text": "The Cut. Every team must knock out one of its own.",
   "group": "1night"
  },
  {
@@ -137,6 +157,10 @@
  },
  {
   "text": "One round left. Captains, how much do you dare to bet?",
+  "group": "1night"
+ },
+ {
+  "text": "One round left. How much do you dare to bet?",
   "group": "1night"
  },
  {
@@ -232,7 +256,7 @@
   "group": "1night"
  },
  {
-  "text": "Table Tennis. Just like Pong. Drag to move, tap Smash to hit harder. The winner stays on.",
+  "text": "Table Tennis. Just like Pong, with a partner. Cover your side, tap Smash to hit harder. Lose, and you're out.",
   "group": "1night"
  },
  {

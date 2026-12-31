@@ -33,7 +33,7 @@ export const HOWTO = {
   bumper: { steps: [["gamepad-2", "Drag to drive"], ["zap", "Tap Boost to ram people"], ["circle-dot", "Stay on the island"]], score: [["trophy", "Win a round: 200 points. Knock someone off: 60"]] },
   race: { steps: [["gamepad-2", "Drag to drive"], ["zap", "Tap Boost to speed up"], ["flag", "Stay on the road. Grass is slow"]], score: [["trophy", "4 laps. Finish higher, score more"]] },
   rope: { steps: [["hand", "Tap Pull as fast as you can"], ["flag", "Drag the rope to your side"]], score: [["trophy", "Winning side: 400 points each, plus up to 150 for hard pulling"]] },
-  pong: { steps: [["gamepad-2", "Drag left or right to move"], ["zap", "Tap Smash to hit harder"], ["repeat", "Lose and the next player steps up"]], score: [["trophy", "Win the most matches"]] },
+  pong: { steps: [["gamepad-2", "Drag left or right to cover your side"], ["zap", "Tap Smash to hit harder"], ["repeat", "Lose and your pair is out"]], score: [["trophy", "Last pair standing wins"]] },
   soccer: { steps: [['users', 'Two teams, one ball'], ['gamepad-2', 'Move with the joystick'], ['goal', 'Tap Kick near the ball to shoot']], score: [['trophy', 'Winning team: 400 each. A draw: 250 each'], ['plus', 'Every goal you score: 80 more']] },
   trails: { steps: [["gamepad-2", "Drag to turn your line"], ["x", "Hit a line or the wall and you're out"]], score: [["trophy", "Last one moving wins the round"]] }
 };
