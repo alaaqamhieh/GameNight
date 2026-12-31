@@ -2583,3 +2583,4 @@ body::before{opacity:.28;animation:none}
 .s-hang .sdwatch{display:block;text-align:center;width:100%}.s-hang .sdwatch h1{margin:0 auto;text-align:center;max-width:none}.cgbox.nums.done>b,.cgbox.feet.done>b{color:var(--ink)}.cgbox.nums.done,.cgbox.feet.done{background:var(--sun)}
 
 .s-run .lane .run{transition:left .13s linear}.s-run .lane.going .av{animation:runbob .28s ease-in-out infinite alternate}@keyframes runbob{from{transform:rotate(-9deg)}to{transform:translateY(-4px) rotate(9deg)}}.host:has(.sdrun.turn){background:#8a5a00!important}.sdrun .mega{font-size:clamp(50px,11vh,130px)}.sdgo b{text-align:center}
+.hsteam{margin:18px 0 8px;font-weight:800;font-size:18px;color:var(--tc);text-align:left;width:100%}
