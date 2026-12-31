@@ -45,8 +45,10 @@ export function connect(code, onMsg, onStatus = () => {}, opts = {}) {
 // The live service allows this many messages a second for the whole room (100 on Supabase's free plan, 2500 on Pro),
 // and every copy it delivers counts. With 25 phones one screen update is 26 messages, so nothing a phone says may be
 // copied to the other phones, and the TV spaces its updates out as the room grows.
-// The host switches this with the Connection button (lobby or Host menu) after upgrading; phones follow the host.
-export let CAP = 100;
+// PLAN is the game's one connection setting. Set it to 'pro' only after the Supabase project is really on the Pro plan
+// (going over the allowance drops phones), then put it live. Phones follow the TV.
+export const PLAN = 'free';
+export let CAP = PLAN === 'pro' ? 2500 : 100;
 export const setPro = on => { CAP = on ? 2500 : 100; };
 // shortest time between two TV updates for n phones: about half the allowance, the rest is for the phones
 export const pushGap = n => Math.min(900, Math.round((n + 1) * 1000 / (CAP * .5)));

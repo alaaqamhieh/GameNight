@@ -13,7 +13,11 @@ export const decodeHTML = s => { const t = document.createElement('textarea'); t
 
 export { PICK as AVATARS } from './icons.js';
 export const TEAM_COLORS = ['#e07a5f', '#d9b25f', '#7fb8a4', '#b7a3e0', '#e7a6b8', '#9cc98a'];
-export const TEAM_NAMES = ['Fireworks', 'Confetti', 'Sparklers', 'Glitter', 'Party Hats', 'Noisemakers'];
+// a new room deals from this pool at random; Abu Shanab has recorded lines for every one of them
+export const TEAM_NAMES = ['Team Abu Shalab', 'Chicken Mansaf Team', 'Aura Farmers', 'Sigma Shawarma', 'Delulu Nation', 'Habibi Rizz', '67 Squad', 'Nashama No Cap', 'Touch Grass FC', 'Khalto Approved', 'Side Quest Crew', 'Emotional Damage'];
+export const NAME_MAX = 20;
+// swap a team's name wherever it is on screen, without redrawing (which would restart animations and clear typing)
+export function swapText(root, from, to) { if (!root || !from || from === to) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (n.data.includes(from)) n.data = n.data.split(from).join(to); } }
 
 export const ROUNDS = {
   trivia: { name: 'Trivia Ladder', blurb: 'Fast and right wins.', dur: 20, n: 8 },
