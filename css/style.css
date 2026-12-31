@@ -2534,3 +2534,8 @@ body::before{opacity:.28;animation:none}
 .op-crew{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));width:min(94vw,1500px);justify-items:center;align-items:end}.op-crew span{animation:entrj .6s calc(.9s + var(--i)*.07s) var(--ease) both}.op-crew svg{width:min(100%,12vh);height:auto;max-height:15vh;display:block}
 .op-crew.jump span{animation:opjump .55s calc(var(--i)*.04s) ease-in-out infinite alternate}@keyframes opjump{from{transform:none}to{transform:translateY(-22%)}}
 .op-skip{position:absolute;right:2.5vw;top:3vh}
+
+.tres-crew{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:4px}.tres-crew span{display:flex;flex-direction:column;align-items:center;width:58px}.tres-crew svg{width:40px;height:44px}.tres-crew small{font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tres-crew .no{opacity:.5}
+.choice .pickers svg{flex:none;width:30px;height:34px}.choice .pickers{min-width:0;overflow:hidden}
+.tres:has(.tres-crew){padding:6px 14px}.tres:has(.tres-crew) .tres-by{display:none}.tres:has(.tres-crew) .tres-h .pts{font-size:24px}.tres-crew svg{width:34px;height:36px}.tres-crew{margin-top:0}.tres-crew small{font-size:12px;line-height:1.1}
+.tres-crew{gap:2px 6px}.tres-crew span{width:54px}
