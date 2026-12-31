@@ -142,11 +142,12 @@ function browserSay(text, done) {
 
 // Recorded lines: every fixed line can be recorded ahead of time with a natural voice (tools/voice).
 // audio/voice/index.json lists what has been recorded; those lines play from the file, instantly and on any device.
-let recorded = {}, pickedId = '';
+let recorded = {}, pickedId = '', jokesDir = '';
+export const abuJokes = () => jokesDir;
 // true once every line exists in Abu Shanab's own voice: then he is the only speaker, narration included
 export const abuNarrates = () => pickedId === 'abu';
 // audio/voice/picked.json holds the same lines in the voice the host picked; they win, and deleting that file brings the old voice back.
-const lineList = u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (/picked/.test(u)) pickedId = j?.id || ''; return j?.lines || {}; }).catch(() => ({}));
+const lineList = u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (/picked/.test(u)) { pickedId = j?.id || ''; jokesDir = j?.jokes || ''; } return j?.lines || {}; }).catch(() => ({}));
 const recReady = Promise.all([lineList('audio/voice/index.json'), lineList('audio/voice/picked.json')]).then(([a, b]) => { recorded = { ...a, ...b }; });
 // a part that is already a file path (Abu Shanab's clips) plays as it is
 const recFile = text => /\.mp3$/.test(String(text)) ? String(text) : recorded[String(text).trim()] || null;

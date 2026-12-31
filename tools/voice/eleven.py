@@ -29,4 +29,26 @@ def rec(r):
 if not KEY: sys.exit('no ELEVENLABS_API_KEY secret')
 with ThreadPoolExecutor(CFG.get('parallel', 4)) as ex: list(ex.map(rec, rows))
 print(len(done), 'of', len(rows), 'recorded')
-if done: json.dump({'voice': 'Abu Shanab', 'id': 'abu', 'lines': {r['text']: done[r['text']] for r in rows if r['text'] in done}}, open(os.path.join(ROOT, 'audio/voice/picked.json'), 'w'), ensure_ascii=False, indent=1)
+# "jokes": true re-voices Abu Shanab's existing clips with the new speaker, keeping the timing and the acting
+JD = DIR + '/abu'; jokes = []
+def joke(n):
+    full = os.path.join(ROOT, JD, n)
+    if os.path.exists(full): jokes.append(n); return
+    b = 'x' + hashlib.sha1(n.encode()).hexdigest(); raw = open(os.path.join(ROOT, 'audio/abu', n), 'rb').read()
+    body = (f'--{b}\r\nContent-Disposition: form-data; name="model_id"\r\n\r\n{CFG["joke_model"]}\r\n--{b}\r\nContent-Disposition: form-data; name="audio"; filename="a.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n').encode() + raw + f'\r\n--{b}--\r\n'.encode()
+    for tr in range(5):
+        try:
+            q = urllib.request.Request(f"https://api.elevenlabs.io/v1/speech-to-speech/{CFG['voice']}?output_format=mp3_44100_128", body, {'xi-api-key': KEY, 'Content-Type': f'multipart/form-data; boundary={b}'})
+            out = urllib.request.urlopen(q, timeout=120).read(); tmp = full + '.tmp.mp3'; open(tmp, 'wb').write(out)
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', tmp, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ac', '1', '-ar', '44100', '-b:a', '80k', full], check=True); os.remove(tmp); jokes.append(n); return
+        except urllib.error.HTTPError as e:
+            print('joke', e.code, e.read().decode('utf8', 'replace')[:300], flush=True)
+            if e.code != 429 and e.code < 500: return
+        except Exception as e: print('retry', type(e).__name__, flush=True)
+        time.sleep(2 * (tr + 1))
+if CFG.get('jokes'):
+    os.makedirs(os.path.join(ROOT, JD), exist_ok=True); names = sorted(n for n in os.listdir(os.path.join(ROOT, 'audio/abu')) if n.endswith('.mp3'))
+    with ThreadPoolExecutor(3) as ex: list(ex.map(joke, names))
+    print(len(jokes), 'of', len(names), 'jokes')
+    if len(jokes) < len(names): jokes = []  # all or nothing, so he never switches voice halfway
+if done: json.dump({'voice': CFG.get('name', 'Abu Shanab'), 'id': 'abu', 'jokes': JD if jokes else '', 'lines': {r['text']: done[r['text']] for r in rows if r['text'] in done}}, open(os.path.join(ROOT, 'audio/voice/picked.json'), 'w'), ensure_ascii=False, indent=1)

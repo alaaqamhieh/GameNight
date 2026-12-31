@@ -2,7 +2,9 @@
 // Voice made with ElevenLabs on the free plan (fine for family game night, not for selling the game).
 // Each moment has a few clips; abuLine() picks one the room hasn't heard lately and returns its file,
 // which the narrator plays like any recorded line.
-const F = n => `audio/abu/${n}.mp3`;
+let DIR = 'audio/abu';
+const F = n => `${DIR}/${n}.mp3`;
+export const setAbuDir = d => { if (d) { DIR = d; if (preloaded) { preloaded = false; setAbu(on); } } }; // his jokes, re-voiced by a new speaker
 export const ABU = {
   hello: ['16-welcome', '01-gather-round'],
   waiting: ['17-waiting-cousin'],

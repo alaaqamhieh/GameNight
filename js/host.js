@@ -35,9 +35,9 @@ import { buddy, wipe, popWords, countUp, callout, calloutHTML } from './juice.js
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEnvKey } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
-import { HOW, GAME_HOW, abuNarrates, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, speaking } from './narrator.js';
+import { HOW, GAME_HOW, abuNarrates, abuJokes, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, speaking } from './narrator.js';
 import { music } from './music.js';
-import { abuLine, abuAny, setAbu, abuOn, resetAbu } from './abu.js';
+import { abuLine, abuAny, setAbu, setAbuDir, abuOn, resetAbu } from './abu.js';
 import { showAbuFigure, abuFigureStage } from './abu-figure.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
@@ -107,7 +107,7 @@ function resumePrompt(saved) {
 function begin(state) {
   S = state;
   if (state.voice) setVoice(state.voice);
-  setAbu(state.abu !== false); showAbuFigure(abuOn()); voiceReady().then(() => { if (abuNarrates()) { S.narr = abuOn(); if (S.phase === 'lobby') renderLobby(); } }); // one voice: Abu Shanab explains the games too
+  setAbu(state.abu !== false); showAbuFigure(abuOn()); voiceReady().then(() => { setAbuDir(abuJokes()); if (abuNarrates()) { S.narr = abuOn(); if (S.phase === 'lobby') renderLobby(); } }); // one voice: Abu Shanab explains the games too
   if (Array.isArray(S.plan)) S.plan = S.plan.filter(r => ROUNDS[r.type] && !ROUNDS[r.type].off);
   S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.maf.cfg = { ...mafiaDefaults().cfg, ...S.maf.cfg }; S.cq ||= conquestDefaults(); { const d = partyDefaults(); S.pg ||= d; for (const k of Object.keys(PARTY)) S.pg[k] = { ...d[k], ...S.pg[k] }; if (S.phase === 'party' && !S.pg.run) S.phase = 'lobby'; } if (S.cq.cfg && !S.cq.cfg.rules2) classicCfg(S.cq.cfg);
   window.__code = () => S.code;
