@@ -10,35 +10,35 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // One line that tells people what the game is like, in everyday words.
 export const LIKE = {
-  trivia: 'Like a quiz night: the quicker you get it right, the more you score.',
-  hilo: 'Two things, one quick choice: which number is bigger?',
-  ballpark: 'Like guessing the sweets in a jar. Nobody needs to be exact; closest wins.',
-  pin: 'Like a treasure hunt on a world map. Drop your pin where you think it is.',
-  street: "Like being dropped somewhere on Earth. Look around the street and guess where you are.",
-  culture: 'Like a travel riddle. Each hint narrows it down to one country.',
-  emoji: 'Like a text from a friend who only uses emojis. What are they saying?',
-  gibberish: 'Read the silly words out loud, fast, and you will hear a real phrase.',
-  song: 'Name the tune. The clip gets longer, but guessing early is worth more.',
-  whos: 'Clues about the people in this room. Guess who each one is about, or spot their lie.',
-  clues: 'Guess the answer from clues that get easier. Guessing early scores more.',
-  spell: 'A spelling bee: you hear the word, then type it.',
-  lock: 'Guess the hidden word. Colors tell you which letters are right.',
-  wheel: 'Make as many words as you can from seven letters. Every word uses the middle one.',
-  groups: 'Sixteen words hide four groups of four. Find what links each group.',
-  trail: 'Like a crossword where every word fits one theme, and you trace the words through a grid of letters.',
-  mini: 'A tiny crossword: short words, quick clues, done in a few minutes.',
-  sudoku: 'A number puzzle: every number appears once in each row, column and box.',
-  stack: 'Tap at the right moment to drop each block. Stack higher, score higher.',
-  dash: 'An endless runner: jump the crates, duck the bats. It keeps speeding up.',
-  tiles: 'Tap the dark tiles before they slip past the bottom.',
-  flap: 'Tap to flap and fly through the gaps. It gets faster.',
-  dodge: 'Swipe between three lanes to dodge cars and grab coins.',
-  guard: 'Like air hockey with a ring of goals. Keep the ball out of yours.',
-  bumper: 'Like bumper cars on a shrinking island. Drag the knob to drive, tap Boost to ram, and push everyone else off.',
-  race: 'A race around a twisty circuit. Hold to go, let go before the sharp corners or you spin out.',
-  rope: 'Tug of war. Tap as fast as you can to pull the rope over to your side.',
-  pong: 'Ping pong, one on one. Slide to move your paddle. The winner stays on and the next person steps up.',
-  trails: 'Like a snake game for everyone at once. Steer your line and don\'t crash into any line.'
+  trivia: "Just like Kahoot. Right and fast wins.",
+  hilo: "Just like the Higher or Lower game. Which one is bigger?",
+  ballpark: "Just like The Price Is Right. The closest guess wins.",
+  pin: "Just like GeoGuessr, but you get a clue instead of a photo.",
+  street: "Just like GeoGuessr. Look around and guess where you are.",
+  culture: "Guess the country from hints.",
+  emoji: "Guess the phrase from the emojis.",
+  gibberish: "Just like Mad Gab. Say it out loud, fast, and you'll hear a real phrase.",
+  song: "Just like Name That Tune. Guess the song early.",
+  whos: "Part Guess Who, part Two Truths and a Lie, about the people in this room.",
+  clues: "Just like 20 Questions, but the clues come to you. Guess early.",
+  spell: "A spelling bee. Hear the word, then type it.",
+  lock: "Just like Wordle.",
+  wheel: "Just like Spelling Bee in The New York Times.",
+  groups: "Just like Connections in The New York Times.",
+  trail: "Just like Strands in The New York Times.",
+  mini: "Just like The Mini crossword in The New York Times.",
+  sudoku: "Classic Sudoku.",
+  stack: "Just like the Stack app. Tap to drop each block.",
+  dash: "Just like the Chrome dinosaur game. Jump and duck.",
+  tiles: "Just like Piano Tiles.",
+  flap: "Just like Flappy Bird.",
+  dodge: "Just like Subway Surfers. Switch lanes and grab coins.",
+  guard: "Air hockey for everyone. Guard your own goal.",
+  bumper: "Bumper cars on an island. Push everyone off.",
+  race: "Just like Mario Kart, seen from above.",
+  rope: "Tug of war. Tap fast!",
+  pong: "Just like Pong. The winner stays on.",
+  trails: "Just like Snake. Don't hit any line."
 };
 
 // ---------- scripted phone screens ----------
@@ -169,15 +169,14 @@ export function mountDemo(type, el, { small = false } = {}) {
 
   if (live) {
     const c = root.querySelector('.dm-tv canvas').getContext('2d');
-    const btns = type === 'bumper' ? `<div class="dm-stick"><b class="dm-knob" data-a="right"></b></div>`
-      : type === 'race' ? `<div class="dm-lr"><b data-a="hold" style="grid-column:1/-1">${ic('gauge')}</b></div>`
+    const btns = type !== 'rope' ? `<div class="dm-stick"><b class="dm-knob" data-a="right"></b></div>`
       : type === 'rope' ? `<div class="dm-lr"><b data-a="tap" style="grid-column:1/-1">${ic('hand')}</b></div>`
       : `<div class="dm-lr"><b data-a="-1">${ic('arrow-left')}</b><b data-a="1">${ic('arrow-right')}</b></div>`;
-    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Hold a button to move your paddle' : type === 'bumper' ? 'Drag the knob to drive. Push further to go faster' : type === 'race' ? 'Hold to go. Let go on the tight ends' : type === 'rope' ? 'Tap Pull as fast as you can' : type === 'pong' ? 'Slide to move your paddle' : 'Hold left or right to steer'}</p>${btns}`;
+    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Drag to move your paddle' : ['bumper', 'race'].includes(type) ? 'Drag the knob to drive. Push further to go faster' : type === 'rope' ? 'Tap Pull as fast as you can' : type === 'pong' ? 'Drag left or right to move your paddle' : 'Drag to steer your line'}</p>${btns}`;
     let t = 0, last = performance.now(), cur = null;
     const tick = async now => {
       if (!alive) return; t += (now - last) / 1000; last = now;
-      const want = String(LIVE_TV[type](c, t));
+      const w0 = LIVE_TV[type](c, t), want = type === 'rope' ? String(w0) : 'right';
       if (want !== cur) { cur = want; const b = $(`[data-a="${want}"]`); $$('[data-a]').forEach(x => x.classList.remove('on')); if (b) { moveHand(posIn(b), 220).then(() => { hand.classList.add('down'); b.classList.add('on'); }); } }
       requestAnimationFrame(tick);
     };

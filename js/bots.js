@@ -1,20 +1,21 @@
 // Test bots: ?host&bots=3 adds simulated phones that connect through the real live service.
-import { connect } from './net.js';
+import { connectPhone } from './net.js';
 import { unhide } from './shared.js';
 import { botMove } from './conquest-rules.js';
-const NAMES = ['Bot Sami', 'Bot Lina', 'Bot Omar', 'Bot Noor', 'Bot Zaid', 'Bot Huda'];
+const NAMES = ['Bot Sami', 'Bot Lina', 'Bot Omar', 'Bot Noor', 'Bot Zaid', 'Bot Huda', ...'Rami Dana Tariq Maya Yousef Salma Karim Hala Fadi Rania Ali Leen Jad Nada Majd Reem Bilal Farah Hadi Aya Samer Joud Nabil Tala'.split(' ').map(x => 'Bot ' + x)];
 export function startBots(code, n) {
-  for (let i = 0; i < Math.min(n, 6); i++) setTimeout(() => bot(code, i), 800 + i * 500);
+  for (let i = 0; i < Math.min(n, 30); i++) setTimeout(() => bot(code, i), 800 + i * 250);
 }
 function bot(code, i) {
   const pid = 'bot' + i + Math.random().toString(36).slice(2, 6);
   let S = null, done = '', mp = null, pp = null, pdone = ''; const answered = new Set();
-  const net = connect(code, m => {
+  const net = connectPhone(code, pid, m => {
     if (m?.t === 'who' && m.pid === pid) join();
     if (m?.t === 'mpriv' && m.to === pid) { try { mp = unhide(m.d); } catch {} return; }
     if (m?.t === 'ppriv' && m.to === pid) { try { pp = unhide(m.d); } catch {} if (S?.phase === 'party') party(S.pg); return; }
     if (m?.t !== 'state') return; S = m.s;
     if (!S.players.some(p => p.id === pid)) return join();
+    if (S.phase === 'sd' && S.sd) { showdown(S.sd); return; }
     if (S.phase === 'party' && S.pg) { party(S.pg); return; }
     if (S.phase === 'mafia' && S.maf) { const M = S.maf, key = 'm' + M.phase + M.day; if (done === key || !mp) return; done = key; setTimeout(() => mafia(M), 2000 + Math.random() * 4000); return; }
     if (S.phase === 'conquest' && S.cq) { const C = S.cq, f = C.factions.find(x => !x.out && x.members.includes(pid)); if (!f) return; if (C.phase === 'turn' && C.cfg?.truces !== false) { const o = (C.offers || []).find(x => x.to === f.id); if (o && !answered.has(o.from + o.t)) { answered.add(o.from + o.t); setTimeout(() => send('ctruceok', { from: o.from, yes: Math.random() < .6 }), 1500 + Math.random() * 2000); } else if (Math.random() < .04 && !(C.offers || []).some(x => x.from === f.id)) { const others = C.factions.filter(x => !x.out && x.id !== f.id && x.id !== 'wild' && !(C.truces || []).some(t => t.a === x.id || t.b === x.id)); const to = others[Math.floor(Math.random() * others.length)]; if (to) send('ctruce', { to: to.id }); } } if (C.phase === 'turn' && C.cries?.[f.id] == null && !answered.has('cry')) { answered.add('cry'); send('ccry', { i: Math.floor(Math.random() * 8) }); } if (C.phase === 'turn' && C.order[C.cur] === f.id && C.step === 'attack' && (C.cards[f.id] || []).length && (C.missionsOn || C.cfg?.fog) && !(C.spy?.by === f.id && C.spy.round === C.round) && !answered.has('spy' + C.round) && Math.random() < .3) { answered.add('spy' + C.round); send('cspy', { on: (C.factions.find(x => !x.out && x.id !== f.id && x.id !== 'wild') || {}).id }); } const mv = botMove(C, f.id), key = 'c' + JSON.stringify(mv) + C.pool + (C.last?.k || 0) + C.step + C.cur + (C.busy ? 'b' : ''); if (!mv || done === key || (C.busy && mv.t === 'cattack')) return; done = key; setTimeout(() => send(mv.t, mv), 700 + Math.random() * 900); return; }
@@ -23,7 +24,7 @@ function bot(code, i) {
     setTimeout(() => act(q), 1500 + Math.random() * 4000);
   }, ok => ok && join(), { fresh: true });
   const send = (t, x) => net.send({ t, pid, qi: S?.q?.i, ...x });
-  function join() { net.send({ t: 'join', pid, name: NAMES[i], av: ['bot', 'zap', 'rocket', 'gem', 'leaf', 'anchor'][i] }); setTimeout(() => net.send({ t: 'about', pid, about: { qa: Object.fromEntries(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].map(k => [k, Math.floor(Math.random() * 2)])), tt: { t: [i * 3 % 40, (i * 3 + 1) % 40], l: (i * 3 + 2) % 40 } }, fact: `I am test bot number ${i + 1}` }), 500); }
+  function join() { net.send({ t: 'join', pid, name: NAMES[i], av: ['bot', 'zap', 'rocket', 'gem', 'leaf', 'anchor'][i % 6] }); setTimeout(() => net.send({ t: 'about', pid, about: { qa: Object.fromEntries(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].map(k => [k, Math.floor(Math.random() * 2)])), tt: { t: [i * 3 % 40, (i * 3 + 1) % 40], l: (i * 3 + 2) % 40 } }, fact: `I am test bot number ${i + 1}` }), 500); }
   function act(q) {
     const r = Math.random(), t = q.type;
     if (t === 'trivia' || t === 'hilo') send('ans', { a: Math.floor(r * (t === 'hilo' ? 2 : 4)) });
@@ -34,7 +35,7 @@ function bot(code, i) {
     if (t === 'whos' && q.author !== pid) { if (q.kind === 'tt') send('ans', { a: Math.floor(r * 3) }); else { const others = S.players.filter(p => p.id !== pid); if (others.length) send('ans', { a: others[Math.floor(r * others.length)].id }); } }
     if (t === 'buzz') send('buzz');
     if (t === 'lock') send('ans', { a: { rows: ['xpxcx', 'ccxpc', 'ccccc'], tries: 3, solved: true } });
-    if (['guard', 'bumper', 'soccer', 'trails', 'race', 'rope', 'pong'].includes(t)) { let v = [.5], k = 0; const iv = setInterval(() => { if (S?.q?.type !== t || S.phase !== 'q') return clearInterval(iv); k++; v = t === 'guard' ? [[-1, 0, 1][Math.floor(Math.random() * 3)]] : t === 'trails' ? [k % 4 === 0 ? (Math.random() < .5 ? -1 : 1) : 0] : [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() < .15 ? 1 : 0]; send('in', { v }); }, 450); return; }
+    if (['guard', 'bumper', 'soccer', 'trails', 'race', 'rope', 'pong'].includes(t)) { let v = [.5], k = 0; const iv = setInterval(() => { if (S?.q?.type !== t || S.phase !== 'q') return clearInterval(iv); k++; v = [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() < .15 ? 1 : 0]; send('in', { v }); }, S.players.length > 10 ? S.players.length * 34 : 450); return; }
     if (['stack', 'dash', 'tiles', 'flap', 'reflex', 'dodge'].includes(t)) { let best = t === 'reflex' ? 600 : 0; for (let i = 1; i < 6; i++) setTimeout(() => { best = t === 'reflex' ? Math.min(best, 220 + Math.random() * 300 | 0) : best + (Math.random() * 12 | 0); send('prog', { p: { best, runs: i } }); }, i * 4000 + Math.random() * 2000); return; }
     if (t === 'trail') { const of = q.nw || 7; for (let i = 1; i <= of; i++) setTimeout(() => send(i === of && Math.random() < .5 ? 'ans' : 'prog', i === of ? { a: { found: i, span: true, hints: 1 }, p: { found: i, span: true, hints: 1 } } : { p: { found: i, span: i > 3, hints: 0 } }), i * (4000 + Math.random() * 6000)); return; }
     if (t === 'mini') { setTimeout(() => send('prog', { p: { filled: 8, right: 7, checks: 0 } }), 3000); setTimeout(() => send(Math.random() < .7 ? 'ans' : 'prog', Math.random() < .7 ? { a: { filled: 21, right: 21, checks: Math.random() * 2 | 0, solved: true } } : { p: { filled: 18, right: 15, checks: 1 } }), 10000 + Math.random() * 15000); return; }
@@ -43,6 +44,34 @@ function bot(code, i) {
     if (t === 'groups') send('ans', { a: { found: 2, mistakes: 4 } });
     if (t === 'spell') { const w = unhide(q.k); setTimeout(() => send('ans', { a: { w: Math.random() < .75 ? w : w.slice(1), tries: 1 + (Math.random() * 2 | 0), hints: Math.random() < .3 ? 1 : 0 } }), 3000 + Math.random() * 8000); return; }
     if (t === 'wheel') { const w = unhide(q.k).slice(0, 3); send('ans', { a: { words: w } }); }
+  }
+  // showdown: votes, the hold-on challenge, the draft and the twists, all with random valid moves
+  function showdown(d) {
+    const key = d.id + ':' + d.step; if (key === pdone) return; pdone = key;
+    const my = S.players.find(p => p.id === pid), tm = S.mode === 'teams', side = tm ? my.team : pid, cap = tm && S.teams.find(t => t.id === side)?.cap, lead = !cap || cap === pid;
+    const one = a => a[Math.floor(Math.random() * a.length)], say = (v, k = 'v', ms = 1500 + Math.random() * 6000) => setTimeout(() => S.sd?.id === d.id && net.send({ t: 'sd', pid, k, v, id: d.id }), ms);
+    const others = S.players.filter(p => p.id !== pid).map(p => p.id), k = d.kind, st = d.step;
+    if (st === 'cvote') say(one(others));
+    if (st === 'bq') { const m = d.m; say(m.t === 'tap' ? 25 + Math.floor(Math.random() * 25) : m.t === 'still' ? +(Math.random() < .85) : m.t === 'five' ? 4 + Math.random() * 2 : m.t === 'odd' ? Math.random() < .8 ? m.at : 0 : Math.floor(Math.random() * m.o.length), 'v', m.t === 'tap' || m.t === 'still' ? m.s * 1000 : m.t === 'five' ? 5000 : 900 + Math.random() * 3500); }
+    if (st === 'hang') { if (d.alive.includes(pid)) { const ms = 13000 + Math.random() * 25000, t0 = Date.now(); say(0, 'fall', ms); const iv = setInterval(() => { const x = 1 - (Date.now() - t0) / ms; if (S.sd?.step !== 'hang' || x <= 0) return clearInterval(iv); if (Date.now() - t0 > 4000) net.send({ t: 'sd', pid, k: 'pos', v: Math.min(1, x + .1 + Math.random() * .15) }); }, d.noms.length > 12 ? 2000 : 900); } else if (!d.noms.includes(pid)) for (let i = 0; i < 5; i++) say(one(d.alive), 'shove', 5000 + i * 5000 + Math.random() * 3000); }
+    if (st === 'draft' && d.turn === side && lead) say(one(d.pool), 'v', 700);
+    if (st === 'free' && d.chooser === pid) say(one(d.open), 'v', 700);
+    if (k === 'cut' && st === 'choose' && lead) say(one(S.players.filter(p => p.team === side && !p.out).map(p => p.id)));
+    if (st === 'stand') { say(Math.floor(Math.random() * d.k)); say(Math.floor(Math.random() * d.k), 'v', 9000 + Math.random() * 12000); }
+    if (st === 'run') { let x = 0, sent = 0; const iv = setInterval(() => { const q = S.sd; if (q?.step !== 'run') return clearInterval(iv); if (q.light === 'go') { x = Math.min(1, x + .5 / 16); if (Date.now() - sent > 1000 || x === 1) { sent = Date.now(); net.send({ t: 'sd', pid, k: 'pos', v: x }); } } if (q.light === 'red' && Math.random() < .01) { net.send({ t: 'sd', pid, k: 'caught' }); return clearInterval(iv); } if (x === 1) clearInterval(iv); }, 500); }
+    if (k === 'split' && st === 'choose') { if ([d.a, d.b].includes(side)) { if (lead) say(one(['share', 'snatch'])); } else say(one([0, 1, 2])); }
+    if (st === 'offer' && d.who === pid && Math.random() < .25) say('take');
+    if (st === 'offer' && d.who !== pid && Math.random() < .7) say(one(['go', 'stay']));
+    if (st === 'rtap') { const r = 4 + Math.random() * 4; for (let i = 1; i < 11; i += 1.4) say(Math.round(i * r), 'tap', i * 1000); }
+    if (st === 'fvote') say(one(others));
+    if (k === 'circle' && st === 'choose') say(+(Math.random() < .25));
+    if (st === 'champ' && lead) say(one(S.players.filter(p => p.team === side && !p.out).map(p => p.id)));
+    if (st === 'fuse' && d.champs.includes(pid)) say(0, 'drop', 6000 + Math.random() * 26000);
+    if (st === 'crack' && side === d.thief && !lead) say(one([0, 1, 2]), 'v', 2500);
+    if (['fuse', 'result', 'ccaps', 'draft', 'champ'].includes(st) && Math.random() < .5) say(one([0, 1, 2, 3]), 'react', 1000 + Math.random() * 3000);
+    if (k === 'vault') { if (st === 'target' && side === d.thief && lead) say(one(d.opts)); if (st === 'hide' && side === d.target && lead) say(one([0, 1, 2])); if (st === 'crack' && side === d.thief && lead) say(one([0, 1, 2]), 'v', 5000); }
+    if (k === 'pact' && st === 'choose') say(one(S.players.filter(p => p.id !== pid && (!tm || p.team !== side)).map(p => p.id)));
+    if (k === 'allin' && st === 'choose' && lead) say(one([0, 10, 25, 50]));
   }
   function mafia(M) {
     const alive = Object.keys(M.alive).filter(id => M.alive[id] && id !== pid), pickOne = a => a[Math.floor(Math.random() * a.length)];

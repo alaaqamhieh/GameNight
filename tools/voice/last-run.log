@@ -1,99 +1,37 @@
-786 lines, 96 to record, voice US_Emma
-model ready in 8s (float32, 4 threads)
-ok   7.0s  audio/voice/9b505f3b0c64.mp3  Garden.
-ok  19.0s  audio/voice/0bcbeb8f1dfa.mp3  A piece of land where flowers or vegetables are grown.
-ok  13.8s  audio/voice/d4cef4a956fd.mp3  Grandma grows mint in her garden.
-ok   7.3s  audio/voice/517d31a296b3.mp3  Monkey.
-ok  23.5s  audio/voice/75f83b297f1d.mp3  A clever, playful animal that climbs trees and has a long tail.
-ok  12.4s  audio/voice/8495f5bcbea5.mp3  The monkey grabbed a banana.
-ok   7.1s  audio/voice/242d98de06c7.mp3  Yellow.
-ok  14.7s  audio/voice/13c022126723.mp3  The colour of lemons and sunflowers.
-ok  12.5s  audio/voice/dd0e92668257.mp3  She wore a bright yellow scarf.
-ok   6.7s  audio/voice/d5fe9384a3d7.mp3  Candle.
-ok  18.5s  audio/voice/312f21ddf57e.mp3  A stick of wax with a string in the middle that you light.
-ok  11.6s  audio/voice/6808243c600d.mp3  We lit a candle on the cake.
-ok   6.8s  audio/voice/e3779e71cdb3.mp3  Pocket.
-ok  19.0s  audio/voice/a548e3cc3377.mp3  A small bag sewn into your clothes for keeping things.
-ok  12.5s  audio/voice/c69381c1119b.mp3  He kept the keys in his pocket.
-ok   7.3s  audio/voice/6866ee18d681.mp3  Basket.
-ok  21.0s  audio/voice/c8e5ff75d605.mp3  A container woven from thin strips, often with a handle.
-ok  12.4s  audio/voice/2b57677e48a4.mp3  We packed the picnic basket.
-ok   7.3s  audio/voice/3711207b151d.mp3  Jacket.
-ok  15.0s  audio/voice/f3a35450576c.mp3  A short coat you wear over your clothes.
-ok  15.6s  audio/voice/d98587fd0af0.mp3  Take a jacket, it is cold outside.
-ok   6.5s  audio/voice/5b2bfd67b584.mp3  Puzzle.
-ok  17.4s  audio/voice/174b7b285d43.mp3  A game or problem you have to think hard to solve.
-ok  13.9s  audio/voice/2991e41f0a2b.mp3  The whole family worked on the puzzle.
-ok   7.0s  audio/voice/b7068492da04.mp3  Hockey.
-ok  16.9s  audio/voice/6cf0ea47623e.mp3  A game played on ice with sticks and a puck.
-ok  13.5s  audio/voice/9f8c87a4c128.mp3  We watched hockey on Saturday night.
-ok   7.3s  audio/voice/32ddea71de55.mp3  Squirrel.
-ok  21.6s  audio/voice/1dce2e4feaca.mp3  A small furry animal with a bushy tail that collects nuts.
-ok  13.9s  audio/voice/25a0a1eb4bef.mp3  A squirrel ran up the maple tree.
-ok   7.6s  audio/voice/54894e9b8e2f.mp3  Government.
-ok  13.4s  audio/voice/766a071740f9.mp3  The group of people who run a country.
-ok  13.3s  audio/voice/73b3be4a36b5.mp3  The government built a new hospital.
-ok   6.8s  audio/voice/bdf7ae571049.mp3  Neighbour.
-ok  17.6s  audio/voice/c535aca14b8a.mp3  A person who lives next door or nearby.
-ok  14.3s  audio/voice/8e56db3f1eae.mp3  Our neighbour brought us a plate of cookies.
-ok   7.3s  audio/voice/9ae0cc08f230.mp3  Vacuum.
-ok  19.1s  audio/voice/9ebfe33391b5.mp3  A machine that sucks up dust and dirt from the floor.
-ok  17.6s  audio/voice/585e1ae10961.mp3  Please vacuum the living room before the guests come.
-ok   6.3s  audio/voice/cd47a75e02bc.mp3  Weird.
-ok  11.6s  audio/voice/98b89a79e5b7.mp3  Strange and unusual.
-ok  10.8s  audio/voice/b6df830c687a.mp3  That was a weird dream.
-ok   7.2s  audio/voice/0a7e4d1489fc.mp3  Excellent.
-ok   9.4s  audio/voice/22f6b29c4b5a.mp3  Extremely good.
-ok  15.0s  audio/voice/4db9694781df.mp3  You did an excellent job on the test.
-ok   7.6s  audio/voice/ad000597757b.mp3  Difference.
-ok  14.3s  audio/voice/79d9f94f317d.mp3  The way two things are not the same.
-ok  16.0s  audio/voice/64bbe983bd5c.mp3  Can you spot the difference between the pictures?
-ok   8.2s  audio/voice/c3fca6228a3d.mp3  Exhausted.
-ok  10.6s  audio/voice/a76dcea64275.mp3  Very, very tired.
-ok  14.7s  audio/voice/57cb8e70a8af.mp3  After the long trip we were exhausted.
-ok   6.8s  audio/voice/8275403167a8.mp3  Privilege.
-ok  21.2s  audio/voice/46c9a56105ce.mp3  A special right or advantage that only some people have.
-ok  12.0s  audio/voice/d44cdf14c2d8.mp3  It is a privilege to meet you.
-ok   6.8s  audio/voice/81315c3105b1.mp3  Committee.
-ok  20.6s  audio/voice/c40e9b83f423.mp3  A small group of people chosen to plan or decide something.
-ok  13.5s  audio/voice/dfb391299603.mp3  The party committee picked the music.
-ok   7.8s  audio/voice/f809aa91c9a0.mp3  Parliament.
-ok  19.6s  audio/voice/4c07b20e6833.mp3  The group of elected people who make a country's laws.
-ok  12.1s  audio/voice/28b45e9d15ba.mp3  Parliament meets in Ottawa.
-ok   9.0s  audio/voice/bc4cc33e2d63.mp3  Mysterious.
-ok  21.4s  audio/voice/96ee1fb3517d.mp3  Hard to explain or understand; full of secrets.
-ok  17.4s  audio/voice/54d108bc8484.mp3  A mysterious letter arrived with no name.
-ok   8.6s  audio/voice/a8a31418b203.mp3  Cemetery.
-ok  13.0s  audio/voice/c9866084996f.mp3  A place where people are buried.
-ok  16.1s  audio/voice/25dbcb565e33.mp3  The old cemetery is on top of the hill.
-ok   7.9s  audio/voice/bccf443b8116.mp3  Recommend.
-ok  18.3s  audio/voice/0c509afe7ed5.mp3  To say that something is good and someone should try it.
-ok  15.2s  audio/voice/571641209cd0.mp3  I recommend the knafeh at that bakery.
-ok   7.7s  audio/voice/f809f844bcdd.mp3  Occurrence.
-ok  10.7s  audio/voice/028f990105b3.mp3  Something that happens.
-ok  16.7s  audio/voice/6b01980cef2d.mp3  Snow in April is a common occurrence here.
-ok   8.1s  audio/voice/61f0cadea121.mp3  Liaison.
-ok  19.9s  audio/voice/f668eca65bd4.mp3  A person who helps two groups talk and work together.
-ok  20.5s  audio/voice/be1fe193bb21.mp3  She acts as the liaison between the school and parents.
-ok   8.4s  audio/voice/340f3c01e0a7.mp3  Mayonnaise.
-ok  20.5s  audio/voice/c91086206673.mp3  A thick, creamy white sauce made from egg yolks and oil.
-ok  14.7s  audio/voice/2d05b584d8b0.mp3  Pass the mayonnaise for the sandwiches.
-ok   9.4s  audio/voice/9cdb97862ff5.mp3  Pharmaceutical.
-ok  19.4s  audio/voice/e234f8a14dfc.mp3  To do with medicines and drugs made to treat illness.
-ok  14.2s  audio/voice/c6dc2db42fa3.mp3  He works for a pharmaceutical company.
-ok   8.2s  audio/voice/ec75666e6f91.mp3  Worcestershire.
-ok  21.7s  audio/voice/0b67b475fd82.mp3  A dark, tangy English sauce, also an English county.
-ok  14.6s  audio/voice/e2966b55f48b.mp3  Add a splash of Worcestershire sauce.
-ok   8.2s  audio/voice/14baf9d272e8.mp3  Dachshund.
-ok  19.5s  audio/voice/96e26b0e4203.mp3  A small dog with a long body and very short legs.
-ok  14.2s  audio/voice/eeb37db32b5d.mp3  The dachshund waddled across the room.
-ok   8.2s  audio/voice/8d0761c14005.mp3  Fluorescent.
-ok  19.6s  audio/voice/31daad6fc9cb.mp3  Very bright, glowing colours, or a kind of tube light.
-ok  14.2s  audio/voice/f2bab5c652ce.mp3  The runners wore fluorescent vests.
-ok   7.7s  audio/voice/042f876be154.mp3  Acquiesce.
-ok  18.8s  audio/voice/090e36e65899.mp3  To agree to something quietly, without arguing.
-ok  18.1s  audio/voice/2daaf591265a.mp3  In the end, Dad had to acquiesce to the kids.
-ok   7.7s  audio/voice/b92cb070da45.mp3  Chauffeur.
-ok  19.2s  audio/voice/3d177165c5ed.mp3  A person whose job is to drive someone else around.
-ok  13.0s  audio/voice/d70122f51b1a.mp3  The chauffeur opened the car door.
-recorded 96 of 96 in 21.5 min
+821 lines, 34 to record, voice US_Emma
+model ready in 7s (float32, 4 threads)
+ok  30.8s  audio/voice/26c76d049ecf.mp3  Welcome to game night! Everything is on your phone. I will explain eve
+ok  54.0s  audio/voice/13b54af56873.mp3  Welcome to Mafia. Your secret role is on your phone. At night, the Maf
+ok  60.7s  audio/voice/17e239269920.mp3  Welcome to Midnight Conquest. Just like Risk. On your turn, place your
+ok  24.1s  audio/voice/bd8630e4963c.mp3  Plot twist! Everyone who was knocked out is back. As one team. The Fal
+ok  32.7s  audio/voice/cc50d48935f9.mp3  Trivia Ladder. Just like Kahoot. Read the question, tap your answer. R
+ok  27.2s  audio/voice/4afb7977719e.mp3  Higher or Lower. Two things on the TV. Tap the one it asks for. Be qui
+ok  27.5s  audio/voice/97bdcf53984a.mp3  Ballpark. Just like The Price Is Right. Type a number. The closest gue
+ok  27.1s  audio/voice/f928f60a91f3.mp3  Pin Drop. Read the clue, then drop your pin on the map. The closer, th
+ok  23.3s  audio/voice/d05a89d7aa26.mp3  Emoji Decode. Look at the emojis. Type what they mean. Be quick!
+ok  35.8s  audio/voice/112e17a58731.mp3  Gibberish. Just like Mad Gab. Say the silly words out loud, fast, and 
+ok  46.1s  audio/voice/9afcea96f30d.mp3  Letter Lock. Just like Wordle. Guess the five letter word in six tries
+ok  39.7s  audio/voice/990dfd221afb.mp3  Four by Four. Just like Connections. Find four words that go together.
+ok  30.8s  audio/voice/faa4b358cee5.mp3  Letter Wheel. Make as many words as you can. Four letters or more, and
+ok  28.9s  audio/voice/62453edd97b5.mp3  Stack Up. Tap to drop the block. Line it up, or it gets cut off. Build
+ok  37.6s  audio/voice/6ab2ab2c61c7.mp3  Dash and Duck. Just like the Chrome dinosaur. Swipe up to jump, swipe 
+ok  36.5s  audio/voice/a537f86a87ac.mp3  Tile Tap. Just like Piano Tiles. Tap the lowest tile first. Miss one, 
+ok  22.8s  audio/voice/596c01a75c36.mp3  Flap Through. Just like Flappy Bird. Tap to fly through the gaps.
+ok  30.3s  audio/voice/5a1ded6f0ab6.mp3  Lane Dodge. Just like Subway Surfers. Switch lanes, dodge the rocks, g
+ok  37.8s  audio/voice/f3552a71892d.mp3  Goal Guard. Guard your goal. Drag to move your paddle, tap Dash to jum
+ok  32.8s  audio/voice/e9d7b7117bed.mp3  Bumper Blast. Bumper cars! Drag to drive, tap Boost to ram. Push every
+ok  37.6s  audio/voice/d3c188d86298.mp3  Grand Prix. Just like Mario Kart. Drag to drive, tap Boost to speed up
+ok  24.0s  audio/voice/dd8f37398982.mp3  Pull the Rope. Tug of war. Tap Pull as fast as you can. Best of three.
+ok  31.8s  audio/voice/4a3d751da54d.mp3  Table Tennis. Just like Pong. Drag to move, tap Smash to hit harder. T
+ok  35.7s  audio/voice/421040c51508.mp3  Light Trails. Just like Snake. Drag to turn. Do not hit any line or th
+ok  33.4s  audio/voice/19bf0a933d3c.mp3  Theme Trail. Just like Strands. Drag across the letters to find words.
+ok  30.2s  audio/voice/7c5d3eeff1d8.mp3  Mini Crossword. A tiny crossword. Tap a square and type. The fastest t
+ok  32.8s  audio/voice/a4c198ea8de7.mp3  Sudoku. Classic Sudoku. No repeats in any row, column or box. Be quick
+ok  32.6s  audio/voice/301e66385ea2.mp3  Spelling Bee. Listen to the word, then spell it. Stuck? Tap Definition
+ok  33.1s  audio/voice/09e983a74d8d.mp3  Who's That?. How well do you know each other? Guess who the clue is ab
+ok  28.4s  audio/voice/d13e01565264.mp3  Buzz In. Read the prompt on the TV. The first person to hit the buzzer
+ok  28.3s  audio/voice/2a26ab0d22cc.mp3  Guess the Song. Listen to the clip and type the song. The earlier you 
+ok  26.3s  audio/voice/ffb896613bc4.mp3  Clue Climb. Clues appear one at a time. Guess what it is. The earlier,
+ok  39.5s  audio/voice/19839d7183c8.mp3  Street Scout. Just like Geo Guesser. Look around the street, then drop
+ok  31.7s  audio/voice/332ae9d1c6a9.mp3  Culture Trail. Hints appear one at a time. Guess the country and pin i
+recorded 34 of 34 in 19.1 min

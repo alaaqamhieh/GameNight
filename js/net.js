@@ -38,25 +38,49 @@ export function connect(code, onMsg, onStatus = () => {}, opts = {}) {
       if (ok) ch.send({ type: 'broadcast', event: 'm', payload: m });
       else if (queue.length < 20) queue.push(m);
     },
-    close() { cl.removeChannel(ch); }
+    close() { cl.removeChannel(ch); }, client: cl
   };
 }
 
-// Fast lane for the real-time games: phones send controls to the TV only, without joining a channel,
-// so a move reaches one screen instead of every phone (each delivery counts toward the message limit).
-export function inputListen(code, onMsg) {
-  const name = 'mr-in-' + code.toLowerCase();
-  if (LOCAL) { const bc = new BroadcastChannel(name); bc.onmessage = e => onMsg(e.data); return () => bc.close(); }
-  const ch = sb().channel(name, { config: { broadcast: { self: false, ack: false } } });
-  ch.on('broadcast', { event: 'i' }, ({ payload }) => onMsg(payload));
-  ch.subscribe();
-  return () => sb().removeChannel(ch);
+// The live service allows this many messages a second for the whole room (100 on Supabase's free plan, 2500 on Pro),
+// and every copy it delivers counts. With 25 phones one screen update is 26 messages, so nothing a phone says may be
+// copied to the other phones, and the TV spaces its updates out as the room grows.
+// The host switches this with the Connection button (lobby or Host menu) after upgrading; phones follow the host.
+export let CAP = 100;
+export const setPro = on => { CAP = on ? 2500 : 100; };
+// shortest time between two TV updates for n phones: about half the allowance, the rest is for the phones
+export const pushGap = n => Math.min(900, Math.round((n + 1) * 1000 / (CAP * .5)));
+
+// Lanes: each phone talks to the TV on one of 40 side channels, and the TV answers that phone alone the same way.
+// Only the TV and that phone (rarely one more) are on a lane, so a message costs 2, not one per player.
+const LANES = 40;
+const laneOf = pid => { let h = 7; for (const c of String(pid)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % LANES; };
+const laneName = (code, i) => `mr-ln-${code.toLowerCase()}-${i}`;
+// TV side: hears every lane. to(pid, msg) reaches one phone; close() leaves them all.
+export function hostLanes(code, onMsg) {
+  const lanes = Array.from({ length: LANES }, (_, i) => {
+    const name = laneName(code, i);
+    if (LOCAL) { const bc = new BroadcastChannel(name); bc.onmessage = e => { if (!e.data?.down) onMsg(e.data); }; return { send: m => bc.postMessage(m), close: () => bc.close() }; }
+    const ch = sb().channel(name, { config: { broadcast: { self: false, ack: false } } });
+    ch.on('broadcast', { event: 'u' }, ({ payload }) => onMsg(payload)); ch.subscribe();
+    return { send: m => ch.send({ type: 'broadcast', event: 'd', payload: m }), close: () => sb().removeChannel(ch) };
+  });
+  return { to: (pid, m) => { try { lanes[laneOf(pid)].send(LOCAL ? { ...m, down: 1 } : m); } catch {} }, close: () => lanes.forEach(l => l.close()) };
 }
-export function inputSender(code) {
-  const name = 'mr-in-' + code.toLowerCase();
-  if (LOCAL) { const bc = new BroadcastChannel(name); return m => bc.postMessage(m); }
-  // once the channel is open, presses go over the live connection (fastest); until then, as a web request
-  const ch = sb().channel(name, { config: { broadcast: { self: false, ack: false } } }); let open = false;
-  try { ch.subscribe(st => { open = st === 'SUBSCRIBED'; }); } catch {}
-  return m => { try { if (open) ch.send({ type: 'broadcast', event: 'i', payload: m }).catch(() => {}); else ch.httpSend('i', m).catch(() => {}); } catch {} };
+// Phone side: listens to the room and to its own lane, speaks only on its lane.
+export function connectPhone(code, pid, onMsg, onStatus = () => {}, opts = {}) {
+  let up = false, laneUp = false, q = [];
+  const both = () => onStatus(up && laneUp);
+  const room = connect(code, onMsg, ok => { up = ok; both(); }, opts);
+  const name = laneName(code, laneOf(pid));
+  if (LOCAL) {
+    const bc = new BroadcastChannel(name); bc.onmessage = e => { if (e.data?.down) onMsg(e.data); }; laneUp = true;
+    return { send: m => bc.postMessage(m), close: () => { room.close(); bc.close(); } };
+  }
+  const cl = room.client, ch = cl.channel(name, { config: { broadcast: { self: false, ack: false } } });
+  ch.on('broadcast', { event: 'd' }, ({ payload }) => onMsg(payload));
+  const raw = m => ch.send({ type: 'broadcast', event: 'u', payload: m });
+  ch.subscribe(st => { laneUp = st === 'SUBSCRIBED'; if (laneUp) { q.forEach(raw); q = []; } both(); });
+  // steering ('in', 'gp') is worthless once late, so only real actions wait for a dropped connection
+  return { send: m => { if (laneUp) raw(m); else if (m.t !== 'in' && m.t !== 'gp' && m.t !== 'hi' && q.length < 20) q.push(m); }, close: () => { room.close(); cl.removeChannel(ch); } };
 }
