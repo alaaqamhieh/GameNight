@@ -20,9 +20,16 @@ function load(me) {
   }
   return st;
 }
+// a fresh set of statements every time, going through all of them before any comes back
+function rotate(s) {
+  const keep = s.t; let seen = [...new Set([...(s.seen || []), ...s.st8])];
+  if (STATEMENTS.length - new Set([...seen, ...keep]).size < NS) seen = [...s.st8];
+  s.st8 = [...keep, ...pickN(NS - (s.step === NQ ? keep.length : 0), STATEMENTS.length, Math.random, [...seen, ...keep])]; s.seen = seen;
+}
 const save = () => { try { localStorage.setItem(KEY(st.pid), JSON.stringify(st)); } catch {} };
 const QBY = Object.fromEntries(QUIZ.map(q => [q[0], q]));
 const TOTAL = NQ + 3;
+const MORE = `<button class="btn full ghost" data-abt="more">${ic('shuffle')} Show me others</button>`;
 
 export function aboutHTML(me) {
   const s = load(me), step = s.step, bar = `<div class="abt-bar"><i style="width:${Math.min(100, step / TOTAL * 100)}%"></i></div>`;
@@ -35,10 +42,10 @@ export function aboutHTML(me) {
   } else if (step === NQ) {
     body = head('Two truths and a lie', 'Tap 2 that are TRUE about you.') +
       `<div class="abt-chips">${s.st8.map(i => `<button class="abt-chip ${s.t.includes(i) ? 'on' : ''}" data-tt="${i}">${s.t.includes(i) ? ic('check') : ''}${esc(STATEMENTS[i])}</button>`).join('')}</div>
-      <button class="btn full" data-abt="next" ${s.t.length === 2 ? '' : 'disabled'}>Next</button><button class="linkbtn" data-abt="more">${ic('shuffle')} Show different ones</button>`;
+      <button class="btn full" data-abt="next" ${s.t.length === 2 ? '' : 'disabled'}>Next</button>${MORE}`;
   } else if (step === NQ + 1) {
-    body = head('Now the lie', 'Tap 1 that is NOT true about you. Pick one people might believe!') +
-      `<div class="abt-chips">${s.st8.filter(i => !s.t.includes(i)).map(i => `<button class="abt-chip lie ${s.l === i ? 'on' : ''}" data-lie="${i}">${esc(STATEMENTS[i])}</button>`).join('')}</div><button class="linkbtn" data-abt="back">Back</button>`;
+    body = head('Now the lie', 'Tap 1 that is NOT true about you. All true? Show me others.') +
+      `<div class="abt-chips">${s.st8.filter(i => !s.t.includes(i)).map(i => `<button class="abt-chip lie ${s.l === i ? 'on' : ''}" data-lie="${i}">${esc(STATEMENTS[i])}</button>`).join('')}</div>${MORE}<button class="linkbtn" data-abt="back">Back</button>`;
   } else if (step === NQ + 2) {
     body = head('Anything else? (optional)', 'A fun fact most people here don\'t know.') +
       `<textarea id="abtfact" class="abt-fact" maxlength="140" rows="3" placeholder="I once ate 40 dumplings in one sitting">${esc(s.fact)}</textarea>
@@ -62,7 +69,7 @@ export function wireAbout(box, me, send) {
     if (a === 'skip') s.step++;
     if (a === 'next') s.step++;
     if (a === 'back') s.step--;
-    if (a === 'more') { const rnd = Math.random; s.st8 = [...s.t, ...pickN(NS - s.t.length, STATEMENTS.length, rnd, s.t)]; }
+    if (a === 'more') { s.l = null; rotate(s); }
     if (a === 'fact') { s.fact = (box.querySelector('#abtfact')?.value || '').trim().slice(0, 140); s.step++; push(); }
     if (a === 'redo') s.step = 0;
     go();
