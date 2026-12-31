@@ -18,5 +18,7 @@ export const FAKES = [
 ];
 // two questions for one game, answered in two different ways
 export function pickFakes(shuffle) { const l = shuffle(FAKES), a = l[0]; return [a, l.find(x => x[0] !== a[0])]; }
+// The Clock Is Watching: seconds of running it takes to cross (the TV and the phones both use it)
+export const CROSS = 10;
 // a short code, so the phones can each check "is it me?" without the name being sent to everyone
 export const tag = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };

@@ -3,7 +3,7 @@ import { CAPGAMES, capHTML, capPlay } from './capgames.js';
 import { $, $$, esc, fmt } from './shared.js';
 import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
-import { tag } from './faker.js';
+import { tag, CROSS } from './faker.js';
 import { view as bzView, play as bzPlay, mine as bzMine } from './blitz.js';
 
 let reactAt = 0, mine = {}, armed = false, end = 0, endId = 0, raf = 0, grip = null, run = null;
@@ -61,7 +61,7 @@ export function vShowdown({ S, me, send, frame, app }) {
   else if (k === 'fuse' && st === 'champ') { c = lead ? '' : 'center'; b = lead ? `<h1 class="ptitle">Send your champion</h1><p class="muted">Steady hands and no fear. If they hold too long, they're knocked out.</p>${people(S.players.filter(p => p.team === my.team && !p.out).map(p => p.id))}` : capWait('Volunteer, or point at someone.'); }
   else if (k === 'fuse' && st === 'fuse') { const inn = d.champs.includes(me.pid); if (inn && !d.drops.includes(me.pid)) { c = 'sdrunv'; b = '<button class="sdgo go" id="sdnerve"><b id="sdnt">Press and hold</b><small id="sdns">Let go before it blows. Last to let go wins.</small></button>'; } else b = inn ? wait('You let go', 'Now hope the others hold too long.') : wait('Watch the fuse', tm ? 'Shout at your champion.' : ''); }
   else if (k === 'floor' && st === 'drop') b = d.fell.includes(me.pid) ? wait('You fell!', 'You can still break floors under the others.') : d.alive.includes(me.pid) ? wait('Still standing') : wait('Look at the TV');
-  else if (k === 'freeze' && st === 'run') { if (!d.all.includes(me.pid)) b = wait('Watch the TV'); else if (run) return; else { c = 'sdrunv'; b = `<div class="sdbar"><i id="sdbar"></i></div><button class="sdgo" id="sdgo"><b id="sdgot">Get ready</b><small>Hold to run. Let go to freeze.</small></button>`; } }
+  else if (k === 'freeze' && st === 'run') { if (!d.all.includes(me.pid)) b = wait('Watch the TV'); else if (run) return; else { c = 'sdrunv'; b = `<div class="sdbar"><i id="sdbar"></i></div><button class="sdgo" id="sdgo"><b id="sdgot">Get ready</b><small>Green: hold. Anything else: let go.</small></button>`; } }
   else if (k === 'split' && st === 'choose') { if (mySide === d.a || mySide === d.b) b = lead ? `<h1 class="ptitle">${fmt(d.pot)} points</h1><p class="muted">Against ${esc(lab(mySide === d.a ? d.b : d.a))}. Your choice stays secret, and you can change it.</p>${btns([['share', 'Share', 'Split it if they share too', 'good'], ['snatch', 'Snatch', 'Take it all if they share', 'bad']])}` : capWait('Tell them what to do.'); else b = `<h1 class="ptitle">What will happen?</h1><p class="muted">Guess right for points.</p>${btns([[0, 'Both share'], [1, 'One snatches'], [2, 'Both snatch']])}`; }
   else if (k === 'offer' && st === 'offer') b = d.who === me.pid ? `<p class="kicker">${tm ? `Join ${esc(lab(d.rival))}` : 'Everyone else pays'}</p><div class="rankbig">${fmt(d.amts[d.i])}</div><button class="btn big full bad" id="sdtake">Take it</button><p class="muted">Or wait. ${d.i < d.amts.length - 1 ? 'The next offer is bigger, if they let you live that long.' : 'This is the last offer.'}</p>` : wait(tm && my.team === d.home ? 'Don\'t let them go!' : tm && my.team === d.rival ? 'Tempt them over!' : `Will ${esc(P(d.who).name)} take it?`, tm ? 'Put the pressure on. The TV shows what the room says.' : 'If they do, you pay.') + btns([['go', 'Take it!', '', 'bad'], ['stay', 'Don\'t do it!', '', 'good']]);
   else if (k === 'vault' && st !== 'result') { const thief = mySide === d.thief, tgt = mySide === d.target;
@@ -98,16 +98,17 @@ function tapper(left, tell) {
 // so a slow connection never gets anyone caught unfairly.
 function runner(n, tell) {
   let l = 'ready', holding = false, pos = 0, dead = false, sent = 0, last = performance.now(), redAt = 0, f = 0;
-  const btn = $('#sdgo'), txt = $('#sdgot'), bar = $('#sdbar'), gap = Math.max(400, n * 40);
-  const paint = () => { btn.className = 'sdgo ' + (dead ? 'dead' : pos >= 1 ? 'safe' : l) + (holding ? ' down' : ''); txt.textContent = dead ? 'Caught!' : pos >= 1 ? 'You made it!' : { ready: 'Get ready', go: 'Run!', turn: 'Stop!', red: 'Freeze!' }[l]; };
+  const btn = $('#sdgo'), txt = $('#sdgot'), bar = $('#sdbar');
+  const paint = () => { btn.className = 'sdgo ' + (dead ? 'dead' : pos >= 1 ? 'safe' : l) + (holding ? ' down' : ''); txt.textContent = dead ? 'Caught!' : pos >= 1 ? 'You made it!' : { ready: 'Get ready', go: holding ? 'Running!' : 'HOLD to run', turn: holding ? 'LET GO!' : 'Good, stay still', red: 'Freeze!' }[l]; };
+  const step2 = () => { sent = Date.now(); tell('mv', [Math.round(pos * 100) / 100, holding && (l === 'go' || l === 'turn') ? 1 : 0]); };
   const caught = () => { if (dead || pos >= 1) return; dead = true; tell('caught'); buzz([100, 50, 250]); fx.sound('out'); paint(); };
-  btn.onpointerdown = e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch {} holding = true; if (l === 'red') caught(); paint(); };
-  btn.onpointerup = btn.onpointercancel = btn.onlostpointercapture = () => { holding = false; paint(); }; btn.oncontextmenu = e => e.preventDefault();
+  btn.onpointerdown = e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch {} if (holding) return; holding = true; if (l === 'red') caught(); else if (!dead && pos < 1) step2(); paint(); };
+  btn.onpointerup = btn.onpointercancel = btn.onlostpointercapture = () => { if (!holding) return; holding = false; if (!dead && pos < 1) step2(); paint(); }; btn.oncontextmenu = e => e.preventDefault();
   const step = t => { if (!btn.isConnected) return; const dt = Math.min(.05, (t - last) / 1000); last = t;
     if (l === 'turn' && Date.now() >= redAt) { l = 'red'; redAt = Date.now() + 300; paint(); }
     if (l === 'red' && holding && Date.now() > redAt) caught();
-    if (!dead && pos < 1 && holding && (l === 'go' || l === 'turn')) { pos = Math.min(1, pos + dt / 14); bar.style.transform = `scaleX(${pos})`; if (pos >= 1) { tell('pos', 1); buzz([40, 40, 40]); fx.burst(); paint(); } else if (Date.now() - sent > gap) { sent = Date.now(); tell('pos', Math.round(pos * 100) / 100); } }
+    if (!dead && pos < 1 && holding && (l === 'go' || l === 'turn')) { pos = Math.min(1, pos + dt / CROSS); bar.style.transform = `scaleX(${pos})`; if (pos >= 1) { tell('pos', 1); buzz([40, 40, 40]); fx.burst(); paint(); } else if (Date.now() - sent > 2500) step2(); }
     f = requestAnimationFrame(step); };
   f = requestAnimationFrame(step);
-  return { light(x) { if (x === l || (l === 'red' && x === 'turn')) return; l = x; if (x === 'turn') redAt = Date.now() + 800; if (x === 'red') redAt = Date.now() + 300; if (x === 'go') buzz(20); paint(); }, stop() { cancelAnimationFrame(f); } };
+  return { light(x) { if (x === l || (l === 'red' && x === 'turn')) return; l = x; if (x === 'turn') redAt = Date.now() + 800; if (x === 'red') redAt = Date.now() + 300; if (x === 'go') { buzz(20); if (holding && !dead && pos < 1) step2(); } if (x === 'turn') buzz([60, 40, 60]); paint(); }, stop() { cancelAnimationFrame(f); } };
 }

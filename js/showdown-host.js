@@ -7,7 +7,7 @@ import { ic, avi } from './icons.js';
 import { buddy } from './juice.js';
 import { CAPGAMES, nextCapGame } from './capgames.js';
 import { count } from './awards.js';
-import { pickFakes, tag } from './faker.js';
+import { pickFakes, tag, CROSS } from './faker.js';
 import { makeRun, publicPart, score as judge, tvArt, tvAnswer } from './blitz.js';
 
 export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true, blitz: true });
@@ -251,6 +251,8 @@ export function createShowdown(ctx) {
   // ---------- The Clock Is Watching ----------
   function freezeTick() {
     const p = P(), s = D().sec, t = now(); if (p.over) return;
+    // the phones say when someone starts and stops; in between the TV moves them itself, so there is no lag
+    for (const id in s.mv || {}) { const m = s.mv[id]; s.pos[id] = Math.min(.97, m.x + (m.on ? Math.min(6000, t - m.t) / 1000 / CROSS : 0)); } moveRun();
     if (t >= s.next) {
       if (p.light === 'ready' || p.light === 'red') { p.light = 'go'; s.next = t + 1600 + Math.random() * 3000; show.stopRiser(); fx.sound('q'); }
       else if (p.light === 'go') { p.light = 'turn'; s.next = t + 800; fx.sound('hurry'); }
@@ -341,8 +343,9 @@ export function createShowdown(ctx) {
   function onMsg(pid, m) {
     const d = D(); if (S().phase !== 'sd' || !d) return; const p = P(), s = d.sec, k = d.kind, st = d.step, v = m.v;
     if (m.k === 'pos' && st === 'hang') { if (p.noms.includes(pid) && !p.fin.includes(pid) && Number.isFinite(v)) { s.pos[pid] = Math.max(0, Math.min(1, v)); refresh(); } return; }
+    if (m.k === 'mv') { if (st === 'run' && Array.isArray(v) && Number.isFinite(v[0]) && !p.safe.includes(pid) && !p.out.includes(pid)) { (s.mv ||= {})[pid] = { x: Math.max(0, Math.min(1, v[0])), on: !!v[1], t: now() }; moveRun(); } return; }
     if (m.k === 'pos') { if (st === 'run' && Number.isFinite(v)) { s.pos[pid] = Math.max(0, Math.min(1, v)); if (v >= 1 && !p.safe.includes(pid) && !p.out.includes(pid)) { p.safe.push(pid); fx.sound('hold'); } refresh(); } return; }
-    if (m.k === 'caught') { if (st === 'run' && p.all.includes(pid) && !p.out.includes(pid) && !p.safe.includes(pid)) { p.out.push(pid); fx.sound('out'); refresh(); } return; }
+    if (m.k === 'caught') { if (st === 'run' && p.all.includes(pid) && !p.out.includes(pid) && !p.safe.includes(pid)) { p.out.push(pid); if (s.mv?.[pid]) { s.mv[pid].x = s.pos[pid] || 0; s.mv[pid].on = false; } fx.sound('out'); refresh(); } return; }
     if (m.k === 'react') { cheer(pid, v); return; }
     if (m.k === 'drop') { if (st === 'fuse' && p.champs.includes(pid) && !p.drops.includes(pid) && !(p.burned)) { p.drops.push(pid); fx.sound('out'); refresh(); } return; }
     if (m.k === 'fin') return st === 'hang' && now() - s.t0 > 6000 ? crossed(pid) : undefined;
@@ -472,7 +475,8 @@ export function createShowdown(ctx) {
   const floorHead = () => { const p = P(); return D().step === 'drop' ? p.broke.length ? `Floor ${p.broke.map(i => LETTERS[i]).join(', ').replace(/, (\w)$/, ' and $1')} fell` : 'Perfect balance. All floors hold' : p.dark ? 'Lights out. Last chance to move' : 'Pick a floor'; };
   function floorHTML() { const p = P(), drop = D().step === 'drop', fell = new Set(p.fell || []);
     return Array.from({ length: p.k }, (_, i) => { const on = (drop ? [...p.alive, ...p.fell] : p.alive).filter(id => p.at[id] === i); return `<div class="sdfloor ${drop && p.broke.includes(i) ? 'broke' : ''} ${drop && p.haunted === i ? 'haunt' : ''} ${p.dark && !drop ? 'dark' : ''}"><div class="who">${on.map(id => chip(id, drop && fell.has(id) ? 'gone' : '')).join('')}</div><b>${LETTERS[i]}</b><small>${drop && p.haunted === i ? 'Broken by the fallen' : p.dark && !drop ? '?' : on.length}</small></div>`; }).join(''); }
-  const lightTxt = () => ({ ready: 'Get ready to run', go: 'Run!', turn: 'It\'s waking up…', red: 'Freeze!' })[P().light];
+  const moveRun = () => { const r = $('#sdrun'), s = D()?.sec, p = P(); if (!r || !s) return; p.all.forEach(id => { const l = r.querySelector(`[data-l="${CSS.escape(id)}"]`); if (!l) return; l.classList.toggle('going', !!s.mv?.[id]?.on && !p.out.includes(id) && !p.safe.includes(id)); l.firstElementChild.style.left = `${(p.safe.includes(id) ? 1 : s.pos[id] || 0) * 78}%`; }); };
+  const lightTxt = () => ({ ready: 'Get ready to run', go: 'RUN!', turn: 'LET GO!', red: 'FREEZE!' })[P().light];
   // small live updates, so a tap never redraws the whole TV
   function refresh() {
     const d = D(), p = P(), st = d.step, live = $('#sdlive'), h = $('#sdh');

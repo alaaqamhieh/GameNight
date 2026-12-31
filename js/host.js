@@ -128,7 +128,7 @@ function begin(state) {
   });
   document.addEventListener('click', e => { if (e.target.closest('#hostmenu')) hostMenu(); });
   render(); tickMidnight();
-  if (LOCAL) window.__host = { get S() { return S; }, get CQ() { return CQ; }, get PG() { return PG; }, get LV() { return LV; }, changed, render };
+  if (LOCAL) window.__host = { get S() { return S; }, get CQ() { return CQ; }, get PG() { return PG; }, get LV() { return LV; }, get SD() { return SD; }, changed, render };
 }
 
 // ---------- networking ----------
@@ -178,7 +178,7 @@ function onMsg(m) {
     const name = String(m.name || '').trim().slice(0, 16) || 'Player';
     const p = S.players[pid] || { id: pid, score: 0 };
     Object.assign(p, { name, av: freeCast(pid, m.av, p.av), seen: Date.now() });
-    if (S.mode === 'teams' && (S.phase === 'lobby' || (!S.players[pid] && !(S.phase === 'sd' && S.sd?.kind === 'caps')))) p.team = S.teams.some(t => t.id === m.team) ? m.team : (p.team ?? smallestTeam());
+    if (S.mode === 'teams' && (S.phase === 'lobby' || (!S.players[pid] && !(S.phase === 'sd' && S.sd?.kind === 'caps')))) p.team = S.phase === 'lobby' && !drafting() && S.teams.some(t => t.id === m.team) ? m.team : (p.team ?? smallestTeam()); // late arrivals always join the smallest team
     const isNew = !S.players[pid];
     S.players[pid] = p;
     if (isNew) { fx.sound('join'); if (S.phase === 'lobby') { enter(p); const n = Object.keys(S.players).length, l = STAGE['in' + n]; if (l && n > welcomed && abuOn()) { welcomed = n; if (!speaking()) speak(l); } } }
@@ -258,6 +258,12 @@ function buildWhos(n) {
   return ps.length >= 2 ? out : [];
 }
 function activePlayers() { return Object.values(S.players).filter(p => Date.now() - (p.seen || 0) < 20000); }
+// teams start the night even: never more than one player apart. Whoever joined a big team last moves to the smallest one
+function evenTeams() {
+  if (S.mode !== 'teams' || S.teams.length < 2) return; const of = id => Object.values(S.players).filter(p => p.team === id);
+  Object.values(S.players).forEach(p => { if (!S.teams.some(t => t.id === p.team)) p.team = smallestTeam(); });
+  for (let i = 0; i < 60; i++) { const by = S.teams.map(t => [t.id, of(t.id)]).sort((a, b) => b[1].length - a[1].length), big = by[0], small = by.at(-1); if (big[1].length - small[1].length <= 1) return; big[1].at(-1).team = small[0]; }
+}
 function smallestTeam() { const c = {}; S.teams.forEach(t => c[t.id] = 0); Object.values(S.players).forEach(p => { if (c[p.team] != null) c[p.team]++; }); return S.teams.slice().sort((a, b) => c[a.id] - c[b.id])[0]?.id; }
 
 // ---------- question building ----------
@@ -284,7 +290,7 @@ async function buildRound(r) {
       let list;
       const tq = x => ({ text: x.q[0], ...mixChoices(x.q.slice(1)), cat: x.c, level: x.L });
       if (lvl === 'ladder') {
-        const per = [Math.ceil(n / 3), Math.ceil(n / 3), n - 2 * Math.ceil(n / 3)];
+        const e = Math.ceil(n / 3), m2 = Math.min(e, n - e), per = [e, m2, n - e - m2];
         list = ['easy', 'medium', 'hard'].flatMap((L, i) => take('trivia', pool.filter(x => x.L === L || x.c === 'Your questions'), per[i]).map(x => ({ ...x, L })));
       } else if (lvl === 'mixed') list = take('trivia', pool);
       else list = take('trivia', pool.filter(x => x.L === lvl || x.c === 'Your questions'));
@@ -402,7 +408,7 @@ async function startGame() {
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
   Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sdfake: false, sdfell: [], sdfellAt: null, sd: null, aw: {}, awl: null, awi: null });
   S.ri = -1; narrated = '';
-  S.tp = null;
+  S.tp = null; evenTeams();
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
   const open = () => SD.wantsBlitz() ? SD.blitz(nextRound) : nextRound();
   const go = () => { opened = false; if (SD.wantsCeremony()) SD.ceremony(open); else open(); };
