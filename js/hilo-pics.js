@@ -173,7 +173,6 @@ export const PICS = {
 "king-penguin": "Godot13 / CC BY-SA 4.0",
 "kirkjufell": "Anjali Kiggal / CC BY-SA 4.0",
 "kobe-bryant": "Keith Allison / CC BY-SA 2.0",
-"kuala-lumpur": "Renek78 / CC0",
 "kylian-mbappe": "Bryan Berlin / CC BY-SA 4.0",
 "kylie-jenner": "Hayu / CC BY 3.0",
 "lady-gaga": "Carlos M. Vazquez II / CC BY 2.0",
