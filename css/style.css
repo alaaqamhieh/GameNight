@@ -97,7 +97,7 @@ button{cursor:pointer}
 @keyframes pop{from{opacity:0;transform:scale(.9) translateY(6px)}}
 .teamcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;width:100%}
 .teamcol{background:#ffffff14;border-top:8px solid var(--tc);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.tname{background:none;border:0;color:#fff;font-family:var(--disp);font-size:20px;padding:4px;border-radius:8px;width:100%}
+.tname{background:none;border:0;color:#fff;font-family:var(--disp);font-size:16px;letter-spacing:-.02em;padding:4px 0;border-radius:8px;width:100%}
 .tname:focus{background:#ffffff20}
 .lineup-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:12px;border-top:2px solid #ffffff20}
 .lineup-head h3{margin:0;font-size:20px}
