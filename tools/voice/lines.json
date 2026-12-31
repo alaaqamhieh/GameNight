@@ -512,6 +512,10 @@
   "file": "audio/voice/56f98cb3dc2d.mp3"
  },
  {
+  "text": "The Faker. Everyone gets the same secret question, except one of you. Find the liar.",
+  "file": "audio/voice/2a72468df913.mp3"
+ },
+ {
   "text": "The Circle. Step in for points. But if too many step in, everyone inside loses.",
   "file": "audio/voice/64ea4b431dab.mp3"
  },
@@ -1844,8 +1848,8 @@
   "file": "audio/voice/4e66e9da769d.mp3"
  },
  {
-  "text": "Table Tennis. Table tennis, one on one. Drag left or right to move your paddle, and tap Smash to hit harder. First to five points wins the match, the winner stays on, and the next player steps up.",
-  "file": "audio/voice/a003cfe52df2.mp3"
+  "text": "Table Tennis. Table tennis, one on one. Drag left or right to move your paddle, and tap Smash to hit harder. The winner stays on, and the next player steps up.",
+  "file": "audio/voice/a66583c0f4dd.mp3"
  },
  {
   "text": "Light Trails. Your light line keeps growing. Drag on the pad and it turns that way. Do not hit any line or the wall. Lines leave small gaps you can slip through. Five rounds.",

@@ -2,6 +2,7 @@
 import { $, $$, esc, fmt } from './shared.js';
 import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
+import { tag } from './faker.js';
 import { view as bzView, play as bzPlay } from './blitz.js';
 
 let reactAt = 0, mine = {}, armed = false, end = 0, endId = 0, raf = 0, grip = null, run = null;
@@ -46,6 +47,11 @@ export function vShowdown({ S, me, send, frame, app }) {
     if (st === 'choose') { c = lead ? '' : 'center'; b = lead ? `<h1 class="ptitle">Who gets cut?</h1><p class="muted">One of them goes, or you do. No choice means you.</p>${people(S.players.filter(p => p.team === my.team && !p.out && p.id !== me.pid).map(p => p.id).concat(me.pid))}` : capWait('Tell them why it shouldn\'t be you.'); }
     else b = d.cuts.some(x => x[1] === me.pid) ? wait('You\'ve been cut', 'Keep answering. Be the best of the cut players in a round and you\'re back in.') : wait('Look at the TV');
   } else if (k === 'floor' && st === 'stand') { const alive = d.alive.includes(me.pid), L = ['A', 'B', 'C', 'D', 'E']; b = d.all.includes(me.pid) ? `<h1 class="ptitle">${alive ? d.dark ? 'Lights out! Last chance' : 'Pick a floor' : 'Break a floor'}</h1><p class="muted">${alive ? 'The most crowded floor falls. You can move until time runs out.' : 'You fell. Vote for one more floor to break.'}</p><div class="sdfl">${Array.from({ length: d.k }, (_, i) => `<button class="sdbig ${mine.v === i ? 'on' : ''}" data-v="${i}"><b>${L[i]}</b></button>`).join('')}</div>` : wait('Watch the TV'); }
+  else if (k === 'faker' && st !== 'result') { const f = d.fk === tag(me.pid + d.salt);
+    if (st === 'fq') b = `<p class="kicker">Keep this hidden</p><h1 class="ptitle">${f ? 'You are the Faker' : esc(d.q)}</h1><p class="muted">${f ? 'Everyone else has a question. Bluff!' : 'Think of your answer now.'} When the TV says so: ${esc(d.how.toLowerCase())}.</p>`;
+    else if (st === 'fgo') b = wait('Look up!', `${esc(d.how)}.`);
+    else if (st === 'fshow') b = wait('Hold it there', 'Look around the room.');
+    else { c = ''; b = `<h1 class="ptitle">Who is the Faker?</h1>${f ? '<p class="muted">Blame someone else.</p>' : '<p class="muted">You can change your vote.</p>'}${people(S.players.filter(p => p.id !== me.pid).map(p => p.id).sort((x, y) => P(x).name.localeCompare(P(y).name)))}`; } }
   else if (k === 'circle' && st === 'choose') b = `<h1 class="ptitle">In or out?</h1><p class="muted">Room for ${d.lim}. If more step in, everyone inside loses.</p>${btns([[1, 'Step in', 'Win points if there\'s room', 'bad'], [0, 'Stay out', 'Safe, no points', 'good']])}`;
   else if (k === 'fuse' && st === 'champ') { c = lead ? '' : 'center'; b = lead ? `<h1 class="ptitle">Send your champion</h1><p class="muted">Steady hands and no fear. If they hold too long, they're knocked out.</p>${people(S.players.filter(p => p.team === my.team && !p.out).map(p => p.id))}` : capWait('Volunteer, or point at someone.'); }
   else if (k === 'fuse' && st === 'fuse') { const inn = d.champs.includes(me.pid); if (inn && !d.drops.includes(me.pid)) { c = 'sdrunv'; b = '<button class="sdgo go" id="sdnerve"><b id="sdnt">Press and hold</b><small id="sdns">Let go before it blows. Last to let go wins.</small></button>'; } else b = inn ? wait('You let go', 'Now hope the others hold too long.') : wait('Watch the fuse', tm ? 'Shout at your champion.' : ''); }
@@ -62,7 +68,7 @@ export function vShowdown({ S, me, send, frame, app }) {
   else if (st === 'result') { const g = (d.gains || []).filter(x => x[0] === mySide).reduce((s, x) => s + x[1], 0); b = d.gains ? g ? `<div class="rpts">${g > 0 ? '+' : '−'}${fmt(Math.abs(g))}</div><p class="muted">${tm ? `for ${esc(lab(mySide))}` : ''}</p>` : wait('Nothing for you this time') : wait('Look at the TV'); }
   else b = wait('Look at the TV');
   // people who are only watching can throw reactions at the TV
-  const watching = !/data-v=|data-shove=|sdtake|sdgo|sdtug/.test(b) && !['cvote', 'draft', 'free'].includes(st);
+  const watching = !/data-v=|data-shove=|sdtake|sdgo|sdtug/.test(b) && !['cvote', 'draft', 'free', 'fq', 'fgo'].includes(st);
   if (watching) b += `<div class="sdreact">${['flame', 'heart', 'party-popper', 'drama'].map((x, i) => `<button data-react="${i}" aria-label="Send ${['fire', 'love', 'cheers', 'drama'][i]} to the TV">${ic(x)}</button>`).join('')}</div>`;
   app.innerHTML = frame(`${end ? '<div class="sdtime"><i id="sdtime"></i></div>' : ''}<section class="pbody ${c}">${b}</section>`, 'sdphone');
   cancelAnimationFrame(raf); const tick = () => { const e = $('#sdtime'); if (!e) return; const l = Math.max(0, end - Date.now()); e.style.transform = `scaleX(${Math.min(1, l / (d.dur * 1000 || 1))})`; e.classList.toggle('hurry', l < 5000); if (l) raf = requestAnimationFrame(tick); }; tick();

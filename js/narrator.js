@@ -8,7 +8,7 @@ export const HOW = {
   bumper: 'Put your right thumb anywhere on the pad and drag to drive your bumper car. Tap Boost with your other thumb to ram. Push everyone off the island. Five rounds.',
   race: 'Put your right thumb anywhere on the pad and drag to drive. Tap Boost with your other thumb for a burst of speed. The grass slows you down. Four laps. First to finish wins.',
   rope: 'Tug of war. Tap Pull on your phone as fast as you can to drag the rope over to your side. Best of three.',
-  pong: 'Table tennis, one on one. Drag left or right to move your paddle, and tap Smash to hit harder. First to five points wins the match, the winner stays on, and the next player steps up.',
+  pong: 'Table tennis, one on one. Drag left or right to move your paddle, and tap Smash to hit harder. The winner stays on, and the next player steps up.',
   trails: 'Your light line keeps growing. Drag on the pad and it turns that way. Do not hit any line or the wall. Lines leave small gaps you can slip through. Five rounds.',
   tiles: 'Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.',
   flap: 'Tap to fly up and slip through the gaps. Your best run counts.',
@@ -51,6 +51,7 @@ export const SHOWDOWN = {
   fuse: 'Last Nerve. Hold the button, and let go before the bomb blows. The last one to let go wins.',
   vault: 'Three Vaults. One of them has an alarm. Can you tell who is lying?',
   pact: 'Secret Handshake. Pick someone in secret, and hope they pick you too.',
+  faker: 'The Faker. Everyone gets the same secret question, except one of you. Find the liar.',
   circle: 'The Circle. Step in for points. But if too many step in, everyone inside loses.', circlewin: 'The circle holds!', circlelose: 'Too many!',
   allin: 'One round left. Captains, how much do you dare to bet?', betrayal: 'Betrayal!', loyal: 'Loyal to the end!', winner: 'And the winner is...'
 };

@@ -69,8 +69,9 @@ export function createLive(ctx) {
     rope(ids) { return { side: ropeSides(ids), pos: 0, vel: 0, wins: {}, round: 1, pause: 0, pulls: {}, rt: 0 }; },
     pong(ids, opts) {
       const q = [...ids]; if (q.length < 2) q.push('cpu');
-      const matches = Math.max(1, Math.min(15, +opts.rounds || Math.max(3, ids.length)));
-      return { q: q.slice(2), cur: [q[0], q[1]], pts: [0, 0], ball: null, serve: 0, wait: 1, pad: { [q[0]]: .5, [q[1]]: .5 }, won: {}, played: {}, scored: {}, streak: {}, best: {}, match: 1, matches, pause: 0, hits: 0 };
+      // a big room plays quick knockouts, so everyone gets a turn: one rally each past 14 players
+      const n = ids.length, goal = n > 14 ? 1 : n > 7 ? 3 : 5, matches = n > 7 ? Math.min(40, n - 1) : Math.max(1, Math.min(15, +opts.rounds || Math.max(3, n)));
+      return { q: q.slice(2), cur: [q[0], q[1]], pts: [0, 0], ball: null, serve: 0, wait: 1, pad: { [q[0]]: .5, [q[1]]: .5 }, won: {}, played: {}, scored: {}, streak: {}, best: {}, match: 1, matches, goal, pause: 0, hits: 0 };
     }
   };
   function guardPaddle(g, k, id) {
@@ -262,8 +263,8 @@ export function createLive(ctx) {
       if (bl.vy > 0 && py < TY1 && bl.y >= TY1) hit(a, TY1, -1);
       if (bl.y < TY0 - 40 || bl.y > TY1 + 40) {
         const k = bl.y < TY0 ? 0 : 1; g.pts[k]++; g.scored[g.cur[k]] = (g.scored[g.cur[k]] || 0) + 1; g.ball = null; g.serve++;
-        if (g.pts[k] >= 5) { const w = g.cur[k], l = g.cur[1 - k]; g.won[w] = (g.won[w] || 0) + 1; g.streak[w] = (g.streak[w] || 0) + 1; g.best[w] = Math.max(g.best[w] || 0, g.streak[w]); g.streak[l] = 0; [w, l].forEach(x => g.played[x] = (g.played[x] || 0) + 1);
-          say(g.match >= g.matches ? `${nameOf(w)} wins the last match!` : `${nameOf(w)} wins ${g.pts[k]} to ${g.pts[1 - k]} and stays on`, 2.6); g.pause = 2.8; g.last = { w, l }; ctx.changed(); }
+        if (g.pts[k] >= g.goal) { const w = g.cur[k], l = g.cur[1 - k]; g.won[w] = (g.won[w] || 0) + 1; g.streak[w] = (g.streak[w] || 0) + 1; g.best[w] = Math.max(g.best[w] || 0, g.streak[w]); g.streak[l] = 0; [w, l].forEach(x => g.played[x] = (g.played[x] || 0) + 1);
+          say(g.match >= g.matches ? `${nameOf(w)} wins the last match!` : `${nameOf(w)} wins ${g.pts[k]} to ${g.pts[1 - k]} and stays on`, g.goal > 1 ? 2.6 : 1.5); g.pause = g.goal > 1 ? 2.8 : 1.6; g.last = { w, l }; ctx.changed(); }
         else say(`Point to ${nameOf(g.cur[k])}: ${g.pts[0]} to ${g.pts[1]}`, 1.1);
       }
     },
@@ -564,7 +565,7 @@ export function createLive(ctx) {
       // players and score beside the table
       const chip = (id, y, score) => { const col = id === 'cpu' ? '#d9b25f' : g.color[id]; c.fillStyle = '#0b0b0fb3'; c.beginPath(); if (c.roundRect) c.roundRect(130, y - 46, 320, 92, 22); else c.rect(130, y - 46, 320, 92); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(176, y, 22, 0, TAU); c.fill(); c.strokeStyle = K; c.lineWidth = 5; c.stroke(); c.textAlign = 'left'; c.font = '800 28px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText(nameOf(id), 212, y + 10); c.textAlign = 'right'; c.font = '800 54px Schibsted Grotesk,system-ui'; c.fillStyle = col; c.fillText(score, 436, y + 19); };
       chip(b, 220, g.pts[1]); chip(a, 680, g.pts[0]);
-      c.textAlign = 'left'; c.font = '800 22px Schibsted Grotesk,system-ui'; c.fillStyle = '#16130d'; c.fillText(`Match ${g.match} of ${g.matches} · first to 5`, 1140, 110);
+      c.textAlign = 'left'; c.font = '800 22px Schibsted Grotesk,system-ui'; c.fillStyle = '#16130d'; c.fillText(`Match ${g.match} of ${g.matches} · ${g.goal > 1 ? `first to ${g.goal}` : "one point each"}`, 1140, 110);
       c.fillStyle = '#0b0b0fb3'; c.beginPath(); if (c.roundRect) c.roundRect(1130, 140, 340, 60 + Math.min(6, g.q.length) * 40, 22); else c.rect(1130, 140, 340, 60 + Math.min(6, g.q.length) * 40); c.fill();
       c.fillStyle = '#d9b25f'; c.fillText('Next up', 1156, 180); g.q.slice(0, 6).forEach((id, i) => { c.fillStyle = id === 'cpu' ? '#d9b25f' : g.color[id]; c.fillText(`${i + 1}. ${nameOf(id)}${g.won[id] ? `  · ${g.won[id]} won` : ''}`, 1156, 220 + i * 40); });
       if (g.cur.some(id => g.streak[id] > 0)) { const w = g.cur.find(id => g.streak[id] > 0); c.fillStyle = '#16130d'; c.fillText(`${nameOf(w)} has won ${g.streak[w]} in a row`, 1140, 780); }
