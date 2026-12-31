@@ -28,7 +28,7 @@ export function createLive(ctx) {
     stop(); inputs = {};
     // in team play everyone on a team shares the team's colour; otherwise each player gets their own
     const color = {}; ids.forEach((id, i) => { const t = teamOf(id); color[id] = (t && S().teams?.find(x => x.id === t)?.color) || PAL[i % PAL.length]; });
-    G = { type, ids, color, t: 0, count: 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(15, +opts.rounds || (type === 'rope' ? 3 : 5))), ...SETUP[type](ids, opts) };
+    G = { type, ids, color, t: 0, count: 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(+opts.rounds || (type === 'rope' ? 3 : 5), ids.length > 14 && type !== 'rope' ? 3 : 15)), ...SETUP[type](ids, opts) };
     last = performance.now(); raf = requestAnimationFrame(loop);
     ctx.changed();
   }
@@ -58,7 +58,7 @@ export function createLive(ctx) {
   const GR = 400, BR = 13;
   const SETUP = {
     guard(ids) { const n = Math.max(1, ids.length); return { span: TAU / n, lives: Object.fromEntries(ids.map(id => [id, 3])), saves: {}, lost: {}, outOrder: [], balls: [], nextBall: 0, speed: 330, flash: {} }; },
-    bumper(ids) { return { R0: RY0, R: RY0, cars: spawnCars(ids, RY0), wins: {}, kos: {}, round: 1, pause: 0 }; },
+    bumper(ids) { return { R0: RY0, R: RY0, cars: spawnCars(ids, RY0), wins: {}, kos: {}, round: 1, pause: 0, calm: ids.length > 14 ? 10 : 18 }; },
     soccer(ids) {
       const team = {}; ids.forEach((id, i) => team[id] = S().mode === 'teams' && S().players[id]?.team ? (S().players[id].team === S().teams[0]?.id ? 'A' : 'B') : (i % 2 ? 'B' : 'A'));
       if (!ids.some(id => team[id] === 'B') && ids.length > 1) team[ids[ids.length - 1]] = 'B';
@@ -302,7 +302,8 @@ export function createLive(ctx) {
     },
     bumper(g, dt) {
       if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); g.R = g.R0; g.cars = spawnCars(g.ids, g.R0); g.round++; g.rt = 0; } return; }
-      g.rt = (g.rt || 0) + dt; g.R = Math.max(Math.round(g.R0 * .38), g.R0 - Math.max(0, g.rt - 25) * 3); // shrinks from 25s on, down to a small last stand
+      g.rt = (g.rt || 0) + dt; // the floor shrinks to a small last stand, then to nothing, so a phone left on the table can't hold up the room
+      { const k = g.rt - g.calm; g.R = k <= 0 ? g.R0 : k < 22 ? g.R0 * (1 - .62 * k / 22) : Math.max(0, g.R0 * .38 * (1 - (k - 25) / 14 * (k > 25))); }
       const cars = Object.entries(g.cars);
       for (const [id, c] of cars) {
         if (!c.alive) { c.fall += dt; continue; }
@@ -594,7 +595,7 @@ export function createLive(ctx) {
       c.fillStyle = '#5b2d3f'; c.strokeStyle = K; c.lineWidth = 6; isle(CX, CY + 22); c.fill(); c.stroke();
       c.save(); isle(CX, CY); c.fillStyle = '#56618f'; c.fill(); c.clip(); c.fillStyle = '#4d5784'; for (let y = 0, r = 0; y < H; y += 75, r++) for (let x = (r % 2) * 80; x < W; x += 160) c.fillRect(x, y, 80, 75);
       c.strokeStyle = '#f3ead726'; c.lineWidth = 10; c.beginPath(); c.arc(CX, CY, 120, 0, TAU); c.stroke(); c.restore();
-      const closing = g.rt > 25 && R > Math.round(g.R0 * .38); c.strokeStyle = K; c.lineWidth = 22; isle(CX, CY); c.stroke(); c.strokeStyle = closing && Math.floor(g.t * 5) % 2 ? '#ffd166' : '#e2574a'; c.lineWidth = 13; isle(CX, CY); c.stroke(); c.strokeStyle = '#f3ead7'; c.lineWidth = 7; c.setLineDash([2, 34]); c.lineDashOffset = -g.t * 30; c.lineCap = 'round'; isle(CX, CY); c.stroke(); c.setLineDash([]); c.lineCap = 'butt';
+      const closing = g.rt > g.calm; c.strokeStyle = K; c.lineWidth = 22; isle(CX, CY); c.stroke(); c.strokeStyle = closing && Math.floor(g.t * 5) % 2 ? '#ffd166' : '#e2574a'; c.lineWidth = 13; isle(CX, CY); c.stroke(); c.strokeStyle = '#f3ead7'; c.lineWidth = 7; c.setLineDash([2, 34]); c.lineDashOffset = -g.t * 30; c.lineCap = 'round'; isle(CX, CY); c.stroke(); c.setLineDash([]); c.lineCap = 'butt';
       const field = Object.entries(g.cars), many = field.length > 14;
       for (const [id, car] of field) {
         const s = car.alive ? 1 : Math.max(0, 1 - car.fall * 1.5); if (s <= 0) continue;

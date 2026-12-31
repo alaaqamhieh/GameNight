@@ -1059,7 +1059,7 @@ function renderStatus() {
       return `<div class="live ${done ? 'done' : ''}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${viz}</div>`; }).join('')}</div>`;
     return;
   }
-  if (isLive(t)) { const L = LV.pub(); box.innerHTML = `<div class="answered"><b>${ps.length}</b> playing on their phones${L?.rounds && LIVE[t].rounds ? ` · round ${L.round} of ${L.rounds}` : ''}</div>`; return; }
+  if (isLive(t)) { box.innerHTML = `<div class="answered"><b>${ps.length}</b> playing on their phones</div>`; return; }
   if (isArcade(t)) {
     const lower = ARCADE[t].lower, rows = ps.map(p => ({ p, g: S.prog[p.id] || {} })).sort((a, b) => (a.g.best == null) - (b.g.best == null) || (lower ? a.g.best - b.g.best : b.g.best - a.g.best));
     const top = Math.max(1, ...rows.map(r => r.g.best || 0));
