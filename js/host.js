@@ -768,9 +768,12 @@ function setMode(mode) {
   else Object.values(S.players).forEach(p => delete p.team);
   changed(); renderLobby();
 }
+const freeNames = () => shuffle(TEAM_NAMES.filter(n => !S.teams?.some(t => t?.name === n)));
+// deals other names from the pool; a name somebody typed stays
+function dealNames() { const pool = freeNames(); S.teams.forEach(t => { if (TEAM_NAMES.includes(t.name) && pool.length) t.name = pool.shift(); }); changed(); renderPlayers(); }
 function makeTeams(n) {
-  S.nTeams = n;
-  S.teams = Array.from({ length: n }, (_, i) => S.teams[i] || { id: 't' + i, name: TEAM_NAMES[i], color: TEAM_COLORS[i] });
+  S.nTeams = n; const pool = freeNames();
+  S.teams = Array.from({ length: n }, (_, i) => S.teams[i] || { id: 't' + i, name: pool.shift(), color: TEAM_COLORS[i] });
   const ids = S.teams.map(t => t.id);
   const ps = shuffle(Object.values(S.players));
   ps.forEach((p, i) => { if (!ids.includes(p.team)) p.team = ids[i % n]; });
@@ -783,7 +786,8 @@ function renderPlayers() {
   const now = Date.now();
   const chip = p => `<div class="pchip ${now - (p.seen || 0) > 20000 ? 'away' : ''}" data-pid="${esc(p.id)}"><span class="av bdy">${buddy(p)}</span><span class="nm">${esc(p.name)}</span>${p.fact ? '<span class="fact-dot" title="Fun fact in"></span>' : ''}<button class="x" data-kick="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></div>`;
   if (S.mode === 'teams') {
-    $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="shuffleTeams">Shuffle teams</button>`;
+    $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="shuffleTeams">Shuffle teams</button><button class="btn small ghost" id="newNames">${ic('shuffle')}New names</button>`;
+    $('#newNames').onclick = dealNames;
     $('#nteams').onchange = e => { Object.values(S.players).forEach(p => delete p.team); makeTeams(+e.target.value); changed(); renderPlayers(); };
     $('#shuffleTeams').onclick = () => { Object.values(S.players).forEach(p => delete p.team); makeTeams(S.nTeams); changed(); renderPlayers(); };
     box.innerHTML = `<div class="teamcols">${S.teams.map(t => `<div class="teamcol" style="--tc:${t.color}"><input class="tname" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">
