@@ -1,6 +1,8 @@
 """Record one line in several voices, so a narrator can be picked by ear."""
 import sys, os, subprocess, traceback
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); OUT = os.path.join(ROOT, 'audio', 'samples'); os.makedirs(OUT, exist_ok=True)
+# the model runs in float32 here (faster on these machines), so its reference clips have to as well
+q = '/tmp/ming/modeling_bailingmm.py'; t = open(q).read(); open(q, 'w').write(t.replace('prompt_waveform.to(device=self.device, dtype=torch.bfloat16)', 'prompt_waveform.to(device=self.device, dtype=torch.float32)'))
 sys.path.insert(0, '/tmp/ming'); os.chdir('/tmp/ming')
 import torch; torch.set_num_threads(os.cpu_count() or 4)
 from ming_tts import MingTTS
@@ -23,7 +25,6 @@ def rec(name, **k):
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ac', '1', '-ar', '44100', '-b:a', '96k', f'{OUT}/{name}.mp3'], check=True)
         print('ok', name, flush=True); return wav
     except Exception: traceback.print_exc()
-for n, k in V.items():
-    w = rec(n, text=LINE, use_zero_spk_emb=True, **k)
-    # a made-up voice has to stay the same on every line: speak a second line using the first as the reference
-    if w and k['task'] == 'VOICE_DESIGN': rec(n + '-2', task='TTS', text=LINE2, prompt_wav_path=w, prompt_text=LINE, use_spk_emb=True)
+for n in ('deep', 'villain', 'host'):
+    w = f'/tmp/{n}.wav'; subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{OUT}/{n}.mp3', w], check=True)
+    for j, l in enumerate((LINE2, 'We have our captains!', 'Grand Prix. Stay on the road. The grass slows you down. First to finish wins.')): rec(f'{n}-{j+2}', task='TTS', text=l, prompt_wav_path=w, prompt_text=LINE, use_spk_emb=True)
