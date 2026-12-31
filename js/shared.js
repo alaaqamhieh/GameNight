@@ -13,7 +13,7 @@ export const decodeHTML = s => { const t = document.createElement('textarea'); t
 
 export { PICK as AVATARS } from './icons.js';
 export const TEAM_COLORS = ['#e07a5f', '#d9b25f', '#7fb8a4', '#b7a3e0', '#e7a6b8', '#9cc98a'];
-export const TEAM_NAMES = ['Fireworks', 'Confetti', 'Sparklers', 'Glitter', 'Party Hats', 'Noisemakers'];
+export const TEAM_NAMES = ['Team Abu Shalab', 'Shawarma Squad', "Khalto's Army", 'Wallah Bro', 'Zaatar Gang', 'Mansaf & Maple'];
 
 export const ROUNDS = {
   trivia: { name: 'Trivia Ladder', blurb: 'Fast and right wins.', dur: 20, n: 8 },
