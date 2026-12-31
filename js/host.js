@@ -132,7 +132,7 @@ function begin(state) {
 
 // ---------- networking ----------
 function pub() {
-  const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
+  const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
     answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
@@ -160,9 +160,11 @@ function relayGhosts() {
   net.send({ t: 'ghosts', d });
 }
 
+// someone whose phone has been quiet for a while no longer holds their character
+const gone = p => Date.now() - (p.seen || 0) > 45000;
 // the first to take a character keeps it; the next person who wants it keeps their own, or gets a free one
 function freeCast(pid, want, have) {
-  const used = Object.values(S.players).filter(p => p.id !== pid).map(p => p.av), ok = v => castNo(v) >= 0 && (!used.includes(v) || used.length >= CAST_N);
+  const used = Object.values(S.players).filter(p => p.id !== pid && !gone(p)).map(p => p.av), ok = v => castNo(v) >= 0 && (!used.includes(v) || used.length >= CAST_N);
   return ok(want) ? want : ok(have) ? have : randomCast(used);
 }
 function onMsg(m) {

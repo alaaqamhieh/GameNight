@@ -168,7 +168,7 @@ function vLobby() {
   wireBrowse(app, { color: myColor() });
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
   { const st = { av: me.av }, tint = () => S.mode === 'teams' ? S.teams.find(t => t.id === myState().team)?.color : null;
-    lookSync = mountLook($('#lookbox'), st, { id: me.pid, tint, taken: () => S.players.filter(p => p.id !== me.pid).map(p => p.av), onChange: () => { lookAt = Date.now(); Object.assign(me, st); saveMe(); const h = $('.pbar .bdy'); if (h) h.innerHTML = buddy({ ...me, id: me.pid, tint: tint() }); clearTimeout(lookT); lookT = setTimeout(() => net.send({ t: 'look', pid: me.pid, av: me.av }), 500); } }); }
+    lookSync = mountLook($('#lookbox'), st, { id: me.pid, tint, taken: () => S.players.filter(p => p.id !== me.pid && !p.gone).map(p => p.av), onChange: () => { lookAt = Date.now(); Object.assign(me, st); saveMe(); const h = $('.pbar .bdy'); if (h) h.innerHTML = buddy({ ...me, id: me.pid, tint: tint() }); clearTimeout(lookT); lookT = setTimeout(() => net.send({ t: 'look', pid: me.pid, av: me.av }), 500); } }); }
   if ($('#aboutbox')) wireAbout($('#aboutbox'), me, send);
   $('#rename').onclick = () => { viewKey = ''; renderJoin(me.code, false); };
   lobbyCount();
