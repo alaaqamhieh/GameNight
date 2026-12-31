@@ -1,5 +1,5 @@
 // Host screen: runs the game, owns the state, shows the big screen.
-import { connect, LOCAL, inputListen } from './net.js';
+import { connect, LOCAL, hostLanes, pushGap } from './net.js';
 import { SONG_KINDS, songCat } from './song-cats.js';
 import { HARD_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
@@ -34,6 +34,7 @@ import { abuLine, abuAny, setAbu, abuOn, resetAbu } from './abu.js';
 import { showAbuFigure, abuFigureStage } from './abu-figure.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
+import { createShowdown, sdDefaults, TWISTS } from './showdown-host.js';
 import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
 
 const app = $('#app');
@@ -67,7 +68,7 @@ let timerRAF = 0, revealTimer = 0;
 
 function fresh(code) {
   return { v: 0, code, phase: 'lobby', mode: 'solo', nTeams: 2, teams: [], players: {}, plan: structuredClone(PRESETS.full),
-    ri: -1, qi: -1, round: null, qs: [], q: null, qStart: 0, ans: {}, prog: {}, reveal: null, buzz: null, teamPts: {}, title: 'Midnight Rounds', game: 'night', maf: mafiaDefaults(), cq: conquestDefaults(), pg: partyDefaults() };
+    ri: -1, qi: -1, round: null, qs: [], q: null, qStart: 0, ans: {}, prog: {}, reveal: null, buzz: null, teamPts: {}, title: 'Midnight Rounds', game: 'night', maf: mafiaDefaults(), cq: conquestDefaults(), pg: partyDefaults(), sdc: sdDefaults() };
 }
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify({ ...S, savedAt: Date.now() })); } catch {} }
 function custom() { try { return JSON.parse(localStorage.getItem(CUSTOM_KEY)) || {}; } catch { return {}; } }
@@ -86,7 +87,7 @@ function resumePrompt(saved) {
     <h2>Pick up where you left off?</h2>
     <p>Game <b>${esc(saved.code)}</b> has ${Object.keys(saved.players).length} players and is on ${saved.phase === 'lobby' ? 'the lobby' : 'round ' + (saved.ri + 1)}.</p>
     <div class="row gap"><button class="btn big" id="resume">Resume game</button><button class="btn ghost" id="newgame">Start a new game</button></div></div></main>`;
-  $('#resume').onclick = () => { if (['q', 'reveal'].includes(saved.phase)) saved.phase = 'board'; begin(saved); };
+  $('#resume').onclick = () => { if (saved.phase === 'sd') { saved.phase = saved.ri >= 0 ? 'board' : 'lobby'; saved.sd = null; } if (['q', 'reveal'].includes(saved.phase)) saved.phase = 'board'; begin(saved); };
   $('#newgame').onclick = () => begin(fresh(newCode()));
 }
 
@@ -99,9 +100,11 @@ function begin(state) {
   window.__code = () => S.code;
   save();
   net?.close?.();
-  stopInputs?.(); stopInputs = inputListen(S.code, onMsg);
-  net = connect(S.code, onMsg, ok => { const d = $('#netdot'); if (d) d.classList.toggle('on', ok); if (ok) push(); });
-  setInterval(push, 2500);
+  lanes?.close(); lanes = hostLanes(S.code, onMsg);
+  const room = connect(S.code, onMsg, ok => { const d = $('#netdot'); if (d) d.classList.toggle('on', ok); if (ok) push(); });
+  // a message for one player goes down that phone's own lane, everything else to the whole room
+  net = { send: m => m.to ? lanes.to(m.to, m) : room.send(m), close: () => room.close() };
+  setInterval(() => { if (Date.now() - pushedAt > (Object.keys(S.players).length > 12 ? 4000 : 2400)) push(); }, 500);
   setInterval(() => { if (S.phase === 'lobby') renderPlayers(); }, 4000);
   document.addEventListener('keydown', e => {
     if (e.target.matches('input,textarea,select')) return;
@@ -115,18 +118,26 @@ function begin(state) {
 
 // ---------- networking ----------
 function pub() {
-  const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, fact: !!(p.fact || aboutN(p)) }));
+  const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
-    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null };
+    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
-function push() { if (net && S) { net.send({ t: 'state', s: pub() }); if (S.phase === 'mafia') MF.pushPrivate(); if (S.phase === 'conquest') CQ.pushPrivate(); if (S.phase === 'party') PG.pushPrivate(); } }
+// Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
+let pushedAt = 0, pushT = 0;
+function push() {
+  const wait = pushedAt + pushGap(Object.keys(S?.players || {}).length) - Date.now();
+  if (wait > 0) { pushT ||= setTimeout(pushNow, wait); return; }
+  pushNow();
+}
+function pushNow() { clearTimeout(pushT); pushT = 0; pushedAt = Date.now(); if (net && S) { net.send({ t: 'state', s: pub() }); if (S.phase === 'mafia') MF.pushPrivate(); if (S.phase === 'conquest') CQ.pushPrivate(); if (S.phase === 'party') PG.pushPrivate(); } }
 const MF = createMafia({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
 const PG = createParty({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m) });
 const CQ = createConquest({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
+const SD = createShowdown({ S: () => S, net: () => net, changed: () => changed(), push: () => push(), now: () => pushNow(), active: () => activePlayers(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app });
 function changed() { save(); push(); pushSecret(); }
 const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true) });
-const ghosts = {}, lastIn = {}; let ghostT = 0, stopInputs = null;
+const ghosts = {}, lastIn = {}; let ghostT = 0, lanes = null;
 function relayGhosts() {
   if (S?.phase !== 'q' || !isArcade(S.q?.type)) return;
   const ids = Object.keys(S.players), d = {};
@@ -142,17 +153,17 @@ function onMsg(m) {
     const name = String(m.name || '').trim().slice(0, 16) || 'Player';
     const p = S.players[pid] || { id: pid, score: 0 };
     Object.assign(p, { name, av: AVATAR_ICONS.includes(m.av) ? m.av : 'star', seen: Date.now() });
-    if (S.mode === 'teams') p.team = S.teams.some(t => t.id === m.team) ? m.team : (p.team ?? smallestTeam());
+    if (S.mode === 'teams' && (S.phase === 'lobby' || (!S.players[pid] && !(S.phase === 'sd' && S.sd?.kind === 'caps')))) p.team = S.teams.some(t => t.id === m.team) ? m.team : (p.team ?? smallestTeam());
     const isNew = !S.players[pid];
     S.players[pid] = p;
     if (isNew) fx.sound('join');
-    changed(); if (S.phase === 'lobby') { renderPlayers(); if (S.game !== 'night' && isNew) renderLobby(); } else if (S.phase !== 'mafia' && S.phase !== 'conquest' && S.phase !== 'party') renderStatus();
+    changed(); if (S.phase === 'lobby') { renderPlayers(); if (S.game !== 'night' && isNew) renderLobby(); } else if (S.phase !== 'mafia' && S.phase !== 'conquest' && S.phase !== 'party' && S.phase !== 'sd') renderStatus();
     return;
   }
   if (m.t === 'ctl') { if (m.k === S.rkey) remoteCmd(m.cmd); return; }
   if (m.t === 'rhello') { if (m.k === S.rkey) pushSecret(); return; }
   const p = S.players[pid];
-  if (!p) { net.send({ t: 'who', pid }); return; }
+  if (!p) { net.send({ t: 'who', pid, to: pid }); return; }
   p.seen = Date.now();
   if (m.t === 'hi') return;
   if (m.t === 'in') { lastIn[pid] = Date.now(); LV.input(pid, m.v); return; }
@@ -160,7 +171,8 @@ function onMsg(m) {
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'about') { p.about = cleanAbout(m.about); if (typeof m.fact === 'string') p.fact = m.fact.trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'tpick') { if (S.phase === 'pick' && S.pick && p.team === S.pick.team && S.pick.options.includes(m.type)) doPick(m.type); return; }
-  if (m.t === 'team' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
+  if (m.t === 'sd') { SD.onMsg(pid, m); return; }
+  if (m.t === 'team' && S.phase === 'lobby' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote|accuse)$/.test(m.t)) { MF.onMsg(pid, m); return; }
   if (/^p(need|ready|clue|vote|guess|pick|sub|fav|start|lvl|got|skip|done|foul|save)$/.test(m.t)) { PG.onMsg(pid, m); return; }
   if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel|truce|truceok|cry|spy|ready|cheer|defroll)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
@@ -355,11 +367,13 @@ async function startGame() {
   if (isParty(S.game)) { if (abuOn()) speak([abuLine(S.game), S.narr ? GAME_HOW[S.game] : '']); return PG.start(); }
   if (!Object.keys(S.players).length && !confirm2()) return;
   abuBoard = { leader: null, order: [], ri: -2 }; resetAbu();
-  Object.values(S.players).forEach(p => p.score = 0);
+  Object.values(S.players).forEach(p => { p.score = 0; delete p.out; });
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
+  Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sd: null });
   S.ri = -1; narrated = '';
   S.tp = null;
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
+  if (SD.wantsCeremony()) return SD.ceremony(nextRound);
   nextRound();
 }
 // Team turns: in team play, teams take turns choosing the next game instead of following a set lineup
@@ -527,7 +541,7 @@ function teamGain(res) {
   // someone who left or has no phone doesn't pull a team's average down
   const here = new Set(activePlayers().filter(p => !p.manual).map(p => p.id));
   for (const t of S.teams) {
-    const all = Object.values(S.players).filter(p => p.team === t.id), mem = all.filter(p => res[p.id] && p.id !== author);
+    const all = Object.values(S.players).filter(p => p.team === t.id), mem = all.filter(p => res[p.id] && p.id !== author && !p.out); // a knocked-out player scores nothing for the team, but still counts in its size
     const top = list => list.reduce((b, p) => !b || res[p.id].pts > res[b.id].pts ? p : b, null);
     let pts = 0, by = '';
     if (how === 'best' || how === 'buzz') {
@@ -583,7 +597,13 @@ function judgeBuzz(ok) {
   else { S.buzz.out.push(pid); S.buzz.winner = null; S.buzz.open = true; fx.sound('wrong'); }
   changed(); render();
 }
-function finish() { S.phase = 'final'; S.q = null; S.reveal = null; changed(); render(); fx.sound('final'); fx.confetti(6000); if (abuOn()) setTimeout(() => S.phase === 'final' && speak([abuLine('winner'), standings().length > 1 ? abuLine('second') : '']), 1500); }
+// The winner comes out slowly: third, second, a held breath, then first. Phones wait for the TV.
+const FIN_MS = 9500;
+function finish() { S.phase = 'final'; S.q = null; S.reveal = null; S.finAt = Date.now() + FIN_MS; changed(); render();
+  const at = (ms, f) => setTimeout(() => S.phase === 'final' && f(), ms), few = standings().length;
+  if (few > 2) at(1500, () => showSound.hit(.6)); at(3800, () => showSound.hit(.8)); for (let i = 0; i < 5; i++) at(5000 + i * 850, () => { showSound.heart(i / 5); showSound.riser(i / 5); });
+  at(FIN_MS, () => { showSound.stopRiser(); showSound.hit(1.2); showSound.crowd(6, .2); fx.sound('final'); fx.confetti(8000); push(); });
+  if (abuOn()) setTimeout(() => S.phase === 'final' && speak([abuLine('winner'), standings().length > 1 ? abuLine('second') : '']), FIN_MS + 1500); }
 
 // ---------- rendering ----------
 const joinURL = () => location.origin + location.pathname + '?r=' + S.code + (LOCAL ? '&local=1' : '');
@@ -604,6 +624,7 @@ function backToLobby() {
   if (S.phase === 'mafia') return MF.toLobby();
   if (S.phase === 'conquest') return CQ.toLobby();
   if (S.phase === 'party') return PG.toLobby();
+  SD.stop(); showSound.stopRiser(); Object.values(S.players).forEach(p => delete p.out);
   stopQ(); LV.stop();
   restorePlan(); S.phase = 'lobby'; S.ri = -1; S.round = null; S.q = null; S.reveal = null; S.buzz = null;
   Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {};
@@ -629,9 +650,9 @@ function render() {
   if (audio && S.phase !== 'q' && S.phase !== 'reveal') { try { audio.removeAttribute('src'); audio.load(); } catch {} try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch {} }
   cancelAnimationFrame(timerRAF);
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
-  abuFigureStage(S.phase);
+  abuFigureStage(S.phase === 'sd' ? 'q' : S.phase);
   if (S.phase !== 'intro') endDemo();
-  const f = { lobby: renderLobby, pick: renderPick, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render }[S.phase];
+  const f = { lobby: renderLobby, pick: renderPick, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render, sd: SD.render }[S.phase];
   f && f(); tickMidnight();
 }
 
@@ -656,7 +677,7 @@ function renderLobby() {
         <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
       <div id="teamctl" class="teamctl"></div>
       <div id="players" class="players"></div>
-      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `${S.mode === 'teams' ? `<div class="turnsbox"><label class="sw"><input type="checkbox" id="turns" ${S.turns ? 'checked' : ''}><span>Teams take turns picking the next game</span></label>${S.turns ? `<label>Picks per team <select id="turnsPer">${[1, 2, 3, 4, 5].map(n => `<option ${n === (S.turnsPer || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="muted">The lineup below is skipped. Everyone can look through the games on their phone while they wait.</small>` : ''}</div>` : ''}<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
+      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `${sdBox()}${S.mode === 'teams' ? `<div class="turnsbox"><label class="sw"><input type="checkbox" id="turns" ${S.turns ? 'checked' : ''}><span>Teams take turns picking the next game</span></label>${S.turns ? `<label>Picks per team <select id="turnsPer">${[1, 2, 3, 4, 5].map(n => `<option ${n === (S.turnsPer || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="muted">The lineup below is skipped. Everyone can look through the games on their phone while they wait.</small>` : ''}</div>` : ''}<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
       <div id="lineup" class="lineup"></div>`}
     </section></main>`);
   drawQR();
@@ -675,11 +696,20 @@ function renderLobby() {
   if (S.game === 'conquest') { CQ.wireSetup(); renderPlayers(); tickMidnight(); return; }
   if (isParty(S.game)) { if (!PARTY[S.game].teams) { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; } const re = () => { $('#pgsetup').innerHTML = PG.setupHTML(S.game); PG.wireSetup(S.game, re); }; PG.wireSetup(S.game, re); renderPlayers(); tickMidnight(); return; }
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
+  $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); });
   $('#turns') && ($('#turns').onchange = e => { S.turns = e.target.checked; changed(); renderLobby(); });
   $('#turnsPer') && ($('#turnsPer').onchange = e => { S.turnsPer = +e.target.value; changed(); });
   $('#editLineup').onclick = lineupEditor;
   $('#editOwn').onclick = ownEditor;
   renderPlayers(); renderLineupChips(); tickMidnight();
+}
+function sdBox() {
+  const c = SD.cfg(), sel = (k, list) => `<select data-sd="${k}">${list.map(([v, l]) => `<option value="${v}" ${c[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  return `<div class="turnsbox">${S.mode === 'teams' ? `<label>Captains ${sel('caps', [['both', 'Room votes, then they fight for it'], ['vote', 'Room votes'], ['hang', 'Last ones holding on'], ['off', 'No captains, keep these teams']])}</label>` : ''}<label>Twists between rounds ${sel('twists', [['some', 'Every other round'], ['every', 'After every round'], ['off', 'Off']])}</label><label class="sw"><input type="checkbox" data-sd="allin" ${c.allin ? 'checked' : ''}><span>All-in bet before the last round</span></label>${S.mode === 'teams' ? '<small class="muted">With captains on, the draft replaces the teams below when you press Start.</small>' : ''}</div>`;
+}
+function twistMenu() {
+  const dlg = openDialog('Play a twist now', `<div class="hmenu">${Object.entries(TWISTS).map(([k, t]) => `<button class="btn ghost sdmenu" data-tw="${k}" ${SD.can(k) ? '' : 'disabled'}>${ic(t.icon)}<span><b>${t.name}</b><small>${t.blurb}</small></span></button>`).join('')}</div>`);
+  $$('[data-tw]', dlg).forEach(b => b.onclick = () => { dlg.remove(); SD.play(b.dataset.tw, () => { S.phase = 'board'; changed(); render(); }); });
 }
 function drawQR() {
   try { const qr = qrcode(0, 'M'); qr.addData(joinURL()); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
@@ -706,7 +736,7 @@ function renderPlayers() {
   const chip = p => `<div class="pchip ${now - (p.seen || 0) > 20000 ? 'away' : ''}" data-pid="${esc(p.id)}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${p.fact ? '<span class="fact-dot" title="Fun fact in"></span>' : ''}<button class="x" data-kick="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></div>`;
   if (S.mode === 'teams') {
     $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="shuffleTeams">Shuffle teams</button>`;
-    $('#nteams').onchange = e => { makeTeams(+e.target.value); changed(); renderPlayers(); };
+    $('#nteams').onchange = e => { Object.values(S.players).forEach(p => delete p.team); makeTeams(+e.target.value); changed(); renderPlayers(); };
     $('#shuffleTeams').onclick = () => { Object.values(S.players).forEach(p => delete p.team); makeTeams(S.nTeams); changed(); renderPlayers(); };
     box.innerHTML = `<div class="teamcols">${S.teams.map(t => `<div class="teamcol" style="--tc:${t.color}"><input class="tname" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">
       ${ps.filter(p => p.team === t.id).map(chip).join('') || '<p class="muted">Waiting for players</p>'}</div>`).join('')}</div>`;
@@ -1105,16 +1135,18 @@ function standings() {
 }
 let lastOrder = [];
 function renderBoard() {
-  const st = standings(), max = Math.max(1, ...st.map(x => x.score)), more = S.ri + 1 < S.plan.length;
-  app.innerHTML = shell(`<main class="board"><p class="kicker">${more ? `After round ${S.ri + 1}` : 'Final round done'}</p><h1 class="mega">Leaderboard</h1>
+  const st = standings(), max = Math.max(1, ...st.map(x => x.score)), more = S.ri + 1 < S.plan.length || !!(S.tp && S.tp.i < S.tp.total), back = SD.onBoard();
+  app.innerHTML = shell(`<main class="board"><p class="kicker">${more ? `After round ${S.ri + 1}` : 'Final round done'}</p><h1 class="mega">Leaderboard</h1>${back ? `<p class="sdback">${ic('undo-2')}<b>${esc(S.players[back]?.name || '')}</b> fought their way back in</p>` : ''}
     <div class="bars" style="--rows:${Math.min(st.length, 10)}">${st.slice(0, 10).map((x, i) => `<div class="bar" data-id="${esc(x.id)}" style="--i:${i};--w:${Math.max(6, x.score / max * 100)}%;--c:${x.color || TEAM_COLORS[i % 6]}">
       <span class="rank">${i + 1}</span><span class="av">${avi(x.av || '')}</span><span class="nm">${esc(x.name)}${x.sub ? `<small>${x.sub.map(avi).join('')}</small>` : ''}<span class="track"><span class="fill"></span></span></span><span class="pts">${fmt(x.score)}</span></div>`).join('')}</div>
-    <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="mid">Midnight countdown</button><button class="btn ghost" id="adj">Adjust points</button></div><div class="ctrls"><button class="btn big" data-next id="next">${more ? 'Next round' : 'Crown the winner'}</button></div></footer></main>`);
+    <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="mid">Midnight countdown</button><button class="btn ghost" id="adj">Adjust points</button><button class="btn ghost" id="twist">Play a twist</button></div><div class="ctrls"><button class="btn big" data-next id="next">${more ? 'Next round' : 'Crown the winner'}</button></div></footer></main>`);
   const order = st.map(x => x.id);
   $$('.bar').forEach(el => { const prev = lastOrder.indexOf(el.dataset.id), now = order.indexOf(el.dataset.id); if (prev >= 0 && prev !== now) el.animate([{ transform: `translateY(${(prev - now) * 100}%)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(0.77,0,0.175,1)' }); });
   lastOrder = order;
   abuStandings(st);
-  $('#next').onclick = () => more ? nextRound() : finish();
+  const on = () => more ? nextRound() : finish();
+  $('#next').onclick = () => { if (!SD.between(on, more)) on(); };
+  $('#twist').onclick = twistMenu;
   $('#mid').onclick = midnight;
   $('#adj').onclick = adjust;
 }
@@ -1130,11 +1162,12 @@ function adjust() {
 function renderFinal() {
   const st = standings(), [a, b, c] = st;
   const pod = (x, place) => x ? `<div class="pod p${place}"><span class="av huge">${avi(x.av || '')}</span><b>${esc(x.name)}</b><span>${fmt(x.score)}</span><div class="step">${place}</div></div>` : '<div class="pod"></div>';
-  app.innerHTML = shell(`<main class="final"><p class="kicker">And the winner is</p><h1 class="mega">${esc(a?.name || 'Everyone')}</h1>
+  const t = Date.now() - ((S.finAt || 0) - FIN_MS);
+  app.innerHTML = shell(`<main class="final slow" style="--t:${-Math.max(0, t)}ms"><p class="kicker">And the winner is</p><h1 class="mega">${esc(a?.name || 'Everyone')}</h1>
     <div class="podium">${pod(b, 2)}${pod(a, 1)}${pod(c, 3)}</div>
     <div class="row gap center"><button class="btn big" id="mid">Midnight countdown</button><button class="btn ghost" id="again">Play again with the same people</button></div></main>`);
   $('#mid').onclick = midnight;
-  $('#again').onclick = () => { if (abuOn()) speak(abuLine('bye')); restorePlan(); S.phase = 'lobby'; S.ri = -1; S.round = null; Object.values(S.players).forEach(p => p.score = 0); S.teamPts = {}; changed(); render(); };
+  $('#again').onclick = () => { if (abuOn()) speak(abuLine('bye')); restorePlan(); S.phase = 'lobby'; S.ri = -1; S.round = null; Object.values(S.players).forEach(p => { p.score = 0; delete p.out; }); S.teamPts = {}; changed(); render(); };
 }
 
 // ---------- host controls (menu on the big screen) ----------
@@ -1399,7 +1432,7 @@ function pushSecret() {
   const Q = S.phase === 'q' || S.phase === 'reveal' ? S.qs[S.qi] : null, t = S.q?.type;
   let secret = '';
   if (Q) secret = { song: `${Q.title} · ${Q.artist}`, clues: Q.answers?.[0], culture: Q.name, street: Q.name, trivia: Q.choices?.[Q.correct], emoji: Q.answers?.[0], gibberish: Q.answers?.[0], ballpark: `${fmt(Q.ans)} ${Q.unit}`, pin: Q.name, lock: Q.word, whos: S.players[Q.author]?.name }[t] || '';
-  net.send({ t: 'secret', k: S.rkey, phase: S.phase, round: S.round?.name || '', qi: S.qi, of: S.qs?.length || 0, type: t || '', secret, stage: S.q?.stage ?? null, stages: S.q?.stages || 0 });
+  net.send({ t: 'secret', to: 'remote', k: S.rkey, phase: S.phase, round: S.round?.name || '', qi: S.qi, of: S.qs?.length || 0, type: t || '', secret, stage: S.q?.stage ?? null, stages: S.q?.stages || 0 });
 }
 export function remoteQR() {
   if (!S.rkey) { S.rkey = uid(12); changed(); }

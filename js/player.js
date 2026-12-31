@@ -1,5 +1,5 @@
 // Phone controller
-import { connect, LOCAL, inputSender } from './net.js';
+import { connectPhone, LOCAL, CAP } from './net.js';
 import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule } from './shared.js';
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
@@ -17,6 +17,7 @@ import { LABELS } from './world-labels.js';
 import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
 import { vParty, partyKey, partyClock } from './party-phone.js';
 import { vConquest, conquestKey, conquestClock, conquestMission } from './conquest-phone.js';
+import { vShowdown, sdKey, sdClock, sdShove } from './showdown-phone.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
 import { songPick } from './song-pick.js';
 import { browseHTML, wireBrowse, rowsHTML, openGame, closeBrowse } from './browse-phone.js';
@@ -26,7 +27,7 @@ const ME_KEY = 'mr-player' + (LOCAL ? (new URLSearchParams(location.search).get(
 let me = (() => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch { return {}; } })();
 if (!me.pid) me.pid = uid(10);
 const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch {} };
-let mp = null, mpRaw = '', pp = null, ppRaw = '', cpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0, arcGame = null, toTV = null, ghostsIn = {}, ghostAt = 0;
+let mp = null, mpRaw = '', pp = null, ppRaw = '', cpRaw = '', pWalk = null, net = null, S = null, joined = false, viewKey = '', localEnd = 0, endFor = '', local = {}, barRAF = 0, arcGame = null, ghostsIn = {}, ghostAt = 0;
 const valid5 = new Set(VALID5.split(' '));
 
 export function startPlayer(code) {
@@ -61,8 +62,8 @@ function renderJoin(code, auto) {
 function go(code) {
   app.innerHTML = `<main class="phone wait"><div class="spinner"></div><p>Connecting to <b>${esc(code)}</b>…</p></main>`;
   net?.close?.();
-  net = connect(code, onMsg, ok => { if (ok) sendJoin(); });
-  if (!go.hb) go.hb = setInterval(() => net?.send({ t: 'hi', pid: me.pid }), 5000);
+  net = connectPhone(code, me.pid, onMsg, ok => { if (ok) sendJoin(); });
+  if (!go.hb) go.hb = setInterval(() => net?.send({ t: 'hi', pid: me.pid }), 7000);
   setTimeout(() => { if (!S) app.innerHTML = `<main class="phone wait"><p>Can't find game <b>${esc(code)}</b> yet.</p><p class="muted">Check the code on the TV. The host screen has to be open.</p><button class="btn" id="back">Change code</button></main>`, $('#back') && ($('#back').onclick = () => renderJoin(code, false)); }, 9000);
   history.replaceState(null, '', '?r=' + code + (LOCAL ? '&local=1&p=' + (new URLSearchParams(location.search).get('p') || '') : ''));
 }
@@ -70,11 +71,12 @@ function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: 
 const send = (t, extra = {}) => net.send({ t, pid: me.pid, qi: S?.q?.i, ...extra });
 // steering and live scores go only to the TV, a few times a second, so the game stays under the message limit
 const slowAt = {};
-function fastSend(t, extra, slowMs = 250, must = false) { const m = { t, pid: me.pid, qi: S?.q?.i, ...extra }; toTV ||= inputSender(S.code); if (!must && Date.now() - (slowAt[t] || 0) < slowMs) return false; slowAt[t] = Date.now(); toTV(m); return true; }
+function fastSend(t, extra, slowMs = 250, must = false) { const m = { t, pid: me.pid, qi: S?.q?.i, ...extra }; if (!must && Date.now() - (slowAt[t] || 0) < slowMs) return false; slowAt[t] = Date.now(); net.send(m); return true; }
 
 function onMsg(m) {
   if (!m) return;
   if (m.t === 'who' && m.pid === me.pid) return sendJoin();
+  if (m.t === 'shove') { if (m.to === me.pid) sdShove(); return; }
   if (m.t === 'midnight') return midnightPhone(m.at);
   if (m.t === 'ghosts') { if (m.d && typeof m.d === 'object') { for (const [id, v] of Object.entries(m.d)) { const o = ghostsIn[id]; ghostsIn[id] = { v, prev: o?.v, dt: o ? (Date.now() - o.at) / 1000 : 0, at: Date.now() }; } ghostAt = Date.now(); } return; }
   if (m.t === 'cpriv') { if (m.to !== me.pid || m.d === cpRaw) return; cpRaw = m.d; try { conquestMission(unhide(m.d)); } catch {} if (S?.phase === 'conquest') render(); return; }
@@ -87,6 +89,8 @@ function onMsg(m) {
   const mine = S.players.find(p => p.id === me.pid);
   if (!mine) { sendJoin(); return; }
   joined = true;
+  if (S.phase !== 'lobby' && mine.team && me.team !== mine.team) { me.team = mine.team; saveMe(); }
+  if (S.phase === 'sd') sdClock(S, me);
   if (LOCAL) window.__player = { S, unhide };
   if (S.phase === 'conquest') conquestClock(S.cq);
   if (S.phase === 'party') partyClock(S.pg); else if (pp && S.phase === 'lobby') { pp = null; ppRaw = ''; }
@@ -102,11 +106,12 @@ function rankOf() {
 }
 function render() {
   const answered = S.answered.includes(me.pid);
-  const key = S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
+  const key = S.phase === 'sd' ? sdKey(S, me) : S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null; pDemoStop?.(); pDemoStop = null; closeBrowse();
   cancelAnimationFrame(barRAF);
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
+  if (S.phase === 'sd') return vShowdown({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   const v = { lobby: vLobby, pick: vPick, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
@@ -125,7 +130,7 @@ document.addEventListener('fullscreenchange', () => { const b = document.getElem
 document.addEventListener('pointerup', e => { if (autoFull || !canFull() || !document.body.classList.contains('is-phone') || !S || S.phase === 'lobby' || document.fullscreenElement || e.target.closest('#pfs')) return; autoFull = true; toggleFull(); }, true);
 function frame(inner, cls = '') {
   const p = myState(), team = S.teams.find(t => t.id === p.team);
-  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${esc(team.name)}</span>` : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
+  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${team.cap === p.id ? ic('crown') : ''}${esc(team.name)}</span>` : ''}${p.out ? '<span class="tpill cutpill">Cut</span>' : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
 }
 function runBar() {
   const el = $('#tbar'); if (!el || !localEnd) return;
@@ -534,7 +539,7 @@ function liveWire(t) {
   liveStatus();
   // controls are rounded off and sent only when they change, at most about four times a second
   const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' || G.ctl === 'hold' || G.ctl === 'tap' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
-  const gapMs = G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90;
+  const gapMs = Math.max(S.players.length > 10 ? S.players.length * 2800 / CAP : 0, G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90);
   const out = force => {
     const key = JSON.stringify(v); if (!force && key === sentKey) return;
     const wait = gapMs - (Date.now() - sentAt);
@@ -596,7 +601,7 @@ function arcadeWire(t) {
   const push = live => { clearTimeout(sendT); const go = () => { lastSend = Date.now(); fastSend('prog', { p: { best: A.best, runs: A.runs, live } }, 0, true); }; if (Date.now() - lastSend > 900) go(); else sendT = setTimeout(go, 900); };
   const better = v => A.best == null || (lower ? v < A.best : v > A.best);
   arcGame?.stop();
-  const ghosty = ['dash', 'dodge'].includes(t);
+  const ghosty = ['dash', 'dodge'].includes(t) && S.players.length <= 12; // the ghosts are too many messages for a big room
   const pal = S.pal || ['#d9b25f'], myIdx = S.players.findIndex(p => p.id === me.pid), color = pal[Math.max(0, myIdx) % pal.length];
   // a clock on the phone: time left; when time is up, a run already going keeps going
   clearInterval(local.arcClock); local.arcClock = setInterval(() => { const el = $('#arcclock'); if (!el) return clearInterval(local.arcClock);
@@ -805,8 +810,8 @@ function vReveal() {
     <p class="rrank">${S.mode === 'teams' ? 'Your team is' : "You're"} <b>#${rank}</b> of ${of}</p></section>`, 'tint-' + t);
   if (r?.ok) { fx.burst(); if (navigator.vibrate) navigator.vibrate([40, 40, 40]); }
 }
-function vBoard() { const { rank, of } = rankOf(); app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Leaderboard</p><div class="rankbig">#${rank}</div><p>${S.mode === 'teams' ? 'Your team' : 'You'} out of ${of}</p><p class="muted">Check the TV for the full board.</p></section>`); }
-function vFinal() { const { rank } = rankOf(); app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Final</p><div class="rankbig">#${rank}</div><h2>${rank === 1 ? 'Champion!' : rank <= 3 ? 'On the podium!' : 'Great game!'}</h2><p class="muted">Happy New Year!</p></section>`); if (rank <= 3) fx.confetti(4000); }
+function vBoard() { const { rank, of } = rankOf(); if (S.back === me.pid) { app.innerHTML = frame(`<section class="pbody center"><div class="rbig">You're back in!</div><p>You were the best of the cut players.</p></section>`); fx.burst(); return; } if (myState().out) { app.innerHTML = frame(`<section class="pbody center"><h1 class="ptitle">You're still cut</h1><p class="muted">Be the best of the cut players next round and you're back in.</p></section>`); return; } app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Leaderboard</p><div class="rankbig">#${rank}</div><p>${S.mode === 'teams' ? 'Your team' : 'You'} out of ${of}</p><p class="muted">Check the TV for the full board.</p></section>`); }
+function vFinal() { const { rank } = rankOf(); if (S.fin > 300) { app.innerHTML = frame('<section class="pbody center"><h1 class="ptitle">And the winner is…</h1><p class="muted">Eyes on the TV.</p></section>'); setTimeout(() => { if (S.phase === 'final') { S.fin = 0; vFinal(); } }, S.fin); return; } app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Final</p><div class="rankbig">#${rank}</div><h2>${rank === 1 ? 'Champion!' : rank <= 3 ? 'On the podium!' : 'Great game!'}</h2><p class="muted">Happy New Year!</p></section>`); if (rank <= 3) fx.confetti(4000); }
 
 function midnightPhone(at) {
   const target = Date.now() + at; $('.midnight')?.remove(); window.__midShow?.stop();
