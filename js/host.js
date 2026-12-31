@@ -453,7 +453,7 @@ function nextQ() {
   const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: Q.dur || ROUNDS[type].dur };
   const P = {
     trivia: () => ({ text: Q.text, choices: Q.choices, cat: Q.cat, level: Q.level }),
-    hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label, ai: Q.a.img, bi: Q.b.img, topic: Q.topic, av: hiloNum(Q.a.val, Q.unit), unit: Q.unit === 'year' ? '' : Q.unit, by: [...new Set([Q.a.by, Q.b.by])].filter(Boolean).join(', ') }),
+    hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label, ai: Q.a.img, bi: Q.b.img, topic: Q.topic, unit: Q.unit === 'year' ? '' : Q.unit, by: [...new Set([Q.a.by, Q.b.by])].filter(Boolean).join(', ') }),
     ballpark: () => ({ text: Q.text, unit: Q.unit }),
     pin: () => ({ clue: Q.clue, cat: Q.cat }),
     emoji: () => ({ emo: Q.emo, hint: Q.hint }),
@@ -555,7 +555,7 @@ function doReveal(force) {
     pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', mini: () => '', trail: () => Q.words.find(w => w[2])?.[0] || '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => Q.kind === 'tt' ? Q.opts[Q.lie] : S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]?.() || '';
   if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
   songAuto = false; songHalt(); stopSong();
-  if (type === 'hilo') { extra.correct = Q.correct; extra.bv = Q.b.val; }
+  if (type === 'hilo') { extra.correct = Q.correct; extra.av = Q.a.val; extra.bv = Q.b.val; }
   if (type === 'trivia') extra.correct = Q.correct;
   if (type === 'groups') extra.groups = Q.groups;
   if (type === 'wheel') extra.top = Q.w.filter(w => new Set(w).size === 7);
@@ -1585,16 +1585,17 @@ function wireSpell(q) {
 
 // Higher or Lower: years without a comma, everything else with one
 const hiloNum = (v, unit) => unit === 'year' ? String(v) : fmt(v);
-// the first card shows its number, the second one hides it until the reveal, when it counts up
+// both numbers stay hidden (and are not sent to phones) until the reveal, when they count up together
 function hiloCards(q, R) {
-  const card = (i, name, img, num) => `<div class="vs-card c${i} ${img ? 'pic' : ''} ${R ? (R.correct === i ? 'right' : 'dim') : ''}" ${img ? `style="--img:url('${esc(new URL(img, document.baseURI).href)}')"` : ''}><span class="hl-plate"><b>${esc(name)}</b><em ${i && R ? `data-hlup="${R.bv}"` : ''}>${num}</em>${q.unit ? `<small>${esc(q.unit)}</small>` : ''}</span></div>`;
-  return `<div class="versus hl">${card(0, q.a, q.ai, esc(q.av))}<div class="vs">or</div>${card(1, q.b, q.bi, '?')}</div>${!R && q.by ? `<p class="pcredit">Photos from Wikimedia Commons: ${esc(q.by)}</p>` : ''}`;
+  const card = (i, name, img) => `<div class="vs-card c${i} ${img ? 'pic' : ''} ${R ? (R.correct === i ? 'right' : 'dim') : ''}" ${img ? `style="--img:url('${esc(new URL(img, document.baseURI).href)}')"` : ''}><span class="hl-plate"><b>${esc(name)}</b><em ${R ? `data-hlup="${i ? R.bv : R.av}"` : ''}>?</em>${q.unit ? `<small>${esc(q.unit)}</small>` : ''}</span></div>`;
+  return `<div class="versus hl">${card(0, q.a, q.ai)}<div class="vs">or</div>${card(1, q.b, q.bi)}</div>${!R && q.by ? `<p class="pcredit">Photos from Wikimedia Commons: ${esc(q.by)}</p>` : ''}`;
 }
 function hiloCount() {
-  const el = $('[data-hlup]'); if (!el) return;
+  $$('[data-hlup]').forEach(el => {
   const to = +el.dataset.hlup, year = S.q.unit === '', dec = (String(to).split('.')[1] || '').length, show = v => { el.textContent = year ? String(Math.round(v)) : fmt(v.toFixed(dec)); };
   const step = () => { if (!el.isConnected) return; const k = Math.min(1, revAgo() / REV_MS); show(k >= 1 ? to : year ? to - 40 * (1 - k) ** 2 : to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
   step();
+  });
 }
 // load the pictures while the round is introduced, but never hold the game up for them
 function preload(qs) {
