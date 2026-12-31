@@ -7,7 +7,7 @@ import { ic, avi } from './icons.js';
 import { buddy } from './juice.js';
 import { CAPGAMES, nextCapGame } from './capgames.js';
 import { count } from './awards.js';
-import { FAKES, tag } from './faker.js';
+import { pickFakes, tag } from './faker.js';
 import { makeRun, publicPart, score as judge, tvArt, tvAnswer } from './blitz.js';
 
 export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true, blitz: true });
@@ -193,7 +193,7 @@ export function createShowdown(ctx) {
     if (k === 'freeze') { const ids = here().map(p => p.id); Object.assign(P(), { all: ids, light: 'ready', out: [], safe: [] }); D().sec = { pos: {}, next: now() + 4000 }; go('run', 64); }
     if (k === 'split') { const last = r[r.length - 1], rest = r.slice(0, -1); Object.assign(P(), { a: teams() ? r[0] : pick(rest), b: last, pot: u * 3 }); D().sec.c = {}; D().sec.bet = {}; go('choose', 45); }
     if (k === 'offer') { const who = teams() ? traitor() : pick(here()).id; Object.assign(P(), { who, home: teams() ? pl(who).team : null, rival: teams() ? r[r.length - 1] : null, i: 0, amts: OFFERS.map(x => Math.round(x * u / 50) * 50) }); go('offer', 12); }
-    if (k === 'faker') { const id = pick(here()).id, salt = String(Math.random()).slice(2, 8); Object.assign(P(), { salt, fk: tag(id + salt), rd: 0, of: 2 }); Object.assign(D().sec, { id, v: {}, qs: shuffle(FAKES).slice(0, 2) }); fakeRound(); }
+    if (k === 'faker') { const id = pick(here()).id, salt = String(Math.random()).slice(2, 8); Object.assign(P(), { salt, fk: tag(id + salt), rd: 0, of: 2 }); Object.assign(D().sec, { id, v: {}, qs: pickFakes(shuffle) }); fakeRound(); }
     if (k === 'rise') {
       const ids = fallen(), base = Math.min(...r.map(score)); S().teams.push({ id: FALL, name: 'The Fallen', color: '#c3cfe2' });
       ids.forEach(id => { delete pl(id).out; pl(id).team = FALL; }); S().teams.forEach(t => { if (t.cap && pl(t.cap)?.team !== t.id) t.cap = phones(t.id).sort((a, b) => b.score - a.score)[0]?.id; });
