@@ -1146,7 +1146,7 @@ function renderQ() {
     body = `<h1 class="qtext">${esc(q.prompt)}</h1>${w ? `<div class="buzzed"><span class="av huge">${avi(w.av)}</span><h2>${esc(w.name)} buzzed!</h2><div class="row gap center"><button class="btn big good" id="bOk">Correct</button><button class="btn big bad" id="bNo">Wrong</button></div></div>`
       : `<div class="buzz-wait"><div class="buzz-ring"></div><p class="lede">${ic('bell', 'big')}</p>${S.buzz?.out?.length ? `<p class="muted">Out this time: ${S.buzz.out.map(id => esc(S.players[id]?.name)).join(', ')}</p>` : ''}</div>`}`;
   }
-  const ctrls = t === 'buzz' ? `<button class="btn ghost" id="skip">Skip</button>` : `<button class="btn ghost" id="revealNow" data-next>Reveal now</button>`;
+  const ctrls = t === 'buzz' ? `<button class="btn ghost" id="skip">Skip</button>` : `<button class="btn ghost" id="revealNow" data-next>${isLive(t) || isArcade(t) ? "Finish now" : "Reveal now"}</button>`;
   app.innerHTML = shell(`<main class="qstage">${head}<div class="qbody">${body}</div><footer class="qfoot">${t === 'buzz' ? '<div></div>' : statusHTML()}${timerHTML(q.dur)}<div class="ctrls">${ctrls}</div></footer></main>`, 'tint-' + t);
   $('#revealNow') && ($('#revealNow').onclick = doReveal);
   if (t === 'spell') wireSpell(q);
@@ -1282,27 +1282,30 @@ function renderFinal() {
 const NO_EXTRA = ['whos', 'buzz'];
 function hostMenu() {
   const ph = S.phase, inRound = ['intro', 'q', 'reveal'].includes(ph), t = S.round?.type;
-  const canExtra = inRound && S.qs.length && !NO_EXTRA.includes(t);
+  const play = isLive(t) || isArcade(t), canExtra = inRound && S.qs.length && !play && !NO_EXTRA.includes(t), name = esc(ROUNDS[t]?.name || 'round');
+  // the words follow the game: one game at a time has no questions, a puzzle is a puzzle, a song is a song
+  const one = { song: 'song', whos: 'clue', clues: 'mystery', street: 'street', culture: 'country', pin: 'place', spell: 'word', emoji: 'emoji puzzle', gibberish: 'phrase', hilo: 'pair', buzz: 'prompt' }[t] || (['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini', 'target'].includes(t) ? 'puzzle' : 'question');
+  const left = S.tp ? Math.max(0, S.tp.total - S.tp.i) : Math.max(0, S.plan.length - S.ri - 1), leftTxt = n => `${n === 1 ? 'Game' : 'Games'} left after this one: ${n}`;
   const dlg = openDialog('Host controls', `<div class="hmenu">
-    ${ph === 'q' ? `<button class="btn" data-h="reveal">${ic('eye')}Reveal the answer now</button><button class="btn ghost" data-h="skipq">${ic('skip-forward')}Skip this question (no points)</button>` : ''}
-    ${canExtra ? `<button class="btn ghost" data-h="extra1">${ic('plus')}Add 1 more question to this round</button><button class="btn ghost" data-h="extra3">${ic('plus')}Add 3 more</button>` : ''}
-    ${inRound && canSpeak() && S.round?.how ? `<button class="btn ghost" data-h="explain">${ic('volume-2')}Explain this round out loud</button>` : ''}
-    ${inRound ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End this round, show the leaderboard</button>` : ''}
+    ${ph === 'q' ? `<button class="btn" data-h="reveal">${ic(play ? 'flag' : 'eye')}${play ? `Finish ${name} now and count the scores` : 'Reveal the answer now'}</button><button class="btn ghost" data-h="skipq">${ic('skip-forward')}Skip this ${play ? 'game' : one} (no points)</button>` : ''}
+    ${canExtra ? `<button class="btn ghost" data-h="extra1">${ic('plus')}Add 1 more ${one}</button><button class="btn ghost" data-h="extra3">${ic('plus')}Add 3 more</button>` : ''}
+    ${inRound && canSpeak() && S.round?.how ? `<button class="btn ghost" data-h="explain">${ic('volume-2')}Explain ${name} out loud</button>` : ''}
+    ${inRound && !(play && ph === 'q') ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End ${name}, show the leaderboard</button>` : ''}
     ${t === 'song' ? `<label class="field hadd"><b>Time between clips</b><select id="hGap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${songGapSecs() === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label>` : ''}
-    <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${roundCats().map(c => `<optgroup label="${esc(c.name)}">${c.types.map(k => `<option value="${k}">${esc(ROUNDS[k].name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <label class="field hadd"><b>Add a game after this one</b><select id="hAddType"><option value="">Choose a game…</option>${roundCats().map(c => `<optgroup label="${esc(c.name)}">${c.types.map(k => `<option value="${k}">${esc(ROUNDS[k].name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
     <button class="btn ghost" data-h="crowd">${ic('megaphone')}Crowd reactions: ${S.quiet ? 'off' : 'on'}</button>
     <button class="btn ghost" data-h="music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button>
     <button class="btn bad" data-h="end">${ic('flag')}End the game now</button>
-    <p class="muted small" id="hmsg">Rounds left after this: ${Math.max(0, S.plan.length - S.ri - 1)}</p></div>`);
+    <p class="muted small" id="hmsg">${leftTxt(left)}</p></div>`);
   const msg = t => { const m = $('#hmsg', dlg); if (m) m.textContent = t; };
   const close = () => { dlg.classList.add('out'); setTimeout(() => dlg.remove(), 180); };
   $$('[data-h]', dlg).forEach(b => b.onclick = async () => {
     const h = b.dataset.h;
     if (h === 'reveal') { close(); doReveal(); }
     if (h === 'skipq') { close(); skipQuestion(); }
-    if (h === 'extra1' || h === 'extra3') { b.disabled = true; msg('Getting questions…'); const n = await addExtra(h === 'extra1' ? 1 : 3); msg(n ? `Added ${n}. This round now has ${S.qs.length}.` : 'No more questions of this kind right now.'); b.disabled = false; }
+    if (h === 'extra1' || h === 'extra3') { b.disabled = true; msg('Getting more…'); const n = await addExtra(h === 'extra1' ? 1 : 3); msg(n ? `Added ${n}. This round now has ${S.qs.length}.` : 'No more of this kind right now.'); b.disabled = false; }
     if (h === 'endround') { close(); endRound(); }
     if (h === 'explain') { close(); narrateRound(true); }
     if (h === 'adjust') { adjust(); }
@@ -1312,7 +1315,7 @@ function hostMenu() {
     if (h === 'end') { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `${ic('flag')}Tap again to end the game`; return; } close(); endGame(); }
   });
   $('#hGap', dlg) && ($('#hGap', dlg).onchange = e => { if (S.plan[S.ri]) { S.plan[S.ri].gap = +e.target.value; changed(); msg(`Clips now wait ${e.target.value} seconds.`); } });
-  $('#hAddType', dlg).onchange = e => { const ty = e.target.value; if (!ty) return; addRoundNext(ty); e.target.value = ''; msg(`Added ${ROUNDS[ty].name}. It comes next. Rounds left after this: ${S.plan.length - S.ri - 1}`); };
+  $('#hAddType', dlg).onchange = e => { const ty = e.target.value; if (!ty) return; addRoundNext(ty); e.target.value = ''; msg(`Added ${ROUNDS[ty].name}. It comes next.`); };
 }
 function stopQ() { clearTimeout(revealTimer); cancelAnimationFrame(timerRAF); songAuto = false; songHalt(); stopSong(); }
 function skipQuestion() { if (S.phase !== 'q') return; stopQ(); nextQ(); }
