@@ -35,7 +35,7 @@ import { buddy, wipe, popWords, countUp, callout, calloutHTML } from './juice.js
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEnvKey } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
-import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, speaking } from './narrator.js';
+import { HOW, GAME_HOW, abuNarrates, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, speaking } from './narrator.js';
 import { music } from './music.js';
 import { abuLine, abuAny, setAbu, abuOn, resetAbu } from './abu.js';
 import { showAbuFigure, abuFigureStage } from './abu-figure.js';
@@ -107,7 +107,7 @@ function resumePrompt(saved) {
 function begin(state) {
   S = state;
   if (state.voice) setVoice(state.voice);
-  setAbu(state.abu !== false); showAbuFigure(abuOn());
+  setAbu(state.abu !== false); showAbuFigure(abuOn()); voiceReady().then(() => { if (abuNarrates()) { S.narr = abuOn(); if (S.phase === 'lobby') renderLobby(); } }); // one voice: Abu Shanab explains the games too
   if (Array.isArray(S.plan)) S.plan = S.plan.filter(r => ROUNDS[r.type] && !ROUNDS[r.type].off);
   S.game ||= 'night'; S.maf ||= mafiaDefaults(); S.maf.cfg = { ...mafiaDefaults().cfg, ...S.maf.cfg }; S.cq ||= conquestDefaults(); { const d = partyDefaults(); S.pg ||= d; for (const k of Object.keys(PARTY)) S.pg[k] = { ...d[k], ...S.pg[k] }; if (S.phase === 'party' && !S.pg.run) S.phase = 'lobby'; } if (S.cq.cfg && !S.cq.cfg.rules2) classicCfg(S.cq.cfg);
   window.__code = () => S.code;
@@ -139,7 +139,7 @@ function pub() {
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
 let pushedAt = 0, pushT = 0;
 function push() {
-  const wait = pushedAt + pushGap(Object.keys(S?.players || {}).length) - Date.now();
+  const wait = pushedAt + pushGap(Object.keys(S?.players || {}).length) * (S?.phase === 'q' && isLive(S.q?.type) ? 1.7 : 1) - Date.now(); // while everyone steers, the phones need most of the allowance
   if (wait > 0) { pushT ||= setTimeout(pushNow, wait); return; }
   pushNow();
 }
@@ -701,9 +701,9 @@ function renderLobby() {
       <div class="qrwrap"><div id="qr"></div></div>
       <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
-      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="music" aria-pressed="${music.on()}" title="Background music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="pro" aria-pressed="${isPro()}" title="Turn to Pro only after upgrading Supabase to the Pro plan">${ic('zap')}${proLabel()}</button></div>
-      ${abuOn() ? `<div class="narrbox"><button class="btn small ghost" id="abuTest">${ic('play')}Hear Abu Shanab</button><small class="muted">Jokes between rounds and after answers</small></div>` : ''}
-      ${S.narr ? `<div class="narrbox"><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
+      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() && !abuNarrates() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="music" aria-pressed="${music.on()}" title="Background music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="pro" aria-pressed="${isPro()}" title="Turn to Pro only after upgrading Supabase to the Pro plan">${ic('zap')}${proLabel()}</button></div>
+      ${abuOn() ? `<div class="narrbox"><button class="btn small ghost" id="abuTest">${ic('play')}Hear Abu Shanab</button><small class="muted">${abuNarrates() ? 'Explains every game and jokes in between' : 'Jokes between rounds and after answers'}</small></div>` : ''}
+      ${S.narr && !abuNarrates() ? `<div class="narrbox"><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
     <section class="crowd">
       <div class="gamegroups" role="radiogroup" aria-label="What are we playing?">
@@ -726,7 +726,7 @@ function renderLobby() {
   $('#narrVoice') && ($('#narrVoice').onchange = e => { S.voice = e.target.value; setVoice(S.voice); changed(); speak('Hello! I will be your narrator tonight.'); pregenAll(); });
   $('#narrTest') && ($('#narrTest').onclick = () => speak('Hello! I will be your narrator tonight.'));
   if (S.narr) pregenAll();
-  $('#abu').onclick = () => { S.abu = !abuOn(); setAbu(S.abu); showAbuFigure(S.abu); changed(); renderLobby(); if (S.abu) speak(abuLine('hello')); else hush(); };
+  $('#abu').onclick = () => { S.abu = !abuOn(); setAbu(S.abu); if (abuNarrates()) S.narr = S.abu; showAbuFigure(S.abu); changed(); renderLobby(); if (S.abu) speak(abuLine('hello')); else hush(); };
   $('#abuTest') && ($('#abuTest').onclick = () => speak(abuAny()));
   $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));

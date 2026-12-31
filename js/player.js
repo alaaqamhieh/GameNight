@@ -582,7 +582,7 @@ function liveWire(t) {
     const act = $('#lact');
     if (act) {
       act.onpointerdown = e => { e.preventDefault(); act.classList.add('on'); v = [v[0], v[1], 1]; out(true); navigator.vibrate?.(15); };
-      act.onpointerup = act.onpointercancel = act.onpointerleave = () => { act.classList.remove('on'); if (v[2]) { v = [v[0], v[1], 0]; out(true); } };
+      act.onpointerup = act.onpointercancel = act.onpointerleave = () => { act.classList.remove('on'); if (v[2]) { v = [v[0], v[1], 0]; out(); } };
     }
   }
 }
