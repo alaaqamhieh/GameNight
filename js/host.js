@@ -792,7 +792,7 @@ function renderPlayers() {
     $('#shuffleTeams').onclick = () => { Object.values(S.players).forEach(p => delete p.team); makeTeams(S.nTeams); changed(); renderPlayers(); };
     box.innerHTML = `<div class="teamcols">${S.teams.map(t => `<div class="teamcol" style="--tc:${t.color}"><input class="tname" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">
       ${ps.filter(p => p.team === t.id).map(chip).join('') || '<p class="muted">Waiting for players</p>'}</div>`).join('')}</div>`;
-    $$('.tname').forEach(i => i.onchange = () => { const t = S.teams.find(t => t.id === i.dataset.team); t.name = i.value.slice(0, 18) || t.name; changed(); });
+    $$('.tname').forEach(i => i.onchange = () => { const t = S.teams.find(t => t.id === i.dataset.team); t.name = i.value.slice(0, 24) || t.name; changed(); });
   } else {
     $('#teamctl').innerHTML = '';
     box.innerHTML = ps.length ? ps.map(chip).join('') : '<p class="muted waiting">Waiting for players…</p>';

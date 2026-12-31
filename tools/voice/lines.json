@@ -3080,6 +3080,18 @@
   "file": "audio/voice/fdb6ec0828e7.mp3"
  },
  {
+  "text": "Chicken Mansaf Team, it's your turn.",
+  "file": "audio/voice/653978579f61.mp3"
+ },
+ {
+  "text": "Chicken Mansaf Team is knocked out!",
+  "file": "audio/voice/42c401bfe257.mp3"
+ },
+ {
+  "text": "Chicken Mansaf Team wins Midnight Conquest!",
+  "file": "audio/voice/56738f8ff0ce.mp3"
+ },
+ {
   "text": "Shawarma Squad, it's your turn.",
   "file": "audio/voice/350f36408e78.mp3"
  },
@@ -3126,18 +3138,6 @@
  {
   "text": "Zaatar Gang wins Midnight Conquest!",
   "file": "audio/voice/acfd288128e5.mp3"
- },
- {
-  "text": "Mansaf & Maple, it's your turn.",
-  "file": "audio/voice/114f6fca3e29.mp3"
- },
- {
-  "text": "Mansaf & Maple is knocked out!",
-  "file": "audio/voice/a9b07cd85ba4.mp3"
- },
- {
-  "text": "Mansaf & Maple wins Midnight Conquest!",
-  "file": "audio/voice/6f1a5751a9b5.mp3"
  },
  {
   "text": "Next up. It's your turn.",

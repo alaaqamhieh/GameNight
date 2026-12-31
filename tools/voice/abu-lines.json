@@ -3052,6 +3052,18 @@
   "group": "4conquest"
  },
  {
+  "text": "Chicken Mansaf Team, it's your turn.",
+  "group": "4conquest"
+ },
+ {
+  "text": "Chicken Mansaf Team is knocked out!",
+  "group": "4conquest"
+ },
+ {
+  "text": "Chicken Mansaf Team wins Midnight Conquest!",
+  "group": "4conquest"
+ },
+ {
   "text": "Shawarma Squad, it's your turn.",
   "group": "4conquest"
  },
@@ -3097,18 +3109,6 @@
  },
  {
   "text": "Zaatar Gang wins Midnight Conquest!",
-  "group": "4conquest"
- },
- {
-  "text": "Mansaf & Maple, it's your turn.",
-  "group": "4conquest"
- },
- {
-  "text": "Mansaf & Maple is knocked out!",
-  "group": "4conquest"
- },
- {
-  "text": "Mansaf & Maple wins Midnight Conquest!",
   "group": "4conquest"
  },
  {
