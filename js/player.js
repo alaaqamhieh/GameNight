@@ -1,5 +1,5 @@
 // Phone controller
-import { connectPhone, LOCAL, CAP } from './net.js';
+import { connectPhone, LOCAL, CAP, setPro } from './net.js';
 import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule } from './shared.js';
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
@@ -85,7 +85,7 @@ function onMsg(m) {
   if (m.t !== 'state' || !m.s) return;
   const s = m.s;
   if (S && s.v < S.v && s.code === S.code) return;
-  S = s;
+  S = s; setPro(!!s.pro);
   const mine = S.players.find(p => p.id === me.pid);
   if (!mine) { sendJoin(); return; }
   joined = true;
@@ -539,7 +539,7 @@ function liveWire(t) {
   liveStatus();
   // controls are rounded off and sent only when they change, at most about four times a second
   const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' || G.ctl === 'hold' || G.ctl === 'tap' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
-  const gapMs = Math.max(S.players.length > 10 ? S.players.length * 2800 / CAP : 0, G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90);
+  const gapMs = Math.max(S.players.length > 10 ? S.players.length * 3400 / CAP : 0, G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90);
   const out = force => {
     const key = JSON.stringify(v); if (!force && key === sentKey) return;
     const wait = gapMs - (Date.now() - sentAt);

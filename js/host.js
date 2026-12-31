@@ -1,5 +1,10 @@
 // Host screen: runs the game, owns the state, shows the big screen.
-import { connect, LOCAL, hostLanes, pushGap } from './net.js';
+import { connect, LOCAL, hostLanes, pushGap, setPro } from './net.js';
+// Connection plan: 'Pro' lifts the message limit once the Supabase project is upgraded. Remembered on this device.
+const isPro = () => { try { return localStorage.getItem('mr-pro') === '1'; } catch { return false; } };
+const proLabel = () => `Connection: ${isPro() ? 'Pro' : 'Free'}`;
+function togglePro() { const on = !isPro(); try { localStorage.setItem('mr-pro', on ? '1' : '0'); } catch {} setPro(on); push(); }
+setPro(isPro());
 import { SONG_KINDS, songCat } from './song-cats.js';
 import { HARD_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
@@ -120,7 +125,7 @@ function begin(state) {
 function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
-  return { v: ++S.v, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
+  return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
     answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
@@ -369,7 +374,7 @@ async function startGame() {
   abuBoard = { leader: null, order: [], ri: -2 }; resetAbu();
   Object.values(S.players).forEach(p => { p.score = 0; delete p.out; });
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
-  Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sd: null });
+  Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sd: null });
   S.ri = -1; narrated = '';
   S.tp = null;
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
@@ -663,7 +668,7 @@ function renderLobby() {
       <div class="qrwrap"><div id="qr"></div></div>
       <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
-      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button></div>
+      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="pro" aria-pressed="${isPro()}" title="Turn to Pro only after upgrading Supabase to the Pro plan">${ic('zap')}${proLabel()}</button></div>
       ${abuOn() ? `<div class="narrbox"><button class="btn small ghost" id="abuTest">${ic('play')}Hear Abu Shanab</button><small class="muted">Jokes between rounds and after answers</small></div>` : ''}
       ${S.narr ? `<div class="narrbox"><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
@@ -697,6 +702,7 @@ function renderLobby() {
   if (isParty(S.game)) { if (!PARTY[S.game].teams) { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; } const re = () => { $('#pgsetup').innerHTML = PG.setupHTML(S.game); PG.wireSetup(S.game, re); }; PG.wireSetup(S.game, re); renderPlayers(); tickMidnight(); return; }
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
   $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); });
+  $('#pro') && ($('#pro').onclick = () => { togglePro(); renderLobby(); });
   $('#turns') && ($('#turns').onchange = e => { S.turns = e.target.checked; changed(); renderLobby(); });
   $('#turnsPer') && ($('#turnsPer').onchange = e => { S.turnsPer = +e.target.value; changed(); });
   $('#editLineup').onclick = lineupEditor;
@@ -705,7 +711,7 @@ function renderLobby() {
 }
 function sdBox() {
   const c = SD.cfg(), sel = (k, list) => `<select data-sd="${k}">${list.map(([v, l]) => `<option value="${v}" ${c[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  return `<div class="turnsbox">${S.mode === 'teams' ? `<label>Captains ${sel('caps', [['both', 'Room votes, then they fight for it'], ['vote', 'Room votes'], ['hang', 'Last ones holding on'], ['off', 'No captains, keep these teams']])}</label>` : ''}<label>Twists between rounds ${sel('twists', [['some', 'Every other round'], ['every', 'After every round'], ['off', 'Off']])}</label><label class="sw"><input type="checkbox" data-sd="allin" ${c.allin ? 'checked' : ''}><span>All-in bet before the last round</span></label>${S.mode === 'teams' ? '<small class="muted">With captains on, the draft replaces the teams below when you press Start.</small>' : ''}</div>`;
+  return `<div class="turnsbox">${S.mode === 'teams' ? `<label>Captains ${sel('caps', [['both', 'Room votes, then they fight for it'], ['vote', 'Room votes'], ['hang', 'Everyone fights for it'], ['off', 'No captains, keep these teams']])}</label>` : ''}<label>Twists between rounds ${sel('twists', [['some', 'Every other round'], ['every', 'After every round'], ['off', 'Off']])}</label><label class="sw"><input type="checkbox" data-sd="allin" ${c.allin ? 'checked' : ''}><span>All-in bet before the last round</span></label>${S.mode === 'teams' ? '<small class="muted">With captains on, the draft replaces the teams below when you press Start.</small>' : ''}</div>`;
 }
 function twistMenu() {
   const dlg = openDialog('Play a twist now', `<div class="hmenu">${Object.entries(TWISTS).map(([k, t]) => `<button class="btn ghost sdmenu" data-tw="${k}" ${SD.can(k) ? '' : 'disabled'}>${ic(t.icon)}<span><b>${t.name}</b><small>${t.blurb}</small></span></button>`).join('')}</div>`);
@@ -1184,6 +1190,7 @@ function hostMenu() {
     <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${roundCats().map(c => `<optgroup label="${esc(c.name)}">${c.types.map(k => `<option value="${k}">${esc(ROUNDS[k].name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
+    <button class="btn ghost" data-h="pro">${ic('zap')}${proLabel()}</button>
     <button class="btn bad" data-h="end">${ic('flag')}End the game now</button>
     <p class="muted small" id="hmsg">Rounds left after this: ${Math.max(0, S.plan.length - S.ri - 1)}</p></div>`);
   const msg = t => { const m = $('#hmsg', dlg); if (m) m.textContent = t; };
@@ -1196,6 +1203,7 @@ function hostMenu() {
     if (h === 'endround') { close(); endRound(); }
     if (h === 'explain') { close(); narrateRound(true); }
     if (h === 'adjust') { adjust(); }
+    if (h === 'pro') { togglePro(); b.innerHTML = ic('zap') + proLabel(); msg(isPro() ? 'Faster updates are on. Only use this if Supabase is on the Pro plan.' : 'Back to the free plan limit.'); }
     if (h === 'midnight') { close(); midnight(); }
     if (h === 'end') { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `${ic('flag')}Tap again to end the game`; return; } close(); endGame(); }
   });

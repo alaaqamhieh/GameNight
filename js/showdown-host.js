@@ -12,6 +12,7 @@ export const TWISTS = {
   freeze: { name: 'The Clock Is Watching', icon: 'eye', blurb: 'Run while it sleeps, freeze when it looks', rules: ['Hold the button to run. Let go before the clock opens its eyes.', 'Move while it is watching and you are out.', 'Reach the line. The more people fall, the bigger the prize.'] },
   split: { name: 'Share or Snatch', icon: 'handshake', blurb: 'Two sides, one pot, one secret choice', rules: ['Both share: split the pot.', 'One snatches: they take it all.', 'Both snatch: nobody gets anything. Make promises. Keep them or don\'t.'] },
   offer: { name: 'The Briefcase', icon: 'coins', blurb: 'How much to betray your people?', rules: ['One player gets an offer that keeps climbing.', 'Take it and betray everyone, or stay loyal.', 'Everyone else: beg, threaten, promise.'] },
+  fuse: { name: 'Last Nerve', icon: 'flame', blurb: 'Hold on until just before it blows', rules: ['Every team sends one champion. Captains choose.', 'Champions hold the button while the fuse burns and the pot grows.', 'The last one to let go before it blows takes the pot. Still holding when it blows? You\'re out.'] },
   vault: { name: 'Three Vaults', icon: 'lock', blurb: 'Last place robs someone', rules: ['Last place picks a target to rob.', 'The target hides an alarm in one of three vaults, then says where it is. They can lie.', 'Open a clean vault and steal the points. Hit the alarm and they get paid.'] },
   pact: { name: 'Secret Handshake', icon: 'heart', blurb: 'Pick each other or get played', rules: ['Secretly pick one player to shake hands with.', 'If they picked you too, you both score.', 'If they didn\'t, they score off you. Promise everyone, pick one.'] }
 };
@@ -55,6 +56,7 @@ export function createShowdown(ctx) {
     if (S().phase !== 'sd') return clearInterval(loopT);
     const d = D(); if (d.kind === 'freeze' && d.step === 'run') freezeTick();
     if (d.step === 'hang') hangTick();
+    if (d.step === 'fuse') fuseTick();
     if (!d.end) return;
     const left = Math.max(0, d.end - now()), s = Math.ceil(left / 1000), el = $('#sdt');
     if (el && el.textContent !== String(s)) { el.textContent = s; el.classList.toggle('hurry', s <= 5); if (s <= 5 && s > 0) show.heart(1 - s / 6); }
@@ -89,15 +91,15 @@ export function createShowdown(ctx) {
     if (cfg().caps === 'vote') return crown(able.slice(0, nT()));
     P().noms = cfg().caps === 'hang' ? able : able.slice(0, Math.min(able.length, nT() * 2)); go('cnoms');
   }
-  function hangStart() { const p = P(); p.alive = p.noms.slice(); p.falls = []; D().sec.t0 = now(); go('hang', 120); }
+  function hangStart() { const p = P(); p.alive = p.noms.slice(); p.falls = []; D().sec.t0 = now(); D().sec.pos = {}; go('hang', 60); }
   function fall(pid) {
     const p = P(); if (D().step !== 'hang' || !p.alive.includes(pid)) return;
     p.alive = p.alive.filter(x => x !== pid); p.falls.push([pid, Math.round((now() - D().sec.t0) / 1000)]); fx.sound('broken');
     if (p.alive.length <= nT()) return after.push(setTimeout(() => D()?.step === 'hang' && hangEnd(), 900));
     ctx.changed(); refresh();
   }
-  function hangEnd() { const p = P(), left = p.alive.concat(p.falls.map(f => f[0]).reverse()); D().end = 0; crown(left.slice(0, nT())); }
-  function hangTick() { const on = new Set(here().map(p => p.id)); if (now() - D().sec.t0 > 15000) P().alive.filter(id => !on.has(id)).forEach(fall); const el = $('#hangt'); if (el) el.textContent = Math.floor((now() - D().sec.t0) / 1000); }
+  function hangEnd() { show.stopRiser(); const p = P(), left = p.alive.slice().sort((a, b) => (D().sec.pos[b] ?? 0) - (D().sec.pos[a] ?? 0)).concat(p.falls.map(f => f[0]).reverse()); D().end = 0; crown(left.slice(0, nT())); }
+  function hangTick() { const on = new Set(here().map(p => p.id)); if (now() - D().sec.t0 > 15000) P().alive.filter(id => !on.has(id)).forEach(fall); if (now() - D().sec.t0 > 4000 && !D().sec.go) { D().sec.go = 1; show.hit(1); show.riser(.5); refresh(); } }
   function crown(ids) { S().teams.forEach((t, i) => { if (ids[i]) { t.cap = ids[i]; pl(ids[i]).team = t.id; } }); P().caps = S().teams.map(t => [t.id, t.cap]); win(); go('ccaps'); }
   const pool = () => Object.values(S().players).filter(p => !p.team).map(p => p.id);
   const roster = () => { P().rosters = S().teams.map(t => [t.id, members(t.id).map(p => p.id)]); };
@@ -120,6 +122,7 @@ export function createShowdown(ctx) {
   function can(k) {
     const sd = sides(), n = here().length;
     if (k === 'cut') return teams() && sd.length > 1 && sd.every(t => phones(t).filter(p => !p.out).length >= 3) && S().ri >= 1;
+    if (k === 'fuse') return teams() ? sd.length > 1 && sd.every(t => phones(t).filter(p => !p.out).length >= 2) : n >= 3;
     if (k === 'floor') return n >= 4; if (k === 'freeze') return n >= 2;
     if (k === 'split') return sd.length >= 2;
     if (k === 'offer') return teams() ? sd.length > 1 && !!traitor() : n >= 3;
@@ -136,7 +139,9 @@ export function createShowdown(ctx) {
     if (c.twists === 'off' || (c.twists === 'some' && S().ri % 2 === 0 && S().ri > 0)) return false;
     let bag = (S().sdbag || []).filter(can); if (!bag.length) bag = shuffle(Object.keys(TWISTS)).filter(can);
     if (!bag.length) return false;
-    const k = bag.shift(); S().sdbag = bag; play(k, cb); return true;
+    // a team night always gets its first elimination early
+    let k = bag[0]; if (!S().sdcut && can('cut')) k = 'cut'; if (k === 'cut') S().sdcut = true;
+    S().sdbag = bag.filter(x => x !== k); play(k, cb); return true;
   }
   function play(kind, cb) { done = cb; start(kind, 'intro', 0, { u: unit() }); show.hit(1); fx.sound('event'); }
   function begin() {
@@ -145,7 +150,8 @@ export function createShowdown(ctx) {
     if (k === 'floor') { const ids = here().map(p => p.id); Object.assign(P(), { alive: ids, all: ids, fallen: [], rd: 0 }); floorRound(); }
     if (k === 'freeze') { const ids = here().map(p => p.id); Object.assign(P(), { all: ids, light: 'ready', out: [], safe: [] }); D().sec = { pos: {}, next: now() + 4000 }; go('run', 64); }
     if (k === 'split') { const last = r[r.length - 1], rest = r.slice(0, -1); Object.assign(P(), { a: teams() ? r[0] : pick(rest), b: last, pot: u * 3 }); D().sec.c = {}; D().sec.bet = {}; go('choose', 45); }
-    if (k === 'offer') { const who = teams() ? traitor() : pick(here()).id; Object.assign(P(), { who, home: teams() ? pl(who).team : null, rival: teams() ? r[r.length - 1] : null, i: 0, amts: OFFERS.map(x => Math.round(x * u / 50) * 50) }); go('offer', 14); }
+    if (k === 'offer') { const who = teams() ? traitor() : pick(here()).id; Object.assign(P(), { who, home: teams() ? pl(who).team : null, rival: teams() ? r[r.length - 1] : null, i: 0, amts: OFFERS.map(x => Math.round(x * u / 50) * 50) }); go('offer', 12); }
+    if (k === 'fuse') { if (teams()) { D().sec.pick = {}; go('champ', 25); } else fuseStart(here().map(x => x.id)); }
     if (k === 'vault') { Object.assign(P(), { thief: r[r.length - 1], opts: r.slice(0, -1) }); go('target', 20); }
     if (k === 'pact') { D().sec.p = {}; go('choose', 40); }
   }
@@ -161,7 +167,7 @@ export function createShowdown(ctx) {
   }
 
   // ---------- Crowded Floor ----------
-  function floorRound() { const p = P(), n = p.alive.length; p.rd++; p.k = Math.max(2, Math.min(5, Math.ceil(n / 3) + 1)); p.dark = false; p.at = {}; p.broke = null; D().sec.at = {}; D().sec.haunt = {}; go('stand', 22); }
+  function floorRound() { const p = P(), n = p.alive.length; p.rd++; p.k = Math.max(2, Math.min(5, Math.ceil(n / 3) + 1)); p.dark = false; p.at = {}; p.broke = null; D().sec.at = {}; D().sec.haunt = {}; go('stand', p.rd === 1 ? 20 : 15); }
   function floorDrop() {
     const p = P(), s = D().sec, cnt = Array(p.k).fill(0); p.at = { ...s.at };
     const idle = p.alive.filter(id => s.at[id] == null); p.alive.forEach(id => s.at[id] != null && cnt[s.at[id]]++);
@@ -187,6 +193,25 @@ export function createShowdown(ctx) {
   }
   function freezeEnd() { const p = P(); if (p.over) return; p.over = true; show.stopRiser(); payout(p.safe, p.all); if (p.safe.length) { give(mySide(p.safe[0]), p.u * .3); win(); } go('result'); }
 
+  // ---------- Last Nerve ----------
+  function fuseStart(ids) { Object.assign(P(), { champs: ids, drops: [], blown: false }); D().sec = { t0: now() + 4000, blow: now() + 4000 + 9000 + Math.random() * 21000 }; go('fuse'); }
+  const potNow = () => Math.round(P().u * (.5 + Math.max(0, now() - D().sec.t0) / 14000) / 10) * 10;
+  function fuseTick() {
+    const p = P(), s = D().sec, t = now(); if (p.blown) return; const el = $('#sdpot'); if (el && t > s.t0) el.textContent = fmt(potNow());
+    if (t > s.t0 && t - (s.hb || 0) > Math.max(280, 1000 - (t - s.t0) / 32)) { s.hb = t; show.heart(Math.min(1, (t - s.t0) / 24000)); }
+    if (t >= s.blow) return blast(true); if (p.drops.length === p.champs.length) blast(false);
+  }
+  // a let-go already on its way when it blows still counts
+  function blast(boom) {
+    const p = P(); p.blown = true; p.boom = boom; const pot = potNow(); if (boom) { fx.sound('boom'); show.hit(1.4); $('#sdfuse')?.classList.add('boom'); }
+    after.push(setTimeout(() => { if (D()?.step !== 'fuse') return;
+      p.burned = p.champs.filter(id => !p.drops.includes(id)); p.win = p.drops[p.drops.length - 1] || null; p.pot = pot;
+      if (p.win) { give(mySide(p.win), pot); win(); }
+      p.burned.forEach(id => { if (!teams()) return give(id, -p.u * .5); if (pl(id)) knockOut(id); }); go('result');
+    }, boom ? 1100 : 600));
+  }
+  function knockOut(id) { const t = pl(id).team; pl(id).out = S().ri + 1; if (teamOf(t)?.cap === id) teamOf(t).cap = phones(t).filter(x => !x.out).sort((a, b) => b.score - a.score)[0]?.id; }
+
   // ---------- All In ----------
   function allinStart(cb) { done = cb; start('allin', 'intro', 0, { u: unit() }, { bet: {} }); show.hit(1); fx.sound('event'); }
   function settle(cb) {
@@ -203,8 +228,9 @@ export function createShowdown(ctx) {
     if (st === 'draft') return drafted(pick(pool()), p.turn); if (st === 'free') return drafted(p.chooser, pick(p.open));
     if (k === 'cut') {
       p.cuts = sides().map(t => [t, s.pick[t] || capOf(t) || phones(t)[0].id, !s.pick[t]]);
-      beats(p.cuts.length, 2200, () => { p.cuts.forEach(([t, id]) => { if (!pl(id)) return; pl(id).out = S().ri + 1; if (teamOf(t).cap === id) teamOf(t).cap = phones(t).filter(x => !x.out).sort((a, b) => b.score - a.score)[0]?.id; }); }); return;
+      beats(p.cuts.length, 2200, () => { p.cuts.forEach(([t, id]) => { if (pl(id)) knockOut(id); }); }); return;
     }
+    if (k === 'fuse') { if (st === 'champ') fuseStart(sides().map(t => s.pick[t] || (capOf(t) || phones(t).find(x => !x.out)?.id)).filter(Boolean)); return; }
     if (k === 'floor') return st === 'stand' ? floorDrop() : floorNext();
     if (k === 'freeze') return freezeEnd();
     if (k === 'split') {
@@ -215,7 +241,7 @@ export function createShowdown(ctx) {
         if (teams()) sides().filter(t => t !== p.a && t !== p.b).forEach(t => { const m = phones(t).length, r = right.filter(id => pl(id)?.team === t).length; if (r) give(t, p.u * .5 * r / m); }); else right.forEach(id => give(id, p.u * .4));
       });
     }
-    if (k === 'offer') { if (st !== 'offer') return; if (p.i < p.amts.length - 1) { p.i++; show.riser(p.i / 5); return go('offer', 14); } p.took = false; show.stopRiser(); if (teams()) give(p.home, p.u); else here().forEach(x => give(x.id, p.u * .5)); win(); return go('result'); }
+    if (k === 'offer') { if (st !== 'offer') return; if (p.i < p.amts.length - 1) { p.i++; show.riser(p.i / 5); return go('offer', 12); } p.took = false; show.stopRiser(); if (teams()) give(p.home, p.u); else here().forEach(x => give(x.id, p.u * .5)); win(); return go('result'); }
     if (k === 'vault') {
       if (st === 'target') { p.target ||= p.opts[0]; return go('hide', 20); }
       if (st === 'hide') { s.alarm ??= Math.floor(Math.random() * 3); return go('crack', 45); }
@@ -234,8 +260,11 @@ export function createShowdown(ctx) {
   // ---------- phones ----------
   function onMsg(pid, m) {
     const d = D(); if (S().phase !== 'sd' || !d) return; const p = P(), s = d.sec, k = d.kind, st = d.step, v = m.v;
+    if (m.k === 'pos' && st === 'hang') { if (p.alive.includes(pid) && Number.isFinite(v)) { s.pos[pid] = Math.max(0, Math.min(1, v)); refresh(); } return; }
     if (m.k === 'pos') { if (st === 'run' && Number.isFinite(v)) { s.pos[pid] = Math.max(0, Math.min(1, v)); if (v >= 1 && !p.safe.includes(pid) && !p.out.includes(pid)) { p.safe.push(pid); fx.sound('hold'); } refresh(); } return; }
     if (m.k === 'caught') { if (st === 'run' && p.all.includes(pid) && !p.out.includes(pid) && !p.safe.includes(pid)) { p.out.push(pid); fx.sound('out'); refresh(); } return; }
+    if (m.k === 'react') { cheer(pid, v); return; }
+    if (m.k === 'drop') { if (st === 'fuse' && p.champs.includes(pid) && !p.drops.includes(pid) && !(p.burned)) { p.drops.push(pid); fx.sound('out'); refresh(); } return; }
     if (m.k === 'fall') return fall(pid);
     if (m.k === 'shove') { if (st === 'hang' && p.alive.includes(v) && !p.noms.includes(pid)) ctx.net().send({ t: 'shove', to: v, by: nm(pid) }); return; }
     if (m.id !== d.id) return; // a tap that belongs to an earlier step
@@ -244,10 +273,13 @@ export function createShowdown(ctx) {
     else if (st === 'draft' && pid === (capOf(p.turn) || pid) && pl(pid).team === p.turn && isP(v) && !pl(v).team) return drafted(v, p.turn);
     else if (st === 'free' && pid === p.chooser && p.open.includes(v)) return drafted(pid, v);
     else if (k === 'cut' && st === 'choose') { const t = pl(pid).team; if (acts(pid, t) && isP(v) && pl(v).team === t && !pl(v).out) { s.pick[t] = v; act(pid); p.ready = Object.keys(s.pick); if (sides().every(x => s.pick[x])) soon(); refresh(); } }
+    else if (k === 'fuse' && st === 'champ') { const t = pl(pid).team; if (acts(pid, t) && isP(v) && pl(v).team === t && !pl(v).out) { s.pick[t] = v; act(pid); p.ready = Object.keys(s.pick); if (sides().every(x => s.pick[x])) soon(); refresh(); } }
     else if (k === 'floor' && st === 'stand' && Number.isInteger(v) && v >= 0 && v < p.k) { if (p.alive.includes(pid)) { s.at[pid] = v; if (!p.dark) { p.at = { ...s.at }; ctx.push(); } } else if (p.all.includes(pid)) s.haunt[pid] = v; act(pid); refresh(); }
     else if (k === 'split' && st === 'choose') { if ([p.a, p.b].includes(mySide(pid))) { if (acts(pid, mySide(pid)) && ['share', 'snatch'].includes(v)) { s.c[mySide(pid)] = v; act(pid); p.ready = Object.keys(s.c); refresh(); } } else if ([0, 1, 2].includes(v)) { s.bet[pid] = v; act(pid); refresh(); } }
     else if (k === 'offer' && st === 'offer' && pid === p.who && v === 'take') { p.took = true; const a = p.amts[p.i]; show.stopRiser(); if (teams()) { pl(pid).team = p.rival; give(p.rival, a); } else { const o = here().filter(x => x.id !== pid); give(pid, a); o.forEach(x => give(x.id, -a / o.length)); } fx.sound('broken'); show.crowd(3, .2); return go('result'); }
+    else if (k === 'offer' && st === 'offer' && pid !== p.who && ['go', 'stay'].includes(v)) { (s.crowd ||= {})[pid] = v; refresh(); }
     else if (k === 'vault') {
+      if (st === 'crack' && mySide(pid) === p.thief && !acts(pid, p.thief) && [0, 1, 2].includes(v)) { (s.tips ||= {})[pid] = v; return refresh(); }
       if (st === 'target' && acts(pid, p.thief) && p.opts.includes(v)) { p.target = v; return go('hide', 20); }
       if (st === 'hide' && acts(pid, p.target) && [0, 1, 2].includes(v)) { s.alarm = v; return go('crack', 45); }
       if (st === 'crack' && acts(pid, p.thief) && [0, 1, 2].includes(v)) { s.open = v; d.end = 0; return timeout(); }
@@ -266,6 +298,13 @@ export function createShowdown(ctx) {
     if (st === 'result') { if (P().beat != null && !busyDone()) return; return finish(); }
     if (d.end) { d.end = 0; timeout(); }
   }
+  // anyone watching can throw a reaction onto the TV
+  const CHEERS = [['flame', '#ff8a5c'], ['heart', '#ff6f91'], ['party-popper', '#e6b84c'], ['drama', '#b79cf2']], cheerAt = {};
+  function cheer(pid, v) {
+    const c = CHEERS[v]; if (!c || now() - (cheerAt[pid] || 0) < 1500) return; cheerAt[pid] = now();
+    let box = $('#sdair'); if (!box) { box = document.createElement('div'); box.id = 'sdair'; document.body.append(box); } if (box.childElementCount > 24) return;
+    const e = document.createElement('span'); e.style.cssText = `left:${4 + Math.random() * 88}%;color:${c[1]}`; e.innerHTML = ic(c[0]) + `<b>${esc(nm(pid))}</b>`; box.append(e); setTimeout(() => e.remove(), 3200);
+  }
   const busyDone = () => { const p = P(), k = D().kind; return k === 'cut' ? p.beat >= p.cuts.length : k === 'split' ? p.beat >= 2 : ['vault', 'pact'].includes(k) ? p.beat >= 1 : true; };
   function skip() { const cb = done; if (D().kind === 'caps') autofill(); if (D().kind === 'allin') S().bets = null; show.stopRiser(); stop(); cb?.(); }
 
@@ -276,7 +315,7 @@ export function createShowdown(ctx) {
     if (outs.length) { delete outs[0][0].out; s.sdback = outs[0][0].id; }
     s.sdsnap = Object.fromEntries(Object.values(s.players).map(p => [p.id, p.score])); ctx.changed(); return s.sdback;
   }
-  function pub() { const d = D(); if (!d) return null; const { gains, ...p } = d.pub; return { kind: d.kind, step: d.step, id: d.id, leftMs: d.end ? Math.max(0, d.end - now()) : 0, dur: d.dur, acted: d.acted, ...p, at: undefined, gains: d.step === 'result' && (p.beat == null || busyDone()) ? gains : undefined, ...(d.kind === 'split' && p.beat < 2 ? { cb: undefined } : {}), ...(d.kind === 'cut' && d.step === 'result' ? { cuts: p.cuts.slice(0, p.beat) } : {}) }; }
+  function pub() { const d = D(); if (!d) return null; const { gains, boom, ...p } = d.pub; return { kind: d.kind, step: d.step, id: d.id, leftMs: d.end ? Math.max(0, d.end - now()) : 0, dur: d.dur, acted: d.acted, ...p, at: undefined, gains: d.step === 'result' && (p.beat == null || busyDone()) ? gains : undefined, ...(d.kind === 'split' && p.beat < 2 ? { cb: undefined, ...(p.beat < 1 ? { ca: undefined } : {}) } : {}), ...(d.kind === 'cut' && d.step === 'result' ? { cuts: p.cuts.slice(0, p.beat) } : {}) }; }
 
   // ---------- the TV ----------
   const chip = (id, x = '') => `<span class="sdp ${x}" data-p="${esc(id)}" ${teams() && pl(id)?.team ? `style="--tc:${color(pl(id).team)}"` : ''}><span class="av">${avi(pl(id)?.av || '')}</span>${esc(nm(id))}</span>`;
@@ -289,11 +328,11 @@ export function createShowdown(ctx) {
   function body() {
     const d = D(), p = P(), st = d.step, k = d.kind, T = TWISTS[k], N = here().map(x => x.id);
     if (st === 'intro') { const t = k === 'allin' ? { name: 'All In', icon: 'flame', rules: ['One round left. Everyone knocked out is back in.', `Every ${teams() ? 'captain' : 'player'} secretly bets part of their score on the last round.`, 'Finish the round in the top half and win your bet. Finish below and lose it.'] } : T; return `<p class="kicker">${k === 'allin' ? 'Before the final round' : 'Twist'}</p><div class="sdicon">${ic(t.icon)}</div><h1 class="mega sdname">${t.name}</h1><ol class="sdrules">${t.rules.map((r, i) => `<li style="--i:${i}">${esc(r)}</li>`).join('')}</ol>`; }
-    if (st === 'cintro') return `<p class="kicker">Before anything starts</p><div class="sdicon">${ic('crown')}</div><h1 class="mega sdname">Who deserves to lead?</h1><ol class="sdrules">${[p.mode !== 'hang' && 'Everyone votes on their phone. Votes are secret, results are not.', p.mode !== 'vote' && `${p.mode === 'hang' ? 'Everyone hangs' : 'The most voted players hang'} on by one finger. The last ${p.n} holding become captains.`, 'Captains take turns drafting their teams.'].filter(Boolean).map((r, i) => `<li style="--i:${i}">${r}</li>`).join('')}</ol>`;
+    if (st === 'cintro') return `<p class="kicker">Before anything starts</p><div class="sdicon">${ic('crown')}</div><h1 class="mega sdname">Who deserves to lead?</h1><ol class="sdrules">${[p.mode !== 'hang' && 'Everyone votes on their phone. Votes are secret, results are not.', p.mode !== 'vote' && `${p.mode === 'hang' ? 'Everyone gets' : 'The most voted players get'} dragged toward a pit. Tap to stay out. The last ${p.n} become captains.`, 'Captains take turns drafting their teams.'].filter(Boolean).map((r, i) => `<li style="--i:${i}">${r}</li>`).join('')}</ol>`;
     if (st === 'cvote') return `<p class="kicker">Vote ${p.qn} of ${p.qof}</p><h1 class="mega">${esc(p.q)}</h1>${clock()}<div id="sdlive">${acted(N)}</div>`;
     if (st === 'cres') return `<p class="kicker">${esc(p.q)}</p>${p.top.length ? `<div class="sdtop">${p.top.map(([id, n], i) => `<div class="t${i}" style="--i:${2 - i}"><span class="av huge">${avi(pl(id)?.av || '')}</span><b>${esc(nm(id))}</b><small>${n} vote${n > 1 ? 's' : ''}</small></div>`).join('')}</div><h1 class="mega sdlate">${esc(p.title)}: ${esc(nm(p.top[0][0]))}</h1>` : '<h1 class="mega">Nobody voted</h1>'}`;
-    if (st === 'cnoms') return `<p class="kicker">${p.mode === 'hang' ? 'Everyone fights for it' : 'The room has chosen its contenders'}</p><h1 class="mega">Hold On</h1><div class="sdps">${p.noms.map(id => chip(id, 'big')).join('')}</div><p class="lede">Contenders: keep one finger on the grip as it moves and shrinks. Lift or slip and you fall. Last ${nT()} holding become captains.${p.noms.length < N.length ? ' Everyone else: shove whoever you want off.' : ''}</p>`;
-    if (st === 'hang') return `<p class="kicker">Last ${nT()} become captains</p><h1 class="mega"><span id="hangt">0</span>s</h1><div id="sdlive">${hangHTML()}</div>`;
+    if (st === 'cnoms') return `<p class="kicker">${p.mode === 'hang' ? 'Everyone fights for it' : 'The room has chosen its contenders'}</p><h1 class="mega">Stay Out of the Pit</h1><div class="sdps">${p.noms.map(id => chip(id, 'big')).join('')}</div><p class="lede">Contenders: a rope drags you to the pit, harder every second. Tap fast to pull back. One finger only. The last ${nT()} left become captains.${p.noms.length < N.length ? ' Everyone else: yank the rope of whoever you want out.' : ''}</p>`;
+    if (st === 'hang') return `<div class="sdwatch"><div><p class="kicker">Last ${nT()} become captains</p><h1 class="mega" id="sdh">${pitHead()}</h1></div></div><div class="sdlanes pit ${p.noms.length > 12 ? 'two' : ''}" id="sdpit">${p.noms.map(id => `<div class="lane" data-l="${esc(id)}"><u></u><i class="run" style="left:78%">${chip(id)}</i></div>`).join('')}</div>`;
     if (st === 'ccaps') return `<p class="kicker">Your captains</p><div class="sdcaps">${p.caps.filter(c => c[1]).map(([t, id], i) => `<div style="--tc:${color(t)};--i:${i}">${ic('crown')}<span class="av huge">${avi(pl(id)?.av || '')}</span><b>${esc(nm(id))}</b><small>${esc(label(t))}</small></div>`).join('')}</div><p class="lede">Now they pick their teams.</p>`;
     if (st === 'draft' || st === 'free' || st === 'cdone') return `<p class="kicker">${st === 'cdone' ? 'The teams are set' : p.last ? `${esc(nm(p.last[0]))} joins ${esc(label(p.last[1]))}` : 'The draft'}</p><h1 class="mega">${st === 'cdone' ? 'Let the games begin' : st === 'free' ? `${esc(nm(p.chooser))}, pick your captain` : `${esc(nm(teamOf(p.turn).cap))} is picking`}</h1>${clock()}
       <div class="sdrost">${p.rosters.map(([t, ids]) => `<div class="${st === 'draft' && p.turn === t ? 'on' : ''}" style="--tc:${color(t)}"><b>${esc(label(t))}</b>${ids.map(id => `<span class="${teamOf(t).cap === id ? 'cap' : ''} ${p.last?.[0] === id ? 'new' : ''}"><i class="av">${avi(pl(id)?.av || '')}</i>${esc(nm(id))}${teamOf(t).cap === id ? ic('crown') : ''}</span>`).join('')}</div>`).join('')}</div>${st === 'cdone' ? '' : `<div class="sdps small">${p.pool.map(id => chip(id)).join('')}</div>`}`;
@@ -304,17 +343,25 @@ export function createShowdown(ctx) {
     if ((k === 'floor' || k === 'freeze') && st === 'result') { const w = k === 'floor' ? p.alive : p.safe; return `<p class="kicker">${T.name}</p><h1 class="mega">${w.length ? `${w.length} survived` : 'Nobody survived'}</h1><div class="sdps">${w.slice(0, 24).map(id => chip(id, 'big')).join('')}</div>${w.length ? `<p class="lede">${p.all.length - w.length} fell, so the survivors share ${fmt(p.stash)} more.</p>` : '<p class="lede">The prize goes to no one.</p>'}${gains()}`; }
     if (k === 'split') { const r = st === 'result', c = (id, v, b) => `<div class="sdcard ${r && p.beat >= b ? v : ''}">${side(id)}<strong>${r ? p.beat >= b ? v === 'share' ? 'Share' : 'Snatch' : '?' : `<span data-r="${esc(id)}">${p.ready?.includes(id) ? 'Decided' : 'Thinking…'}</span>`}</strong></div>`;
       return `<p class="kicker">Share or Snatch</p><h1 class="mega">${r && p.beat >= 2 ? p.ca === p.cb ? p.ca === 'share' ? 'They kept their word' : 'Greed! Nobody gets it' : `${esc(label(p.ca === 'snatch' ? p.a : p.b))} took it all` : `${fmt(p.pot)} points on the table`}</h1>${clock()}<div class="sdvs">${c(p.a, p.ca, 1)}${c(p.b, p.cb, 2)}</div>${r ? p.beat >= 2 ? gains() : '' : `<p class="lede">Talk to each other. Out loud. You can change your choice until time runs out.${sides().length > 2 ? ' Everyone else: predict what happens for points.' : ''}</p>`}`; }
-    if (k === 'offer') return st === 'offer' ? `<p class="kicker">Offer ${p.i + 1} of ${p.amts.length}</p><div class="sdcase">${ic('coins')}<b>${fmt(p.amts[p.i])}</b></div><h1 class="mega">${esc(nm(p.who))}, take it?</h1>${clock()}<p class="lede">${teams() ? `Take it and you leave ${side(p.home)} for ${side(p.rival)}, and bring the points with you. Refuse every offer and your team gets ${fmt(p.u)}.` : `Take it, and everyone else pays for it. Refuse every offer and the whole room gets ${fmt(p.u * .5)}.`}</p>`
+    if (k === 'offer') return st === 'offer' ? `<p class="kicker">Offer ${p.i + 1} of ${p.amts.length}</p><div class="sdcase">${ic('coins')}<b>${fmt(p.amts[p.i])}</b></div><h1 class="mega">${esc(nm(p.who))}, take it?</h1>${clock()}<div id="sdlive">${crowdHTML()}</div><p class="lede">${teams() ? `Take it and you leave ${side(p.home)} for ${side(p.rival)}, and bring the points with you. Refuse every offer and your team gets ${fmt(p.u)}.` : `Take it, and everyone else pays for it. Refuse every offer and the whole room gets ${fmt(p.u * .5)}.`}</p>`
       : `<p class="kicker">The Briefcase</p><h1 class="mega">${p.took ? 'Betrayal!' : 'Loyal to the end'}</h1>${chip(p.who, 'big')}<p class="lede">${p.took ? teams() ? `${esc(nm(p.who))} walked out on ${esc(label(p.home))} for ${fmt(p.amts[p.i])} and now plays for ${esc(label(p.rival))}.` : `${esc(nm(p.who))} took ${fmt(p.amts[p.i])}, and you all paid.` : `${esc(nm(p.who))} turned down ${fmt(p.amts[p.amts.length - 1])}.`}</p>${gains()}`;
-    if (k === 'vault') return `<p class="kicker">Three Vaults</p><h1 class="mega">${st === 'target' ? `${esc(label(p.thief))} picks a target` : st === 'hide' ? `${esc(label(p.target))} hides the alarm` : st === 'crack' ? 'Where is the alarm?' : p.beat < 1 ? `Opening vault ${p.open + 1}…` : p.caught ? 'Alarm! Caught!' : `Clean! ${fmt(p.amt)} stolen`}</h1>${clock()}${st === 'target' ? `<div class="sdps">${p.opts.slice(0, 12).map(id => side(id)).join('')}</div>` : `<div class="sdvaults ${st === 'result' && p.beat < 1 ? 'shake' : ''}">${[0, 1, 2].map(i => vault(i, st !== 'result' ? '' : p.beat < 1 ? p.open === i ? 'pick' : 'dim' : i === p.alarm ? 'alarm' : i === p.open ? 'loot' : 'dim')).join('')}</div>`}${st === 'crack' ? `<p class="lede">${side(p.target)} tell them where the alarm is. The truth is optional. ${side(p.thief)} question them, then open one.</p>` : st === 'result' && p.beat >= 1 ? gains() : ''}`;
+    if (k === 'fuse') return st === 'champ' ? `<p class="kicker">Captains, choose your champion</p><h1 class="mega">Who has the most nerve?</h1>${clock()}<div class="sdps" id="sdlive">${cutLive()}</div><p class="lede">Whoever you send can win the pot, or get knocked out.</p>`
+      : st === 'fuse' ? `<div class="sdfuse" id="sdfuse"><p class="kicker">Hold your button. Let go before it blows.</p>${BOMB}<h1 class="mega" id="sdpot">${fmt(P().u * .5)}</h1></div><div id="sdlive">${fuseHTML()}</div>`
+      : `<p class="kicker">Last Nerve</p><h1 class="mega">${p.win ? `${esc(nm(p.win))} takes ${fmt(p.pot)}` : 'Nobody let go!'}</h1><div class="sdps">${p.drops.slice().reverse().map((id, i) => chip(id, 'big ' + (i ? '' : 'rdy'))).join('')}${p.burned.map(id => chip(id, 'big gone')).join('')}</div><p class="lede">${p.burned.length ? `${p.burned.map(id => esc(nm(id))).slice(0, 5).join(', ')} held too long${teams() ? p.burned.length > 1 ? ' and are knocked out' : ' and is knocked out' : ''}.` : 'Everyone let go in time.'}</p>${gains()}`;
+    if (k === 'vault') return `<p class="kicker">Three Vaults</p><h1 class="mega">${st === 'target' ? `${esc(label(p.thief))} picks a target` : st === 'hide' ? `${esc(label(p.target))} hides the alarm` : st === 'crack' ? 'Where is the alarm?' : p.beat < 1 ? `Opening vault ${p.open + 1}…` : p.caught ? 'Alarm! Caught!' : `Clean! ${fmt(p.amt)} stolen`}</h1>${clock()}${st === 'target' ? `<div class="sdps">${p.opts.slice(0, 12).map(id => side(id)).join('')}</div>` : `<div class="sdvaults ${st === 'result' && p.beat < 1 ? 'shake' : ''}">${[0, 1, 2].map(i => vault(i, st !== 'result' ? '' : p.beat < 1 ? p.open === i ? 'pick' : 'dim' : i === p.alarm ? 'alarm' : i === p.open ? 'loot' : 'dim')).join('')}</div>`}${st === 'crack' && teams() ? `<div id="sdlive">${tipsHTML()}</div>` : ''}${st === 'crack' ? `<p class="lede">${side(p.target)} tell them where the alarm is. The truth is optional. ${side(p.thief)} question them, then open one.</p>` : st === 'result' && p.beat >= 1 ? gains() : ''}`;
     if (k === 'pact') return st === 'choose' ? `<p class="kicker">Secret Handshake</p><h1 class="mega">Who picks you back?</h1>${clock()}<p class="lede">Pick someone ${teams() ? 'from another team ' : ''}on your phone. Go and make your deals now.</p><div id="sdlive">${acted(N)}</div>`
       : `<p class="kicker">Secret Handshake</p><h1 class="mega">${p.beat < 1 ? 'Did they keep their promises?' : p.pairs.length ? `${p.pairs.length} real deal${p.pairs.length > 1 ? 's' : ''}` : 'Not one honest deal'}</h1>${p.beat < 1 ? '' : `<div class="sdpairs">${p.pairs.slice(0, 8).map(([a, b]) => `<div>${chip(a)}${ic('handshake')}${chip(b)}</div>`).join('')}</div>${p.played.length ? `<p class="kicker">Played the most people</p><div class="sdps">${p.played.map(([id, n]) => `<span class="sdcnt">${chip(id)}<b>${n}</b></span>`).join('')}</div>` : ''}${gains()}`}`;
     if (k === 'allin') return st === 'choose' ? `<p class="kicker">All In</p><h1 class="mega">How much do you dare?</h1>${clock()}<div class="sdps" id="sdlive">${betLive()}</div>` : `<p class="kicker">All In</p><h1 class="mega">The bets</h1><div class="sdbets">${p.rows.map(([id, pct, amt, pl], i) => `<div style="--i:${i}"><span class="rank">${pl}</span>${side(id)}<span>bet ${pct}%</span><b class="${amt < 0 ? 'neg' : ''}">${amt < 0 ? '−' : '+'}${fmt(Math.abs(amt))}</b></div>`).join('')}</div>`;
     return '';
   }
+  const BOMB = '<svg viewBox="0 0 200 200" class="sdbomb" aria-hidden="true"><path class="w" d="M128 62q14 -30 44 -26"/><circle class="b" cx="92" cy="118" r="62"/><rect class="b" x="108" y="50" width="34" height="26" rx="6" transform="rotate(38 125 63)"/><path class="g" d="M58 100q8 -22 30 -28"/><g class="s"><path d="M172 16v14M172 44v14M152 36h13M180 36h13M158 22l8 8M186 22l-8 8M158 50l8 -8M186 50l-8 -8"/></g></svg>';
+  const fuseHTML = () => { const p = P(); return `<div class="sdps">${p.champs.map(id => chip(id, (p.champs.length > 12 ? '' : 'big ') + (p.drops.includes(id) ? 'gone' : 'hang'))).join('')}</div>`; };
+  const tally = (o, v) => Object.values(o || {}).filter(x => x === v).length;
+  const tipsHTML = () => `<div class="sdtips">${[0, 1, 2].map(i => { const n = tally(D().sec.tips, i); return `<span class="${n ? 'on' : ''}">${n ? `${n} say${n === 1 ? 's' : ''} open ${i + 1}` : '&nbsp;'}</span>`; }).join('')}</div>`;
+  const crowdHTML = () => { const c = D().sec.crowd, g = tally(c, 'go'), y = tally(c, 'stay'); return `<div class="sdcrowd" style="--g:${g + y ? g / (g + y) : .5}"><b>Take it ${g}</b><i></i><b>${y} Don't</b></div>`; };
   const cutLive = () => sides().map(t => side(t, P().ready?.includes(t) ? 'rdy' : 'wait')).join('');
   const betLive = () => sides().slice(0, 24).map(t => side(t, P().ready?.includes(t) ? 'rdy' : 'wait')).join('');
-  const hangHTML = () => { const p = P(); return `<div class="sdps">${p.alive.map(id => chip(id, 'big hang')).join('')}</div><div class="sdps small">${p.falls.slice(-10).reverse().map(([id, t]) => `<span class="sdfell">${chip(id, 'gone')}${t}s</span>`).join('')}</div>`; };
+  const pitHead = () => { const p = P(), n = p.alive.length - nT(); return now() - D().sec.t0 < 4000 ? 'Get ready to tap' : n > 0 ? `${n} more must fall` : 'We have our captains'; };
   const floorHead = () => { const p = P(); return D().step === 'drop' ? p.broke.length ? `Floor ${p.broke.map(i => LETTERS[i]).join(', ').replace(/, (\w)$/, ' and $1')} fell` : 'Perfect balance. All floors hold' : p.dark ? 'Lights out. Last chance to move' : 'Pick a floor'; };
   function floorHTML() { const p = P(), drop = D().step === 'drop', fell = new Set(p.fell || []);
     return Array.from({ length: p.k }, (_, i) => { const on = (drop ? [...p.alive, ...p.fell] : p.alive).filter(id => p.at[id] === i); return `<div class="sdfloor ${drop && p.broke.includes(i) ? 'broke' : ''} ${drop && p.haunted === i ? 'haunt' : ''} ${p.dark && !drop ? 'dark' : ''}"><div class="who">${on.map(id => chip(id, drop && fell.has(id) ? 'gone' : '')).join('')}</div><b>${LETTERS[i]}</b><small>${drop && p.haunted === i ? 'Broken by the fallen' : p.dark && !drop ? '?' : on.length}</small></div>`; }).join(''); }
@@ -323,10 +370,12 @@ export function createShowdown(ctx) {
   function refresh() {
     const d = D(), p = P(), st = d.step, live = $('#sdlive'), h = $('#sdh');
     if (st === 'run') { const r = $('#sdrun'); if (!r) return; r.className = 'sdrun ' + p.light; if (h) h.textContent = lightTxt(); p.all.forEach(id => { const l = r.querySelector(`[data-l="${CSS.escape(id)}"]`); if (!l) return; l.classList.toggle('out', p.out.includes(id)); l.classList.toggle('safe', p.safe.includes(id)); l.firstElementChild.style.left = `${(p.safe.includes(id) ? 1 : d.sec.pos[id] || 0) * 78}%`; }); return; }
+    if (st === 'hang') { if (h) h.textContent = pitHead(); p.noms.forEach(id => { const l = document.querySelector(`#sdpit [data-l="${CSS.escape(id)}"]`); if (!l) return; const out = !p.alive.includes(id), x = out ? 0 : d.sec.pos[id] ?? 1; l.classList.toggle('out', out); l.classList.toggle('low', !out && x < .35); l.querySelector('.run').style.left = `${x * 70 + (out ? 0 : 8)}%`; }); return; }
     if (d.kind === 'split') return $$('[data-r]').forEach(e => { if (p.ready?.includes(e.dataset.r)) e.textContent = 'Decided'; });
     if (!live) return;
-    if (st === 'hang') live.innerHTML = hangHTML(); else if (st === 'stand') { live.innerHTML = floorHTML(); if (h) h.textContent = floorHead(); }
-    else if (d.kind === 'cut') live.innerHTML = cutLive(); else if (d.kind === 'allin') live.innerHTML = betLive(); else live.innerHTML = acted(here().map(x => x.id));
+    if (st === 'stand') { live.innerHTML = floorHTML(); if (h) h.textContent = floorHead(); }
+    else if (st === 'fuse') live.innerHTML = fuseHTML(); else if (st === 'crack') live.innerHTML = tipsHTML(); else if (st === 'offer') live.innerHTML = crowdHTML();
+    else if (d.kind === 'cut' || st === 'champ') live.innerHTML = cutLive(); else if (d.kind === 'allin') live.innerHTML = betLive(); else live.innerHTML = acted(here().map(x => x.id));
   }
   function render() {
     const d = D(); if (!d) return; const st = d.step;
@@ -334,7 +383,7 @@ export function createShowdown(ctx) {
     if (st === 'cintro' && cfg().caps === 'hang') d.lab = 'Show the challenge';
     ctx.app().innerHTML = ctx.shell(`<main class="sd k-${d.kind} s-${st}">${body()}<footer class="sdfoot">${lab && !(st === 'result' && P().beat != null && !busyDone()) ? `<button class="btn big" data-next id="sdnext">${st === 'cintro' && d.lab || lab}</button>` : ''}${st === 'result' || st === 'cdone' ? '' : `<button class="btn small ghost" id="sdskip">${ic('skip-forward')}${d.kind === 'caps' ? 'Skip, random teams' : 'Skip this twist'}</button>`}</footer></main>`);
     $('#sdnext') && ($('#sdnext').onclick = next); $('#sdskip') && ($('#sdskip').onclick = skip);
-    if (st === 'run') refresh();
+    if (st === 'run' || st === 'hang') refresh();
   }
   return { render, onMsg, pub, between, ceremony, wantsCeremony, onBoard, play, can, stop: () => { if (S().sd) stop(); show.stopRiser(); }, skip, cfg };
 }
