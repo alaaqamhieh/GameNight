@@ -274,7 +274,7 @@ async function buildRound(r) {
       else list = take('trivia', pool.filter(x => x.L === lvl || x.c === 'Your questions'));
       return list.map(tq);
     }
-    case 'hilo': { const got = drawHilo(n, used.hilo); saveUsed();
+    case 'hilo': { const got = drawHilo(n, used.hilo, x => PICS[picOf(x)] != null); saveUsed();
       const side = (d, x) => ({ label: x[0], val: x[1], img: PICS[picOf(x)] != null ? `img/hilo/${picOf(x)}.webp` : '', by: PICS[picOf(x)] || '' });
       return preload(got.map(({ d, x, y }) => ({ a: side(d, x), b: side(d, y), topic: d.name, prompt: d.q, unit: d.unit, low: !!d.low, correct: (d.low ? x[1] < y[1] : x[1] > y[1]) ? 0 : 1 }))); }
     case 'ballpark': return take('ballpark', BALLPARK).map(b => ({ text: b[0], ans: b[1], unit: b[2] }));

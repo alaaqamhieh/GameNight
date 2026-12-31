@@ -4,6 +4,7 @@
 import html, io, json, os, re, subprocess, time, urllib.error, urllib.parse, urllib.request
 import cv2, numpy as np
 from PIL import Image, ImageFilter, ImageOps
+TOP = {'kadim-al-sahir'}  # the face finder picks the wrong spot here, so keep the top of the photo
 OUT, W, H = 'img/hilo', 560, 420
 UA = {'User-Agent': 'party-game-picture-builder/1.0'}
 os.makedirs(OUT, exist_ok=True)
@@ -24,7 +25,7 @@ def get(url):  # Wikimedia limits how fast shared machines may ask, so go slowly
             w = min(90, int(e.headers.get('Retry-After') or 0) or 20 * (i + 1)); print('asked to wait', w, url.split('?')[0][:60], flush=True); time.sleep(w)
     raise err
 def api(host, **q): return json.loads(get(f'https://{host}/w/api.php?' + urllib.parse.urlencode({'format': 'json', 'formatversion': 2, **q})))
-def frame(im, face, logo):
+def frame(im, face, logo, top=False):
     if logo:
         im = im.convert('RGBA'); im.thumbnail((W * 0.72, H * 0.6)); bg = Image.new('RGBA', (W, H), 'white')
         bg.alpha_composite(im, ((W - im.width) // 2, (H - im.height) // 2 - 20)); return bg.convert('RGB')
@@ -32,7 +33,8 @@ def frame(im, face, logo):
     if face:
         f = faces.detectMultiScale(cv2.cvtColor(np.array(im), cv2.COLOR_RGB2GRAY), 1.08, 7, minSize=(w // 12, w // 12))
         cw, ch = (w, w * H / W) if w / h < W / H else (h * W / H, h)
-        if len(f):
+        if top: cx, cy = w / 2, ch * .45
+        elif len(f):
             x, y, s, _ = max(f, key=lambda b: b[2]); k = min(1, max(s * 3.4 / cw, .45)); cw, ch = cw * k, ch * k
             cx, cy = x + s / 2, y + s * .62
         else: cx, cy = w / 2, ch * .55
@@ -70,7 +72,7 @@ for sl, name in names.items():
     try:
         m = ii['extmetadata']; txt = lambda k: re.sub(r'\s+', ' ', html.unescape(re.sub('<[^>]+>', '', m.get(k, {}).get('value', '')))).strip()
         im = ImageOps.exif_transpose(Image.open(io.BytesIO(get(ii.get('thumburl') or ii['url']))))
-        frame(im, want[sl]['face'], name.lower().endswith('.svg')).save(f'{OUT}/{sl}.webp', 'WEBP', quality=78, method=6)
+        frame(im, want[sl]['face'], 'logo' in name.lower() or name.lower().endswith('.svg'), sl in TOP).save(f'{OUT}/{sl}.webp', 'WEBP', quality=78, method=6)
         credits[sl] = [txt('Artist')[:60], txt('LicenseShortName')[:24], name]; print(sl, round(time.time() - START), flush=True)
     except Exception as e: bad.append(f'{sl}: {e}'); print('BAD', sl, e, flush=True)
 json.dump(credits, open(cpath, 'w'), ensure_ascii=False, indent=0, sort_keys=True)
