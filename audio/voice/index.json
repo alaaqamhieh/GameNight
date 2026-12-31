@@ -889,6 +889,14 @@
   "Street Scout. Just like Geo Guesser. Look around the street, then drop your pin where you think you are. The closer, the better.": "audio/voice/19839d7183c8.mp3",
   "Culture Trail. Hints appear one at a time. Guess the country and pin it on the map. The earlier, the better.": "audio/voice/332ae9d1c6a9.mp3",
   "Team Abu Shalab, it's your turn.": "audio/voice/8e96949b329c.mp3",
-  "Team Abu Shalab is knocked out!": "audio/voice/f2e971a9c7b7.mp3"
+  "Team Abu Shalab is knocked out!": "audio/voice/f2e971a9c7b7.mp3",
+  "Team Abu Shalab wins Midnight Conquest!": "audio/voice/fdb6ec0828e7.mp3",
+  "Chicken Mansaf Team, it's your turn.": "audio/voice/653978579f61.mp3",
+  "Chicken Mansaf Team is knocked out!": "audio/voice/42c401bfe257.mp3",
+  "Chicken Mansaf Team wins Midnight Conquest!": "audio/voice/56738f8ff0ce.mp3",
+  "Ladies and gentlemen! Habibi, habibti! Many of you came tonight. Only one name will be remembered. Welcome to the show!": "audio/voice/b979d235872b.mp3",
+  "The first players are here. Choose your character. Make it scary.": "audio/voice/ccd3bde5c10d.mp3",
+  "The room is filling up. I can smell the fear.": "audio/voice/7d41230f7658.mp3",
+  "So many players. So many future losers.": "audio/voice/5044af9a3c9c.mp3"
  }
 }

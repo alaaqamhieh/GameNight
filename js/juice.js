@@ -16,16 +16,27 @@ const BODIES = [
   'M30 24h40c10 0 14 6 14 16v44c0 10-4 16-14 16H30c-10 0-14-6-14-16V40c0-10 4-16 14-16z',
   'M50 20c8 0 10 8 18 10s16 2 16 12-4 14-4 24 2 34-30 34-30-24-30-34-4-14-4-24 8-10 16-12 10-10 18-10z'
 ];
-const TOPS = [
+const TOPS = [ // the first six are dealt out; the rest are only for people who choose
   '', `<path d="M50 22V8" /><circle cx="50" cy="6" r="5" fill="#f3ead7"/>`,
   `<path d="M34 26 26 8l17 10zM66 26 74 8 57 18z" fill="#f3ead7"/>`,
   `<path d="M38 24 50 0l12 24z" fill="#f3ead7"/><path d="M43 14h14" /><circle cx="50" cy="1" r="4" fill="#e2574a"/>`,
   `<path d="M42 22c-6-10 2-14 4-16 0 6 4 6 5 0 4 4 10 8 5 16z" fill="#e2574a"/>`,
-  `<path d="M36 22h28l-3-18H39z" fill="#c8372d"/><path d="M50 4c8-2 14 2 15 9" />`
+  `<path d="M36 22h28l-3-18H39z" fill="#c8372d"/><path d="M50 4c8-2 14 2 15 9" />`,
+  `<path d="M31 26V6l9 9 10-13 10 13 9-9v20z" fill="#ffd166"/>`,
+  `<path d="M24 23h52M35 22V0h30v22z" fill="#3a3550"/><path d="M36 15h28" stroke="#e2574a"/>`,
+  `<path d="M50 14 31 3v22zM50 14 69 3v22z" fill="#d96aa0"/><circle cx="50" cy="14" r="5" fill="#f3ead7"/>`,
+  `<path d="M17 50V40C17 6 83 6 83 40v10" fill="none"/><rect x="8" y="40" width="16" height="24" rx="6" fill="#e2574a"/><rect x="76" y="40" width="16" height="24" rx="6" fill="#e2574a"/>`,
+  `<path d="M26 24C26 0 74 0 74 24z" fill="#4fb8d6"/><path d="M22 24h40" /><circle cx="50" cy="3" r="5" fill="#f3ead7"/>`
 ];
+export const LOOK_N = [5, 3, 11, 10]; // how many bodies, eyes, tops and inks there are
+export const cleanLook = v => typeof v === 'string' && /^\d{1,2}(\.\d{1,2}){3}$/.test(v) && v.split('.').every((x, i) => +x < LOOK_N[i]) ? v : null;
+export function lookOf(p) { if (cleanLook(p.look)) return p.look.split('.').map(Number); const h = hash(p.id || p.name || 'x'); return [(h >>> 4) % 5, (h >>> 8) % 6 % 3, (h >>> 12) % 6, h % 10]; }
+// on a team, everyone wears the team's colour. The TV says how to look it up.
+let teamInk = () => null;
+export const wearTeams = f => { teamInk = f; };
 export function buddy(p, mood = '') {
   if (!p) return '';
-  const h = hash(p.id || p.name || 'x'), col = INKS[h % 10], eyes = 1 + (h >>> 8) % 6 % 3, body = BODIES[(h >>> 4) % 5], top = TOPS[(h >>> 12) % 6];
+  const h = hash(p.id || p.name || 'x'), L = lookOf(p), col = p.tint || teamInk(p) || INKS[L[3]], eyes = 1 + L[1], body = BODIES[L[0]], top = TOPS[L[2]];
   const ex = eyes === 1 ? [50] : eyes === 2 ? [39, 61] : [31, 50, 69], er = eyes === 1 ? 12 : eyes === 2 ? 9 : 7.5;
   const eye = mood === 'sad' ? ex.map(x => `<path d="M${x - er * .7} 42l${er * 1.4} ${er * 1.2}m0 ${-er * 1.2}l${-er * 1.4} ${er * 1.2}" fill="none"/>`).join('')
     : `<g class="bd-eyes">${ex.map(x => `<circle cx="${x}" cy="46" r="${er}" fill="#fff"/><circle class="bd-pu" cx="${x + 1}" cy="47" r="${er * .45}" fill="${K}" stroke="none"/>`).join('')}</g>`;

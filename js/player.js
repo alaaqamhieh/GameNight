@@ -18,6 +18,8 @@ import { vMafia, mafiaKey, mafiaClock } from './mafia-phone.js';
 import { vParty, partyKey, partyClock } from './party-phone.js';
 import { vConquest, conquestKey, conquestClock, conquestMission } from './conquest-phone.js';
 import { vShowdown, sdKey, sdClock, sdShove } from './showdown-phone.js';
+import { mountLook } from './look.js';
+import { buddy, lookOf } from './juice.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
 import { songPick } from './song-pick.js';
 import { browseHTML, wireBrowse, rowsHTML, openGame, closeBrowse } from './browse-phone.js';
@@ -37,23 +39,21 @@ export function startPlayer(code) {
 }
 
 function renderJoin(code, auto) {
-  const av = me.av || AVATARS[Math.floor(Math.random() * AVATARS.length)];
   app.innerHTML = `<main class="phone join">
     <div class="phone-brand"><span class="mark"></span>Midnight Rounds</div>
     <form id="jf" class="joinform" autocomplete="off">
       <label>Room<input id="jcode" maxlength="4" inputmode="text" autocapitalize="characters" value="${esc(code)}" placeholder="ABCD" required></label>
       <label>Name<input id="jname" maxlength="16" value="${esc(me.name || '')}" placeholder="Your name" required></label>
-      <fieldset><legend class="sr">Face</legend><div class="avgrid">${AVATARS.map(a => `<button type="button" class="avpick ${a === av ? 'on' : ''}" data-av="${a}" aria-label="Avatar ${a}">${avi(a)}</button>`).join('')}</div></fieldset>
+      <div id="lookbox"></div>
       <button class="btn big full" type="submit">Join</button>
       <p class="muted small" id="jmsg"></p>
     </form></main>`;
-  let chosen = av;
-  $$('.avpick').forEach(b => b.onclick = () => { $$('.avpick').forEach(x => x.classList.remove('on')); b.classList.add('on'); chosen = b.dataset.av; });
+  const pick = { look: me.look || lookOf({ id: me.pid }).join('.'), av: me.av }; mountLook($('#lookbox'), pick);
   $('#jf').onsubmit = e => {
     e.preventDefault();
     const c = $('#jcode').value.trim().toUpperCase().replace(/[^A-Z]/g, ''), n = $('#jname').value.trim();
     if (c.length !== 4 || !n) { $('#jmsg').textContent = 'Code and name, please.'; return; }
-    Object.assign(me, { code: c, name: n.slice(0, 16), av: chosen }); saveMe();
+    Object.assign(me, { code: c, name: n.slice(0, 16), av: pick.av, look: pick.look }); saveMe();
     go(c);
   };
   if (auto && code && me.name && me.code === code) go(code);
@@ -67,7 +67,7 @@ function go(code) {
   setTimeout(() => { if (!S) app.innerHTML = `<main class="phone wait"><p>Can't find game <b>${esc(code)}</b> yet.</p><p class="muted">Check the code on the TV. The host screen has to be open.</p><button class="btn" id="back">Change code</button></main>`, $('#back') && ($('#back').onclick = () => renderJoin(code, false)); }, 9000);
   history.replaceState(null, '', '?r=' + code + (LOCAL ? '&local=1&p=' + (new URLSearchParams(location.search).get('p') || '') : ''));
 }
-function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, team: team ?? me.team }); }
+function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, look: me.look, team: team ?? me.team }); }
 const send = (t, extra = {}) => net.send({ t, pid: me.pid, qi: S?.q?.i, ...extra });
 // steering and live scores go only to the TV, a few times a second, so the game stays under the message limit
 const slowAt = {};
@@ -131,7 +131,7 @@ document.addEventListener('fullscreenchange', () => { const b = document.getElem
 document.addEventListener('pointerup', e => { if (autoFull || !canFull() || !document.body.classList.contains('is-phone') || !S || S.phase === 'lobby' || document.fullscreenElement || e.target.closest('#pfs')) return; autoFull = true; toggleFull(); }, true);
 function frame(inner, cls = '') {
   const p = myState(), team = S.teams.find(t => t.id === p.team);
-  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `${team.cap === p.id && S.phase !== 'lobby' && team.id !== 'fallen' ? `<button class="tpill capname" data-tname aria-label="Rename your team" style="--tc:${team.color}">${esc(team.name)}${ic('pencil')}</button>` : `<span class="tpill" style="--tc:${team.color}">${team.cap === p.id ? ic('crown') : ''}${esc(team.name)}</span>`}` : ''}${p.out ? '<span class="tpill cutpill">Cut</span>' : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
+  return `<main class="phone ${cls}"><header class="pbar"><span class="av bdy">${buddy({ ...me, id: me.pid, tint: S.mode === 'teams' ? team?.color : null })}</span><span class="nm">${esc(p.name)}</span>${team ? `${team.cap === p.id && S.phase !== 'lobby' && team.id !== 'fallen' ? `<button class="tpill capname" data-tname aria-label="Rename your team" style="--tc:${team.color}">${esc(team.name)}${ic('pencil')}</button>` : `<span class="tpill" style="--tc:${team.color}">${team.cap === p.id ? ic('crown') : ''}${esc(team.name)}</span>`}` : ''}${p.out ? '<span class="tpill cutpill">Cut</span>' : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
 }
 // the captain can rename the team at any point in the game
 function renameSheet() {
@@ -150,11 +150,13 @@ function runBar() {
   f();
 }
 
+let lookT = 0;
 function vLobby() {
   const p = myState();
   app.innerHTML = frame(`<section class="pbody center">
     <h1 class="ptitle">You're in!</h1><p class="muted">Watch the TV. The game starts soon.</p><p class="muted small" id="lcount"></p>
     ${S.mode === 'teams' ? `<div class="teampick"><p><b>Pick your team</b></p>${S.teams.map(t => `<button class="tbtn ${p.team === t.id ? 'on' : ''}" style="--tc:${t.color}" data-team="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
+    <div class="lkcard"><p><b>Your character</b></p><div id="lookbox"></div></div>
     ${S.wantFacts ? `<div id="aboutbox">${aboutHTML(me)}</div>` : ''}
     ${canFull() ? `<button class="btn ghost fsbtn" data-fs>${ic('maximize-2')}Play in full screen</button>` : ''}
     ${isIOS() && !standalone() && !canFull() ? `<p class="iostip">${ic('smartphone')}<span>For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>. Open Game Night from your home screen and join with the code if it asks.</span></p>` : ''}
@@ -162,6 +164,8 @@ function vLobby() {
     <button class="linkbtn" id="rename">Change name or face</button></section>`, 'lobbyv');
   wireBrowse(app, { color: myColor() });
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
+  { const st = { look: me.look || lookOf({ id: me.pid }).join('.'), av: me.av }, tint = () => S.mode === 'teams' ? S.teams.find(t => t.id === myState().team)?.color : null;
+    mountLook($('#lookbox'), st, { tint, onChange: () => { Object.assign(me, st); saveMe(); const h = $('.pbar .bdy'); if (h) h.innerHTML = buddy({ ...me, id: me.pid, tint: tint() }); clearTimeout(lookT); lookT = setTimeout(() => net.send({ t: 'look', pid: me.pid, look: me.look, av: me.av }), 700); } }); }
   if ($('#aboutbox')) wireAbout($('#aboutbox'), me, send);
   $('#rename').onclick = () => { viewKey = ''; renderJoin(me.code, false); };
   lobbyCount();

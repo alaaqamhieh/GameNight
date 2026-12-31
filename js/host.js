@@ -28,11 +28,12 @@ import { MAP } from './world.js';
 import { mount as mountShow, sound as showSound } from './show.js';
 import { fx } from './fx.js';
 import { ic, avi, AVATAR_ICONS } from './icons.js';
-import { buddy, wipe, popWords, countUp, callout, calloutHTML } from './juice.js';
+import { enter, opening, beams, clearEntrances } from './stage.js';
+import { buddy, wearTeams, cleanLook, wipe, popWords, countUp, callout, calloutHTML } from './juice.js';
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEnvKey } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
-import { HOW, GAME_HOW, abuNarrates, abuJokes, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, speaking } from './narrator.js';
+import { HOW, GAME_HOW, abuNarrates, abuJokes, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, STAGE, speaking } from './narrator.js';
 import { music } from './music.js';
 import { abuLine, abuAny, setAbu, setAbuDir, abuOn, resetAbu } from './abu.js';
 import { showAbuFigure, abuFigureStage } from './abu-figure.js';
@@ -146,6 +147,7 @@ const MF = createMafia({ S: () => S, net: () => net, changed: () => changed(), r
 const PG = createParty({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m) });
 const CQ = createConquest({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
 const SD = createShowdown({ S: () => S, net: () => net, changed: () => changed(), push: () => push(), now: () => pushNow(), active: () => activePlayers(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, winTune: () => music.win(), say: k => { if (S.narr && SHOWDOWN[k]) speak(SHOWDOWN[k]); } });
+wearTeams(p => S?.mode === 'teams' && p.team ? S.teams.find(t => t.id === p.team)?.color : null);
 function changed() { save(); push(); pushSecret(); }
 const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true) });
 const ghosts = {}, lastIn = {}; let ghostT = 0, lanes = null;
@@ -163,11 +165,11 @@ function onMsg(m) {
   if (m.t === 'join') {
     const name = String(m.name || '').trim().slice(0, 16) || 'Player';
     const p = S.players[pid] || { id: pid, score: 0 };
-    Object.assign(p, { name, av: AVATAR_ICONS.includes(m.av) ? m.av : 'star', seen: Date.now() });
+    Object.assign(p, { name, av: AVATAR_ICONS.includes(m.av) ? m.av : 'star', look: cleanLook(m.look) || p.look, seen: Date.now() });
     if (S.mode === 'teams' && (S.phase === 'lobby' || (!S.players[pid] && !(S.phase === 'sd' && S.sd?.kind === 'caps')))) p.team = S.teams.some(t => t.id === m.team) ? m.team : (p.team ?? smallestTeam());
     const isNew = !S.players[pid];
     S.players[pid] = p;
-    if (isNew) fx.sound('join');
+    if (isNew) { fx.sound('join'); if (S.phase === 'lobby') { enter(p); const n = Object.keys(S.players).length, l = STAGE['in' + n]; if (l && n > welcomed && abuOn()) { welcomed = n; if (!speaking()) speak(l); } } }
     changed(); if (S.phase === 'lobby') { renderPlayers(); if (S.game !== 'night' && isNew) renderLobby(); } else if (S.phase !== 'mafia' && S.phase !== 'conquest' && S.phase !== 'party' && S.phase !== 'sd') renderStatus();
     return;
   }
@@ -177,6 +179,8 @@ function onMsg(m) {
   if (!p) { net.send({ t: 'who', pid, to: pid }); return; }
   p.seen = Date.now();
   if (m.t === 'hi') return;
+  // a new look is only drawn on the TV, so it isn't sent back out to everyone
+  if (m.t === 'look') { p.look = cleanLook(m.look) || p.look; if (AVATAR_ICONS.includes(m.av)) p.av = m.av; save(); if (S.phase === 'lobby') { const el = $$('.pchip').find(x => x.dataset.pid === pid)?.querySelector('.bdy'); if (el) el.innerHTML = buddy(p); } return; }
   if (m.t === 'in') { lastIn[pid] = Date.now(); LV.input(pid, m.v); return; }
   if (m.t === 'gp' && Array.isArray(m.v)) { ghosts[pid] = { v: m.v.slice(0, 3).map(Number), at: Date.now() }; if (Date.now() - ghostT > 1000) { ghostT = Date.now(); relayGhosts(); } return; }
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
@@ -373,7 +377,9 @@ async function fetchOnline(r, n, lvl) {
 }
 
 // ---------- flow ----------
+let welcomed = 0, opened = false;
 async function startGame() {
+  if (opened) return;
   if (S.narr && S.game !== 'night' && S.game !== 'mafia' && GAME_HOW[S.game]) speak(GAME_HOW[S.game]); // Mafia has its own recorded narrator
   if (S.game === 'mafia') { resetAbu(); return MF.start(); }
   if (S.game === 'conquest') { if (abuOn()) speak([abuLine('conquest'), S.narr ? GAME_HOW.conquest : '']); return CQ.start(); }
@@ -387,8 +393,10 @@ async function startGame() {
   S.tp = null;
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
   const open = () => SD.wantsBlitz() ? SD.blitz(nextRound) : nextRound();
-  if (SD.wantsCeremony()) return SD.ceremony(open);
-  open();
+  const go = () => { opened = false; if (SD.wantsCeremony()) SD.ceremony(open); else open(); };
+  const ps = Object.values(S.players); if (ps.length < 3) return go();
+  opened = true; music.mood(null); if (abuOn() || S.narr) speak(STAGE.open);
+  opening({ app, players: ps, teams: S.mode === 'teams' ? S.teams.length : 0, done: go });
 }
 // Team turns: in team play, teams take turns choosing the next game instead of following a set lineup
 const turnsOn = () => S.game === 'night' && S.mode === 'teams' && !!S.turns && activeTeams().length > 1;
@@ -683,6 +691,7 @@ function render() {
   // once the song round is over, let go of the clip so the phone's lock screen stops showing a player
   if (audio && S.phase !== 'q' && S.phase !== 'reveal') { try { audio.removeAttribute('src'); audio.load(); } catch {} try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch {} }
   cancelAnimationFrame(timerRAF);
+  beams(['lobby', 'pick', 'intro', 'reveal', 'board', 'final', 'sd'].includes(S.phase)); if (S.phase !== 'lobby') clearEntrances();
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
   abuFigureStage(S.phase === 'sd' ? 'q' : S.phase === 'q' && isLive(S.q?.type) ? 'live' : S.phase);
   if (S.phase !== 'intro') endDemo();
