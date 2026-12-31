@@ -178,7 +178,7 @@ export function createLive(ctx) {
   }
 
   const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-  const carSize = n => n > 16 ? .72 : n > 9 ? .85 : 1;
+  const carSize = n => n > 16 ? .84 : n > 9 ? .92 : 1;
   const STEP = {
     race(g, dt) {
       const L = TRK.len, P = TRK.pts, N = P.length - 1, list = Object.entries(g.cars);
@@ -517,7 +517,7 @@ export function createLive(ctx) {
       c.fillStyle = '#2c3e52'; c.fillRect(CX - 110, 0, 220, H); c.fillStyle = '#d7dde3'; c.fillRect(CX - 122, 0, 12, H); c.fillRect(CX + 110, 0, 12, H);
       c.fillStyle = '#ffffff10'; for (let y = 30; y < H; y += 70) { c.beginPath(); c.ellipse(CX + Math.sin(y + g.t) * 40, y, 44, 6, 0, 0, TAU); c.fill(); }
       // rope with a twisted look
-      const x0 = 60 + off, x1 = W - 60 + off;
+      const far2 = Math.min(BX, 340), x0 = 60 - far2 + off, x1 = W - 60 + far2 + off;
       c.strokeStyle = '#0003'; c.lineWidth = 18; c.beginPath(); c.moveTo(x0 + 6, Y + 10); c.lineTo(x1 + 6, Y + 10); c.stroke();
       c.strokeStyle = K; c.lineWidth = 20; c.beginPath(); c.moveTo(x0, Y); c.lineTo(x1, Y); c.stroke();
       c.strokeStyle = '#c47f3b'; c.lineWidth = 12; c.beginPath(); c.moveTo(x0, Y); c.lineTo(x1, Y); c.stroke();
@@ -526,12 +526,12 @@ export function createLive(ctx) {
       c.fillStyle = '#0003'; c.beginPath(); c.moveTo(CX + off + 6, Y - 32); c.lineTo(CX + off + 36, Y + 8); c.lineTo(CX + off + 6, Y + 48); c.lineTo(CX + off - 24, Y + 8); c.fill();
       c.fillStyle = '#e8c63c'; c.strokeStyle = K; c.lineWidth = 6; c.beginPath(); c.moveTo(CX + off, Y - 40); c.lineTo(CX + off + 30, Y); c.lineTo(CX + off, Y + 40); c.lineTo(CX + off - 30, Y); c.closePath(); c.fill(); c.stroke();
       for (const sd of ['L', 'R']) {
-        const ids = Object.keys(g.side).filter(id => g.side[id] === sd), dir = sd === 'L' ? -1 : 1, heat = Math.min(1.5, (g.heat?.[sd] || 0) / 4), n = ids.length;
+        const ids = Object.keys(g.side).filter(id => g.side[id] === sd), dir = sd === 'L' ? -1 : 1, heat = Math.min(1.5, (g.heat?.[sd] || 0) / 4), n = Math.ceil(g.ids.length / 2) || 1; // both sides are drawn the same size, odd numbers included
         // small teams stand in one line on the rope; a big team packs in on both sides of it, so everybody is on the screen
-        const rows = n > 9 ? 3 : n > 4 ? 2 : 1, cols = Math.ceil(n / rows), gap = Math.min(170, 470 / Math.max(1, cols - .4)), size = Math.max(.62, Math.min(1.55, gap / 104)), dy = 78 * size + 34;
+        const rows = n > 9 ? 3 : n > 4 ? 2 : 1, cols = Math.ceil(n / rows), gap = Math.min(170, (470 + far2) / Math.max(1, cols - .4)), size = Math.max(.62, Math.min(1.55, gap / 104)), dy = 78 * size + 34;
         const at = ids.map((id, i) => { const r = i % rows, col = Math.floor(i / rows); return { id, i, x: CX + dir * (190 + 52 * size + (col + (rows === 2 ? r * .4 : r === 1 ? 0 : .4)) * gap) + off, y: Y + (rows === 1 ? 0 : rows === 2 ? (r ? 1 : -1) * dy * .62 : [0, -1, 1][r] * dy) }; }).sort((a, b) => a.y - b.y);
         // spare ropes tie the outer rows to the main one
-        if (rows > 1) for (const yy of new Set(at.map(a => a.y))) { if (yy === Y) continue; const far = CX + dir * 740 + off, near = CX + dir * 165 + off; for (const [w, k] of [[14, K], [8, '#c47f3b']]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(CX + dir * 60 + off, Y); c.lineTo(near, yy); c.lineTo(far, yy); c.stroke(); } }
+        if (rows > 1) for (const yy of new Set(at.map(a => a.y))) { if (yy === Y) continue; const far = CX + dir * (740 + far2) + off, near = CX + dir * 165 + off; for (const [w, k] of [[14, K], [8, '#c47f3b']]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(CX + dir * 60 + off, Y); c.lineTo(near, yy); c.lineTo(far, yy); c.stroke(); } }
         for (const a of at) { const col = a.id === 'cpu' ? '#d9b25f' : g.color[a.id], shake = Math.sin(g.t * 30 + a.i * 2) * 3 * heat; drawPuller(c, a.x + shake, a.y, dir, col, .18 + heat * .14, g.t + a.i, heat, size); }
         for (const a of at) label(c, cols > 4 ? nameOf(a.id).slice(0, 8) : nameOf(a.id), a.x + dir * 20 * size, a.y + (rows === 1 ? 92 : 58) * size + 12, a.id === 'cpu' ? '#d9b25f' : g.color[a.id], cols > 4 ? 16 : rows > 1 ? 20 : 24);
       }

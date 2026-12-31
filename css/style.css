@@ -2491,3 +2491,4 @@ body::before{opacity:.28;animation:none}
 @keyframes lead{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(6deg)}10%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}85%{opacity:1;transform:translate(-50%,-50%) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-160%) rotate(-3deg)}}
 @media (prefers-reduced-motion:reduce){.bd-b,.bd-eyes,.buddy.happy .bd-b,.buddy.sad .bd-b{animation:none}}
 .qstage.reveal .qbody{padding-left:14px;padding-right:14px}
+.pod.p3 .step{background:#c98a5a}
