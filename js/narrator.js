@@ -51,6 +51,7 @@ export const SHOWDOWN = {
   fuse: 'Last Nerve. Hold the button, and let go before the bomb blows. The last one to let go wins.',
   vault: 'Three Vaults. One of them has an alarm. Can you tell who is lying?',
   pact: 'Secret Handshake. Pick someone in secret, and hope they pick you too.',
+  circle: 'The Circle. Step in for points. But if too many step in, everyone inside loses.', circlewin: 'The circle holds!', circlelose: 'Too many!',
   allin: 'One round left. Captains, how much do you dare to bet?', betrayal: 'Betrayal!', loyal: 'Loyal to the end!', winner: 'And the winner is...'
 };
 export const GAME_HOW = {
