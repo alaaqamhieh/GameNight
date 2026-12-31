@@ -11,9 +11,10 @@ tts.model = tts.model.float()
 LINE = 'Welcome, my dears! Tonight, trust no one. One of you will fall first. Yalla, let us begin!'
 A = 'An elderly Arab man in his sixties with a slightly raspy voice, speaking English with a light Levantine Arabic accent and gently rolled r\'s. '
 V = {
- 'abu-trailer': A + 'Deep, dark and dramatic like a movie trailer narrator, slow, with long suspenseful pauses.',
- 'abu-master': A + 'Calm, sly and menacing, the master of a deadly game, smiling as he says it.',
- 'abu-host': A + 'Loud, excited and theatrical, a game show host in front of a cheering crowd.',
+ 'abu-ghost': A + 'Low, dark and dramatic, telling a scary story by candlelight, slowly, building suspense.',
+ 'abu-boss': A + 'Low, gravelly and threatening, like an old crime boss who never raises his voice.',
+ 'abu-king': A + 'Booming, grand and dramatic, like a king announcing a battle to his whole army.',
+ 'abu-uncle': A + 'Dry, sarcastic and grumpy, unimpressed by everybody in the room, with dramatic sighs.',
 }
 name = sys.argv[1]; wav = f'/tmp/{name}.wav'
 tts.synthesize(language_id='English', output_path=wav, task='VOICE_DESIGN', use_zero_spk_emb=True, text=LINE, controls={'style': V[name]})

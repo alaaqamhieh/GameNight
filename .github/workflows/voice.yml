@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [abu-trailer, abu-master, abu-host]
+        name: [abu-ghost, abu-boss, abu-king, abu-uncle]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
