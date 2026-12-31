@@ -1,7 +1,7 @@
 # Gets a freely licensed Wikimedia Commons picture for each Higher or Lower item and saves a small 4:3 copy in img/hilo.
 # Faces are kept in frame, tall pictures sit on a blurred copy of themselves, logos sit on white.
 # Pictures already saved are kept; delete a file (or name another one in overrides.json) to get it again.
-import html, io, json, os, re, subprocess, time, urllib.parse, urllib.request
+import html, io, json, os, re, subprocess, time, urllib.error, urllib.parse, urllib.request
 import cv2, numpy as np
 from PIL import Image, ImageFilter, ImageOps
 OUT, W, H = 'img/hilo', 560, 420
@@ -14,11 +14,14 @@ credits = json.load(open(cpath)) if os.path.exists(cpath) else {}
 credits = {k: v for k, v in credits.items() if k in want}
 faces = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
 
-def get(url):
-    for i in range(4):
+def get(url):  # Wikimedia limits how fast shared machines may ask, so go slowly and wait as long as it says
+    for i in range(6):
+        time.sleep(1)
         try: return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40).read()
-        except Exception as e:
-            err = e; time.sleep(3 * (i + 1))
+        except urllib.error.HTTPError as e:
+            err = e
+            if e.code not in (429, 503): raise
+            w = min(90, int(e.headers.get('Retry-After') or 0) or 20 * (i + 1)); print('asked to wait', w, url.split('?')[0][:60], flush=True); time.sleep(w)
     raise err
 def api(host, **q): return json.loads(get(f'https://{host}/w/api.php?' + urllib.parse.urlencode({'format': 'json', 'formatversion': 2, **q})))
 def frame(im, face, logo):
@@ -61,14 +64,14 @@ for part in chunks(sorted({n.replace('_', ' ') for n in names.values()})):
         if p.get('imageinfo'): info[p['title'][5:]] = p['imageinfo'][0]
 print(len(names), 'found,', len(info), 'on Commons', flush=True)
 for sl, name in names.items():
-    if time.time() - START > 600: bad.append(f'{sl}: out of time'); continue
+    if time.time() - START > 840: bad.append(f'{sl}: out of time'); continue
     ii = info.get(name.replace('_', ' '))
     if not ii: bad.append(f'{sl}: {name} is not on Commons'); continue
     try:
         m = ii['extmetadata']; txt = lambda k: re.sub(r'\s+', ' ', html.unescape(re.sub('<[^>]+>', '', m.get(k, {}).get('value', '')))).strip()
         im = ImageOps.exif_transpose(Image.open(io.BytesIO(get(ii.get('thumburl') or ii['url']))))
         frame(im, want[sl]['face'], name.lower().endswith('.svg')).save(f'{OUT}/{sl}.webp', 'WEBP', quality=78, method=6)
-        credits[sl] = [txt('Artist')[:60], txt('LicenseShortName')[:24], name]; print(sl, round(time.time() - START), flush=True); time.sleep(.2)
+        credits[sl] = [txt('Artist')[:60], txt('LicenseShortName')[:24], name]; print(sl, round(time.time() - START), flush=True)
     except Exception as e: bad.append(f'{sl}: {e}'); print('BAD', sl, e, flush=True)
 json.dump(credits, open(cpath, 'w'), ensure_ascii=False, indent=0, sort_keys=True)
 open('js/hilo-pics.js', 'w').write('// Made by tools/hilo/pictures.py: pictures we have, with photographer and licence (all from Wikimedia Commons)\nexport const PICS = ' + json.dumps({k: ' / '.join(x for x in v[:2] if x) for k, v in sorted(credits.items())}, ensure_ascii=False, indent=0) + ';\n')
