@@ -141,7 +141,7 @@ export const DECKS = {
     ["Lisbon", 5730]
   ] },
   tall: { name: 'Tall things', q: 'Which is taller?', unit: 'metres', gap: 1.08, items: [
-    ["Burj Khalifa", 828], ["Shanghai Tower", 632], ["Makkah Clock Tower", 601, "The_Clock_Towers"], ["CN Tower", 553, "Toronto"], ["Taipei 101", 508, "Taipei"], ["Petronas Towers", 452, "Kuala_Lumpur"], ["Empire State Building (with antenna)", 443, "Empire_State_Building"], ["Eiffel Tower", 330],
+    ["Burj Khalifa", 828], ["Shanghai Tower", 632], ["Makkah Clock Tower", 601, "The_Clock_Towers"], ["CN Tower", 553, "Toronto"], ["Taipei 101", 508, "Taipei"], ["Empire State Building (with antenna)", 443, "Empire_State_Building"], ["Eiffel Tower", 330],
     ["The Shard, London", 310, "The_Shard"], ["Golden Gate Bridge", 227], ["Space Needle", 184], ["Great Pyramid of Giza", 139], ["Big Ben", 96], ["Taj Mahal", 73], ["Leaning Tower of Pisa", 57], ["Colosseum", 48], ["Christ the Redeemer", 38, "Christ_the_Redeemer_(statue)"],
     ["Hollywood Sign", 14], ["A giraffe", 5.5, "Giraffe"], ["Mount Everest", 8849], ["Mount Kilimanjaro", 5895], ["Mount Fuji", 3776]
   ] },
