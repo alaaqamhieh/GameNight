@@ -34,6 +34,25 @@ export const HOW = {
   culture: 'Hints about a country appear one by one. Drop a pin on that country as early as you can. Early, accurate pins score the most.'
 };
 export const MIDNIGHT_LINES = ['One minute to midnight! Gather round for the countdown.', 'Happy New Year, everyone!'];
+// Showdown and Quick Fire (js/showdown-host.js says these by key)
+export const SHOWDOWN = {
+  cintro: 'Before anything starts, we need captains. Vote on your phone. Who deserves to lead?',
+  cvote0: 'Who is the best looking person here?',
+  cnoms: 'Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!',
+  ccaps: 'We have our captains!', draft: 'Captains, choose your teams.', cdone: 'The teams are set. Let the games begin!',
+  bintro: 'Quick Fire! Nine tiny games, a few seconds each. Look at the TV, then play on your phone.',
+  tap: 'Tap as fast as you can!', ink: 'Tap the colour, not the word.', still: 'Do not touch your phone.', count: 'How many are on the TV?', odd: 'Tap the odd one out.',
+  five: 'Tap after exactly five seconds.', few: 'Pick the side fewer people pick.',
+  cut: 'The Cut. Every captain must knock out one teammate.', cutres: 'And the player going out is...',
+  floor: 'Crowded Floor. Pick a floor. The most crowded one falls.',
+  freeze: 'The Clock Is Watching. Hold to run. Let go before the clock wakes up.',
+  split: 'Share or Snatch. Share it, or snatch it all. Can you trust them?',
+  offer: 'The Briefcase. One player gets a bribe that keeps growing. Will they betray you?',
+  fuse: 'Last Nerve. Hold the button, and let go before the bomb blows. The last one to let go wins.',
+  vault: 'Three Vaults. One of them has an alarm. Can you tell who is lying?',
+  pact: 'Secret Handshake. Pick someone in secret, and hope they pick you too.',
+  allin: 'One round left. Captains, how much do you dare to bet?', betrayal: 'Betrayal!', loyal: 'Loyal to the end!', winner: 'And the winner is...'
+};
 export const GAME_HOW = {
   night: 'Welcome to game night! Everyone plays on their phone, and the scores add up on this screen. Before each round, I will explain how it works. Good luck!',
   mafia: 'Welcome to Mafia. Each of you gets a secret role on your phone. At night the Mafia picks someone to take out, and during the day everyone talks and votes on who they think the Mafia is. The town wins by finding all the Mafia. The Mafia wins by outnumbering the town.',

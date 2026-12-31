@@ -420,6 +420,114 @@
   "file": "audio/voice/6e0886a58654.mp3"
  },
  {
+  "text": "Before anything starts, we need captains. Vote on your phone. Who deserves to lead?",
+  "file": "audio/voice/7a252c380ffb.mp3"
+ },
+ {
+  "text": "Who is the best looking person here?",
+  "file": "audio/voice/fd603f822a10.mp3"
+ },
+ {
+  "text": "Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!",
+  "file": "audio/voice/db6b3421af1b.mp3"
+ },
+ {
+  "text": "We have our captains!",
+  "file": "audio/voice/c297a7fc8096.mp3"
+ },
+ {
+  "text": "Captains, choose your teams.",
+  "file": "audio/voice/37ba729bf492.mp3"
+ },
+ {
+  "text": "The teams are set. Let the games begin!",
+  "file": "audio/voice/e5adb60bfbe1.mp3"
+ },
+ {
+  "text": "Quick Fire! Nine tiny games, a few seconds each. Look at the TV, then play on your phone.",
+  "file": "audio/voice/f909437ca2d1.mp3"
+ },
+ {
+  "text": "Tap as fast as you can!",
+  "file": "audio/voice/a1362c2697b4.mp3"
+ },
+ {
+  "text": "Tap the colour, not the word.",
+  "file": "audio/voice/ed70e383437d.mp3"
+ },
+ {
+  "text": "Do not touch your phone.",
+  "file": "audio/voice/2b330b7a90a1.mp3"
+ },
+ {
+  "text": "How many are on the TV?",
+  "file": "audio/voice/1b43d302d1e8.mp3"
+ },
+ {
+  "text": "Tap the odd one out.",
+  "file": "audio/voice/e92a914cc4b7.mp3"
+ },
+ {
+  "text": "Tap after exactly five seconds.",
+  "file": "audio/voice/0937fb1595d1.mp3"
+ },
+ {
+  "text": "Pick the side fewer people pick.",
+  "file": "audio/voice/45d15702f0a1.mp3"
+ },
+ {
+  "text": "The Cut. Every captain must knock out one teammate.",
+  "file": "audio/voice/e3e1aebfd705.mp3"
+ },
+ {
+  "text": "And the player going out is...",
+  "file": "audio/voice/56878ad5f2e6.mp3"
+ },
+ {
+  "text": "Crowded Floor. Pick a floor. The most crowded one falls.",
+  "file": "audio/voice/b2b8dbdca848.mp3"
+ },
+ {
+  "text": "The Clock Is Watching. Hold to run. Let go before the clock wakes up.",
+  "file": "audio/voice/c26bd318bfdc.mp3"
+ },
+ {
+  "text": "Share or Snatch. Share it, or snatch it all. Can you trust them?",
+  "file": "audio/voice/175ccf6d2912.mp3"
+ },
+ {
+  "text": "The Briefcase. One player gets a bribe that keeps growing. Will they betray you?",
+  "file": "audio/voice/c29107885d3c.mp3"
+ },
+ {
+  "text": "Last Nerve. Hold the button, and let go before the bomb blows. The last one to let go wins.",
+  "file": "audio/voice/3bad12c002d1.mp3"
+ },
+ {
+  "text": "Three Vaults. One of them has an alarm. Can you tell who is lying?",
+  "file": "audio/voice/fe7267aa55b9.mp3"
+ },
+ {
+  "text": "Secret Handshake. Pick someone in secret, and hope they pick you too.",
+  "file": "audio/voice/56f98cb3dc2d.mp3"
+ },
+ {
+  "text": "One round left. Captains, how much do you dare to bet?",
+  "file": "audio/voice/e0efed09e299.mp3"
+ },
+ {
+  "text": "Betrayal!",
+  "file": "audio/voice/cef279652449.mp3"
+ },
+ {
+  "text": "Loyal to the end!",
+  "file": "audio/voice/c981b107fedf.mp3"
+ },
+ {
+  "text": "And the winner is...",
+  "file": "audio/voice/64ec020f07bc.mp3"
+ },
+ {
   "text": "One minute to midnight! Gather round for the countdown.",
   "file": "audio/voice/e295947bec9d.mp3"
  },
@@ -1708,12 +1816,24 @@
   "file": "audio/voice/315705ebcb3f.mp3"
  },
  {
-  "text": "Bumper Blast. Drag the knob on your phone to drive your bumper car. The further you push, the faster you go. Push everyone off the shrinking island. Five rounds.",
-  "file": "audio/voice/0e845127d14d.mp3"
+  "text": "Bumper Blast. Put your right thumb anywhere on the pad and drag to drive your bumper car. Tap Boost with your other thumb to ram. Push everyone off the island. Five rounds.",
+  "file": "audio/voice/02cf4dd2781e.mp3"
  },
  {
   "text": "Table Soccer.",
   "file": "audio/voice/8d6839a42677.mp3"
+ },
+ {
+  "text": "Grand Prix. Hold the big button on your phone to speed up around the circuit. Let go before the sharp corners, or you spin out. Four laps. First to finish wins.",
+  "file": "audio/voice/0a7709ce8438.mp3"
+ },
+ {
+  "text": "Pull the Rope. Tug of war. Tap Pull on your phone as fast as you can to drag the rope over to your side. Best of three.",
+  "file": "audio/voice/4e66e9da769d.mp3"
+ },
+ {
+  "text": "Table Tennis. Table tennis, one on one. Slide your finger to move your paddle. First to five points wins the match, the winner stays on, and the next player steps up.",
+  "file": "audio/voice/8eed4477e14c.mp3"
  },
  {
   "text": "Light Trails. Your light line keeps growing. Hold left or right to steer, and do not hit any line or the wall. Lines leave small gaps you can slip through. Five rounds.",
@@ -1756,8 +1876,8 @@
   "file": "audio/voice/c89aa0679e13.mp3"
  },
  {
-  "text": "Street Scout. You are dropped somewhere in the world. Look around and walk along the street on your phone, then tap Guess and drop a pin where you think you are. Closer pins score more.",
-  "file": "audio/voice/6387bf538957.mp3"
+  "text": "Street Scout. You are dropped somewhere in the world. Look around and walk along the street on your phone, then tap Guess and drop a pin where you think you are. The closer your pin, the more points, so try for the street, not just the city. The closest three get a bonus.",
+  "file": "audio/voice/e03c3c469a69.mp3"
  },
  {
   "text": "Culture Trail. Hints about a country appear one by one. Drop a pin on that country as early as you can. Early, accurate pins score the most.",
