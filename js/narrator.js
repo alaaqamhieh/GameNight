@@ -1,37 +1,37 @@
 // Narrator: the TV explains each game out loud (browser text-to-speech) when the host turns it on.
 export const HOW = {
-  trail: 'Every letter in the grid belongs to one theme word. Trace touching letters on your phone to spell them, up, down, sideways or corner to corner. One longer word names the theme and stretches across the grid.',
-  stack: 'Tap to drop the sliding block on the tower. Anything hanging over the edge is cut off. Your best tower counts.',
-  dash: 'Swipe up to jump over crates. Swipe down to duck under bats. Your longest run counts.',
-  mini: 'A small crossword. Tap a square and type with the letter keys. Tap the same square again to switch between across and down. Solve it fast for the most points.',
-  guard: 'Your goal is your part of the ring on the TV. Drag on the pad to move your paddle and keep the ball out. Tap Dash to jump across fast. You have three lives. The last one with lives left wins.',
-  bumper: 'Put your right thumb anywhere on the pad and drag to drive your bumper car. Tap Boost with your other thumb to ram. Push everyone off the island. Five rounds.',
-  race: 'Put your right thumb anywhere on the pad and drag to drive. Tap Boost with your other thumb for a burst of speed. The grass slows you down. Four laps. First to finish wins.',
-  rope: 'Tug of war. Tap Pull on your phone as fast as you can to drag the rope over to your side. Best of three.',
-  pong: 'Table tennis, one on one. Drag left or right to move your paddle, and tap Smash to hit harder. The winner stays on, and the next player steps up.',
-  trails: 'Your light line keeps growing. Drag on the pad and it turns that way. Do not hit any line or the wall. Lines leave small gaps you can slip through. Five rounds.',
-  tiles: 'Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.',
-  flap: 'Tap to fly up and slip through the gaps. Your best run counts.',
+  trail: "Just like Strands. Drag across the letters to find words. They all fit one theme.",
+  stack: "Tap to drop the block. Line it up, or it gets cut off. Build the tallest tower.",
+  dash: "Just like the Chrome dinosaur. Swipe up to jump, swipe down to duck. Go as far as you can.",
+  mini: "A tiny crossword. Tap a square and type. The fastest to finish scores the most.",
+  guard: "Guard your goal. Drag to move your paddle, tap Dash to jump across. Three lives. The last one left wins.",
+  bumper: "Bumper cars! Drag to drive, tap Boost to ram. Push everyone off the island.",
+  race: "Just like Mario Kart. Drag to drive, tap Boost to speed up. Stay off the grass. Four laps.",
+  rope: "Tug of war. Tap Pull as fast as you can. Best of three.",
+  pong: "Just like Pong. Drag to move, tap Smash to hit harder. The winner stays on.",
+  trails: "Just like Snake. Drag to turn. Do not hit any line or the wall. The last one moving wins.",
+  tiles: "Just like Piano Tiles. Tap the lowest tile first. Miss one, and your run ends.",
+  flap: "Just like Flappy Bird. Tap to fly through the gaps.",
   reflex: 'Wait for the gold flash, then tap as fast as you can. Five flashes. The fastest average wins.',
-  dodge: 'Tap left or right to change lanes. Dodge the rocks and grab the coins. Your best run counts.',
-  sudoku: 'Fill every empty square so each number appears once in every row, every column and every box. Tap a square, then tap a number. A wrong number counts as a slip. Finish fast with few slips for the most points.',
+  dodge: "Just like Subway Surfers. Switch lanes, dodge the rocks, grab the coins.",
+  sudoku: "Classic Sudoku. No repeats in any row, column or box. Be quick, and careful.",
   target: 'Reach the target number by combining the numbers on your phone. Tap a number, tap a sign, then tap another number. Each number can be used once. Exact scores the most, and close still scores.',
-  trivia: 'Four answers appear on the TV and on your phone. Tap the right one. You get more points for answering faster, and harder questions are worth more.',
-  hilo: 'Two things appear. Pick the one that is bigger, or smaller if the question says so. Faster correct answers score more.',
-  ballpark: 'Type your best number guess. Nobody needs to be exact: the closest guess gets the most points, the next closest gets a bit less, and so on.',
-  pin: 'Read the clue, then drop a pin on the map on your phone. Pinch to zoom in and drag to move around. The closer your pin, the more points you get.',
-  emoji: 'The emojis spell out something. Work out what it is and type your answer. Faster correct answers score more.',
-  gibberish: 'The words look like nonsense, but say them out loud, fast, and they sound like a real phrase. Type the real phrase as soon as you hear it.',
-  lock: 'Guess the secret five letter word in six tries. Green means the right letter in the right spot, yellow means the letter is in the word but somewhere else, and gray means it is not in the word at all.',
-  groups: 'Sixteen words hide four groups of four. Pick four words that belong together and submit. You can make four mistakes before you are out.',
-  spell: 'Listen to the word, then spell it on your phone. Tap Definition or Sentence for a hint, but each hint costs a few points. Wrong? Keep trying until time runs out. The words get harder each time.',
-  wheel: 'Make as many words as you can from the letters. Every word needs at least four letters and must use the middle letter. Using all seven letters earns a big bonus.',
-  whos: 'Clues about the people in this room appear on the screen. Guess who each one is about, or spot the lie in two truths and a lie. If it is about you, keep a straight face: you score for everyone you fool.',
-  buzz: 'Read the prompt on the TV. The first person to hit the buzzer answers out loud, and the host decides if it is right.',
-  song: 'A short clip of a song plays, then a longer one, then longer again. Type the song title as soon as you know it. The earlier you get it, the more points you score. Arabic spelling counts too.',
-  clues: 'Clues appear one at a time. Guess what it is as early as you can. You can guess as often as you like, and the fewer clues you need, the more points you get.',
-  street: 'You are dropped somewhere in the world. Look around and walk along the street on your phone, then tap Guess and drop a pin where you think you are. The closer your pin, the more points, so try for the street, not just the city. The closest three get a bonus.',
-  culture: 'Hints about a country appear one by one. Drop a pin on that country as early as you can. Early, accurate pins score the most.'
+  trivia: "Just like Kahoot. Read the question, tap your answer. Right and fast wins.",
+  hilo: "Two things on the TV. Tap the one it asks for. Be quick!",
+  ballpark: "Just like The Price Is Right. Type a number. The closest guess wins.",
+  pin: "Read the clue, then drop your pin on the map. The closer, the better.",
+  emoji: "Look at the emojis. Type what they mean. Be quick!",
+  gibberish: "Just like Mad Gab. Say the silly words out loud, fast, and you will hear a real phrase. Type it.",
+  lock: "Just like Wordle. Guess the five letter word in six tries. Green, right spot. Gold, wrong spot. Gray, not in the word.",
+  groups: "Just like Connections. Find four words that go together. Do it four times. Four mistakes, and you are out.",
+  spell: "Listen to the word, then spell it. Stuck? Tap Definition or Sentence for help.",
+  wheel: "Make as many words as you can. Four letters or more, and always use the middle letter.",
+  whos: "How well do you know each other? Guess who the clue is about. If it is you, keep a straight face.",
+  buzz: "Read the prompt on the TV. The first person to hit the buzzer answers out loud.",
+  song: "Listen to the clip and type the song. The earlier you guess, the more you score.",
+  clues: "Clues appear one at a time. Guess what it is. The earlier, the better.",
+  street: "Just like Geo Guesser. Look around the street, then drop your pin where you think you are. The closer, the better.",
+  culture: "Hints appear one at a time. Guess the country and pin it on the map. The earlier, the better."
 };
 export const MIDNIGHT_LINES = ['One minute to midnight! Gather round for the countdown.', 'Happy New Year, everyone!'];
 // Showdown and Quick Fire (js/showdown-host.js says these by key)
@@ -51,14 +51,15 @@ export const SHOWDOWN = {
   fuse: 'Last Nerve. Hold the button, and let go before the bomb blows. The last one to let go wins.',
   vault: 'Three Vaults. One of them has an alarm. Can you tell who is lying?',
   pact: 'Secret Handshake. Pick someone in secret, and hope they pick you too.',
+  rise: 'Plot twist! Everyone who was knocked out is back. As one team. The Fallen!',
   faker: 'The Faker. Everyone gets the same secret question, except one of you. Find the liar.',
   circle: 'The Circle. Step in for points. But if too many step in, everyone inside loses.', circlewin: 'The circle holds!', circlelose: 'Too many!',
   allin: 'One round left. Captains, how much do you dare to bet?', betrayal: 'Betrayal!', loyal: 'Loyal to the end!', winner: 'And the winner is...'
 };
 export const GAME_HOW = {
-  night: 'Welcome to game night! Everyone plays on their phone, and the scores add up on this screen. Before each round, I will explain how it works. Good luck!',
-  mafia: 'Welcome to Mafia. Each of you gets a secret role on your phone. At night the Mafia picks someone to take out, and during the day everyone talks and votes on who they think the Mafia is. The town wins by finding all the Mafia. The Mafia wins by outnumbering the town.',
-  conquest: 'Welcome to Midnight Conquest. Each side starts with territories on the map. On your turn, place your new armies, attack neighbouring territories to take them over, then move your armies to strengthen your borders. Holding a whole realm earns bonus armies every turn, and taking a territory earns a card you can trade in for more. When the rounds run out, the side with the most stars wins.'
+  night: 'Welcome to game night! Everything is on your phone. I will explain every game. Good luck. You will need it.',
+  mafia: 'Welcome to Mafia. Your secret role is on your phone. At night, the Mafia takes someone out. By day, everyone talks and votes. Find all the Mafia to win.',
+  conquest: 'Welcome to Midnight Conquest. Just like Risk. On your turn, place your armies, attack your neighbours, then move your troops. Hold a whole region for extra armies. The most stars at the end wins.'
 };
 
 // ---------- voices ----------

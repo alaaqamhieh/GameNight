@@ -383,7 +383,7 @@ async function startGame() {
   abuBoard = { leader: null, order: [], ri: -2 }; resetAbu();
   Object.values(S.players).forEach(p => { p.score = 0; delete p.out; });
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
-  Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sdfake: false, sd: null, aw: {}, awl: null, awi: null });
+  Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sdfake: false, sdfell: [], sdfellAt: null, sd: null, aw: {}, awl: null, awi: null });
   S.ri = -1; narrated = '';
   S.tp = null;
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
@@ -408,7 +408,9 @@ function doPick(type) {
   toast(`${S.pick.name} picked ${ROUNDS[type].name}`); S.pick = null;
   S.ri = S.plan.length - 2; nextRound();
 }
-function restorePlan() { if (S._savedPlan) { S.plan = S._savedPlan; S._savedPlan = null; } S.tp = null; S.pick = null; }
+// The Comeback adds a team in the middle of the night; a new game goes back to the normal ones
+function dropFallen() { if (!S.teams.some(t => t.id === 'fallen')) return; S.teams = S.teams.filter(t => t.id !== 'fallen'); Object.values(S.players).filter(p => p.team === 'fallen').forEach(p => { delete p.team; p.team = smallestTeam(); }); }
+function restorePlan() { dropFallen(); if (S._savedPlan) { S.plan = S._savedPlan; S._savedPlan = null; } S.tp = null; S.pick = null; }
 function confirm2() { if (!S._warned) speak(abuLine('waiting')); toast('Nobody has joined yet. Press Start again to play anyway.'); if (S._warned) return true; S._warned = true; return false; }
 
 async function nextRound() {

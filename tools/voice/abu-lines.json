@@ -1,6 +1,6 @@
 [
  {
-  "text": "Welcome to game night! Everyone plays on their phone, and the scores add up on this screen. Before each round, I will explain how it works. Good luck!",
+  "text": "Welcome to game night! Everything is on your phone. I will explain every game. Good luck. You will need it.",
   "group": "1night"
  },
  {
@@ -96,6 +96,10 @@
   "group": "1night"
  },
  {
+  "text": "Plot twist! Everyone who was knocked out is back. As one team. The Fallen!",
+  "group": "1night"
+ },
+ {
   "text": "The Faker. Everyone gets the same secret question, except one of you. Find the liar.",
   "group": "1night"
  },
@@ -136,123 +140,123 @@
   "group": "1night"
  },
  {
-  "text": "Trivia Ladder. Four answers appear on the TV and on your phone. Tap the right one. You get more points for answering faster, and harder questions are worth more.",
+  "text": "Trivia Ladder. Just like Kahoot. Read the question, tap your answer. Right and fast wins.",
   "group": "1night"
  },
  {
-  "text": "Higher or Lower. Two things appear. Pick the one that is bigger, or smaller if the question says so. Faster correct answers score more.",
+  "text": "Higher or Lower. Two things on the TV. Tap the one it asks for. Be quick!",
   "group": "1night"
  },
  {
-  "text": "Ballpark. Type your best number guess. Nobody needs to be exact: the closest guess gets the most points, the next closest gets a bit less, and so on.",
+  "text": "Ballpark. Just like The Price Is Right. Type a number. The closest guess wins.",
   "group": "1night"
  },
  {
-  "text": "Pin Drop. Read the clue, then drop a pin on the map on your phone. Pinch to zoom in and drag to move around. The closer your pin, the more points you get.",
+  "text": "Pin Drop. Read the clue, then drop your pin on the map. The closer, the better.",
   "group": "1night"
  },
  {
-  "text": "Emoji Decode. The emojis spell out something. Work out what it is and type your answer. Faster correct answers score more.",
+  "text": "Emoji Decode. Look at the emojis. Type what they mean. Be quick!",
   "group": "1night"
  },
  {
-  "text": "Gibberish. The words look like nonsense, but say them out loud, fast, and they sound like a real phrase. Type the real phrase as soon as you hear it.",
+  "text": "Gibberish. Just like Mad Gab. Say the silly words out loud, fast, and you will hear a real phrase. Type it.",
   "group": "1night"
  },
  {
-  "text": "Letter Lock. Guess the secret five letter word in six tries. Green means the right letter in the right spot, yellow means the letter is in the word but somewhere else, and gray means it is not in the word at all.",
+  "text": "Letter Lock. Just like Wordle. Guess the five letter word in six tries. Green, right spot. Gold, wrong spot. Gray, not in the word.",
   "group": "1night"
  },
  {
-  "text": "Four by Four. Sixteen words hide four groups of four. Pick four words that belong together and submit. You can make four mistakes before you are out.",
+  "text": "Four by Four. Just like Connections. Find four words that go together. Do it four times. Four mistakes, and you are out.",
   "group": "1night"
  },
  {
-  "text": "Letter Wheel. Make as many words as you can from the letters. Every word needs at least four letters and must use the middle letter. Using all seven letters earns a big bonus.",
+  "text": "Letter Wheel. Make as many words as you can. Four letters or more, and always use the middle letter.",
   "group": "1night"
  },
  {
-  "text": "Stack Up. Tap to drop the sliding block on the tower. Anything hanging over the edge is cut off. Your best tower counts.",
+  "text": "Stack Up. Tap to drop the block. Line it up, or it gets cut off. Build the tallest tower.",
   "group": "1night"
  },
  {
-  "text": "Dash and Duck. Swipe up to jump over crates. Swipe down to duck under bats. Your longest run counts.",
+  "text": "Dash and Duck. Just like the Chrome dinosaur. Swipe up to jump, swipe down to duck. Go as far as you can.",
   "group": "1night"
  },
  {
-  "text": "Tile Tap. Tap each falling tile, lowest one first. Miss one and the run ends. Your best run counts.",
+  "text": "Tile Tap. Just like Piano Tiles. Tap the lowest tile first. Miss one, and your run ends.",
   "group": "1night"
  },
  {
-  "text": "Flap Through. Tap to fly up and slip through the gaps. Your best run counts.",
+  "text": "Flap Through. Just like Flappy Bird. Tap to fly through the gaps.",
   "group": "1night"
  },
  {
-  "text": "Lane Dodge. Tap left or right to change lanes. Dodge the rocks and grab the coins. Your best run counts.",
+  "text": "Lane Dodge. Just like Subway Surfers. Switch lanes, dodge the rocks, grab the coins.",
   "group": "1night"
  },
  {
-  "text": "Goal Guard. Your goal is your part of the ring on the TV. Drag on the pad to move your paddle and keep the ball out. Tap Dash to jump across fast. You have three lives. The last one with lives left wins.",
+  "text": "Goal Guard. Guard your goal. Drag to move your paddle, tap Dash to jump across. Three lives. The last one left wins.",
   "group": "1night"
  },
  {
-  "text": "Bumper Blast. Put your right thumb anywhere on the pad and drag to drive your bumper car. Tap Boost with your other thumb to ram. Push everyone off the island. Five rounds.",
+  "text": "Bumper Blast. Bumper cars! Drag to drive, tap Boost to ram. Push everyone off the island.",
   "group": "1night"
  },
  {
-  "text": "Grand Prix. Put your right thumb anywhere on the pad and drag to drive. Tap Boost with your other thumb for a burst of speed. The grass slows you down. Four laps. First to finish wins.",
+  "text": "Grand Prix. Just like Mario Kart. Drag to drive, tap Boost to speed up. Stay off the grass. Four laps.",
   "group": "1night"
  },
  {
-  "text": "Pull the Rope. Tug of war. Tap Pull on your phone as fast as you can to drag the rope over to your side. Best of three.",
+  "text": "Pull the Rope. Tug of war. Tap Pull as fast as you can. Best of three.",
   "group": "1night"
  },
  {
-  "text": "Table Tennis. Table tennis, one on one. Drag left or right to move your paddle, and tap Smash to hit harder. The winner stays on, and the next player steps up.",
+  "text": "Table Tennis. Just like Pong. Drag to move, tap Smash to hit harder. The winner stays on.",
   "group": "1night"
  },
  {
-  "text": "Theme Trail. Every letter in the grid belongs to one theme word. Trace touching letters on your phone to spell them, up, down, sideways or corner to corner. One longer word names the theme and stretches across the grid.",
+  "text": "Theme Trail. Just like Strands. Drag across the letters to find words. They all fit one theme.",
   "group": "1night"
  },
  {
-  "text": "Mini Crossword. A small crossword. Tap a square and type with the letter keys. Tap the same square again to switch between across and down. Solve it fast for the most points.",
+  "text": "Mini Crossword. A tiny crossword. Tap a square and type. The fastest to finish scores the most.",
   "group": "1night"
  },
  {
-  "text": "Sudoku. Fill every empty square so each number appears once in every row, every column and every box. Tap a square, then tap a number. A wrong number counts as a slip. Finish fast with few slips for the most points.",
+  "text": "Sudoku. Classic Sudoku. No repeats in any row, column or box. Be quick, and careful.",
   "group": "1night"
  },
  {
-  "text": "Spelling Bee. Listen to the word, then spell it on your phone. Tap Definition or Sentence for a hint, but each hint costs a few points. Wrong? Keep trying until time runs out. The words get harder each time.",
+  "text": "Spelling Bee. Listen to the word, then spell it. Stuck? Tap Definition or Sentence for help.",
   "group": "1night"
  },
  {
-  "text": "Who's That?. Clues about the people in this room appear on the screen. Guess who each one is about, or spot the lie in two truths and a lie. If it is about you, keep a straight face: you score for everyone you fool.",
+  "text": "Who's That?. How well do you know each other? Guess who the clue is about. If it is you, keep a straight face.",
   "group": "1night"
  },
  {
-  "text": "Guess the Song. A short clip of a song plays, then a longer one, then longer again. Type the song title as soon as you know it. The earlier you get it, the more points you score. Arabic spelling counts too.",
+  "text": "Guess the Song. Listen to the clip and type the song. The earlier you guess, the more you score.",
   "group": "1night"
  },
  {
-  "text": "Clue Climb. Clues appear one at a time. Guess what it is as early as you can. You can guess as often as you like, and the fewer clues you need, the more points you get.",
+  "text": "Clue Climb. Clues appear one at a time. Guess what it is. The earlier, the better.",
   "group": "1night"
  },
  {
-  "text": "Street Scout. You are dropped somewhere in the world. Look around and walk along the street on your phone, then tap Guess and drop a pin where you think you are. The closer your pin, the more points, so try for the street, not just the city. The closest three get a bonus.",
+  "text": "Street Scout. Just like Geo Guesser. Look around the street, then drop your pin where you think you are. The closer, the better.",
   "group": "1night"
  },
  {
-  "text": "Culture Trail. Hints about a country appear one by one. Drop a pin on that country as early as you can. Early, accurate pins score the most.",
+  "text": "Culture Trail. Hints appear one at a time. Guess the country and pin it on the map. The earlier, the better.",
   "group": "1night"
  },
  {
-  "text": "Welcome to Mafia. Each of you gets a secret role on your phone. At night the Mafia picks someone to take out, and during the day everyone talks and votes on who they think the Mafia is. The town wins by finding all the Mafia. The Mafia wins by outnumbering the town.",
+  "text": "Welcome to Mafia. Your secret role is on your phone. At night, the Mafia takes someone out. By day, everyone talks and votes. Find all the Mafia to win.",
   "group": "2party"
  },
  {
-  "text": "Welcome to Midnight Conquest. Each side starts with territories on the map. On your turn, place your new armies, attack neighbouring territories to take them over, then move your armies to strengthen your borders. Holding a whole realm earns bonus armies every turn, and taking a territory earns a card you can trade in for more. When the rounds run out, the side with the most stars wins.",
+  "text": "Welcome to Midnight Conquest. Just like Risk. On your turn, place your armies, attack your neighbours, then move your troops. Hold a whole region for extra armies. The most stars at the end wins.",
   "group": "2party"
  },
  {

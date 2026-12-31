@@ -47,6 +47,10 @@ export function vShowdown({ S, me, send, frame, app }) {
     if (st === 'choose') { c = lead ? '' : 'center'; b = lead ? `<h1 class="ptitle">Who gets cut?</h1><p class="muted">One of them goes, or you do. No choice means you.</p>${people(S.players.filter(p => p.team === my.team && !p.out && p.id !== me.pid).map(p => p.id).concat(me.pid))}` : capWait('Tell them why it shouldn\'t be you.'); }
     else b = d.cuts.some(x => x[1] === me.pid) ? wait('You\'ve been cut', 'Keep answering. Be the best of the cut players in a round and you\'re back in.') : wait('Look at the TV');
   } else if (k === 'floor' && st === 'stand') { const alive = d.alive.includes(me.pid), L = ['A', 'B', 'C', 'D', 'E']; b = d.all.includes(me.pid) ? `<h1 class="ptitle">${alive ? d.dark ? 'Lights out! Last chance' : 'Pick a floor' : 'Break a floor'}</h1><p class="muted">${alive ? 'The most crowded floor falls. You can move until time runs out.' : 'You fell. Vote for one more floor to break.'}</p><div class="sdfl">${Array.from({ length: d.k }, (_, i) => `<button class="sdbig ${mine.v === i ? 'on' : ''}" data-v="${i}"><b>${L[i]}</b></button>`).join('')}</div>` : wait('Watch the TV'); }
+  else if (k === 'rise' && st !== 'result') { const f = d.crew.includes(me.pid);
+    if (st === 'rcrew') b = f ? wait('You are The Fallen', 'You\'re back, on a new team. Time for revenge.') : wait('They\'re back', 'Everyone who was knocked out is now one team.');
+    else if (st === 'rget') b = wait('Thumbs ready', 'Tap as fast as you can when it starts.');
+    else { c = 'sdhangv'; b = '<div class="sdtug" id="sdtap"><b id="sdtapn">Tap!</b><small>As fast as you can</small></div>'; } }
   else if (k === 'faker' && st !== 'result') { const f = d.fk === tag(me.pid + d.salt);
     if (st === 'fq') b = `<p class="kicker">Keep this hidden</p><h1 class="ptitle">${f ? 'You are the Faker' : esc(d.q)}</h1><p class="muted">${f ? 'Everyone else has a question. Bluff!' : 'Think of your answer now.'} When the TV says so: ${esc(d.how.toLowerCase())}.</p>`;
     else if (st === 'fgo') b = wait('Look up!', `${esc(d.how)}.`);
@@ -68,7 +72,7 @@ export function vShowdown({ S, me, send, frame, app }) {
   else if (st === 'result') { const g = (d.gains || []).filter(x => x[0] === mySide).reduce((s, x) => s + x[1], 0); b = d.gains ? g ? `<div class="rpts">${g > 0 ? '+' : '−'}${fmt(Math.abs(g))}</div><p class="muted">${tm ? `for ${esc(lab(mySide))}` : ''}</p>` : wait('Nothing for you this time') : wait('Look at the TV'); }
   else b = wait('Look at the TV');
   // people who are only watching can throw reactions at the TV
-  const watching = !/data-v=|data-shove=|sdtake|sdgo|sdtug/.test(b) && !['cvote', 'draft', 'free', 'fq', 'fgo'].includes(st);
+  const watching = !/data-v=|data-shove=|sdtake|sdgo|sdtug|sdtap/.test(b) && !['cvote', 'draft', 'free', 'fq', 'fgo'].includes(st);
   if (watching) b += `<div class="sdreact">${['flame', 'heart', 'party-popper', 'drama'].map((x, i) => `<button data-react="${i}" aria-label="Send ${['fire', 'love', 'cheers', 'drama'][i]} to the TV">${ic(x)}</button>`).join('')}</div>`;
   app.innerHTML = frame(`${end ? '<div class="sdtime"><i id="sdtime"></i></div>' : ''}<section class="pbody ${c}">${b}</section>`, 'sdphone');
   cancelAnimationFrame(raf); const tick = () => { const e = $('#sdtime'); if (!e) return; const l = Math.max(0, end - Date.now()); e.style.transform = `scaleX(${Math.min(1, l / (d.dur * 1000 || 1))})`; e.classList.toggle('hurry', l < 5000); if (l) raf = requestAnimationFrame(tick); }; tick();
@@ -80,8 +84,17 @@ export function vShowdown({ S, me, send, frame, app }) {
     nv.onpointerup = nv.onpointercancel = nv.onlostpointercapture = () => on && go(); nv.oncontextmenu = e => e.preventDefault();
     setTimeout(() => { if (nv.isConnected && !on) go(); }, 6000); const hb = setInterval(() => { if (!nv.isConnected) return clearInterval(hb); if (on) buzz(25); }, 900); }
   const tk = $('#sdtake'); if (tk) { if (armed) tk.textContent = 'Tap again to betray them'; tk.onclick = () => { if (!armed) { armed = true; tk.textContent = 'Tap again to betray them'; buzz(60); return; } tk.disabled = true; say('v', 'take'); }; }
+  if ($('#sdtap')) tapper(() => (end - Date.now()) / 1000, v => say('tap', v));
   if ($('#sdtug')) grip = tug(d.noms.length, () => d.dur - (end - Date.now()) / 1000, (kk, v) => say(kk, v));
   if ($('#sdgo')) { run = runner(S.players.length, (kk, v) => say(kk, v)); run.light(d.light); }
+}
+
+// Counts taps on the phone and reports the total now and then, plus once just before time runs out
+function tapper(left, tell) {
+  const box = $('#sdtap'), big = $('#sdtapn'); let n = 0, last = 0, sent = 0;
+  box.onpointerdown = e => { e.preventDefault(); const t = Date.now(); if (t - last < 70 || left() <= 0) return; last = t; n++; big.textContent = n; box.classList.add('hit'); setTimeout(() => box.classList.remove('hit'), 60); };
+  box.oncontextmenu = e => e.preventDefault();
+  const iv = setInterval(() => { if (!box.isConnected) return clearInterval(iv); if (n !== sent && (left() > 1.6 || left() < .8)) { sent = n; tell(n); } }, 700);
 }
 
 // Dragged toward the pit: every tap pulls you back, and the rope pulls harder every second. One finger at a time and at
