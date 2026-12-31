@@ -37,7 +37,7 @@ export const LIKE = {
   bumper: "Bumper cars on an island. Push everyone off.",
   race: "Just like Mario Kart, seen from above.",
   rope: "Tug of war. Tap fast!",
-  pong: "Just like Pong. The winner stays on.",
+  pong: "Just like Pong, two on two. Lose and you're out.",
   trails: "Just like Snake. Don't hit any line."
 };
 

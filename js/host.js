@@ -267,7 +267,7 @@ async function buildRound(r) {
     if (got.length < k) { const seen = shuffle(pool.filter(x => used[type].has(qkey(x)))); got = got.concat(seen.slice(0, k - got.length)); seen.forEach(x => used[type].delete(qkey(x))); }
     got.forEach(x => used[type].add(qkey(x))); saveUsed(); return got;
   };
-  if (isLive(r.type)) return [{ kind: r.type, rounds: +r.rounds || ROUNDS[r.type].rounds || 0 }];
+  if (isLive(r.type)) return [{ kind: r.type, rounds: +r.rounds || ROUNDS[r.type].rounds || 0, one: r.one ? 1 : undefined }];
   if (isArcade(r.type)) return Array.from({ length: n }, () => ({ kind: r.type, seed: Math.random() * 1e9 | 0 }));
   switch (r.type) {
     case 'trivia': {
@@ -472,7 +472,7 @@ function nextQ() {
   }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1, rounds: Q.rounds || 0 } : {});
   S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
   S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
-  if (isLive(type)) LV.start(type, activePlayers().map(p => p.id), { rounds: Q.rounds });
+  if (isLive(type)) LV.start(type, activePlayers().map(p => p.id), { rounds: Q.rounds, one: Q.one });
   for (const k of Object.keys(ghosts)) delete ghosts[k];
   S.phase = 'q'; changed(); render(); fx.sound('q');
   if (S.ri === S.plan.length - 1 && S.qi === S.qs.length - 1 && S.qs.length > 1 && !QUIET.has(type) && !isArcade(type) && !isLive(type)) speak(abuLine('lastQ'));
@@ -707,11 +707,14 @@ function render() {
   f && f(); showTime(); tickMidnight(); setMood();
 }
 // Background music: lively between games, quiet while people think, off when a round makes its own sound.
-const NO_MUSIC = ['song', 'spell', 'street', 'culture', 'rope', 'race', 'bumper', 'guard', 'pong'];
+const NO_MUSIC = ['song', 'spell', 'culture', 'street'];
+const TUNE = { trivia: 'quiz', ballpark: 'quiz', pin: 'quiz', hilo: 'pop', emoji: 'pop', whos: 'sneaky', clues: 'sneaky', buzz: 'sneaky', gibberish: 'puzzle', groups: 'puzzle', lock: 'puzzle', wheel: 'puzzle', mini: 'puzzle', sudoku: 'puzzle', trail: 'puzzle', target: 'puzzle' };
+const tuneOf = t => NO_MUSIC.includes(t) ? null : TUNE[t] || (isLive(t) || isArcade(t) ? 'arena' : 'think');
+music.hurryWhen(() => S?.phase === 'q' && S.q?.dur > 8 && S.qStart + S.q.dur * 1000 - Date.now() < 5500);
 music.duckWhen(() => speaking());
 function setMood() {
   const ph = S.phase, t = S.q?.type;
-  music.mood($('.midnight') ? null : ph === 'sd' ? SD.mood() : ph === 'q' ? NO_MUSIC.includes(t) ? null : 'think' : ph === 'reveal' ? NO_MUSIC.includes(t) ? null : 'think' : ph === 'final' ? S.finAt > Date.now() ? null : 'party' : ['lobby', 'intro', 'board', 'pick'].includes(ph) ? 'party' : null);
+  music.mood($('.midnight') ? null : ph === 'sd' ? SD.mood() : ph === 'q' ? tuneOf(t) : ph === 'reveal' ? NO_MUSIC.includes(t) ? null : isLive(t) || isArcade(t) ? 'party' : tuneOf(t) : ph === 'final' ? S.finAt > Date.now() ? null : 'dabke' : ph === 'board' ? 'dabke' : ['lobby', 'intro', 'pick'].includes(ph) ? 'party' : null);
 }
 
 function renderLobby() {
@@ -846,6 +849,7 @@ function renderLineupChips() {
 function summary(r) {
   if (r.type === 'trivia') return `${r.n} Qs · ${r.src === 'online' ? 'online' : (r.cats?.length ? r.cats.length + ' categories' : 'all categories')} · ${r.level}`;
   if (r.type === 'pin') return `${r.n} · ${esc(r.cat || 'Anywhere')}`;
+  if (r.type === 'pong') return r.one ? '1 on 1' : '2 on 2';
   if (ROUNDS[r.type].rounds) return `${+r.rounds || ROUNDS[r.type].rounds} rounds`;
   if (isArcade(r.type) || isLive(r.type)) return `${ROUNDS[r.type].dur} seconds`;
   if (['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(r.type)) return `${r.n} puzzle${r.n > 1 ? 's' : ''}`;
@@ -952,7 +956,8 @@ function roundOpts(r, i) {
   if (r.type === 'song') return `<div class="opts"><label>Music <select data-opt="${i}:kind" aria-label="Kind of music">${SONG_KINDS.map(([k, v]) => `<option value="${k}" ${(r.kind || 'mix') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>Mode <select data-opt="${i}:mode" aria-label="Easy or hard"><option value="easy" ${r.mode !== 'hard' ? 'selected' : ''}>Easy: pick from a list</option><option value="hard" ${r.mode === 'hard' ? 'selected' : ''}>Hard: type it, no list</option></select></label><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
   if (r.type === 'sudoku') return `<div class="opts"><select data-opt="${i}:level" aria-label="Sudoku size">${Object.entries(SUDOKU_LEVELS).map(([k, v]) => `<option value="${k}" ${(r.level || 'easy') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>`;
   if (r.type === 'target') return `<div class="opts"><select data-opt="${i}:level" aria-label="Difficulty">${[['ladder', 'Easy to hard'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(([k, l]) => `<option value="${k}" ${(r.level || 'ladder') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
-  if (ROUNDS[r.type].rounds) return `<div class="opts"><label>Play <select data-opt="${i}:rounds" aria-label="How many rounds">${[3, 5, 7, 10].map(v => `<option value="${v}" ${(+r.rounds || ROUNDS[r.type].rounds) === v ? 'selected' : ''}>${v} ${r.type === 'pong' ? 'matches' : 'rounds'}</option>`).join('')}</select></label><small class="muted">The game ends after the last round, not on a clock.</small></div>`;
+  if (r.type === 'pong') return `<div class="opts"><label>Play <select data-opt="${i}:one" aria-label="How many on each side"><option value="">2 on 2</option><option value="1" ${r.one ? 'selected' : ''}>1 on 1</option></select></label><small class="muted">A knockout: lose and you're out.</small></div>`;
+  if (ROUNDS[r.type].rounds) return `<div class="opts"><label>Play <select data-opt="${i}:rounds" aria-label="How many rounds">${[3, 5, 7, 10].map(v => `<option value="${v}" ${(+r.rounds || ROUNDS[r.type].rounds) === v ? 'selected' : ''}>${v} rounds</option>`).join('')}</select></label><small class="muted">The game ends after the last round, not on a clock.</small></div>`;
   if (r.type === 'spell') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:dashes" ${r.dashes ? 'checked' : ''}>Show letter dashes (players see how many letters)</label></div>`;
   if (r.type === 'gibberish') return `<div class="opts"><label>Level <select data-opt="${i}:level" aria-label="How hard">${[['hard', 'Hard'], ['mix', 'Mix of easy and hard'], ['easy', 'Easy']].map(([k, v]) => `<option value="${k}" ${(r.level || 'hard') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own phrases</label></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;

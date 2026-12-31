@@ -2558,3 +2558,4 @@ body::before{opacity:.28;animation:none}
 .versus.hl .vs-card{max-height:min(52vh,calc(100vh - 445px))}
 .lkr{min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--sun);font:inherit;font-weight:700;font-size:16px;display:inline-flex;align-items:center;gap:8px}
 :where(.av:has(.castic)){width:1.9em;height:2em;flex:none}.sdpick .av:has(.castic){width:46px;height:50px}.mpick .av:has(.castic),.mp .av:has(.castic){width:44px;height:48px}.sdtop .av.huge,.sdcaps .av.huge{margin-bottom:.12em}
+.lwrap.idle{opacity:.25;pointer-events:none}.lwrap{transition:opacity .3s}

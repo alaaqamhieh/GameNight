@@ -45,16 +45,14 @@ function renderJoin(code, auto) {
     <form id="jf" class="joinform" autocomplete="off">
       <label>Room<input id="jcode" maxlength="4" inputmode="text" autocapitalize="characters" value="${esc(code)}" placeholder="ABCD" required></label>
       <label>Name<input id="jname" maxlength="16" value="${esc(me.name || '')}" placeholder="Your name" required></label>
-      <div id="lookbox"></div>
       <button class="btn big full" type="submit">Join</button>
       <p class="muted small" id="jmsg"></p>
     </form></main>`;
-  const pick = { av: me.av }; mountLook($('#lookbox'), pick, { id: me.pid });
   $('#jf').onsubmit = e => {
     e.preventDefault();
     const c = $('#jcode').value.trim().toUpperCase().replace(/[^A-Z]/g, ''), n = $('#jname').value.trim();
     if (c.length !== 4 || !n) { $('#jmsg').textContent = 'Code and name, please.'; return; }
-    Object.assign(me, { code: c, name: n.slice(0, 16), av: pick.av }); saveMe();
+    Object.assign(me, { code: c, name: n.slice(0, 16), av: castNo(me.av) >= 0 ? me.av : null }); saveMe();
     go(c);
   };
   if (auto && code && me.name && me.code === code) go(code);
@@ -164,7 +162,7 @@ function vLobby() {
     ${canFull() ? `<button class="btn ghost fsbtn" data-fs>${ic('maximize-2')}Play in full screen</button>` : ''}
     ${isIOS() && !standalone() && !canFull() ? `<p class="iostip">${ic('smartphone')}<span>For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>. Open Game Night from your home screen and join with the code if it asks.</span></p>` : ''}
     ${S.game === 'night' ? browseHTML() : ''}
-    <button class="linkbtn" id="rename">Change name or face</button></section>`, 'lobbyv');
+    <button class="linkbtn" id="rename">Change name</button></section>`, 'lobbyv');
   wireBrowse(app, { color: myColor() });
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
   { const st = { av: me.av }, tint = () => S.mode === 'teams' ? S.teams.find(t => t.id === myState().team)?.color : null;
@@ -552,13 +550,20 @@ function liveUI(t) {
   // the knob and pad wear your colour on the TV, so you can tell which car is yours at a glance
   return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p><div class="lwrap" style="--pc:${col}">${pad}</div>`;
 }
-function liveStatus() { const l = $('#lline'); if (l) l.textContent = liveInfo().line; }
+function liveStatus() {
+  const l = $('#lline'); if (l) l.textContent = liveInfo().line;
+  // when only some people play at a time, everyone else's controls fade, and a buzz says it's your turn
+  const w = $('.lwrap'), idle = !!S.live?.playing && !S.live.playing.includes(me.pid); if (w && w.classList.contains('idle') !== idle) { w.classList.toggle('idle', idle); if (!idle) navigator.vibrate?.([90, 60, 90]); }
+}
 function liveWire(t) {
   liveStatus();
   // controls are rounded off and sent only when they change, at most about four times a second
   const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' || G.ctl === 'hold' || G.ctl === 'tap' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
-  const gapMs = Math.max(S.players.length > 10 ? S.players.length * 3400 / CAP : 0, G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90);
+  // when only a few people play at a time (table tennis), they share the whole allowance, and nobody else sends
+  const on = () => !S.live?.playing || S.live.playing.includes(me.pid), n = S.live?.playing ? 4 : S.players.length;
+  const gapMs = Math.max(n > 10 || S.live?.playing ? n * 3400 / CAP : 0, G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90);
   const out = force => {
+    if (!on()) return;
     const key = JSON.stringify(v); if (!force && key === sentKey) return;
     const wait = gapMs - (Date.now() - sentAt);
     if (!force && wait > 0) { clearTimeout(pending); pending = setTimeout(() => out(), wait); return; }
