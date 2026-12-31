@@ -53,6 +53,12 @@ const PRESETS = {
     { type: 'street', n: 4 }, { type: 'groups', n: 1 }, { type: 'clues', n: 4 }, { type: 'bumper', n: 1, rounds: 5 }, { type: 'culture', n: 4 },
     { type: 'song', n: 5 }, { type: 'whos', n: 6 }
   ],
+  // for 16 or more phones: quick rounds everyone can play at once, and no steering games, which send too many messages
+  big: [
+    { type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'hilo', n: 6 }, { type: 'emoji', n: 5 }, { type: 'rope', n: 1, rounds: 3 },
+    { type: 'gibberish', n: 5 }, { type: 'pin', n: 4, cat: 'Landmarks' }, { type: 'stack', n: 1 }, { type: 'song', n: 5 }, { type: 'ballpark', n: 4 },
+    { type: 'clues', n: 4 }, { type: 'whos', n: 5 }, { type: 'trivia', n: 5, cats: [], level: 'ladder', src: 'built' }
+  ],
   quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'race', n: 1 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
   together: [{ type: 'guard', n: 1 }, { type: 'bumper', n: 1, rounds: 5 }],
@@ -388,7 +394,7 @@ const activeTeams = () => S.teams.filter(t => Object.values(S.players).some(p =>
 function goPick() {
   const teams = activeTeams(); if (!teams.length) return finish();
   const t = teams[S.tp.i % teams.length];
-  const options = Object.keys(ROUNDS).filter(k => !ROUNDS[k].off && !S.tp.played.includes(k) && (k !== 'whos' || Object.values(S.players).some(p => p.fact || aboutN(p))));
+  const options = Object.keys(ROUNDS).filter(k => !ROUNDS[k].off && !S.tp.played.includes(k) && !(STEER.includes(k) && !isPro() && Object.keys(S.players).length >= 16) && (k !== 'whos' || Object.values(S.players).some(p => p.fact || aboutN(p))));
   S.pick = { team: t.id, name: t.name, color: t.color, options, n: S.tp.i + 1, of: S.tp.total };
   S.phase = 'pick'; S.q = null; S.reveal = null; changed(); render();
   if (abuOn()) speak(`${t.name}, your pick.`);
@@ -683,7 +689,7 @@ function renderLobby() {
         <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
       <div id="teamctl" class="teamctl"></div>
       <div id="players" class="players"></div>
-      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `${sdBox()}${S.mode === 'teams' ? `<div class="turnsbox"><label class="sw"><input type="checkbox" id="turns" ${S.turns ? 'checked' : ''}><span>Teams take turns picking the next game</span></label>${S.turns ? `<label>Picks per team <select id="turnsPer">${[1, 2, 3, 4, 5].map(n => `<option ${n === (S.turnsPer || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="muted">The lineup below is skipped. Everyone can look through the games on their phone while they wait.</small>` : ''}</div>` : ''}<div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
+      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `${sdBox()}${S.mode === 'teams' ? `<div class="turnsbox"><label class="sw"><input type="checkbox" id="turns" ${S.turns ? 'checked' : ''}><span>Teams take turns picking the next game</span></label>${S.turns ? `<label>Picks per team <select id="turnsPer">${[1, 2, 3, 4, 5].map(n => `<option ${n === (S.turnsPer || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="muted">The lineup below is skipped. Everyone can look through the games on their phone while they wait.</small>` : ''}</div>` : ''}<div id="bignote"></div><div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
       <div id="lineup" class="lineup"></div>`}
     </section></main>`);
   drawQR();
@@ -709,6 +715,13 @@ function renderLobby() {
   $('#editLineup').onclick = lineupEditor;
   $('#editOwn').onclick = ownEditor;
   renderPlayers(); renderLineupChips(); tickMidnight();
+}
+// Steering games send a stream of messages from every phone, too many for the free plan in a big room
+const STEER = ['race', 'bumper', 'guard', 'pong', 'soccer', 'trails'];
+function bigNote() {
+  const box = $('#bignote'); if (!box) return; const n = Object.keys(S.players).length, bad = !isPro() && n >= 16 && !S.turns ? S.plan.filter(r => STEER.includes(r.type)) : [];
+  box.innerHTML = bad.length ? `<div class="turnsbox"><small>${n} phones are too many for ${esc([...new Set(bad.map(r => ROUNDS[r.type].name))].join(' and '))} on the free connection.</small><button class="btn small" id="bigfix">Switch to the big team night</button></div>` : '';
+  $('#bigfix') && ($('#bigfix').onclick = () => { S.plan = structuredClone(PRESETS.big); changed(); renderLobby(); });
 }
 function sdBox() {
   const c = SD.cfg(), sel = (k, list) => `<select data-sd="${k}">${list.map(([v, l]) => `<option value="${v}" ${c[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -739,6 +752,7 @@ function renderPlayers() {
   const box = $('#players'); if (!box) return;
   const ps = Object.values(S.players);
   $('#pcount').textContent = ps.length;
+  bigNote();
   const now = Date.now();
   const chip = p => `<div class="pchip ${now - (p.seen || 0) > 20000 ? 'away' : ''}" data-pid="${esc(p.id)}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${p.fact ? '<span class="fact-dot" title="Fun fact in"></span>' : ''}<button class="x" data-kick="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></div>`;
   if (S.mode === 'teams') {
@@ -800,7 +814,7 @@ function roundCats() {
 }
 function lineupEditor() {
   const dlg = openDialog('Tonight\'s lineup', `<div class="presets"><span>Start from:</span>
-    <button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="puzzles">Puzzles</button><button class="btn small ghost" data-preset="arcade">Quick reflexes</button><button class="btn small ghost" data-preset="together">All at once</button><button class="btn small ghost" data-preset="guess">Guessing games</button><button class="btn small ghost" data-clear>Clear all</button></div>
+    <button class="btn small ghost" data-preset="big">Big team night (16+ people, about 1 hour)</button><button class="btn small ghost" data-preset="full">Full night (about 1 hour)</button><button class="btn small ghost" data-preset="quick">Quick (about 20 min)</button><button class="btn small ghost" data-preset="words">Word lovers</button><button class="btn small ghost" data-preset="puzzles">Puzzles</button><button class="btn small ghost" data-preset="arcade">Quick reflexes</button><button class="btn small ghost" data-preset="together">All at once</button><button class="btn small ghost" data-preset="guess">Guessing games</button><button class="btn small ghost" data-clear>Clear all</button></div>
     <h3 class="lhead">Tap a game to add it, tap again to remove it</h3>
     <div class="rpick" id="rpick"></div>
     <h3 class="lhead">Tonight, in order <small class="muted">Drag any row to reorder</small></h3>

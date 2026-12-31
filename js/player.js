@@ -553,8 +553,8 @@ function liveWire(t) {
     pad.onpointerdown = e => { e.preventDefault(); pad.setPointerCapture?.(e.pointerId); set(e); }; pad.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') set(e); };
   }
   if (G.ctl === 'hold') { const b = $('#lhold'), held = new Set();
-    b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {} held.add(e.pointerId); b.classList.add('on'); v = [1]; out(true); navigator.vibrate?.(8); };
-    b.onpointerup = b.onpointercancel = e => { held.delete(e.pointerId); if (!held.size) { b.classList.remove('on'); v = [0]; out(true); } }; }
+    b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {} held.add(e.pointerId); b.classList.add('on'); v = [1]; out(S.players.length <= 10); navigator.vibrate?.(8); };
+    b.onpointerup = b.onpointercancel = e => { held.delete(e.pointerId); if (!held.size) { b.classList.remove('on'); v = [0]; out(S.players.length <= 10); } }; }
   if (G.ctl === 'tap') { const b = $('#ltap'); let n = 0; // a running count, so taps sent together are never lost
     b.onpointerdown = e => { e.preventDefault(); n++; v = [n]; out(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); navigator.vibrate?.(5); }; }
   if (G.ctl === 'turn') { const held = []; const apply = () => { v = [held.length ? held[held.length - 1] : 0]; out(); };
