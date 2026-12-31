@@ -2494,7 +2494,7 @@ body::before{opacity:.28;animation:none}
 .pod.p3 .step{background:#c98a5a}
 /* the night's awards */
 .award .sdicon{transform-origin:center;margin:0;animation:sdpop .5s var(--ease) both}.awt{font-size:clamp(28px,5vh,54px);margin:6px 0 0;color:var(--sun);animation:sdpop .5s .35s var(--ease) both}
-.aww{animation:sdpop .7s 2.2s var(--ease) both}.awb svg{width:clamp(90px,18vh,190px);height:auto;filter:drop-shadow(0 0 26px var(--tc))}.award>.row{animation:sdpop .5s 3.4s both;margin-top:18px}
+.awb{display:flex;justify-content:center}.aww{animation:sdpop .7s 2.2s var(--ease) both}.awb svg{width:clamp(90px,18vh,190px);height:auto;filter:drop-shadow(0 0 26px var(--tc))}.award>.row{animation:sdpop .5s 3.4s both;margin-top:18px}
 .sdrise{position:relative;display:flex;justify-content:space-between;width:min(1000px,86vw);margin:clamp(14px,4vh,40px) auto;border-radius:22px;overflow:hidden;background:var(--sun);isolation:isolate}
 .sdrise i{position:absolute;inset:0;background:#c3cfe2;transform-origin:left;transform:scaleX(var(--g));transition:transform .35s ease-out;z-index:-1}
 .sdrise b{padding:clamp(16px,4vh,40px) 26px;font-size:clamp(20px,3.6vh,38px);color:#16130d;text-align:left}.sdrise b:last-child{text-align:right}.sdrise small{display:block;font-size:.6em;font-weight:600}

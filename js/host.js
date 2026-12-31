@@ -1226,7 +1226,7 @@ function renderAward() {
     <div class="row gap center"><button class="btn big" id="awnext" data-next>${last ? 'Back to the winners' : 'Next award'}</button></div></main>`);
   $('#awnext').onclick = () => last ? (S.awi = null, S.awdone = true, changed(), render()) : showAward(S.awi + 1);
 }
-function showAward(i) { S.awi = i; S.awOn = false; changed(); render(); showSound.riser(.3); const n = S.awi; setTimeout(() => { showSound.stopRiser(); if (S.phase !== 'final' || S.awi !== n) return; S.awOn = true; changed(); showSound.hit(1); showSound.crowd(2.5, .16); fx.confetti(1800); }, 2200); }
+function showAward(i) { S.awi = i; S.awOn = false; changed(); render(); showSound.riser(.3); const n = S.awi; setTimeout(() => { showSound.stopRiser(); if (S.phase !== 'final' || S.awi !== n) return; S.awOn = true; changed(); showSound.hit(1); showSound.crowd(2.5, .16); fx.confetti(700); }, 2200); }
 function renderFinal() {
   if (S.awi != null && S.awl?.[S.awi]) return renderAward();
   const st = standings(), [a, b, c] = st;
