@@ -2,7 +2,7 @@
 import { connect, LOCAL, hostLanes, pushGap, setPro, PLAN } from './net.js';
 const isPro = () => PLAN === 'pro';
 import { SONG_KINDS, songCat } from './song-cats.js';
-import { HARD_GIBBERISH } from './gib-hard.js';
+import { HARD_GIBBERISH, EXPERT_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
 import { songArtistWords, bestTrack } from './song-match.js';
 import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
@@ -302,7 +302,7 @@ async function buildRound(r) {
     case 'ballpark': return take('ballpark', BALLPARK).map(b => ({ text: b[0], ans: b[1], unit: b[2] }));
     case 'pin': { const pool = PINS[r.cat] || Object.values(PINS).flat(); return take('pin', pool).map(p => ({ clue: p[0], name: p[1], lat: p[2], lon: p[3], cat: r.cat || 'Anywhere' })); }
     case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
-    case 'gibberish': { const own = C.gibberish || [], lv = r.level || 'hard'; const pool = r.ownOnly && own.length ? own : [...(lv === 'easy' ? GIBBERISH : lv === 'hard' ? HARD_GIBBERISH : [...GIBBERISH, ...HARD_GIBBERISH]), ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
+    case 'gibberish': { const own = C.gibberish || [], lv = r.level || 'hard'; const pool = r.ownOnly && own.length ? own : [...(lv === 'easy' ? [...GIBBERISH, ...HARD_GIBBERISH] : lv === 'hard' ? EXPERT_GIBBERISH : [...GIBBERISH, ...HARD_GIBBERISH, ...EXPERT_GIBBERISH]), ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
     case 'lock': return take('lock', LOCK_WORDS).map(w => ({ word: w }));
     case 'trail': return take('trail', TRAILS);
     case 'mini': return take('mini', MINIS).map(m => { const L = miniLayout(m.g); return { g: m.g, a: L.across.map(x => [x.n, m.c[x.word]]), d: L.down.map(x => [x.n, m.c[x.word]]) }; });
