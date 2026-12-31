@@ -69,7 +69,7 @@ export const DECKS = {
     ["Elon Musk", 890], ["Jeff Bezos", 377], ["Larry Page (Google)", 244, "Larry_Page"], ["Mark Zuckerberg", 218], ["Michael Dell", 194], ["Warren Buffett", 158], ["Larry Ellison", 150]
   ] },
   // Forbes, highest-paid athletes, 2026
-  paid: { name: 'Athlete pay', q: 'Which athlete made more money in the 2026 Forbes list?', unit: 'million US dollars', gap: 1.08, people: 1, items: [
+  paid: { name: 'Athlete pay', q: 'Which athlete made more money in 2026?', unit: 'million US dollars (Forbes)', gap: 1.08, people: 1, items: [
     ["Cristiano Ronaldo", 300], ["Canelo Álvarez", 170], ["Lionel Messi", 140], ["LeBron James", 137.8], ["Shohei Ohtani", 127.6], ["Stephen Curry", 124.7], ["Jon Rahm", 107], ["Karim Benzema", 104], ["Kevin Durant", 103.8], ["Lewis Hamilton", 100]
   ] },
   // Wikipedia (RSSSF), July 19, 2026
@@ -140,7 +140,7 @@ export const DECKS = {
     ["Calgary", 2710],
     ["Lisbon", 5730]
   ] },
-  tall: { name: 'Tall things', q: 'Which is taller?', unit: 'm', gap: 1.08, items: [
+  tall: { name: 'Tall things', q: 'Which is taller?', unit: 'metres', gap: 1.08, items: [
     ["Burj Khalifa", 828], ["Shanghai Tower", 632], ["Makkah Clock Tower", 601, "The_Clock_Towers"], ["CN Tower", 553], ["Taipei 101", 508], ["Petronas Towers", 452], ["Empire State Building (with antenna)", 443, "Empire_State_Building"], ["Eiffel Tower", 330],
     ["The Shard, London", 310, "The_Shard"], ["Golden Gate Bridge", 227], ["Space Needle", 184], ["Great Pyramid of Giza", 139], ["Big Ben", 96], ["Taj Mahal", 73], ["Leaning Tower of Pisa", 57], ["Colosseum", 48], ["Christ the Redeemer", 38, "Christ_the_Redeemer_(statue)"],
     ["Hollywood Sign", 14], ["A giraffe", 5.5, "Giraffe"], ["Mount Everest", 8849], ["Mount Kilimanjaro", 5895], ["Mount Fuji", 3776]

@@ -1081,7 +1081,7 @@ function renderQ() {
   let body = '';
   const head = `<div class="qhead"><span class="qnum">${['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(t) ? 'Puzzle' : t === 'target' ? 'Target' : isArcade(t) || isLive(t) ? 'Game' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
   if (t === 'trivia') body = `<h1 class="qtext">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i}"><span class="shape s${i}"></span>${esc(c)}</div>`).join('')}</div>`;
-  if (t === 'hilo') body = `<p class="kicker hl-topic">${esc(q.topic)}</p><h1 class="qtext">${esc(q.prompt)}</h1>${hiloCards(q)}`;
+  if (t === 'hilo') body = `<p class="kicker hl-topic">${esc(q.topic)}</p><h1 class="qtext hl-q">${esc(q.prompt)}</h1>${hiloCards(q)}`;
   if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1>${q.unit ? `<p class="lede">${esc(q.unit)}</p>` : ''}`;
   if (t === 'pin') body = `<h1 class="qtext">${esc(q.clue)}</h1><div class="mapbox">${mapSVG()}</div>`;
   if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div>${q.hint ? `<p class="lede">${esc(q.hint)}</p>` : ''}`;
@@ -1136,7 +1136,7 @@ function renderReveal() {
   const q = S.q, t = q.type, R = S.reveal, ps = Object.values(S.players);
   let body = '';
   if (t === 'trivia') body = `<h1 class="qtext small">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i} ${i === R.correct ? 'right' : 'dim'}" style="--k:${(i > R.correct ? i - 1 : i) * 260 + 250 - revAgo()}ms"><span class="shape s${i}"></span>${esc(c)}<span class="pickers">${Object.keys(S.ans).filter(id => S.ans[id].a === i && S.players[id]).slice(0, 7).map(id => buddy(S.players[id], i === R.correct ? 'happy' : 'sad')).join('')}</span><span class="cnt">${Object.values(S.ans).filter(a => a.a === i).length || ''}</span></div>`).join('')}</div>`;
-  else if (t === 'hilo') body = `<h1 class="qtext small">${esc(q.prompt)}</h1>${hiloCards(q, R)}<p class="answer-line">${esc(R.text)}</p>`;
+  else if (t === 'hilo') body = `<h1 class="qtext small hl-q">${esc(q.prompt)}</h1>${hiloCards(q, R)}`;
   else if (t === 'pin' || t === 'street' || t === 'culture') {
     const [tx, ty] = px(R.truth.lat, R.truth.lon);
     const pins = (R.pins || []).map(p => { const [x, y] = px(p.lat, p.lon); const pl = S.players[p.pid]; return `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" class="pinline"/><g class="ppin" transform="translate(${x},${y})"><circle r="9"/><text y="4" text-anchor="middle">${avi(pl?.av || '')}</text></g>`; }).join('');
@@ -1558,7 +1558,7 @@ function wireSpell(q) {
 const hiloNum = (v, unit) => unit === 'year' ? String(v) : fmt(v);
 // the first card shows its number, the second one hides it until the reveal, when it counts up
 function hiloCards(q, R) {
-  const card = (i, name, img, num) => `<div class="vs-card c${i} ${img ? 'pic' : ''} ${R ? (R.correct === i ? 'right' : 'dim') : ''}" ${img ? `style="--img:url('${esc(img)}')"` : ''}><span class="hl-plate"><b>${esc(name)}</b><em ${i && R ? `data-hlup="${R.bv}"` : ''}>${num}</em>${q.unit ? `<small>${esc(q.unit)}</small>` : ''}</span></div>`;
+  const card = (i, name, img, num) => `<div class="vs-card c${i} ${img ? 'pic' : ''} ${R ? (R.correct === i ? 'right' : 'dim') : ''}" ${img ? `style="--img:url('${esc(new URL(img, document.baseURI).href)}')"` : ''}><span class="hl-plate"><b>${esc(name)}</b><em ${i && R ? `data-hlup="${R.bv}"` : ''}>${num}</em>${q.unit ? `<small>${esc(q.unit)}</small>` : ''}</span></div>`;
   return `<div class="versus hl">${card(0, q.a, q.ai, esc(q.av))}<div class="vs">or</div>${card(1, q.b, q.bi, '?')}</div>${!R && q.by ? `<p class="pcredit">Photos from Wikimedia Commons: ${esc(q.by)}</p>` : ''}`;
 }
 function hiloCount() {

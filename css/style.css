@@ -1275,8 +1275,9 @@ body.is-phone .cq-banner>b{font-size:34px}
 
 /* Higher or Lower with pictures: the photo fills the card and the name sits on a plate at the bottom */
 .hl-topic{margin:0}
+.hl-q{max-width:none;margin:0;font-size:clamp(24px,3vw,56px);text-wrap:balance}.hl-q.small{font-size:clamp(22px,2.2vw,42px)}
 .versus.hl{width:min(1240px,100%);align-items:center}
-.versus.hl .vs-card{flex:1;min-width:0;aspect-ratio:4/3;max-height:52vh;position:relative;display:flex;align-items:flex-end;justify-content:center;padding:0 12px 16px;overflow:hidden;box-shadow:0 20px 50px #000a}
+.versus.hl .vs-card{flex:1;min-width:0;aspect-ratio:4/3;max-height:min(52vh,calc(100vh - 420px));min-height:210px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding:0 12px 16px;overflow:hidden;box-shadow:0 20px 50px #000a}
 .revgrid .versus.hl .vs-card{max-height:38vh}
 .vs-card.pic{background:#000 var(--img) center/cover no-repeat}
 .vs-card.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 45%,#000a)}
@@ -1285,7 +1286,8 @@ body.is-phone .cq-banner>b{font-size:34px}
 .hl-plate em{font-style:normal;font-size:clamp(26px,3.2vw,60px);font-variant-numeric:tabular-nums}
 .hl-plate small{font-size:clamp(13px,1.1vw,20px);font-weight:700;opacity:.75}
 .revgrid .hl-plate b{font-size:clamp(16px,1.4vw,26px)}.revgrid .hl-plate em{font-size:clamp(22px,2.4vw,44px)}
-.vs-card.pic.right{outline:4px solid #7fc8a9}.vs-card.pic.dim{filter:grayscale(.7) brightness(.6)}
+.staged .versus.hl .vs-card.dim{animation:hlout .5s var(--rv) both}@keyframes hlout{25%{transform:rotate(-2deg) scale(1.02)}100%{transform:scale(.92);opacity:.72;filter:grayscale(.8) brightness(.8)}}
+.vs-card.pic.right{outline:4px solid #7fc8a9}.vs-card.pic.dim{opacity:1}
 .pch.pic{position:relative;background:#000 var(--img) center 30%/cover no-repeat;min-height:150px;display:flex;align-items:flex-end;justify-content:center;padding:0 8px 10px;overflow:hidden}
 .pch.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 40%,#000b)}
 .pch.pic>span{position:relative;background:#f3ead7;color:#0b0b0f;border-radius:12px;padding:6px 14px;font-weight:800;font-size:17px;line-height:1.15}
