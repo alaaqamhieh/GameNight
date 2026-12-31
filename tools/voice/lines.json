@@ -452,12 +452,20 @@
   "file": "audio/voice/fd603f822a10.mp3"
  },
  {
-  "text": "Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!",
-  "file": "audio/voice/db6b3421af1b.mp3"
+  "text": "Race to the finish! Tap as fast as you can. The first ones across become captains!",
+  "file": "audio/voice/eaba452655ed.mp3"
  },
  {
-  "text": "A rope will drag every one of you to the pit. Tap fast to stay out. The last ones left become captains!",
-  "file": "audio/voice/188dedc85524.mp3"
+  "text": "Green means run. Red means stop! Tap on red, and you go backwards. The first ones across become captains!",
+  "file": "audio/voice/b20b36dae366.mp3"
+ },
+ {
+  "text": "Left, right, left, right! Take turns, or you trip. The first ones across become captains!",
+  "file": "audio/voice/3533a83e6daa.mp3"
+ },
+ {
+  "text": "Tap the numbers in order, from one to twenty. The fastest fingers become captains!",
+  "file": "audio/voice/ecec81160142.mp3"
  },
  {
   "text": "We have our captains!",

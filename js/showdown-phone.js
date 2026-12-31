@@ -1,4 +1,5 @@
 // Showdown, the phone side: votes, the hold-on challenge, the draft and every twist.
+import { CAPGAMES, capHTML, capPlay } from './capgames.js';
 import { $, $$, esc, fmt } from './shared.js';
 import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
@@ -7,7 +8,7 @@ import { view as bzView, play as bzPlay, mine as bzMine } from './blitz.js';
 
 let reactAt = 0, mine = {}, armed = false, end = 0, endId = 0, raf = 0, grip = null, run = null;
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
-export const sdKey = (S, me) => { const d = S.sd; if (!d) return 'sd'; const p = S.players.find(x => x.id === me.pid) || {}; return ['sd', d.kind, d.step, d.id, p.team, p.out, d.beat ?? '', !!d.dark, d.step === 'hang' ? (d.alive.includes(me.pid) ? 'in' : d.alive.length) : '', S.teams.map(t => t.cap).join()].join('|'); };
+export const sdKey = (S, me) => { const d = S.sd; if (!d) return 'sd'; const p = S.players.find(x => x.id === me.pid) || {}; return ['sd', d.kind, d.step, d.id, p.team, p.out, d.beat ?? '', !!d.dark, d.step === 'hang' ? (d.noms.includes(me.pid) ? d.fin.includes(me.pid) ? 'fin' : 'in' : d.fin.length) : '', S.teams.map(t => t.cap).join()].join('|'); };
 // every update, also those that change nothing on screen: the timer and the watching clock
 export function sdClock(S, me) {
   const d = S.sd; if (!d) return;
@@ -37,8 +38,8 @@ export function vShowdown({ S, me, send, frame, app }) {
   if (st === 'intro' || st === 'cintro' || st === 'bintro') b = wait('Something is coming…', 'Eyes on the TV.');
   else if (st === 'cvote') { c = ''; b = `<p class="pq">${esc(d.q)}</p>${people(S.players.filter(p => p.id !== me.pid).map(p => p.id).sort((x, y) => P(x).name.localeCompare(P(y).name)))}`; }
   else if (st === 'cres') b = d.top?.[0]?.[0] === me.pid ? wait(`They chose you!`, esc(d.title)) : wait('Look at the TV', 'The room has spoken.');
-  else if (st === 'cnoms') b = d.noms.includes(me.pid) ? wait('You\'re a contender', 'You\'ll be roped and dragged toward the pit. Tap as fast as you can to stay out of it.') : wait('Pick your favourites', 'You\'ll be able to pull the others in.');
-  else if (st === 'hang') { if (d.alive.includes(me.pid)) { c = 'sdhangv'; b = '<div class="sdtug" id="sdtug"><i id="sdtugf"></i><b id="sdtugb">Get ready</b><small id="sdtugs">One finger. Tap as fast as you can.</small></div>'; } else if (d.noms.includes(me.pid)) b = wait('Into the pit!', 'So close.'); else { c = ''; b = `<h1 class="ptitle">Pull someone in</h1><p class="muted">Tap a name to yank their rope. One pull every 3 seconds.</p>${people(d.alive, 'data-shove')}`; } }
+  else if (st === 'cnoms') b = d.noms.includes(me.pid) ? wait(CAPGAMES[d.cg].name, CAPGAMES[d.cg].how) : wait('Pick your favourites', 'You\'ll be able to trip the others.');
+  else if (st === 'hang') { if (d.fin.includes(me.pid)) b = wait('You made it!', 'You are a captain.'); else if (d.noms.includes(me.pid)) { c = 'sdhangv'; b = capHTML(d.cg); } else { c = ''; b = `<h1 class="ptitle">Trip someone</h1><p class="muted">Tap a name to slow them down. One trip every 3 seconds.</p>${people(d.noms.filter(x => !d.fin.includes(x)), 'data-shove')}`; } }
   else if (st === 'ccaps') b = d.caps.some(x => x[1] === me.pid) ? wait('You are a captain!', 'Get ready to pick your team.') : wait('Meet your captains', 'Look like someone worth picking.');
   else if (st === 'draft') { if (d.turn === my.team && lead) { c = ''; b = `<h1 class="ptitle">Pick your next player</h1>${people(d.pool)}`; } else b = my.team ? wait(`You're with ${esc(lab(my.team))}`, `${esc(P(T(d.turn)?.cap).name)} is picking.`) : wait('Will you be picked?', `${esc(P(T(d.turn)?.cap).name)} is choosing. Sell yourself!`); }
   else if (st === 'free') b = d.chooser === me.pid ? `<h1 class="ptitle">You choose your captain</h1>${btns(d.open.map(t => [t, esc(P(T(t).cap).name), esc(T(t).name)]))}` : wait(`${esc(P(d.chooser).name)} gets to choose`);
@@ -81,7 +82,7 @@ export function vShowdown({ S, me, send, frame, app }) {
     setTimeout(() => { if (nv.isConnected && !on) go(); }, 6000); const hb = setInterval(() => { if (!nv.isConnected) return clearInterval(hb); if (on) buzz(25); }, 900); }
   const tk = $('#sdtake'); if (tk) { if (armed) tk.textContent = 'Tap again to betray them'; tk.onclick = () => { if (!armed) { armed = true; tk.textContent = 'Tap again to betray them'; buzz(60); return; } tk.disabled = true; say('v', 'take'); }; }
   if ($('#sdtap')) tapper(() => (end - Date.now()) / 1000, v => say('tap', v));
-  if ($('#sdtug')) grip = tug(d.noms.length, () => d.dur - (end - Date.now()) / 1000, (kk, v) => say(kk, v));
+  if ($('#cgbox')) grip = capPlay(d.cg, d.noms.length, () => d.dur - (end - Date.now()) / 1000, (kk, v) => say(kk, v));
   if ($('#sdgo')) { run = runner(S.players.length, (kk, v) => say(kk, v)); run.light(d.light); }
 }
 
@@ -91,30 +92,6 @@ function tapper(left, tell) {
   box.onpointerdown = e => { e.preventDefault(); const t = Date.now(); if (t - last < 70 || left() <= 0) return; last = t; n++; big.textContent = n; box.classList.add('hit'); setTimeout(() => box.classList.remove('hit'), 60); };
   box.oncontextmenu = e => e.preventDefault();
   const iv = setInterval(() => { if (!box.isConnected) return clearInterval(iv); if (n !== sent && (left() > 1.6 || left() < .8)) { sent = n; tell(n); } }, 700);
-}
-
-// Dragged toward the pit: every tap pulls you back, and the rope pulls harder every second. One finger at a time and at
-// most 10 taps a second count, so drumming with both hands is no help. The phone works it out itself and only reports in.
-function tug(n, clock, tell) {
-  const box = $('#sdtug'), fill = $('#sdtugf'), big = $('#sdtugb'), small = $('#sdtugs'), gap = n > 12 ? 2000 : 900;
-  let pos = clock() > 6 ? .5 : 1, dead = false, id = null, lastTap = 0, sent = 0, last = performance.now(), yank = 0, yankAt = 0, f = 0;
-  box.onpointerdown = e => { e.preventDefault(); const t = Date.now(); if (dead || id != null || t - lastTap < 100 || clock() < 4) return; id = e.pointerId; lastTap = t; pos = Math.min(1, pos + .022); box.classList.add('hit'); setTimeout(() => box.classList.remove('hit'), 60); };
-  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-  function up(e) { if (e.pointerId === id) id = null; if (!box.isConnected) { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); } }
-  box.oncontextmenu = e => e.preventDefault();
-  const step = t => {
-    if (dead || !box.isConnected) return; const dt = Math.min(1, (t - last) / 1000), s = clock() - 4; last = t;
-    if (s < 0) big.textContent = Math.ceil(-s); else {
-      pos -= dt * .022 * (3 + s * .3); if (yank > 0) { const y = Math.min(yank, dt * .15); yank -= y; pos -= y; }
-      big.textContent = 'Tap!'; small.textContent = yank > 0 ? 'Someone is pulling your rope!' : pos < .35 ? 'You\'re at the edge!' : 'The rope pulls harder every second';
-    }
-    fill.style.transform = `scaleY(${Math.max(0, pos)})`; box.classList.toggle('low', pos < .35);
-    if (Date.now() - sent > gap && s > 0) { sent = Date.now(); tell('pos', Math.round(pos * 100) / 100); }
-    if (pos <= 0) { dead = true; big.textContent = 'Into the pit!'; small.textContent = ''; buzz([80, 40, 200]); fx.sound('out'); return tell('fall'); }
-    f = requestAnimationFrame(step);
-  };
-  f = requestAnimationFrame(step);
-  return { shove() { if (Date.now() - yankAt < 700) return; yankAt = Date.now(); yank += .05; buzz([30, 30, 30]); }, stop() { dead = true; cancelAnimationFrame(f); } };
 }
 
 // Hold to run, let go to freeze. The phone judges itself: when the clock starts to wake it counts the 0.8 s locally,

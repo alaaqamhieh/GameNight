@@ -5,6 +5,7 @@ import { fx } from './fx.js';
 import { sound as show } from './show.js';
 import { ic, avi } from './icons.js';
 import { buddy } from './juice.js';
+import { CAPGAMES, nextCapGame } from './capgames.js';
 import { count } from './awards.js';
 import { FAKES, tag } from './faker.js';
 import { makeRun, publicPart, score as judge, tvArt, tvAnswer } from './blitz.js';
@@ -64,7 +65,7 @@ export function createShowdown(ctx) {
   const led = () => teams() && S().teams.some(t => t.cap); // are there captains tonight? The words follow it
   function voice(st) {
     const p = P(), k = D().kind;
-    if (st === 'intro') return say(['cut', 'allin'].includes(k) && !led() ? k + 'n' : k); if (['cintro', 'cnoms'].includes(st)) return say(p.mode === 'hang' ? st + 'h' : st); if (['ccaps', 'cdone', 'bintro'].includes(st)) return say(st);
+    if (st === 'intro') return say(['cut', 'allin'].includes(k) && !led() ? k + 'n' : k); if (st === 'cintro') return say(p.mode === 'hang' ? 'cintroh' : st); if (st === 'cnoms') return say('cg' + p.cg); if (['ccaps', 'cdone', 'bintro'].includes(st)) return say(st);
     if (st === 'cvote' && p.qn === 1) return say('cvote0'); if (st === 'draft' && !D().sec.dn) return say('draft'); if (st === 'bgo') return say(p.m.t);
     if (st === 'result' && k === 'cut') return say('cutres'); if (st === 'result' && k === 'offer') return say(p.took ? 'betrayal' : 'loyal');
   }
@@ -109,17 +110,18 @@ export function createShowdown(ctx) {
   function nominees() {
     const v = D().sec.votes, able = shuffle(here().map(p => p.id)).sort((a, b) => (v[b] || 0) - (v[a] || 0));
     if (cfg().caps === 'vote') return crown(able.slice(0, nT()));
-    P().noms = cfg().caps === 'hang' ? able : able.slice(0, Math.min(able.length, nT() * 2)); go('cnoms');
+    P().cg = nextCapGame(); P().noms = cfg().caps === 'hang' ? able : able.slice(0, Math.min(able.length, nT() * 2)); go('cnoms');
   }
-  function hangStart() { const p = P(); p.alive = p.noms.slice(); p.falls = []; D().sec.t0 = now(); D().sec.pos = {}; go('hang', 60); }
-  function fall(pid) {
-    const p = P(); if (D().step !== 'hang' || !p.alive.includes(pid)) return;
-    p.alive = p.alive.filter(x => x !== pid); p.falls.push([pid, Math.round((now() - D().sec.t0) / 1000)]); fx.sound('broken');
-    if (p.alive.length <= nT()) return after.push(setTimeout(() => D()?.step === 'hang' && hangEnd(), 900));
+  function hangStart() { const p = P(); p.alive = p.noms.slice(); p.fin = []; D().sec.t0 = now(); D().sec.pos = {}; go('hang', 64); }
+  // somebody crossed the line; the race is over once there is a captain for every team
+  function crossed(pid) {
+    const p = P(); if (D().step !== 'hang' || !p.noms.includes(pid) || p.fin.includes(pid) || p.fin.length >= nT()) return;
+    p.fin.push(pid); D().sec.pos[pid] = 1; fx.sound('capture'); show.hit(.7);
+    if (p.fin.length >= Math.min(nT(), p.noms.length)) after.push(setTimeout(() => D()?.step === 'hang' && hangEnd(), 2200));
     ctx.changed(); refresh();
   }
-  function hangEnd() { show.stopRiser(); const p = P(), left = p.alive.slice().sort((a, b) => (D().sec.pos[b] ?? 0) - (D().sec.pos[a] ?? 0)).concat(p.falls.map(f => f[0]).reverse()); D().end = 0; crown(left.slice(0, nT())); }
-  function hangTick() { const on = new Set(here().map(p => p.id)); if (now() - D().sec.t0 > 15000) P().alive.filter(id => !on.has(id)).forEach(fall); if (now() - D().sec.t0 > 4000 && !D().sec.go) { D().sec.go = 1; show.hit(1); show.riser(.5); refresh(); } }
+  function hangEnd() { show.stopRiser(); const p = P(), at = D().sec.pos; D().end = 0; crown(p.fin.concat(p.noms.filter(id => !p.fin.includes(id)).sort((a, b) => (at[b] || 0) - (at[a] || 0))).slice(0, nT())); }
+  function hangTick() { if (now() - D().sec.t0 > 4000 && !D().sec.go) { D().sec.go = 1; show.hit(1); show.riser(.5); refresh(); } }
   function crown(ids) { S().teams.forEach((t, i) => { if (ids[i]) { t.cap = ids[i]; pl(ids[i]).team = t.id; } }); P().caps = S().teams.map(t => [t.id, t.cap]); win(); go('ccaps'); }
   const pool = () => Object.values(S().players).filter(p => !p.team).map(p => p.id);
   const roster = () => { P().rosters = S().teams.map(t => [t.id, members(t.id).map(p => p.id)]); };
@@ -338,14 +340,14 @@ export function createShowdown(ctx) {
   // ---------- phones ----------
   function onMsg(pid, m) {
     const d = D(); if (S().phase !== 'sd' || !d) return; const p = P(), s = d.sec, k = d.kind, st = d.step, v = m.v;
-    if (m.k === 'pos' && st === 'hang') { if (p.alive.includes(pid) && Number.isFinite(v)) { s.pos[pid] = Math.max(0, Math.min(1, v)); refresh(); } return; }
+    if (m.k === 'pos' && st === 'hang') { if (p.noms.includes(pid) && !p.fin.includes(pid) && Number.isFinite(v)) { s.pos[pid] = Math.max(0, Math.min(1, v)); refresh(); } return; }
     if (m.k === 'pos') { if (st === 'run' && Number.isFinite(v)) { s.pos[pid] = Math.max(0, Math.min(1, v)); if (v >= 1 && !p.safe.includes(pid) && !p.out.includes(pid)) { p.safe.push(pid); fx.sound('hold'); } refresh(); } return; }
     if (m.k === 'caught') { if (st === 'run' && p.all.includes(pid) && !p.out.includes(pid) && !p.safe.includes(pid)) { p.out.push(pid); fx.sound('out'); refresh(); } return; }
     if (m.k === 'react') { cheer(pid, v); return; }
     if (m.k === 'drop') { if (st === 'fuse' && p.champs.includes(pid) && !p.drops.includes(pid) && !(p.burned)) { p.drops.push(pid); fx.sound('out'); refresh(); } return; }
-    if (m.k === 'fall') return fall(pid);
+    if (m.k === 'fin') return st === 'hang' && now() - s.t0 > 6000 ? crossed(pid) : undefined;
     if (m.k === 'tap') { if (st === 'rtap' && m.id === d.id && Number.isFinite(v)) { s.n[pid] = Math.max(s.n[pid] || 0, Math.min(160, v)); refresh(); } return; }
-    if (m.k === 'shove') { if (st === 'hang' && p.alive.includes(v) && !p.noms.includes(pid)) ctx.net().send({ t: 'shove', to: v, by: nm(pid) }); return; }
+    if (m.k === 'shove') { if (st === 'hang' && p.noms.includes(v) && !p.fin.includes(v) && !p.noms.includes(pid)) ctx.net().send({ t: 'shove', to: v, by: nm(pid) }); return; }
     if (m.id !== d.id) return; // a tap that belongs to an earlier step
     if (st === 'bq') { if (Number.isFinite(v) && !s.got[pid] && pl(pid)) { s.got[pid] = { v: Math.max(-1, Math.min(120, v)), at: Math.max(0, Math.min(1, (d.end - now()) / 1000 / p.m.s)) }; act(pid); if (here().every(x => s.got[x.id])) d.end = Math.min(d.end, now() + 500); refresh(); } return; }
     const isP = id => typeof id === 'string' && !!pl(id);
@@ -416,11 +418,11 @@ export function createShowdown(ctx) {
     if (st === 'bq') return `<div class="bztop"><h1 class="mega">${esc(p.m.say)}</h1></div>${tvArt(p.m)}<div class="bzbar"><i style="animation-duration:${p.m.s}s"></i></div>`;
     if (st === 'bres') return `<p class="kicker">${esc(p.m.say)}</p><h1 class="mega bzbig">${esc(p.res.big)}</h1><p class="lede">${esc(p.res.line)}</p>${tvAnswer(p.m, p.res.ans)}${bzWho()}${bzRace()}`;
     if (k === 'blitz') return `<p class="kicker">Quick Fire</p><h1 class="mega">${esc(label(Object.entries(p.tot).sort((a, b) => b[1] - a[1])[0]?.[0]))} ${teams() ? 'start on top' : 'starts on top'}</h1>${bzRace()}`;
-    if (st === 'cintro') return `<p class="kicker">Before anything starts</p><div class="sdicon">${ic('crown')}</div><h1 class="mega sdname">${p.mode === 'hang' ? 'Fight to be captain' : 'Who deserves to lead?'}</h1><ol class="sdrules">${[p.mode !== 'hang' && 'Everyone votes on their phone. Votes are secret, results are not.', p.mode !== 'vote' && `${p.mode === 'hang' ? 'Everyone gets' : 'The most voted players get'} dragged toward a pit. Tap to stay out. The last ${p.n} become captains.`, 'Captains take turns drafting their teams.'].filter(Boolean).map((r, i) => `<li style="--i:${i}">${r}</li>`).join('')}</ol>`;
+    if (st === 'cintro') return `<p class="kicker">Before anything starts</p><div class="sdicon">${ic('crown')}</div><h1 class="mega sdname">${p.mode === 'hang' ? 'Fight to be captain' : 'Who deserves to lead?'}</h1><ol class="sdrules">${[p.mode !== 'hang' && 'Everyone votes on their phone. Votes are secret, results are not.', p.mode !== 'vote' && `${p.mode === 'hang' ? 'Everyone races' : 'The most voted players race'} in a quick game, a different one every time. The first ${p.n} to finish become captains.`, 'Captains take turns drafting their teams.'].filter(Boolean).map((r, i) => `<li style="--i:${i}">${r}</li>`).join('')}</ol>`;
     if (st === 'cvote') return `<p class="kicker">Vote ${p.qn} of ${p.qof}</p><h1 class="mega">${esc(p.q)}</h1>${clock()}<div id="sdlive">${acted(N)}</div>`;
     if (st === 'cres') return `<p class="kicker">${esc(p.q)}</p>${p.top.length ? `<div class="sdtop">${p.top.map(([id, n], i) => `<div class="t${i}" style="--i:${2 - i}"><span class="av huge">${avi(pl(id)?.av || '')}</span><b>${esc(nm(id))}</b><small>${n} vote${n > 1 ? 's' : ''}</small></div>`).join('')}</div><h1 class="mega sdlate">${esc(p.title)}: ${esc(nm(p.top[0][0]))}</h1>` : '<h1 class="mega">Nobody voted</h1>'}`;
-    if (st === 'cnoms') return `<p class="kicker">${p.mode === 'hang' ? 'Everyone fights for it' : 'The room has chosen its contenders'}</p><h1 class="mega">Stay Out of the Pit</h1><div class="sdps">${p.noms.map(id => chip(id, 'big')).join('')}</div><p class="lede">Contenders: tap fast with one finger to stay out. The last ${nT()} left become captains.${p.noms.length < N.length ? ' Everyone else: yank the rope of whoever you want out.' : ''}</p>`;
-    if (st === 'hang') return `<div class="sdwatch"><div><p class="kicker">Last ${nT()} become captains</p><h1 class="mega" id="sdh">${pitHead()}</h1></div></div><div class="sdlanes pit ${p.noms.length > 12 ? 'two' : ''}" id="sdpit">${p.noms.map(id => `<div class="lane" data-l="${esc(id)}"><u></u><i class="run" style="left:78%">${chip(id)}</i></div>`).join('')}</div>`;
+    if (st === 'cnoms') { const g = CAPGAMES[p.cg]; return `<p class="kicker">${p.mode === 'hang' ? 'Everyone races' : 'The room has chosen its contenders'} · first ${nT()} become captains</p><div class="sdicon">${ic(g.icon)}</div><h1 class="mega">${g.name}</h1><p class="lede cghow">${g.how}</p><div class="sdps">${p.noms.map(id => chip(id, p.noms.length > 12 ? '' : 'big')).join('')}</div>${p.noms.length < N.length ? '<p class="lede">Everyone else: trip whoever you don\'t want in charge.</p>' : ''}`; }
+    if (st === 'hang') return `<div class="sdwatch"><div><p class="kicker">${CAPGAMES[p.cg].name} · first ${nT()} become captains</p><h1 class="mega" id="sdh">${pitHead()}</h1></div></div><div class="sdlanes race ${p.noms.length > 12 ? 'two' : ''}" id="sdpit">${p.noms.map(id => `<div class="lane" data-l="${esc(id)}"><i class="run" style="left:0%">${chip(id)}</i><em></em></div>`).join('')}</div>`;
     if (st === 'ccaps') return `<p class="kicker">Your captains</p><div class="sdcaps">${p.caps.filter(c => c[1]).map(([t, id], i) => `<div style="--tc:${color(t)};--i:${i}">${ic('crown')}<span class="av huge">${avi(pl(id)?.av || '')}</span><b>${esc(nm(id))}</b><small>${esc(label(t))}</small></div>`).join('')}</div><p class="lede">Now they pick their teams.</p>`;
     if (st === 'draft' || st === 'free' || st === 'cdone') return `<p class="kicker">${st === 'cdone' ? 'The teams are set' : p.last ? `${esc(nm(p.last[0]))} joins ${esc(label(p.last[1]))}` : 'The draft'}</p><h1 class="mega">${st === 'cdone' ? 'Let the games begin' : st === 'free' ? `${esc(nm(p.chooser))}, pick your captain` : `${esc(nm(teamOf(p.turn).cap))} is picking`}</h1>${clock()}
       <div class="sdrost">${p.rosters.map(([t, ids]) => `<div class="${st === 'draft' && p.turn === t ? 'on' : ''}" style="--tc:${color(t)}"><b>${esc(label(t))}</b>${ids.map(id => `<span class="${teamOf(t).cap === id ? 'cap' : ''} ${p.last?.[0] === id ? 'new' : ''}"><i class="av">${avi(pl(id)?.av || '')}</i>${esc(nm(id))}${teamOf(t).cap === id ? ic('crown') : ''}</span>`).join('')}</div>`).join('')}</div>${st === 'cdone' ? '' : `<div class="sdps small">${p.pool.map(id => chip(id)).join('')}</div>`}`;
@@ -466,7 +468,7 @@ export function createShowdown(ctx) {
   const bzRace = () => { const p = P(), end = D().step === 'result', ids = sides().sort((a, b) => (p.tot[b] || 0) - (p.tot[a] || 0)).slice(0, 6), top = Math.max(1, ...Object.values(p.tot)); return `<div class="bzrace">${ids.map(t => `<div style="--tc:${color(t)};--from:${end ? 0 : (p.was[t] || 0) / top};--to:${(p.tot[t] || 0) / top}"><b>${esc(label(t))}</b><span><i></i></span><strong>${fmt(p.tot[t] || 0)}${end ? '' : `<small>+${p.add[t] || 0}</small>`}</strong></div>`).join('')}</div>`; };
   const cutLive = () => sides().map(t => side(t, P().ready?.includes(t) ? 'rdy' : 'wait')).join('');
   const betLive = () => sides().slice(0, 24).map(t => side(t, P().ready?.includes(t) ? 'rdy' : 'wait')).join('');
-  const pitHead = () => { const p = P(), n = p.alive.length - nT(); return now() - D().sec.t0 < 4000 ? 'Get ready to tap' : n > 0 ? `${n} more must fall` : 'We have our captains'; };
+  const pitHead = () => { const p = P(), n = nT() - p.fin.length; return now() - D().sec.t0 < 4000 ? 'Get ready' : n > 0 ? p.fin.length ? `${n} place${n > 1 ? 's' : ''} left!` : 'Go!' : 'We have our captains'; };
   const floorHead = () => { const p = P(); return D().step === 'drop' ? p.broke.length ? `Floor ${p.broke.map(i => LETTERS[i]).join(', ').replace(/, (\w)$/, ' and $1')} fell` : 'Perfect balance. All floors hold' : p.dark ? 'Lights out. Last chance to move' : 'Pick a floor'; };
   function floorHTML() { const p = P(), drop = D().step === 'drop', fell = new Set(p.fell || []);
     return Array.from({ length: p.k }, (_, i) => { const on = (drop ? [...p.alive, ...p.fell] : p.alive).filter(id => p.at[id] === i); return `<div class="sdfloor ${drop && p.broke.includes(i) ? 'broke' : ''} ${drop && p.haunted === i ? 'haunt' : ''} ${p.dark && !drop ? 'dark' : ''}"><div class="who">${on.map(id => chip(id, drop && fell.has(id) ? 'gone' : '')).join('')}</div><b>${LETTERS[i]}</b><small>${drop && p.haunted === i ? 'Broken by the fallen' : p.dark && !drop ? '?' : on.length}</small></div>`; }).join(''); }
@@ -475,7 +477,7 @@ export function createShowdown(ctx) {
   function refresh() {
     const d = D(), p = P(), st = d.step, live = $('#sdlive'), h = $('#sdh');
     if (st === 'run') { const r = $('#sdrun'); if (!r) return; r.className = 'sdrun ' + p.light; if (h) h.textContent = lightTxt(); p.all.forEach(id => { const l = r.querySelector(`[data-l="${CSS.escape(id)}"]`); if (!l) return; l.classList.toggle('out', p.out.includes(id)); l.classList.toggle('safe', p.safe.includes(id)); l.firstElementChild.style.left = `${(p.safe.includes(id) ? 1 : d.sec.pos[id] || 0) * 78}%`; }); return; }
-    if (st === 'hang') { if (h) h.textContent = pitHead(); p.noms.forEach(id => { const l = document.querySelector(`#sdpit [data-l="${CSS.escape(id)}"]`); if (!l) return; const out = !p.alive.includes(id), x = out ? 0 : d.sec.pos[id] ?? 1; l.classList.toggle('out', out); l.classList.toggle('low', !out && x < .35); l.querySelector('.run').style.left = `${x * 70 + (out ? 0 : 8)}%`; }); return; }
+    if (st === 'hang') { if (h) h.textContent = pitHead(); p.noms.forEach(id => { const l = document.querySelector(`#sdpit [data-l="${CSS.escape(id)}"]`); if (!l) return; const n = p.fin.indexOf(id); l.classList.toggle('won', n >= 0); l.querySelector('em').textContent = n >= 0 ? `#${n + 1}` : ''; l.querySelector('.run').style.left = `${(n >= 0 ? 1 : d.sec.pos[id] || 0) * 72}%`; }); return; }
     if (d.kind === 'split') return $$('[data-r]').forEach(e => { if (p.ready?.includes(e.dataset.r)) e.textContent = 'Decided'; });
     if (!live) return;
     if (st === 'rtap') live.innerHTML = riseHTML();

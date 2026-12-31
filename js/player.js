@@ -110,7 +110,7 @@ function rankOf() {
 }
 // the reaction bar: whenever this phone has nothing to do. Typing is off while a question or a secret is open
 function crowdNow() {
-  const ph = S.phase, d = S.sd, quiz = ph === 'q' && !isLive(S.q?.type) && !isArcade(S.q?.type), busy = !!document.querySelector('.sdphone [data-v],.sdphone [data-shove],.sdphone [data-fword],#sdtake,#sdgo,#sdtug,#sdtap,#bzpad,.bzopts,.bzgrid,.sdphone input,.sdphone textarea');
+  const ph = S.phase, d = S.sd, quiz = ph === 'q' && !isLive(S.q?.type) && !isArcade(S.q?.type), busy = !!document.querySelector('.sdphone [data-v],.sdphone [data-shove],.sdphone [data-fword],#sdtake,#sdgo,#cgbox,#sdtap,#bzpad,.bzopts,.bzgrid,.sdphone input,.sdphone textarea');
   const on = !S.quiet && (['lobby', 'intro', 'reveal', 'board', 'final'].includes(ph) || (ph === 'pick' && !document.querySelector('[data-pick]')) || (quiz && !!document.querySelector('.phone.locked,.lockedin,#locked')) || (ph === 'q' && S.live?.playing && !S.live.playing.includes(me.pid)) || (ph === 'sd' && !busy));
   crowdDock(on, { type: !quiz && !(ph === 'sd' && ['faker', 'blitz'].includes(d?.kind) && d.step !== 'result'), people: S.players.length, onSend: x => net.send({ t: 'crowd', pid: me.pid, ...x }) });
 }

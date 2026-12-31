@@ -36,11 +36,19 @@
   "group": "1night"
  },
  {
-  "text": "Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!",
+  "text": "Race to the finish! Tap as fast as you can. The first ones across become captains!",
   "group": "1night"
  },
  {
-  "text": "A rope will drag every one of you to the pit. Tap fast to stay out. The last ones left become captains!",
+  "text": "Green means run. Red means stop! Tap on red, and you go backwards. The first ones across become captains!",
+  "group": "1night"
+ },
+ {
+  "text": "Left, right, left, right! Take turns, or you trip. The first ones across become captains!",
+  "group": "1night"
+ },
+ {
+  "text": "Tap the numbers in order, from one to twenty. The fastest fingers become captains!",
   "group": "1night"
  },
  {
