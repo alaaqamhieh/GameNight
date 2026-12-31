@@ -147,6 +147,11 @@ export const fx = {
   finale(ms = 30000) { if (reduce) return; fx.sky(true); skyRate = 6; sky.classList.add('front'); clearTimeout(fx._fin); fx._fin = setTimeout(() => { skyRate = 1; sky.classList.remove('front'); }, ms); },
   sound: (k, a) => { try { SOUNDS[k]?.(a); } catch {} },
   mute: m => muted = m,
+  // a rising blip for each answer that comes in, a whoosh for a screen wipe, a drum roll into a hit for a reveal
+  blip: n => { const f = 392 * 2 ** ([0, 2, 4, 7, 9][n % 5] / 12 + Math.floor(n / 5) % 3); tone(f, .09, 'triangle', .09); },
+  whoosh: slow => { noise(slow ? .5 : .32, .13, 0, { type: 'bandpass', f: 500, q: .7, f2: 3600 }); if (slow) drum(.32, .1, 90); },
+  roll: (s = 1.1) => { for (let t = 0; t < s; t += .055) noise(.05, .04 + .1 * t / s, t, { type: 'bandpass', f: 320, q: .8 }); drum(.42, s, 105); brass(523, .5, .08, s); brass(659, .7, .07, s + .02); },
+  knock: (when = 0) => { tone(200, .12, 'square', .05, when, 90); },
   audio: () => live(),
   out: () => (ac(), master),
   vol: () => vol,

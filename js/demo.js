@@ -35,7 +35,7 @@ export const LIKE = {
   dodge: 'Swipe between three lanes to dodge cars and grab coins.',
   guard: 'Like air hockey with a ring of goals. Keep the ball out of yours.',
   bumper: 'Like bumper cars on a shrinking island. Drag the knob to drive, tap Boost to ram, and push everyone else off.',
-  race: 'A race around a twisty circuit. Hold to go, let go before the sharp corners or you spin out.',
+  race: 'A race around a twisty circuit. Drive with your thumb, tap Boost, and stay off the grass.',
   rope: 'Tug of war. Tap as fast as you can to pull the rope over to your side.',
   pong: 'Ping pong, one on one. Slide to move your paddle. The winner stays on and the next person steps up.',
   trails: 'Like a snake game for everyone at once. Steer your line and don\'t crash into any line.'
@@ -169,15 +169,14 @@ export function mountDemo(type, el, { small = false } = {}) {
 
   if (live) {
     const c = root.querySelector('.dm-tv canvas').getContext('2d');
-    const btns = type === 'bumper' ? `<div class="dm-stick"><b class="dm-knob" data-a="right"></b></div>`
-      : type === 'race' ? `<div class="dm-lr"><b data-a="hold" style="grid-column:1/-1">${ic('gauge')}</b></div>`
+    const btns = type !== 'rope' ? `<div class="dm-stick"><b class="dm-knob" data-a="right"></b></div>`
       : type === 'rope' ? `<div class="dm-lr"><b data-a="tap" style="grid-column:1/-1">${ic('hand')}</b></div>`
       : `<div class="dm-lr"><b data-a="-1">${ic('arrow-left')}</b><b data-a="1">${ic('arrow-right')}</b></div>`;
-    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Hold a button to move your paddle' : type === 'bumper' ? 'Drag the knob to drive. Push further to go faster' : type === 'race' ? 'Hold to go. Let go on the tight ends' : type === 'rope' ? 'Tap Pull as fast as you can' : type === 'pong' ? 'Slide to move your paddle' : 'Hold left or right to steer'}</p>${btns}`;
+    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Drag to move your paddle' : ['bumper', 'race'].includes(type) ? 'Drag the knob to drive. Push further to go faster' : type === 'rope' ? 'Tap Pull as fast as you can' : type === 'pong' ? 'Drag left or right to move your paddle' : 'Drag to steer your line'}</p>${btns}`;
     let t = 0, last = performance.now(), cur = null;
     const tick = async now => {
       if (!alive) return; t += (now - last) / 1000; last = now;
-      const want = String(LIVE_TV[type](c, t));
+      const w0 = LIVE_TV[type](c, t), want = type === 'rope' ? String(w0) : 'right';
       if (want !== cur) { cur = want; const b = $(`[data-a="${want}"]`); $$('[data-a]').forEach(x => x.classList.remove('on')); if (b) { moveHand(posIn(b), 220).then(() => { hand.classList.add('down'); b.classList.add('on'); }); } }
       requestAnimationFrame(tick);
     };

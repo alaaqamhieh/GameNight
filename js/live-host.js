@@ -2,13 +2,13 @@
 // Goal Guard, Bumper Blast, Table Soccer and Light Trails. All art is drawn here with shapes.
 
 export const LIVE = {
-  guard: { name: 'Goal Guard', ctl: 'turn', left: 'Move left', right: 'Move right' },
+  guard: { name: 'Goal Guard', ctl: 'stick', action: 'Dash' },
   bumper: { name: 'Bumper Blast', ctl: 'stick', action: 'Boost', rounds: true },
   soccer: { name: 'Table Soccer', ctl: 'stick', action: 'Kick' },
-  trails: { name: 'Light Trails', ctl: 'turn', rounds: true },
-  race: { name: 'Grand Prix', ctl: 'hold', hold: 'Hold to go' },
+  trails: { name: 'Light Trails', ctl: 'stick', rounds: true },
+  race: { name: 'Grand Prix', ctl: 'stick', action: 'Boost' },
   rope: { name: 'Pull the Rope', ctl: 'tap', tap: 'Pull', rounds: true },
-  pong: { name: 'Table Tennis', ctl: 'slide', fast: true }
+  pong: { name: 'Table Tennis', ctl: 'stick', action: 'Smash' }
 };
 export const isLive = t => !!LIVE[t];
 export const PAL = ['#d9b25f', '#7fc8a9', '#ff6b6b', '#9fd3ff', '#b388ff', '#f08a4b', '#f78fb3', '#c3e88d', '#4fd1c5', '#ffd166', '#80cbc4', '#e7a3ff'];
@@ -49,6 +49,8 @@ export function createLive(ctx) {
     }
     raf = requestAnimationFrame(loop);
   }
+  // the stick, the same for every game: which way it points on the TV and how far it's pushed (0 to 1)
+  const stick = id => { const v = inputs[id] || []; let x = +v[0] || 0, y = +v[1] || 0; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } return [x, y, Math.min(1, m)]; };
   const say = (text, s = 2.2) => { G.banner = text; G.bannerT = s; };
   const endGame = () => { if (G.over) return; G.over = true; ctx.changed(); setTimeout(() => ctx.done(), 1800); };
 
@@ -63,7 +65,7 @@ export function createLive(ctx) {
       return { team, score: { A: 0, B: 0 }, goals: {}, ...kickoff(ids, team), pause: 0, lastTouch: null };
     },
     trails(ids) { return { pts: Object.fromEntries(ids.map(id => [id, 0])), wins: {}, round: 1, ...trailRound(ids), pause: 0 }; },
-    race(ids) { trackInit(); return { cars: Object.fromEntries(ids.map((id, i) => [id, { s: -i * 4, v: 0, lap: 0, spin: 0, lane: laneOf(i, ids.length), done: 0, skid: [] }])), order: [], laps: RACE_LAPS, firstDone: 0 }; },
+    race(ids) { trackInit(); return { cars: gridCars(ids), order: [], laps: RACE_LAPS, firstDone: 0 }; },
     rope(ids) { return { side: ropeSides(ids), pos: 0, vel: 0, wins: {}, round: 1, pause: 0, pulls: {}, rt: 0 }; },
     pong(ids, opts) {
       const q = [...ids]; if (q.length < 2) q.push('cpu');
@@ -128,7 +130,7 @@ export function createLive(ctx) {
   }
 
   // ---------- Grand Prix (racing) ----------
-  // a figure-eight track with a bridge where the two loops cross: hold to speed up, ease off before the tight ends or you spin out
+  // steer with the stick just like Bumper Blast: push where you want to go, Boost for a burst. The grass beside the road is slow, and a soft rail keeps everyone on the course
   const RACE_LAPS = 4, TRK = { pts: null, len: 0 };
   // a proper circuit: long start straight, a fast sweeper, a tight hairpin, a little chicane and a long run home
   const TRACK_CP = [[320, 150], [1250, 150], [1430, 220], [1450, 360], [1180, 410], [1080, 500], [1180, 590], [1450, 640], [1430, 780], [1250, 805], [1000, 800], [900, 745], [800, 800], [330, 805], [170, 720], [140, 450], [180, 240]];
@@ -152,8 +154,13 @@ export function createLive(ctx) {
       if (TRK.tyres.some(t => Math.hypot(t.x - x, t.y - y) < 90)) continue;
       TRK.tyres.push({ x, y, ax: p.ny, ay: -p.nx }); }
   }
-  const laneOf = (i, n) => (i - (n - 1) / 2) * Math.min(24, 96 / Math.max(1, n - 1 || 1));
-  function trackAt(d) { const L = TRK.len, x = ((d % L) + L) % L, P = TRK.pts; let lo = 0, hi = P.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].d < x) lo = m; else hi = m; } return P[hi]; }
+  // the grid: rows of three behind the line. s is how far along the course a car is, i the nearest point of the road
+  function gridCars(ids) {
+    const cars = {}; ids.forEach((id, k) => { const s = TRK.len * .06 - 34 - Math.floor(k / 3) * 46, i = trackIdx(s), P = TRK.pts[i], lane = (k % 3 - 1) * 38; cars[id] = { x: P.x + P.nx * lane, y: P.y + P.ny * lane, vx: 0, vy: 0, a: Math.atan2(-P.nx, P.ny), i, d: P.d, s: s - TRK.len * .06, lap: 0, cd: 0, boost: 0, done: 0, no: k + 1, off: 0 }; });
+    return cars;
+  }
+  const trackIdx = d => { const L = TRK.len, x = ((d % L) + L) % L, P = TRK.pts; let lo = 0, hi = P.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].d < x) lo = m; else hi = m; } return hi; };
+  const trackAt = d => TRK.pts[trackIdx(d)];
   const safeAhead = (d, look) => { let m = 1e9; for (let k = 0; k <= look; k += 20) m = Math.min(m, trackAt(d + k).safe); return m; };
 
   function nextMatch(g) {
@@ -170,20 +177,50 @@ export function createLive(ctx) {
     return side;
   }
 
+  const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const carSize = n => n > 16 ? .72 : n > 9 ? .85 : 1;
   const STEP = {
     race(g, dt) {
-      const L = TRK.len;
-      for (const [id, c] of Object.entries(g.cars)) {
-        if (c.done) continue;
-        let hold = (inputs[id]?.[0] || 0) > 0;
-        if (isBot(id)) { const B = (g.bot ||= {})[id] ||= { skill: rnd(.88, 1) }; hold = c.v < safeAhead(c.s, 120 + c.v * .25) * B.skill * .97; }
-        if (c.spin > 0) { c.spin -= dt; c.v *= Math.max(0, 1 - 4 * dt); }
-        else { c.v += (hold ? 520 : -700) * dt; c.v = Math.max(0, Math.min(680, c.v)); if (c.v > trackAt(c.s).safe * 1.06 && c.s > 0) { c.spin = 1.1; say(`${nameOf(id)} spins out`, 1.2); const P = trackAt(c.s + TRK.len * .06); const sx = P.x + P.nx * c.lane, sy = P.y + P.ny * c.lane; (g.skids ||= []).push({ x: sx, y: sy, a: Math.atan2(P.ny, P.nx) + Math.PI / 2, t: g.t }); if (g.skids.length > 14) g.skids.shift(); for (let q = 0; q < 8; q++) (g.puffs ||= []).push({ x: sx + rnd(-14, 14), y: sy + rnd(-14, 14), r: rnd(10, 20), t: 0, life: rnd(.6, 1.1) }); } }
-        c.s += c.v * dt;
-        const lap = Math.floor(Math.max(0, c.s) / L); if (lap > c.lap) { c.lap = lap; if (lap >= g.laps) { c.done = g.t; g.order.push(id); if (!g.firstDone) g.firstDone = g.t; say(g.order.length === 1 ? `${nameOf(id)} wins the race!` : `${nameOf(id)} finishes ${g.order.length === 2 ? '2nd' : g.order.length === 3 ? '3rd' : g.order.length + 'th'}`, 2.2); ctx.changed(); } else if (g.order.length === 0 && lap === g.laps - 1 && !g.lastLap) { g.lastLap = 1; say('Last lap!', 1.4); } }
+      const L = TRK.len, P = TRK.pts, N = P.length - 1, list = Object.entries(g.cars);
+      for (const [id, c] of list) {
+        let [ax, ay] = stick(id), press = !!g.press?.[id];
+        if (c.done) { ax = ay = 0; press = false; }
+        else if (isBot(id)) {
+          const B = (g.bot ||= {})[id] ||= { skill: rnd(.8, .98), lane: rnd(-46, 46) }, sp = Math.hypot(c.vx, c.vy), q = trackAt(P[c.i].d + 50 + sp * .13), tx = q.x + q.nx * B.lane - c.x, ty = q.y + q.ny * B.lane - c.y, n = Math.hypot(tx, ty) || 1;
+          const want = Math.min(740, safeAhead(P[c.i].d, 150) * 1.15) * B.skill; ax = (tx / n * want - c.vx) / 260 + tx / n * .35; ay = (ty / n * want - c.vy) / 260 + ty / n * .35; const m = Math.hypot(ax, ay); if (m > 1) { ax /= m; ay /= m; }
+          press = c.cd <= 0 && safeAhead(P[c.i].d, 420) > 800 && Math.random() < dt * .8;
+        }
+        c.off = Math.max(0, c.away - TRACK_W / 2) || 0;
+        const grip = c.off > 0 ? 780 : 1500; c.vx += ax * grip * dt; c.vy += ay * grip * dt;
+        c.cd -= dt; if (c.boost > 0) c.boost -= dt;
+        if (press && c.cd <= 0) { const dm = Math.hypot(ax, ay) > .2 ? [ax, ay] : [c.vx, c.vy], n = Math.hypot(...dm) || 1; c.vx += dm[0] / n * 520; c.vy += dm[1] / n * 520; c.cd = 1.6; c.boost = .35; }
+        const f = Math.max(0, 1 - (c.done ? 3 : 2) * dt); c.vx *= f; c.vy *= f;
+        const sp = Math.hypot(c.vx, c.vy); if (sp > 900) { c.vx *= 900 / sp; c.vy *= 900 / sp; }
+        c.x += c.vx * dt; c.y += c.vy * dt;
       }
-      const left = Object.values(g.cars).filter(c => !c.done).length;
-      if (!left || (g.firstDone && g.t - g.firstDone > 20)) endGame();
+      g.press = {};
+      // cars nudge each other, but nobody gets thrown far. In a big field they are smaller, so there is room to pass
+      const D = carSize(list.length) * 40;
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const a = list[i][1], b = list[j][1]; if (a.done || b.done) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d >= D || d === 0) continue;
+        const nx = dx / d, ny = dy / d, o = (D - d) / 2; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o;
+        const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv < 0) { const imp = -.75 * rv; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny; }
+      }
+      for (const [id, c] of list) {
+        // nearest point of the road, looking only just ahead and behind, so nobody can cut across to another part of the course
+        let bi = c.i, bd = 1e9; for (let k = -45; k <= 45; k++) { const i = ((c.i + k) % N + N) % N, d = (P[i].x - c.x) ** 2 + (P[i].y - c.y) ** 2; if (d < bd) { bd = d; bi = i; } }
+        const p = P[bi], step = P[bi].d - P[c.i].d; c.s += step > L / 2 ? step - L : step < -L / 2 ? step + L : step; c.i = bi; c.away = Math.sqrt(bd);
+        const rail = TRACK_W / 2 + 24; if (c.away > rail) { const nx = (c.x - p.x) / c.away, ny = (c.y - p.y) / c.away; c.x = p.x + nx * rail; c.y = p.y + ny * rail; const out = c.vx * nx + c.vy * ny; if (out > 0) { c.vx -= out * 1.3 * nx; c.vy -= out * 1.3 * ny; } c.away = rail; }
+        const sp = Math.hypot(c.vx, c.vy); if (sp > 40) c.a += angDiff(Math.atan2(c.vy, c.vx), c.a) * Math.min(1, dt * 12);
+        // dust on the grass, tyre marks when the car slides round a bend
+        if (sp > 160 && c.off > 0 && Math.random() < dt * 14) (g.puffs ||= []).push({ x: c.x, y: c.y, r: rnd(6, 12), t: 0, life: rnd(.4, .8), grass: 1 });
+        if (c.boost > .3 && !c.lit) { c.lit = 1; for (let q = 0; q < 5; q++) (g.puffs ||= []).push({ x: c.x - Math.cos(c.a) * 26 + rnd(-8, 8), y: c.y - Math.sin(c.a) * 26 + rnd(-8, 8), r: rnd(8, 14), t: 0, life: rnd(.4, .7) }); } else if (c.boost <= 0) c.lit = 0;
+        if (c.done) continue;
+        const lap = Math.floor(Math.max(0, c.s) / L); if (lap > c.lap) { c.lap = lap; if (lap >= g.laps) { c.done = g.t; g.order.push(id); if (!g.firstDone) g.firstDone = g.t; say(g.order.length === 1 ? `${nameOf(id)} wins the race!` : `${nameOf(id)} finishes ${ord(g.order.length)}`, 2.2); } else if (g.order.length === 0 && lap === g.laps - 1 && !g.lastLap) { g.lastLap = 1; say('Last lap!', 1.4); } ctx.changed(); }
+      }
+      const left = list.filter(([, c]) => !c.done).length;
+      if (!left || (g.firstDone && g.t - g.firstDone > 20) || g.t > 180) endGame();
     },
     rope(g, dt) {
       if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds || Object.values(g.wins).some(w => w > g.rounds / 2)) return endGame(); g.round++; g.pos = 0; g.vel = 0; g.rt = 0; } g.taps = {}; return; }
@@ -208,17 +245,19 @@ export function createLive(ctx) {
       if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) nextMatch(g); return; }
       const [a, b] = g.cur;
       for (const id of g.cur) {
-        let u = inputs[id]?.[0]; if (!isFinite(u)) u = g.pad[id] ?? .5;
+        let u = g.pad[id] ?? .5; const human = !isBot(id) && id !== 'cpu';
         if (isBot(id) || id === 'cpu') { const bl = g.ball, B = (g.bot ||= {})[id] ||= { skill: id === 'cpu' ? .82 : rnd(.8, .95), aim: .5 }; if (bl && !bl.wait) { const tx = (bl.x - (CX - TW)) / (TW * 2); B.aim += (tx + (Math.random() - .5) * (1 - B.skill) * .6 - B.aim) * Math.min(1, dt * 7 * B.skill); } u = B.aim; }
-        if (id === b && !isBot(id) && id !== 'cpu') u = 1 - u; // the far player sees the table from their own end
-        g.pad[id] = (g.pad[id] ?? .5) + (Math.max(0, Math.min(1, u)) - (g.pad[id] ?? .5)) * Math.min(1, dt * 14);
+        // right on the stick is right on the TV, for both players. Push further to move faster
+        if (human) { g.pv ||= {}; g.pv[id] = (g.pv[id] || 0) + (stick(id)[0] * 1.9 - (g.pv[id] || 0)) * Math.min(1, dt * 16); g.pad[id] = Math.max(0, Math.min(1, u + g.pv[id] * dt)); if (g.press?.[id]) (g.smash ||= {})[id] = .45; }
+        else g.pad[id] = (g.pad[id] ?? .5) + (Math.max(0, Math.min(1, u)) - (g.pad[id] ?? .5)) * Math.min(1, dt * 14);
       }
+      g.press = {}; for (const id in g.smash) g.smash[id] -= dt;
       const px = id => CX - TW - 30 + g.pad[id] * (TW * 2 + 60);
       if (!g.ball) { const dir = g.serve % 2 ? -1 : 1; g.ball = { x: CX, y: dir > 0 ? TY0 + 60 : TY1 - 60, vx: rnd(-120, 120), vy: 360 * dir, wait: .9 }; g.hits = 0; }
       const bl = g.ball; if (bl.wait > 0) { bl.wait -= dt; return; }
       const py = bl.y; bl.x += bl.vx * dt; bl.y += bl.vy * dt; (bl.trail ||= []).push([bl.x, bl.y]); if (bl.trail.length > 9) bl.trail.shift();
       if (bl.x < CX - TW - 80 || bl.x > CX + TW + 80) bl.vx = -bl.vx;
-      const hit = (id, y, dir) => { const off = (bl.x - px(id)) / (PW / 2); if (Math.abs(off) <= 1.15) { bl.y = y; const sp = Math.min(1100, Math.hypot(bl.vx, bl.vy) * 1.06 + 12); bl.vy = dir * sp * .92; bl.vx = off * sp * .55 + bl.vx * .2; g.hits++; g.flash = { id, t: .25, x: bl.x, y: bl.y }; return true; } return false; };
+      const hit = (id, y, dir) => { const off = (bl.x - px(id)) / (PW / 2); if (Math.abs(off) <= 1.15) { bl.y = y; const hard = g.smash?.[id] > 0; if (hard) g.smash[id] = 0; const sp = Math.min(1100, (hard ? 1.35 : 1.06) * Math.hypot(bl.vx, bl.vy) + 12); bl.vy = dir * sp * .92; bl.vx = off * sp * .55 + bl.vx * .2; g.hits++; g.flash = { id, t: .25, x: bl.x, y: bl.y }; return true; } return false; };
       if (bl.vy < 0 && py > TY0 && bl.y <= TY0) hit(b, TY0, 1);
       if (bl.vy > 0 && py < TY1 && bl.y >= TY1) hit(a, TY1, -1);
       if (bl.y < TY0 - 40 || bl.y > TY1 + 40) {
@@ -230,7 +269,13 @@ export function createLive(ctx) {
     },
     guard(g, dt) {
       const ids = g.ids, alive = ids.filter(id => g.lives[id] > 0);
-        g.pad ||= {}; for (const id of ids) { const d = Math.max(-1, Math.min(1, inputs[id]?.[0] || 0)); g.pad[id] = Math.max(0, Math.min(1, (g.pad[id] ?? .5) + d * 1.15 * dt)); } // hold a button to move
+      // push the stick the way you want your paddle to go on the TV; Dash is a quick jump
+      g.pad ||= {}; g.cd ||= {}; g.dash ||= {};
+      ids.forEach((id, k) => { const [x, y] = stick(id), P = guardPaddle(g, k, id), flip = Math.sin(P.c) > .2 ? -1 : 1; let d = (-Math.sin(P.c) * x + Math.cos(P.c) * y) * flip;
+        if (isBot(id)) { const B = (g.bot ||= {})[id] ||= { skill: rnd(.6, .95) }, b = g.balls.filter(b => !(b.wait > 0) && Math.abs(angDiff(Math.atan2(b.y - CY, b.x - CX), P.c)) < g.span * .8).sort((p, q) => Math.hypot(q.x - CX, q.y - CY) - Math.hypot(p.x - CX, p.y - CY))[0]; const o = b ? angDiff(Math.atan2(b.y - CY, b.x - CX), P.a) : 0; d = Math.max(-1, Math.min(1, o * 5)) * B.skill * flip; }
+        g.cd[id] = (g.cd[id] || 0) - dt; g.dash[id] = (g.dash[id] || 0) - dt; if (g.press?.[id] && g.cd[id] <= 0) { g.dash[id] = .22; g.cd[id] = 1.2; }
+        g.pad[id] = Math.max(0, Math.min(1, (g.pad[id] ?? .5) + d * (g.dash[id] > 0 ? 3.6 : 1.5) * dt)); });
+      g.press = {};
       g.speed = Math.min(620, 330 + g.t * 3);
       if (!g.balls.length || (g.t > g.nextBall && g.balls.length < Math.min(3, 1 + Math.floor(g.t / 25)))) { newBall(g); g.nextBall = g.t + 25; }
       for (const b of g.balls) {
@@ -330,7 +375,7 @@ export function createLive(ctx) {
       if (g.rt > g.nextItem && g.items.length < 2) { g.nextItem = g.rt + rnd(5, 8); for (let k = 0; k < 20; k++) { const x = rnd(140, W - 140), y = rnd(120, H - 120); if (!g.grid[Math.floor(y / CELL) * GW + Math.floor(x / CELL)]) { g.items.push({ x, y, kind: Math.random() < .5 ? 'fast' : 'ghost', t: 0 }); break; } } }
       for (const it of g.items) it.t += dt;
       for (const [id, h] of alive()) {
-        const d = inputs[id]?.[0] || 0; h.h += Math.max(-1, Math.min(1, d)) * 3.4 * dt;
+        const [jx, jy, jm] = stick(id); if (jm > .2) h.h += Math.max(-4.2 * dt, Math.min(4.2 * dt, angDiff(Math.atan2(jy, jx), h.h))); // the line turns toward where you push
         h.fast = Math.max(0, h.fast - dt); h.ghost = Math.max(0, h.ghost - dt);
         const sp = base * (h.fast > 0 ? 1.55 : 1);
         // every few seconds each line leaves a short gap you can slip through
@@ -358,6 +403,7 @@ export function createLive(ctx) {
   };
 
   // ---------- drawing ----------
+  let BX = 0, BY = 0; const ground = (c, f) => { c.fillStyle = f; c.fillRect(-BX - 2, -BY - 2, W + BX * 2 + 4, H + BY * 2 + 4); };
   function draw() {
     const cv = document.getElementById('livecv'); if (!cv) return;
     const r = cv.getBoundingClientRect(); if (!r.width) return;
@@ -366,29 +412,47 @@ export function createLive(ctx) {
     const c = cv.getContext('2d'), k = Math.min(pw / W, ph / H);
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pw, ph);
     c.setTransform(k, 0, 0, k, (pw - W * k) / 2, (ph - H * k) / 2);
+    BX = (pw / k - W) / 2; BY = (ph / k - H) / 2; // how much of the screen lies outside the 16:9 field, so the ground can reach the edges
     DRAW[G.type](c, G);
     c.textAlign = 'center';
-    if (G.count > 0) { c.fillStyle = '#0b0b0fb0'; c.fillRect(0, 0, W, H); c.fillStyle = '#d9b25f'; c.font = '800 220px Schibsted Grotesk,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160); }
+    if (G.count > 0) { ground(c, '#0b0b0fb0'); c.fillStyle = '#d9b25f'; c.font = '800 220px Schibsted Grotesk,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160); }
     else if (G.bannerT > 0) { c.globalAlpha = Math.min(1, G.bannerT * 2); if (G.type === 'guard') { c.font = '800 30px Schibsted Grotesk,system-ui'; const bw = Math.min(560, c.measureText(G.banner).width + 48); c.fillStyle = '#0b0b0fcc'; c.beginPath(); if (c.roundRect) c.roundRect(24, 24, bw, 64, 18); else c.rect(24, 24, bw, 64); c.fill(); c.fillStyle = '#d9b25f'; c.textAlign = 'left'; c.fillText(G.banner, 48, 67); c.textAlign = 'center'; } // top-left corner, clear of the field and every name
     else { c.fillStyle = '#0b0b0fcc'; c.fillRect(CX - 470, 30, 940, 76); c.fillStyle = '#d9b25f'; c.font = '800 42px Schibsted Grotesk,system-ui'; c.fillText(G.banner, CX, 82); } c.globalAlpha = 1; }
   }
-  // a small racing car seen from above, pointing along ang, with a heavy outline like the rest of the art
-  function drawRaceCar(c, x, y, ang, col, v) {
+  const rr = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+  // a racing car seen from above, pointing along ang, in the same outlined style as the rest of the art, with its number on the bonnet
+  function drawRaceCar(c, x, y, ang, col, k, no, boost) {
     const K = '#16130d';
-    c.save(); c.translate(x + 5, y + 7); c.rotate(ang); c.fillStyle = '#0004'; c.beginPath(); if (c.roundRect) c.roundRect(-24, -13, 50, 26, 8); else c.rect(-24, -13, 50, 26); c.fill(); c.restore();
-    c.save(); c.translate(x, y); c.rotate(ang); c.lineJoin = 'round'; c.strokeStyle = K; c.lineWidth = 4;
-    const box = (bx, by, w, h, f, r = 3) => { c.fillStyle = f; c.beginPath(); if (c.roundRect) c.roundRect(bx, by, w, h, r); else c.rect(bx, by, w, h); c.fill(); c.stroke(); };
-    box(-18, -17, 11, 8, K); box(-18, 9, 11, 8, K); box(9, -16, 10, 7, K); box(9, 9, 10, 7, K);
-    box(-26, -12, 7, 24, col, 2); box(20, -14, 7, 28, col, 2);
-    box(-20, -8, 44, 16, col, 7); box(-8, -11, 18, 22, col, 6);
-    c.fillStyle = '#f3ead7'; c.beginPath(); c.arc(-1, 0, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
-    if (v > 500) { c.strokeStyle = '#ffffff55'; c.lineWidth = 3; c.beginPath(); c.moveTo(-34, -6); c.lineTo(-48, -6); c.moveTo(-34, 6); c.lineTo(-48, 6); c.stroke(); }
+    c.save(); c.translate(x + 5, y + 7); c.rotate(ang); c.scale(k, k); c.fillStyle = '#0004'; rr(c, -28, -15, 58, 30, 9); c.fill(); c.restore();
+    c.save(); c.translate(x, y); c.rotate(ang); c.scale(k, k); c.lineJoin = 'round';
+    if (boost > 0) { c.fillStyle = '#ff9d3c'; c.beginPath(); c.moveTo(-28, -9); c.lineTo(-52 - Math.random() * 14, 0); c.lineTo(-28, 9); c.fill(); c.fillStyle = '#ffe08a'; c.beginPath(); c.moveTo(-28, -5); c.lineTo(-42 - Math.random() * 8, 0); c.lineTo(-28, 5); c.fill(); }
+    c.strokeStyle = K; c.lineWidth = 4;
+    const box = (bx, by, w, h, f, r = 3) => { c.fillStyle = f; rr(c, bx, by, w, h, r); c.fill(); c.stroke(); };
+    box(-21, -20, 14, 9, K); box(-21, 11, 14, 9, K); box(11, -19, 12, 8, K); box(11, 11, 12, 8, K);
+    box(-31, -14, 8, 28, col, 2); box(24, -16, 7, 32, col, 2);
+    box(-24, -9, 52, 18, col, 8); box(-14, -13, 26, 26, col, 7);
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-1, 0, 9, 0, TAU); c.fill(); c.lineWidth = 2.5; c.stroke();
+    c.rotate(-ang); c.fillStyle = K; c.font = '800 13px Schibsted Grotesk,system-ui'; c.textAlign = 'center'; c.fillText(no, -Math.cos(ang), 4.5 - Math.sin(ang));
+    c.restore();
+  }
+  // a bumper car seen from above: rubber ring, painted body, seat and driver
+  function drawBumperCar(c, x, y, ang, col, k, boost) {
+    const K = '#16130d';
+    c.save(); c.translate(x + 6, y + 9); c.rotate(ang); c.scale(k, k); c.fillStyle = '#0005'; rr(c, -31, -26, 62, 52, 24); c.fill(); c.restore();
+    c.save(); c.translate(x, y); c.rotate(ang); c.scale(k, k); c.lineJoin = 'round'; c.strokeStyle = K;
+    if (boost > 0) { c.fillStyle = '#ff9d3c'; for (const yy of [-12, 12]) { c.beginPath(); c.moveTo(-28, yy - 7); c.lineTo(-54 - Math.random() * 16, yy); c.lineTo(-28, yy + 7); c.fill(); } }
+    c.lineWidth = 4; c.fillStyle = '#3b3b45'; rr(c, -31, -26, 62, 52, 24); c.fill(); c.stroke();
+    c.fillStyle = col; rr(c, -24, -19, 48, 38, 17); c.fill(); c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#ffffff4d'; rr(c, 8, -13, 9, 26, 5); c.fill();
+    c.fillStyle = '#fff3c4'; for (const yy of [-10, 10]) { c.beginPath(); c.arc(22, yy, 4, 0, TAU); c.fill(); c.stroke(); }
+    c.fillStyle = '#2a2430'; rr(c, -18, -12, 20, 24, 8); c.fill(); c.stroke();
+    c.fillStyle = '#e9c39b'; c.beginPath(); c.arc(-5, 0, 9, 0, TAU); c.fill(); c.stroke(); c.fillStyle = K; c.beginPath(); c.arc(-7.5, 0, 8.5, Math.PI * .5, Math.PI * 1.5); c.fill();
     c.restore();
   }
   // a tug of war puller seen from above, leaning back from the rope; heat makes them strain and sweat
-  function drawPuller(c, x, y, dir, col, lean, t, heat) {
+  function drawPuller(c, x, y, dir, col, lean, t, heat, size = 1.55) {
     const K = '#16130d', skin = '#e9c39b';
-    c.save(); c.translate(x, y); c.scale(dir * 1.55, 1.55); c.rotate(-lean * .5);
+    c.save(); c.translate(x, y); c.scale(dir * size, size); c.rotate(-lean * .5);
     c.fillStyle = '#0003'; c.beginPath(); c.ellipse(16, 14, 46, 30, 0, 0, Math.PI * 2); c.fill();
     c.strokeStyle = K; c.lineWidth = 6; c.lineJoin = c.lineCap = 'round';
     // feet dug in behind
@@ -418,7 +482,7 @@ export function createLive(ctx) {
     race(c, g) {
       const P = TRK.pts, N = P.length - 1, K = '#16130d';
       // grass with mowing stripes
-      c.fillStyle = '#4c9140'; c.fillRect(0, 0, W, H); c.fillStyle = '#468838'; for (let x = -H; x < W; x += 120) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 60, 0); c.lineTo(x + 60 + H, H); c.lineTo(x + H, H); c.fill(); }
+      ground(c, '#4c9140'); c.fillStyle = '#468838'; for (let x = -H - 600; x < W + 600; x += 120) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 60, 0); c.lineTo(x + 60 + H, H); c.lineTo(x + H, H); c.fill(); }
       const path = () => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath(); };
       c.lineJoin = c.lineCap = 'round';
       c.strokeStyle = '#0003'; c.lineWidth = TRACK_W + 30; c.save(); c.translate(8, 12); path(); c.stroke(); c.restore();
@@ -434,25 +498,21 @@ export function createLive(ctx) {
       for (let k = 0; k < 64; k++) { c.fillStyle = PAL[k % PAL.length]; c.beginPath(); c.arc(384 + (k % 32) * 15.5, 322 + Math.floor(k / 32) * 26 + Math.sin(g.t * 6 + k) * 2, 6, 0, TAU); c.fill(); }
       // start and finish line
       const s0 = trackAt(TRK.len * .06); c.save(); c.translate(s0.x, s0.y); c.rotate(Math.atan2(s0.ny, s0.nx)); for (let k = 0; k < 12; k++) for (let q = 0; q < 2; q++) { c.fillStyle = (k + q) % 2 ? K : '#fff'; c.fillRect(-TRACK_W / 2 + k * TRACK_W / 12, -10 + q * 10, TRACK_W / 12, 10); } c.restore();
-      // skid marks and smoke from spins
-      for (const sk of g.skids || []) { c.save(); c.translate(sk.x, sk.y); c.rotate(sk.a); c.strokeStyle = '#0000004d'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 26, -.6, .9); c.stroke(); c.beginPath(); c.arc(0, 0, 12, -.6, .9); c.stroke(); c.restore(); }
-      for (const f of g.puffs || []) { f.t += 1 / 60; const a = Math.max(0, 1 - f.t / f.life); c.fillStyle = `rgba(230,226,215,${a * .7})`; c.beginPath(); c.arc(f.x, f.y - f.t * 30, f.r * (1 + f.t * 1.5), 0, TAU); c.fill(); }
+      for (const f of g.puffs || []) { f.t += 1 / 60; const a = Math.max(0, 1 - f.t / f.life); c.fillStyle = f.grass ? `rgba(196,178,120,${a * .7})` : `rgba(230,226,215,${a * .7})`; c.beginPath(); c.arc(f.x, f.y - f.t * 20, f.r * (1 + f.t * 1.5), 0, TAU); c.fill(); }
       if (g.puffs) g.puffs = g.puffs.filter(f => f.t < f.life);
-      // the cars, drawn like little racing cars seen from above
-      for (const [id, car] of Object.entries(g.cars)) {
-        const d = car.s + TRK.len * .06, p = trackAt(d), q = trackAt(d + 8), ang = Math.atan2(q.y - p.y, q.x - p.x) + (car.spin > 0 ? car.spin * 11 : 0), x = p.x + p.nx * car.lane, y = p.y + p.ny * car.lane, col = g.color[id];
-        drawRaceCar(c, x, y, ang, col, car.v);
-        label(c, nameOf(id), x, y - 32, col, 18);
-      }
+      // the cars, drawn like little racing cars seen from above; names sit on top of every car
+      const field = Object.entries(g.cars), kk = carSize(field.length);
+      for (const [id, car] of field) drawRaceCar(c, car.x, car.y, car.a, g.color[id], kk, car.no, car.boost);
+      for (const [id, car] of field) if (!car.done) label(c, field.length > 16 ? nameOf(id).slice(0, 7) : nameOf(id), car.x, car.y - 28 * kk, g.color[id], field.length > 16 ? 15 : 19);
       // standings on a card in the infield
       const ranked = Object.entries(g.cars).sort((a, b) => (b[1].done ? 1e9 - b[1].done : b[1].s) - (a[1].done ? 1e9 - a[1].done : a[1].s));
       c.fillStyle = '#0b0b0fcc'; c.strokeStyle = K; c.lineWidth = 5; c.beginPath(); if (c.roundRect) c.roundRect(362, 400, 520, 34 + Math.min(6, ranked.length) * 30, 14); else c.rect(362, 400, 520, 34 + Math.min(6, ranked.length) * 30); c.fill(); c.stroke();
       c.textAlign = 'left'; c.font = '800 20px Schibsted Grotesk,system-ui'; c.fillStyle = '#d9b25f'; c.fillText(`Lap ${Math.min(g.laps, Math.max(0, ...ranked.map(([, r]) => r.lap)) + 1)} of ${g.laps}`, 382, 428);
-      ranked.slice(0, 6).forEach(([id, car], i) => { c.fillStyle = g.color[id]; c.fillText(`${i + 1}  ${nameOf(id)}`, 382, 458 + i * 30); c.fillStyle = '#f3ead7aa'; c.textAlign = 'right'; c.fillText(car.done ? 'finished' : car.spin > 0 ? 'spun out' : `lap ${Math.min(g.laps, car.lap + 1)}`, 862, 458 + i * 30); c.textAlign = 'left'; });
+      ranked.slice(0, 6).forEach(([id, car], i) => { c.fillStyle = g.color[id]; c.fillText(`${i + 1}   ${nameOf(id)}`, 382, 458 + i * 30); c.fillStyle = '#f3ead7aa'; c.textAlign = 'right'; c.fillText(car.done ? 'finished' : `lap ${Math.min(g.laps, car.lap + 1)}`, 862, 458 + i * 30); c.textAlign = 'left'; });
     },
     rope(c, g) {
-      const K = '#16130d', off = g.pos * 240, Y = CY + 20;
-      c.fillStyle = '#5aa27a'; c.fillRect(0, 0, W, H); c.fillStyle = '#549a72'; for (let y = 0; y < H; y += 90) c.fillRect(0, y, W, 45);
+      const K = '#16130d', off = g.pos * 150, Y = CY + 20;
+      ground(c, '#5aa27a'); c.fillStyle = '#549a72'; for (let y = 0; y < H; y += 90) c.fillRect(-BX, y, W + BX * 2, 45);
       // the line in the middle: a muddy channel nobody wants to be dragged into
       c.fillStyle = '#2c3e52'; c.fillRect(CX - 110, 0, 220, H); c.fillStyle = '#d7dde3'; c.fillRect(CX - 122, 0, 12, H); c.fillRect(CX + 110, 0, 12, H);
       c.fillStyle = '#ffffff10'; for (let y = 30; y < H; y += 70) { c.beginPath(); c.ellipse(CX + Math.sin(y + g.t) * 40, y, 44, 6, 0, 0, TAU); c.fill(); }
@@ -466,12 +526,14 @@ export function createLive(ctx) {
       c.fillStyle = '#0003'; c.beginPath(); c.moveTo(CX + off + 6, Y - 32); c.lineTo(CX + off + 36, Y + 8); c.lineTo(CX + off + 6, Y + 48); c.lineTo(CX + off - 24, Y + 8); c.fill();
       c.fillStyle = '#e8c63c'; c.strokeStyle = K; c.lineWidth = 6; c.beginPath(); c.moveTo(CX + off, Y - 40); c.lineTo(CX + off + 30, Y); c.lineTo(CX + off, Y + 40); c.lineTo(CX + off - 30, Y); c.closePath(); c.fill(); c.stroke();
       for (const sd of ['L', 'R']) {
-        const ids = Object.keys(g.side).filter(id => g.side[id] === sd), dir = sd === 'L' ? -1 : 1, heat = Math.min(1.5, (g.heat?.[sd] || 0) / 4);
-        ids.forEach((id, i) => {
-          const col = id === 'cpu' ? '#d9b25f' : g.color[id], x = CX + dir * (250 + i * 170) + off, shake = Math.sin(g.t * 30 + i * 2) * 3 * heat, lean = .18 + heat * .14;
-          drawPuller(c, x + shake, Y, dir, col, lean, g.t + i, heat);
-          label(c, nameOf(id), x + dir * 30, Y + 150, col, 24);
-        });
+        const ids = Object.keys(g.side).filter(id => g.side[id] === sd), dir = sd === 'L' ? -1 : 1, heat = Math.min(1.5, (g.heat?.[sd] || 0) / 4), n = ids.length;
+        // small teams stand in one line on the rope; a big team packs in on both sides of it, so everybody is on the screen
+        const rows = n > 9 ? 3 : n > 4 ? 2 : 1, cols = Math.ceil(n / rows), gap = Math.min(170, 470 / Math.max(1, cols - .4)), size = Math.max(.62, Math.min(1.55, gap / 104)), dy = 78 * size + 34;
+        const at = ids.map((id, i) => { const r = i % rows, col = Math.floor(i / rows); return { id, i, x: CX + dir * (190 + 52 * size + (col + (rows === 2 ? r * .4 : r === 1 ? 0 : .4)) * gap) + off, y: Y + (rows === 1 ? 0 : rows === 2 ? (r ? 1 : -1) * dy * .62 : [0, -1, 1][r] * dy) }; }).sort((a, b) => a.y - b.y);
+        // spare ropes tie the outer rows to the main one
+        if (rows > 1) for (const yy of new Set(at.map(a => a.y))) { if (yy === Y) continue; const far = CX + dir * 740 + off, near = CX + dir * 165 + off; for (const [w, k] of [[14, K], [8, '#c47f3b']]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(CX + dir * 60 + off, Y); c.lineTo(near, yy); c.lineTo(far, yy); c.stroke(); } }
+        for (const a of at) { const col = a.id === 'cpu' ? '#d9b25f' : g.color[a.id], shake = Math.sin(g.t * 30 + a.i * 2) * 3 * heat; drawPuller(c, a.x + shake, a.y, dir, col, .18 + heat * .14, g.t + a.i, heat, size); }
+        for (const a of at) label(c, cols > 4 ? nameOf(a.id).slice(0, 8) : nameOf(a.id), a.x + dir * 20 * size, a.y + (rows === 1 ? 92 : 58) * size + 12, a.id === 'cpu' ? '#d9b25f' : g.color[a.id], cols > 4 ? 16 : rows > 1 ? 20 : 24);
       }
       c.textAlign = 'center';
       for (const sd of ['L', 'R']) { const x = sd === 'L' ? 270 : W - 270; c.fillStyle = '#0b0b0fb3'; c.beginPath(); if (c.roundRect) c.roundRect(x - 190, 28, 380, 64, 18); else c.rect(x - 190, 28, 380, 64); c.fill(); label(c, `${sideName(g, sd)}  ${g.wins[sd] || 0}`, x, 72, '#f3ead7', 30); }
@@ -479,7 +541,7 @@ export function createLive(ctx) {
     },
     pong(c, g) {
       const TW = 280, TY0 = 70, TY1 = 830, K = '#16130d';
-      c.fillStyle = '#c9a46b'; c.fillRect(0, 0, W, H); c.fillStyle = '#c29d63'; for (let x = -H; x < W; x += 70) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 35, 0); c.lineTo(x + 35 + H, H); c.lineTo(x + H, H); c.fill(); }
+      ground(c, '#c9a46b'); c.fillStyle = '#c29d63'; for (let x = -H - 700; x < W + 700; x += 70) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 35, 0); c.lineTo(x + 35 + H, H); c.lineTo(x + H, H); c.fill(); }
       // table
       c.fillStyle = '#0003'; c.fillRect(CX - TW + 16, TY0 + 18, TW * 2, TY1 - TY0);
       c.fillStyle = '#5fae3f'; c.fillRect(CX - TW, TY0, TW * 2, TY1 - TY0); c.strokeStyle = K; c.lineWidth = 12; c.strokeRect(CX - TW, TY0, TW * 2, TY1 - TY0);
@@ -508,29 +570,37 @@ export function createLive(ctx) {
       if (g.cur.some(id => g.streak[id] > 0)) { const w = g.cur.find(id => g.streak[id] > 0); c.fillStyle = '#16130d'; c.fillText(`${nameOf(w)} has won ${g.streak[w]} in a row`, 1140, 780); }
     },
     guard(c, g) {
-      c.fillStyle = '#ffffff06'; c.beginPath(); c.arc(CX, CY, GR, 0, TAU); c.fill();
+      const K = '#16130d', n = g.ids.length;
+      // an air hockey table: wooden floor, thick rim, ice with lines, each player's goal painted in their colour
+      ground(c, '#7d5a3c'); c.fillStyle = '#75532f'; for (let x = -720; x < W + 720; x += 120) c.fillRect(x, -BY, 60, H + BY * 2);
+      c.fillStyle = '#0004'; c.beginPath(); c.arc(CX + 12, CY + 14, GR + 38, 0, TAU); c.fill(); c.fillStyle = '#2d3a4f'; c.strokeStyle = K; c.lineWidth = 7; c.beginPath(); c.arc(CX, CY, GR + 34, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = '#e4eef2'; c.beginPath(); c.arc(CX, CY, GR + 6, 0, TAU); c.fill(); c.strokeStyle = '#c9dbe3'; c.lineWidth = 5; for (const r of [90, 250]) { c.beginPath(); c.arc(CX, CY, r, 0, TAU); c.stroke(); } c.fillStyle = '#e2574a'; c.beginPath(); c.arc(CX, CY, 12, 0, TAU); c.fill();
       g.ids.forEach((id, k) => {
         const P = guardPaddle(g, k, id), out = g.lives[id] <= 0, col = g.color[id];
-        c.lineCap = 'butt'; c.strokeStyle = out ? '#ffffff22' : col + '55'; c.lineWidth = 10; c.beginPath(); c.arc(CX, CY, GR + 6, P.s0 + .02, P.s0 + g.span - .02); c.stroke();
-        if (!out) { c.lineCap = 'round'; c.strokeStyle = (g.flash[id] > 0) ? '#ffffff' : col; c.lineWidth = 22; c.beginPath(); c.arc(CX, CY, GR + 6, P.a - P.half, P.a + P.half); c.stroke(); }
-        const lx = CX + Math.cos(P.c) * (GR - 58), ly = CY + Math.sin(P.c) * (GR - 58);
-        label(c, nameOf(id), lx, ly, out ? '#ffffff55' : col, 26);
-        if (!out) for (let i = 0; i < g.lives[id]; i++) { c.fillStyle = col; c.beginPath(); c.arc(lx - (g.lives[id] - 1) * 10 + i * 20, ly + 18, 6, 0, TAU); c.fill(); }
+        c.lineCap = 'butt'; c.strokeStyle = K; c.lineWidth = 24; c.beginPath(); c.arc(CX, CY, GR + 14, P.s0, P.s0 + g.span); c.stroke(); c.strokeStyle = out ? '#6b7480' : col; c.lineWidth = 15; c.beginPath(); c.arc(CX, CY, GR + 14, P.s0 + .012, P.s0 + g.span - .012); c.stroke();
+        if (!out) { c.lineCap = 'round'; for (const [w, f] of [[34, K], [24, g.flash[id] > 0 ? '#fff' : col], [6, '#ffffff80']]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.arc(CX, CY, GR - 6, P.a - P.half * .85, P.a + P.half * .85); c.stroke(); } }
+        // names outside the ring when there is a crowd, inside it when there is room
+        const rad = n > 8 ? GR + 62 : GR - 74, lx = CX + Math.cos(P.c) * (n > 8 ? rad + 34 : rad), ly = CY + Math.sin(P.c) * (n > 8 ? Math.min(rad, 424) : rad);
+        label(c, n > 8 ? nameOf(id).slice(0, 8) : nameOf(id), lx, ly, out ? '#8b939c' : col, n > 8 ? 18 : 26);
+        if (!out) for (let i = 0; i < g.lives[id]; i++) { c.fillStyle = col; c.strokeStyle = K; c.lineWidth = 3; c.beginPath(); c.arc(lx - (g.lives[id] - 1) * 9 + i * 18, ly + 14, 6, 0, TAU); c.fill(); c.stroke(); }
       });
-      for (const b of g.balls) { c.fillStyle = b.wait > 0 ? '#ffffff55' : '#fff'; c.shadowColor = '#d9b25f'; c.shadowBlur = 24; c.beginPath(); c.arc(b.x, b.y, BR, 0, TAU); c.fill(); c.shadowBlur = 0; }
+      for (const b of g.balls) { c.fillStyle = '#0003'; c.beginPath(); c.arc(b.x + 5, b.y + 7, BR + 2, 0, TAU); c.fill(); c.globalAlpha = b.wait > 0 ? .5 : 1; c.fillStyle = '#e8c63c'; c.strokeStyle = K; c.lineWidth = 5; c.beginPath(); c.arc(b.x, b.y, BR + 2, 0, TAU); c.fill(); c.stroke(); c.globalAlpha = 1; }
     },
     bumper(c, g) {
-      const R = g.R, hw = rxOf(R); const gr = c.createRadialGradient(CX, CY, 20, CX, CY, hw); gr.addColorStop(0, '#2b2540'); gr.addColorStop(1, '#1b1730'); c.fillStyle = gr; c.beginPath(); if (c.roundRect) c.roundRect(CX - hw, CY - R, hw * 2, R * 2, cornerOf(R)); else c.rect(CX - hw, CY - R, hw * 2, R * 2); c.fill();
-      c.strokeStyle = '#d9b25f'; c.lineWidth = 6; c.setLineDash([22, 14]); c.stroke(); c.setLineDash([]);
-      for (const [id, car] of Object.entries(g.cars)) {
-        const col = g.color[id], s = car.alive ? 1 : Math.max(0, 1 - car.fall * 1.5); if (s <= 0) continue;
-        c.save(); c.translate(car.x, car.y); c.scale(s, s); c.globalAlpha = car.alive ? 1 : s;
-        if (car.boost > 0) { c.fillStyle = col + '55'; c.beginPath(); c.arc(0, 0, 28 + car.boost * 60, 0, TAU); c.fill(); }
-        c.fillStyle = col; c.beginPath(); c.arc(0, 0, 28, 0, TAU); c.fill();
-        c.fillStyle = '#16130d'; c.beginPath(); c.arc(0, 0, 14, 0, TAU); c.fill();
-        const h = Math.atan2(car.vy, car.vx); c.fillStyle = '#fff'; c.beginPath(); c.arc(Math.cos(h) * 18, Math.sin(h) * 18, 5, 0, TAU); c.fill();
-        c.restore(); if (car.alive) label(c, nameOf(id), car.x, car.y - 40, col, 22);
+      const R = g.R, hw = rxOf(R), K = '#16130d', isle = (x, y, g0 = 0) => rr(c, x - hw - g0, y - R - g0, (hw + g0) * 2, (R + g0) * 2, cornerOf(R) + g0);
+      // a fairground floor floating over the dark: thick edge, checked tiles, coloured bulbs round the rim
+      ground(c, '#12101c'); c.fillStyle = '#ffffff0d'; for (let k = 0; k < 60; k++) { c.beginPath(); c.arc(-BX + (k * 397) % (W + BX * 2), (k * 211) % H, 1 + k % 3, 0, TAU); c.fill(); }
+      c.fillStyle = '#5b2d3f'; c.strokeStyle = K; c.lineWidth = 6; isle(CX, CY + 22); c.fill(); c.stroke();
+      c.save(); isle(CX, CY); c.fillStyle = '#56618f'; c.fill(); c.clip(); c.fillStyle = '#4d5784'; for (let y = 0, r = 0; y < H; y += 75, r++) for (let x = (r % 2) * 80; x < W; x += 160) c.fillRect(x, y, 80, 75);
+      c.strokeStyle = '#f3ead726'; c.lineWidth = 10; c.beginPath(); c.arc(CX, CY, 120, 0, TAU); c.stroke(); c.restore();
+      const closing = g.rt > 25 && R > Math.round(g.R0 * .38); c.strokeStyle = K; c.lineWidth = 22; isle(CX, CY); c.stroke(); c.strokeStyle = closing && Math.floor(g.t * 5) % 2 ? '#ffd166' : '#e2574a'; c.lineWidth = 13; isle(CX, CY); c.stroke(); c.strokeStyle = '#f3ead7'; c.lineWidth = 7; c.setLineDash([2, 34]); c.lineDashOffset = -g.t * 30; c.lineCap = 'round'; isle(CX, CY); c.stroke(); c.setLineDash([]); c.lineCap = 'butt';
+      const field = Object.entries(g.cars), many = field.length > 14;
+      for (const [id, car] of field) {
+        const s = car.alive ? 1 : Math.max(0, 1 - car.fall * 1.5); if (s <= 0) continue;
+        if (Math.hypot(car.vx, car.vy) > 30) car.a = (car.a ?? 0) + angDiff(Math.atan2(car.vy, car.vx), car.a ?? 0) * .2;
+        c.globalAlpha = s; drawBumperCar(c, car.x, car.y, (car.a || 0) + (car.alive ? 0 : car.fall * 8), g.color[id], s, car.boost); c.globalAlpha = 1;
       }
+      for (const [id, car] of field) if (car.alive) label(c, many ? nameOf(id).slice(0, 8) : nameOf(id), car.x, car.y - 36, g.color[id], many ? 17 : 22);
       // scores in one strip along the top, above the island
       const rows = g.ids.map(id => [id, g.wins[id] || 0, g.kos[id] || 0]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 10);
       c.textAlign = 'left'; c.font = '700 17px Schibsted Grotesk,system-ui'; let sx = 24;
@@ -597,10 +667,10 @@ export function createLive(ctx) {
   function pub() {
     const g = G; if (!g) return null;
     let info = null;
-    if (g.type === 'pong') { info = {}; g.cur.forEach(id => info[id] = `You're playing · ${g.pts[g.cur.indexOf(id)]} to ${g.pts[1 - g.cur.indexOf(id)]}`); g.q.forEach((id, i) => info[id] = i === 0 ? "You're up next" : `${i + 1} in line · watch the TV`); }
-    if (g.type === 'race') { info = {}; for (const [id, c] of Object.entries(g.cars)) info[id] = c.done ? 'Finished!' : c.spin > 0 ? 'Spun out! Hold to get going again' : `Lap ${Math.min(g.laps, c.lap + 1)} of ${g.laps}`; }
+    if (g.type === 'pong') { info = {}; g.cur.forEach(id => info[id] = `You're the ${id === g.cur[0] ? 'bottom' : 'top'} paddle · ${g.pts[g.cur.indexOf(id)]} to ${g.pts[1 - g.cur.indexOf(id)]}`); g.q.forEach((id, i) => info[id] = i === 0 ? "You're up next" : `${i + 1} in line · watch the TV`); }
+    if (g.type === 'race') { info = {}; for (const [id, c] of Object.entries(g.cars)) info[id] = c.done ? 'Finished!' : `You are car ${c.no} · lap ${Math.min(g.laps, c.lap + 1)} of ${g.laps}`; }
     if (g.type === 'rope') { info = {}; for (const id of g.ids) info[id] = `You're on ${g.side[id] === 'L' ? 'the left' : 'the right'} · tap as fast as you can`; }
     return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over, info, playing: g.type === 'pong' ? g.cur : null };
   }
-  return { start, stop, input, results, pub, get active() { return !!G && !G.over; } };
+  return { start, stop, input, results, pub, get _g() { return G; }, get active() { return !!G && !G.over; } };
 }

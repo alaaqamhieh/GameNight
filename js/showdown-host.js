@@ -4,6 +4,7 @@ import { $, $$, esc, shuffle, pick, fmt } from './shared.js';
 import { fx } from './fx.js';
 import { sound as show } from './show.js';
 import { ic, avi } from './icons.js';
+import { buddy } from './juice.js';
 import { makeRun, publicPart, score as judge, tvArt } from './blitz.js';
 
 export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true, blitz: true });
@@ -351,7 +352,7 @@ export function createShowdown(ctx) {
   function pub() { const d = D(); if (!d) return null; if (d.kind === 'circle' && d.step === 'result' && !busyDone()) { const { inside, gains, ...q } = d.pub; return { kind: d.kind, step: d.step, id: d.id, leftMs: 0, dur: 0, acted: [], ...q }; } const { gains, boom, ...p } = d.pub; return { kind: d.kind, step: d.step, id: d.id, leftMs: d.end ? Math.max(0, d.end - now()) : 0, dur: d.dur, acted: d.acted, ...p, at: undefined, gains: d.step === 'result' && (p.beat == null || busyDone()) ? gains : undefined, ...(d.kind === 'split' && p.beat < 2 ? { cb: undefined, ...(p.beat < 1 ? { ca: undefined } : {}) } : {}), ...(d.kind === 'cut' && d.step === 'result' ? { cuts: p.cuts.slice(0, p.beat) } : {}) }; }
 
   // ---------- the TV ----------
-  const chip = (id, x = '') => `<span class="sdp ${x}" data-p="${esc(id)}" ${teams() && pl(id)?.team ? `style="--tc:${color(pl(id).team)}"` : ''}><span class="av">${avi(pl(id)?.av || '')}</span>${esc(nm(id))}</span>`;
+  const chip = (id, x = '') => `<span class="sdp ${x}" data-p="${esc(id)}" ${teams() && pl(id)?.team ? `style="--tc:${color(pl(id).team)}"` : ''}><span class="av bdy">${pl(id) ? buddy(pl(id), /gone|hang/.test(x) ? 'sad' : '') : ''}</span>${esc(nm(id))}</span>`;
   const side = (id, x = '') => teams() ? `<span class="tpill big ${x}" style="--tc:${color(id)}">${esc(label(id))}${teamOf(id)?.cap ? `<small>${ic('crown')}${esc(nm(teamOf(id).cap))}</small>` : ''}</span>` : chip(id, 'big ' + x);
   const clock = () => D().end ? `<div class="sdclock"><b id="sdt">${Math.ceil((D().end - now()) / 1000)}</b></div>` : '';
   const gains = () => { const g = {}; (P().gains || []).forEach(([id, x]) => g[id] = (g[id] || 0) + x); const l = Object.entries(g).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 12); return l.length ? `<div class="sdgains">${l.map(([id, x], i) => `<div style="--i:${i}">${side(id)}<b class="${x < 0 ? 'neg' : ''}">${x > 0 ? '+' : '−'}${fmt(Math.abs(x))}</b></div>`).join('')}</div>` : ''; };

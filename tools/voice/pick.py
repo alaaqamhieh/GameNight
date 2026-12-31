@@ -21,6 +21,8 @@ if a.merge:
     json.dump({'voice': v['id'], 'lines': got}, open(os.path.join(ROOT, 'audio', 'voice', 'picked.json'), 'w'), indent=1, ensure_ascii=False)
     print(len(got), 'of', len(lines), 'lines'); sys.exit()
 os.makedirs(a.out, exist_ok=True)
+# the model runs in float32 here (faster on these machines), so its reference clips have to as well
+q = '/tmp/ming/modeling_bailingmm.py'; t = open(q).read(); open(q, 'w').write(t.replace('prompt_waveform.to(device=self.device, dtype=torch.bfloat16)', 'prompt_waveform.to(device=self.device, dtype=torch.float32)'))
 sys.path.insert(0, '/tmp/ming'); os.chdir('/tmp/ming')
 import torch; torch.set_num_threads(os.cpu_count() or 4)
 from ming_tts import MingTTS

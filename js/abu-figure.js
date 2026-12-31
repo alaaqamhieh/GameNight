@@ -297,5 +297,5 @@ export function mountAbuFigure() {
   raf = requestAnimationFrame(frame);
 }
 export function showAbuFigure(on) { if (!el) mountAbuFigure(); visible = !!on; el.classList.toggle('hide', !on); if (on) { last = 0; S.hop.vel -= 90; } }
-export function abuFigureStage(phase) { stage = phase || ''; }
+export function abuFigureStage(phase) { stage = phase || ''; el?.classList.toggle('hide', !visible || stage === 'live'); } // he steps off while a game fills the TV
 export const _markup = MARKUP;
