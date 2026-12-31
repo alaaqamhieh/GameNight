@@ -37,13 +37,15 @@ export const MIDNIGHT_LINES = ['One minute to midnight! Gather round for the cou
 // Showdown and Quick Fire (js/showdown-host.js says these by key)
 export const SHOWDOWN = {
   cintro: 'Before anything starts, we need captains. Vote on your phone. Who deserves to lead?',
+  cintroh: 'Before anything starts, we need captains. No votes. No favourites. You will fight for it!',
   cvote0: 'Who is the best looking person here?',
   cnoms: 'Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!',
+  cnomsh: 'A rope will drag every one of you to the pit. Tap fast to stay out. The last ones left become captains!',
   ccaps: 'We have our captains!', draft: 'Captains, choose your teams.', cdone: 'The teams are set. Let the games begin!',
   bintro: 'Quick Fire! Nine tiny games, a few seconds each. Look at the TV, then play on your phone.',
   tap: 'Tap as fast as you can!', ink: 'Tap the colour, not the word.', still: 'Do not touch your phone.', count: 'How many are on the TV?', odd: 'Tap the odd one out.',
   five: 'Tap after exactly five seconds.', few: 'Pick the side fewer people pick.',
-  cut: 'The Cut. Every captain must knock out one teammate.', cutres: 'And the player going out is...',
+  cut: 'The Cut. Every captain must knock out one teammate.', cutn: 'The Cut. Every team must knock out one of its own.', cutres: 'And the player going out is...',
   floor: 'Crowded Floor. Pick a floor. The most crowded one falls.',
   freeze: 'The Clock Is Watching. Hold to run. Let go before the clock wakes up.',
   split: 'Share or Snatch. Share it, or snatch it all. Can you trust them?',
@@ -54,7 +56,7 @@ export const SHOWDOWN = {
   rise: 'Plot twist! Everyone who was knocked out is back. As one team. The Fallen!',
   faker: 'The Faker. Everyone gets the same secret question, except one of you. Find the liar.',
   circle: 'The Circle. Step in for points. But if too many step in, everyone inside loses.', circlewin: 'The circle holds!', circlelose: 'Too many!',
-  allin: 'One round left. Captains, how much do you dare to bet?', betrayal: 'Betrayal!', loyal: 'Loyal to the end!', winner: 'And the winner is...'
+  allin: 'One round left. Captains, how much do you dare to bet?', allinn: 'One round left. How much do you dare to bet?', betrayal: 'Betrayal!', loyal: 'Loyal to the end!', winner: 'And the winner is...'
 };
 // Abu Shanab in the lobby and at the opening
 export const STAGE = {

@@ -444,12 +444,20 @@
   "file": "audio/voice/7a252c380ffb.mp3"
  },
  {
+  "text": "Before anything starts, we need captains. No votes. No favourites. You will fight for it!",
+  "file": "audio/voice/69b2dfcd53e8.mp3"
+ },
+ {
   "text": "Who is the best looking person here?",
   "file": "audio/voice/fd603f822a10.mp3"
  },
  {
   "text": "Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!",
   "file": "audio/voice/db6b3421af1b.mp3"
+ },
+ {
+  "text": "A rope will drag every one of you to the pit. Tap fast to stay out. The last ones left become captains!",
+  "file": "audio/voice/188dedc85524.mp3"
  },
  {
   "text": "We have our captains!",
@@ -498,6 +506,10 @@
  {
   "text": "The Cut. Every captain must knock out one teammate.",
   "file": "audio/voice/e3e1aebfd705.mp3"
+ },
+ {
+  "text": "The Cut. Every team must knock out one of its own.",
+  "file": "audio/voice/5c901d64f6ae.mp3"
  },
  {
   "text": "And the player going out is...",
@@ -554,6 +566,10 @@
  {
   "text": "One round left. Captains, how much do you dare to bet?",
   "file": "audio/voice/e0efed09e299.mp3"
+ },
+ {
+  "text": "One round left. How much do you dare to bet?",
+  "file": "audio/voice/56cb8f70c22e.mp3"
  },
  {
   "text": "Betrayal!",

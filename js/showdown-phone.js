@@ -3,7 +3,7 @@ import { $, $$, esc, fmt } from './shared.js';
 import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
 import { tag } from './faker.js';
-import { view as bzView, play as bzPlay } from './blitz.js';
+import { view as bzView, play as bzPlay, mine as bzMine } from './blitz.js';
 
 let reactAt = 0, mine = {}, armed = false, end = 0, endId = 0, raf = 0, grip = null, run = null;
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
@@ -30,7 +30,7 @@ export function vShowdown({ S, me, send, frame, app }) {
   let b = '', c = 'center';
   if (k === 'blitz' && ['bgo', 'bq', 'bres'].includes(st)) {
     const add = d.add?.[mySide];
-    app.innerHTML = frame(`<section class="pbody bzphone center" id="bzroot" style="--bz:${d.m.hue}"><h1 class="ptitle">${esc(st === 'bres' ? d.res.big : d.m.say)}</h1>${st === 'bq' ? `<div class="bzbar"><i style="animation-duration:${d.m.s}s;animation-delay:${-Math.max(0, d.m.s + .9 - (end - Date.now()) / 1000)}s"></i></div>${d.acted.includes(me.pid) ? '<p class="muted">Got it</p>' : bzView(d.m)}` : st === 'bres' ? `<div class="rpts">+${add || 0}</div>${tm ? `<p class="muted">for ${esc(lab(mySide))}</p>` : ''}` : '<p class="muted">Get ready</p>'}</section>`, 'sdphone');
+    app.innerHTML = frame(`<section class="pbody bzphone center" id="bzroot" style="--bz:${d.m.hue}"><h1 class="ptitle">${esc(st === 'bres' ? bzMine(d.m, d.res, me.pid)[0] : d.m.say)}</h1>${st === 'bres' ? `<p class="bzmine">${esc(bzMine(d.m, d.res, me.pid)[1])}</p>` : ''}${st === 'bq' ? `<div class="bzbar"><i style="animation-duration:${d.m.s}s;animation-delay:${-Math.max(0, d.m.s + .9 - (end - Date.now()) / 1000)}s"></i></div>${d.acted.includes(me.pid) ? '<p class="muted">Locked in. Watch the TV.</p>' : bzView(d.m)}` : st === 'bres' ? `<div class="rpts">+${add || 0}</div>${tm ? `<p class="muted">for ${esc(lab(mySide))}</p>` : ''}` : `<p class="bzmine">${esc(d.m.tip || 'Get ready')}</p>`}</section>`, 'sdphone');
     if (st === 'bq' && !d.acted.includes(me.pid)) bzPlay($('#bzroot'), d.m, () => (end - Date.now()) / 1000 - .9, v => say('v', v), buzz); else if (st === 'bgo') buzz(30);
     return;
   }
@@ -71,14 +71,10 @@ export function vShowdown({ S, me, send, frame, app }) {
   else if (k === 'allin' && st === 'choose') { const sc = tm ? S.teamPts?.[my.team] || 0 : my.score; b = lead ? `<h1 class="ptitle">Bet on the last round</h1><p class="muted">Top half wins the bet. Bottom half loses it.</p>${btns([0, 10, 25, 50].map(x => [x, x ? x + '%' : 'Nothing', x ? fmt(Math.round(sc * x / 1000) * 10) + ' points' : 'Play it safe', x === 50 ? 'bad' : '']))}` : capWait('Tell them how brave to be.'); }
   else if (st === 'result') { const g = (d.gains || []).filter(x => x[0] === mySide).reduce((s, x) => s + x[1], 0); b = d.gains ? g ? `<div class="rpts">${g > 0 ? '+' : '−'}${fmt(Math.abs(g))}</div><p class="muted">${tm ? `for ${esc(lab(mySide))}` : ''}</p>` : wait('Nothing for you this time') : wait('Look at the TV'); }
   else b = wait('Look at the TV');
-  // people who are only watching can throw reactions at the TV
-  const watching = !/data-v=|data-shove=|sdtake|sdgo|sdtug|sdtap/.test(b) && !['cvote', 'draft', 'free', 'fq', 'fgo'].includes(st);
-  if (watching) b += `<div class="sdreact">${['flame', 'heart', 'party-popper', 'drama'].map((x, i) => `<button data-react="${i}" aria-label="Send ${['fire', 'love', 'cheers', 'drama'][i]} to the TV">${ic(x)}</button>`).join('')}</div>`;
   app.innerHTML = frame(`${end ? '<div class="sdtime"><i id="sdtime"></i></div>' : ''}<section class="pbody ${c}">${b}</section>`, 'sdphone');
   cancelAnimationFrame(raf); const tick = () => { const e = $('#sdtime'); if (!e) return; const l = Math.max(0, end - Date.now()); e.style.transform = `scaleX(${Math.min(1, l / (d.dur * 1000 || 1))})`; e.classList.toggle('hurry', l < 5000); if (l) raf = requestAnimationFrame(tick); }; tick();
   $$('[data-v]').forEach(x => x.onclick = () => { const v = /^\d+$/.test(x.dataset.v) ? +x.dataset.v : x.dataset.v; mine.v = v; $$('[data-v]').forEach(y => y.classList.toggle('on', y === x)); buzz(25); say('v', v); });
   $$('[data-shove]').forEach(x => x.onclick = () => { if (Date.now() - (mine.sh || 0) < 3000) return; mine.sh = Date.now(); say('shove', x.dataset.shove); buzz(40); x.classList.add('on'); setTimeout(() => x.classList.remove('on'), 3000); });
-  $$('[data-react]').forEach(x => x.onclick = () => { if (Date.now() - reactAt < 2500) return; reactAt = Date.now(); say('react', +x.dataset.react); buzz(20); const bar = x.parentElement; bar.classList.add('rest'); x.classList.add('sent'); setTimeout(() => { bar.classList.remove('rest'); x.classList.remove('sent'); }, 2500); });
   const nv = $('#sdnerve'); if (nv) { let on = false, gone = false; const go = () => { if (gone) return; gone = true; on = false; nv.className = 'sdgo'; $('#sdnt').textContent = 'You let go'; $('#sdns').textContent = 'Now hope the others hold too long.'; buzz([30, 30, 30]); say('drop'); };
     nv.onpointerdown = e => { e.preventDefault(); if (gone) return; try { nv.setPointerCapture(e.pointerId); } catch {} on = true; nv.classList.add('turn'); $('#sdnt').textContent = 'Hold…'; buzz(30); };
     nv.onpointerup = nv.onpointercancel = nv.onlostpointercapture = () => on && go(); nv.oncontextmenu = e => e.preventDefault();

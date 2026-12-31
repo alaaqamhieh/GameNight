@@ -96,7 +96,7 @@ export function createLive(ctx) {
     delete inputs.cpu; g.press = {}; g.smash = {};
   }
   // in a long rally the paddles shrink, down to a bit over half, so every point ends
-  const pongPad = g => Math.max(.56, 1 - Math.max(0, g.hits - 4) * .045);
+  const pongPad = g => Math.max(.5, 1 - Math.max(0, g.hits - 2) * .055);
   const sideNames = u => u.map(nameOf).join(u.length > 2 ? ', ' : ' and ');
   function guardPaddle(g, k, id) {
     const s0 = -Math.PI / 2 - g.span / 2 + k * g.span, c = s0 + g.span / 2;
@@ -275,12 +275,12 @@ export function createLive(ctx) {
       g.press = {}; for (const id in g.smash) g.smash[id] -= dt;
       if (g.hold > 0) { g.hold -= dt; return; }
       const px = id => CX - TW - 30 + g.pad[id] * (TW * 2 + 60);
-      if (!g.ball) { const dir = g.serve % 2 ? -1 : 1; g.ball = { x: CX + rnd(-160, 160), y: CY, vx: rnd(-150, 150), vy: 330 * dir, wait: 1 }; g.hits = 0; }
+      if (!g.ball) { const dir = g.serve % 2 ? -1 : 1; g.ball = { x: CX + rnd(-160, 160), y: CY, vx: rnd(-150, 150), vy: 400 * dir, wait: .8 }; g.hits = 0; }
       const bl = g.ball; if (bl.wait > 0) { bl.wait -= dt; return; }
       const py = bl.y; bl.x += bl.vx * dt; bl.y += bl.vy * dt; (bl.trail ||= []).push([bl.x, bl.y]); if (bl.trail.length > 9) bl.trail.shift();
       if ((bl.x < CX - TW - 40 && bl.vx < 0) || (bl.x > CX + TW + 40 && bl.vx > 0)) bl.vx = -bl.vx;
       // whoever on that side is closest hits it. Long rallies get faster, so nobody can hold the table forever
-      const hit = (side, y, dir) => { const id = side.reduce((m, x) => Math.abs(px(x) - bl.x) < Math.abs(px(m) - bl.x) ? x : m), off = (bl.x - px(id)) / (PW / 2); if (Math.abs(off) > 1.15) return; bl.y = y; const hard = g.smash[id] > 0; if (hard) g.smash[id] = 0; const sp = Math.min(1150, (hard ? 1.32 : 1.08) * Math.hypot(bl.vx, bl.vy) + 16); bl.vy = dir * sp * .92; bl.vx = off * sp * .55 + bl.vx * .2; g.hits++; g.flash = { id, t: .25, x: bl.x, y: bl.y }; bl.by = id; };
+      const hit = (side, y, dir) => { const id = side.reduce((m, x) => Math.abs(px(x) - bl.x) < Math.abs(px(m) - bl.x) ? x : m), off = (bl.x - px(id)) / (PW / 2); if (Math.abs(off) > 1.15) return; bl.y = y; const hard = g.smash[id] > 0; if (hard) g.smash[id] = 0; const sp = Math.min(1150, (hard ? 1.32 : 1.1) * Math.hypot(bl.vx, bl.vy) + 16); bl.vy = dir * sp * .92; bl.vx = off * sp * .55 + bl.vx * .2; g.hits++; g.flash = { id, t: .25, x: bl.x, y: bl.y }; bl.by = id; };
       if (bl.vy < 0 && py > TY0 && bl.y <= TY0) hit(b, TY0, 1);
       if (bl.vy > 0 && py < TY1 && bl.y >= TY1) hit(a, TY1, -1);
       if (bl.y < TY0 - 40 || bl.y > TY1 + 40) {

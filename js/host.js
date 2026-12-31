@@ -37,11 +37,12 @@ import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEn
 import { createMafia, mafiaDefaults } from './mafia-host.js';
 import { HOW, GAME_HOW, abuNarrates, abuJokes, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, STAGE, speaking } from './narrator.js';
 import { music } from './music.js';
+import { crowdTV, crowdClear } from './crowd.js';
 import { abuLine, abuAny, setAbu, setAbuDir, abuOn, resetAbu } from './abu.js';
 import { showAbuFigure, abuFigureStage } from './abu-figure.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
-import { countAnswers, pickAwards } from './awards.js';
+import { count, countAnswers, pickAwards } from './awards.js';
 import { createShowdown, sdDefaults, TWISTS } from './showdown-host.js';
 import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
 
@@ -56,11 +57,11 @@ const PRESETS = {
     { type: 'street', n: 4 }, { type: 'groups', n: 1 }, { type: 'clues', n: 4 }, { type: 'bumper', n: 1, rounds: 5 }, { type: 'culture', n: 4 },
     { type: 'song', n: 5 }, { type: 'whos', n: 6 }
   ],
-  // for 16 or more phones: quick rounds everyone can play at once, and no steering games, which send too many messages
+  // for 16 or more phones. Like a TV show: start easy and loud, never two of the same kind in a row, bodies then brains,
+  // the knockout in the middle, the social round late, and a fast trivia finish with everything on the line
   big: [
-    { type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'hilo', n: 6 }, { type: 'emoji', n: 5 }, { type: 'rope', n: 1, rounds: 3 },
-    { type: 'gibberish', n: 5 }, { type: 'pin', n: 4, cat: 'Landmarks' }, { type: 'stack', n: 1 }, { type: 'song', n: 5 }, { type: 'ballpark', n: 4 },
-    { type: 'clues', n: 4 }, { type: 'whos', n: 5 }, { type: 'trivia', n: 5, cats: [], level: 'ladder', src: 'built' }
+    { type: 'hilo', n: 5 }, { type: 'rope', n: 1, rounds: 3 }, { type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'emoji', n: 5 },
+    { type: 'pong', n: 1 }, { type: 'gibberish', n: 5 }, { type: 'whos', n: 5 }, { type: 'stack', n: 1 }, { type: 'song', n: 5 }, { type: 'trivia', n: 5, cats: [], level: 'ladder', src: 'built' }
   ],
   quick: [{ type: 'trivia', n: 6, cats: [], level: 'ladder', src: 'built' }, { type: 'street', n: 3 }, { type: 'race', n: 1 }, { type: 'emoji', n: 5 }, { type: 'clues', n: 3 }, { type: 'gibberish', n: 5 }],
   guess: [{ type: 'street', n: 5 }, { type: 'culture', n: 5 }, { type: 'song', n: 6 }, { type: 'clues', n: 5 }, { type: 'pin', n: 5, cat: '' }],
@@ -134,7 +135,7 @@ function begin(state) {
 function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
-  return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
+  return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q, quiet: S.quiet ? 1 : undefined, drafting: drafting() ? 1 : undefined,
     answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
@@ -149,7 +150,9 @@ const MF = createMafia({ S: () => S, net: () => net, changed: () => changed(), r
 const PG = createParty({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m) });
 const CQ = createConquest({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
 const SD = createShowdown({ S: () => S, net: () => net, changed: () => changed(), push: () => push(), now: () => pushNow(), active: () => activePlayers(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, winTune: () => music.win(), say: k => { if (S.narr && SHOWDOWN[k]) speak(SHOWDOWN[k]); } });
-wearTeams(p => S?.mode === 'teams' && p.team ? S.teams.find(t => t.id === p.team)?.color : null);
+// while captains are going to pick the teams, nobody has one yet: no team choice on phones and no team colours
+const drafting = () => S.phase === 'lobby' && S.game === 'night' && S.mode === 'teams' && SD.cfg().caps !== 'off';
+wearTeams(p => S?.mode === 'teams' && p.team && !drafting() ? S.teams.find(t => t.id === p.team)?.color : null);
 function changed() { save(); push(); pushSecret(); }
 const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true) });
 const ghosts = {}, lastIn = {}; let ghostT = 0, lanes = null;
@@ -188,6 +191,7 @@ function onMsg(m) {
   if (!p) { net.send({ t: 'who', pid, to: pid }); return; }
   p.seen = Date.now();
   if (m.t === 'hi') return;
+  if (m.t === 'crowd') { if (S.quiet) return; const k = crowdTV(p, m, { type: !(S.phase === 'q' && !isLive(S.q?.type) && !isArcade(S.q?.type)) }); if (k) count(S, pid, 'cheer', k); return; }
   if (m.t === 'look') { p.av = freeCast(pid, m.av, p.av); changed(); if (S.phase === 'lobby') { const el = $$('.pchip').find(x => x.dataset.pid === pid)?.querySelector('.bdy'); if (el) el.innerHTML = buddy(p); } return; }
   if (m.t === 'in') { lastIn[pid] = Date.now(); LV.input(pid, m.v); return; }
   if (m.t === 'gp' && Array.isArray(m.v)) { ghosts[pid] = { v: m.v.slice(0, 3).map(Number), at: Date.now() }; if (Date.now() - ghostT > 1000) { ghostT = Date.now(); relayGhosts(); } return; }
@@ -196,7 +200,7 @@ function onMsg(m) {
   if (m.t === 'tpick') { if (S.phase === 'pick' && S.pick && p.team === S.pick.team && S.pick.options.includes(m.type)) doPick(m.type); return; }
   if (m.t === 'tname') { const t = S.mode === 'teams' && S.teams.find(t => t.cap === pid && t.id === p.team && t.id !== 'fallen'), n = String(m.name || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); if (!t || !n || n === t.name || S.teams.some(x => x !== t && x.name.toLowerCase() === n.toLowerCase())) return; const old = t.name; t.name = n; changed(); swapText(app, old, n); toast(`${old} is now ${n}`); return; }
   if (m.t === 'sd') { SD.onMsg(pid, m); return; }
-  if (m.t === 'team' && S.phase === 'lobby' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
+  if (m.t === 'team' && S.phase === 'lobby' && !drafting() && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote|accuse)$/.test(m.t)) { MF.onMsg(pid, m); return; }
   if (/^p(need|ready|clue|vote|guess|pick|sub|fav|start|lvl|got|skip|done|foul|save)$/.test(m.t)) { PG.onMsg(pid, m); return; }
   if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel|truce|truceok|cry|spy|ready|cheer|defroll)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
@@ -411,7 +415,7 @@ const turnsOn = () => S.game === 'night' && S.mode === 'teams' && !!S.turns && a
 const activeTeams = () => S.teams.filter(t => Object.values(S.players).some(p => p.team === t.id));
 function goPick() {
   const teams = activeTeams(); if (!teams.length) return finish();
-  const t = teams[S.tp.i % teams.length];
+  const own = teams.filter(x => x.id !== 'fallen'), t = own[S.tp.i % own.length]; // The Comeback's team plays, but the turns stay with the original teams
   const options = Object.keys(ROUNDS).filter(k => !ROUNDS[k].off && !S.tp.played.includes(k) && !(STEER.includes(k) && !isPro() && Object.keys(S.players).length >= 16) && (k !== 'whos' || Object.values(S.players).some(p => p.fact || aboutN(p))));
   S.pick = { team: t.id, name: t.name, color: t.color, options, n: S.tp.i + 1, of: S.tp.total };
   S.phase = 'pick'; S.q = null; S.reveal = null; changed(); render();
@@ -757,7 +761,7 @@ function renderLobby() {
   if (S.game === 'conquest') { CQ.wireSetup(); renderPlayers(); tickMidnight(); return; }
   if (isParty(S.game)) { if (!PARTY[S.game].teams) { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; } const re = () => { $('#pgsetup').innerHTML = PG.setupHTML(S.game); PG.wireSetup(S.game, re); }; PG.wireSetup(S.game, re); renderPlayers(); tickMidnight(); return; }
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
-  $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); });
+  $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); renderPlayers(); });
   $('#music') && ($('#music').onclick = () => { music.toggle(); renderLobby(); });
   $('#turns') && ($('#turns').onchange = e => { S.turns = e.target.checked; changed(); renderLobby(); });
   $('#turnsPer') && ($('#turnsPer').onchange = e => { S.turnsPer = +e.target.value; changed(); });
@@ -766,11 +770,11 @@ function renderLobby() {
   renderPlayers(); renderLineupChips(); tickMidnight();
 }
 // Steering games send a stream of messages from every phone, too many for the free plan in a big room
-const STEER = ['race', 'bumper', 'guard', 'pong', 'soccer', 'trails'];
+const STEER = ['race', 'bumper', 'guard', 'soccer', 'trails']; // table tennis is fine: only the four who are playing send anything
 function bigNote() {
   const box = $('#bignote'); if (!box) return; const n = Object.keys(S.players).length, bad = !isPro() && n >= 16 && !S.turns ? S.plan.filter(r => STEER.includes(r.type)) : [];
   box.innerHTML = bad.length ? `<div class="turnsbox"><small>${n} phones are too many for ${esc([...new Set(bad.map(r => ROUNDS[r.type].name))].join(' and '))} to run smoothly.</small><button class="btn small" id="bigfix">Switch to the big team night</button></div>` : '';
-  $('#bigfix') && ($('#bigfix').onclick = () => { S.plan = structuredClone(PRESETS.big); changed(); renderLobby(); });
+  $('#bigfix') && ($('#bigfix').onclick = () => { S.plan = structuredClone(PRESETS.big); (S.sdc ||= sdDefaults()).twists = 'every'; changed(); renderLobby(); });
 }
 function sdBox() {
   const c = SD.cfg(), sel = (k, list) => `<select data-sd="${k}">${list.map(([v, l]) => `<option value="${v}" ${c[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -808,11 +812,12 @@ function renderPlayers() {
   const now = Date.now();
   const chip = p => `<div class="pchip ${now - (p.seen || 0) > 20000 ? 'away' : ''}" data-pid="${esc(p.id)}"><span class="av bdy">${buddy(p)}</span><span class="nm">${esc(p.name)}</span>${p.fact ? '<span class="fact-dot" title="Fun fact in"></span>' : ''}<button class="x" data-kick="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></div>`;
   if (S.mode === 'teams') {
-    $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="shuffleTeams">Shuffle teams</button><button class="btn small ghost" id="newNames">${ic('shuffle')}New names</button>`;
+    $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${drafting() ? '' : '<button class="btn small ghost" id="shuffleTeams">Shuffle teams</button>'}<button class="btn small ghost" id="newNames">${ic('shuffle')}New names</button>`;
     $('#newNames').onclick = dealNames;
     $('#nteams').onchange = e => { Object.values(S.players).forEach(p => delete p.team); makeTeams(+e.target.value); changed(); renderPlayers(); };
-    $('#shuffleTeams').onclick = () => { Object.values(S.players).forEach(p => delete p.team); makeTeams(S.nTeams); changed(); renderPlayers(); };
-    box.innerHTML = `<div class="teamcols">${S.teams.map(t => `<div class="teamcol" style="--tc:${t.color}"><input class="tname" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">
+    if ($('#shuffleTeams')) $('#shuffleTeams').onclick = () => { Object.values(S.players).forEach(p => delete p.team); makeTeams(S.nTeams); changed(); renderPlayers(); };
+    if (drafting()) box.innerHTML = `<div class="dteams">${S.teams.map(t => `<input class="tname" style="--tc:${t.color}" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">`).join('')}</div><p class="muted dnote">No teams yet. The captains pick them after you press Start.</p><div class="dpool">${ps.map(chip).join('') || '<p class="muted waiting">Waiting for players…</p>'}</div>`;
+    else box.innerHTML = `<div class="teamcols">${S.teams.map(t => `<div class="teamcol" style="--tc:${t.color}"><input class="tname" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">
       ${ps.filter(p => p.team === t.id).map(chip).join('') || '<p class="muted">Waiting for players</p>'}</div>`).join('')}</div>`;
     $$('.tname').forEach(i => i.onchange = () => { const t = S.teams.find(t => t.id === i.dataset.team); t.name = i.value.trim().slice(0, NAME_MAX) || t.name; changed(); });
   } else {
@@ -937,7 +942,7 @@ function lineupEditor() {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   };
   keyReady.then(() => { if (dlg.isConnected && S.plan.some(r => r.type === 'street')) draw(); });
-  $$('[data-preset]', dlg).forEach(b => b.onclick = () => { S.plan = structuredClone(PRESETS[b.dataset.preset]); after(); draw(); });
+  $$('[data-preset]', dlg).forEach(b => b.onclick = () => { S.plan = structuredClone(PRESETS[b.dataset.preset]); if (b.dataset.preset === 'big') (S.sdc ||= sdDefaults()).twists = 'every'; after(); draw(); });
   $('[data-clear]', dlg).onclick = () => { S.plan = []; after(); draw(); };
   draw();
 }
@@ -1281,6 +1286,7 @@ function hostMenu() {
     <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${roundCats().map(c => `<optgroup label="${esc(c.name)}">${c.types.map(k => `<option value="${k}">${esc(ROUNDS[k].name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
+    <button class="btn ghost" data-h="crowd">${ic('megaphone')}Crowd reactions: ${S.quiet ? 'off' : 'on'}</button>
     <button class="btn ghost" data-h="music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button>
     <button class="btn bad" data-h="end">${ic('flag')}End the game now</button>
     <p class="muted small" id="hmsg">Rounds left after this: ${Math.max(0, S.plan.length - S.ri - 1)}</p></div>`);
@@ -1294,6 +1300,7 @@ function hostMenu() {
     if (h === 'endround') { close(); endRound(); }
     if (h === 'explain') { close(); narrateRound(true); }
     if (h === 'adjust') { adjust(); }
+    if (h === 'crowd') { S.quiet = !S.quiet; if (S.quiet) crowdClear(); b.innerHTML = `${ic('megaphone')}Crowd reactions: ${S.quiet ? 'off' : 'on'}`; changed(); }
     if (h === 'music') { const on = music.toggle(); b.innerHTML = `${ic('music')}Music: ${on ? 'on' : 'off'}`; }
     if (h === 'midnight') { close(); midnight(); }
     if (h === 'end') { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `${ic('flag')}Tap again to end the game`; return; } close(); endGame(); }

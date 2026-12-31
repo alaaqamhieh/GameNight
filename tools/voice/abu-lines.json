@@ -28,11 +28,19 @@
   "group": "1night"
  },
  {
+  "text": "Before anything starts, we need captains. No votes. No favourites. You will fight for it!",
+  "group": "1night"
+ },
+ {
   "text": "Who is the best looking person here?",
   "group": "1night"
  },
  {
   "text": "Contenders, a rope will drag you to the pit. Tap fast to stay out. Everyone else, pull them in!",
+  "group": "1night"
+ },
+ {
+  "text": "A rope will drag every one of you to the pit. Tap fast to stay out. The last ones left become captains!",
   "group": "1night"
  },
  {
@@ -81,6 +89,10 @@
  },
  {
   "text": "The Cut. Every captain must knock out one teammate.",
+  "group": "1night"
+ },
+ {
+  "text": "The Cut. Every team must knock out one of its own.",
   "group": "1night"
  },
  {
@@ -137,6 +149,10 @@
  },
  {
   "text": "One round left. Captains, how much do you dare to bet?",
+  "group": "1night"
+ },
+ {
+  "text": "One round left. How much do you dare to bet?",
   "group": "1night"
  },
  {

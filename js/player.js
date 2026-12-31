@@ -21,6 +21,7 @@ import { vShowdown, sdKey, sdClock, sdShove } from './showdown-phone.js';
 import { mountLook } from './look.js';
 import { buddy } from './juice.js';
 import { castNo } from './cast.js';
+import { crowdDock } from './crowd.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
 import { songPick } from './song-pick.js';
 import { browseHTML, wireBrowse, rowsHTML, openGame, closeBrowse } from './browse-phone.js';
@@ -99,6 +100,7 @@ function onMsg(m) {
   if (S.phase === 'mafia') mafiaClock(S.maf); else if (mp && S.phase === 'lobby') { mp = null; mpRaw = ''; }
   if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; } }
   render();
+  crowdNow();
 }
 
 function myState() { return S.players.find(p => p.id === me.pid) || {}; }
@@ -106,9 +108,15 @@ function rankOf() {
   if (S.mode === 'teams') { const t = myState().team; const order = S.teams.map(x => ({ id: x.id, s: S.teamPts[x.id] || 0 })).sort((a, b) => b.s - a.s); return { rank: order.findIndex(x => x.id === t) + 1, of: order.length }; }
   const order = S.players.slice().sort((a, b) => b.score - a.score); return { rank: order.findIndex(p => p.id === me.pid) + 1, of: order.length };
 }
+// the reaction bar: whenever this phone has nothing to do. Typing is off while a question or a secret is open
+function crowdNow() {
+  const ph = S.phase, d = S.sd, quiz = ph === 'q' && !isLive(S.q?.type) && !isArcade(S.q?.type), busy = !!document.querySelector('.sdphone [data-v],.sdphone [data-shove],.sdphone [data-fword],#sdtake,#sdgo,#sdtug,#sdtap,#bzpad,.bzopts,.bzgrid,.sdphone input,.sdphone textarea');
+  const on = !S.quiet && (['lobby', 'intro', 'reveal', 'board', 'final'].includes(ph) || (ph === 'pick' && !document.querySelector('[data-pick]')) || (quiz && !!document.querySelector('.phone.locked,.lockedin,#locked')) || (ph === 'q' && S.live?.playing && !S.live.playing.includes(me.pid)) || (ph === 'sd' && !busy));
+  crowdDock(on, { type: !quiz && !(ph === 'sd' && ['faker', 'blitz'].includes(d?.kind) && d.step !== 'result'), people: S.players.length, onSend: x => net.send({ t: 'crowd', pid: me.pid, ...x }) });
+}
 function render() {
   const answered = S.answered.includes(me.pid);
-  const key = S.phase === 'final' && S.aw ? 'aw' + S.aw.join() : S.phase === 'sd' ? sdKey(S, me) : S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
+  const key = S.phase === 'final' && S.aw ? 'aw' + S.aw.join() : S.phase === 'sd' ? sdKey(S, me) : S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + (S.drafting || '') + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
   if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null; pDemoStop?.(); pDemoStop = null; closeBrowse();
   cancelAnimationFrame(barRAF);
@@ -131,7 +139,7 @@ document.addEventListener('fullscreenchange', () => { const b = document.getElem
 // once a game is on, the first tap anywhere goes full screen (only once, so leaving it sticks)
 document.addEventListener('pointerup', e => { if (autoFull || !canFull() || !document.body.classList.contains('is-phone') || !S || S.phase === 'lobby' || document.fullscreenElement || e.target.closest('#pfs')) return; autoFull = true; toggleFull(); }, true);
 function frame(inner, cls = '') {
-  const p = myState(), team = S.teams.find(t => t.id === p.team);
+  const p = myState(), team = S.drafting ? null : S.teams.find(t => t.id === p.team);
   return `<main class="phone ${cls}"><header class="pbar"><span class="av bdy">${buddy({ ...me, id: me.pid, tint: S.mode === 'teams' ? team?.color : null })}</span><span class="nm">${esc(p.name)}</span>${team ? `${team.cap === p.id && S.phase !== 'lobby' && team.id !== 'fallen' ? `<button class="tpill capname" data-tname aria-label="Rename your team" style="--tc:${team.color}">${esc(team.name)}${ic('pencil')}</button>` : `<span class="tpill" style="--tc:${team.color}">${team.cap === p.id ? ic('crown') : ''}${esc(team.name)}</span>`}` : ''}${p.out ? '<span class="tpill cutpill">Cut</span>' : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
 }
 // the captain can rename the team at any point in the game
@@ -156,7 +164,7 @@ function vLobby() {
   const p = myState();
   app.innerHTML = frame(`<section class="pbody center">
     <h1 class="ptitle">You're in!</h1><p class="muted">Watch the TV. The game starts soon.</p><p class="muted small" id="lcount"></p>
-    ${S.mode === 'teams' ? `<div class="teampick"><p><b>Pick your team</b></p>${S.teams.map(t => `<button class="tbtn ${p.team === t.id ? 'on' : ''}" style="--tc:${t.color}" data-team="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
+    ${S.drafting ? '<p class="dnote"><b>The captains will pick the teams.</b><br>Look like a winner.</p>' : S.mode === 'teams' ? `<div class="teampick"><p><b>Pick your team</b></p>${S.teams.map(t => `<button class="tbtn ${p.team === t.id ? 'on' : ''}" style="--tc:${t.color}" data-team="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
     <div class="lkcard"><p><b>Your character</b></p><div id="lookbox"></div></div>
     ${S.wantFacts ? `<div id="aboutbox">${aboutHTML(me)}</div>` : ''}
     ${canFull() ? `<button class="btn ghost fsbtn" data-fs>${ic('maximize-2')}Play in full screen</button>` : ''}
@@ -165,7 +173,7 @@ function vLobby() {
     <button class="linkbtn" id="rename">Change name</button></section>`, 'lobbyv');
   wireBrowse(app, { color: myColor() });
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
-  { const st = { av: me.av }, tint = () => S.mode === 'teams' ? S.teams.find(t => t.id === myState().team)?.color : null;
+  { const st = { av: me.av }, tint = () => S.mode === 'teams' && !S.drafting ? S.teams.find(t => t.id === myState().team)?.color : null;
     lookSync = mountLook($('#lookbox'), st, { id: me.pid, tint, taken: () => S.players.filter(p => p.id !== me.pid && !p.gone).map(p => p.av), onChange: () => { lookAt = Date.now(); Object.assign(me, st); saveMe(); const h = $('.pbar .bdy'); if (h) h.innerHTML = buddy({ ...me, id: me.pid, tint: tint() }); clearTimeout(lookT); lookT = setTimeout(() => net.send({ t: 'look', pid: me.pid, av: me.av }), 500); } }); }
   if ($('#aboutbox')) wireAbout($('#aboutbox'), me, send);
   $('#rename').onclick = () => { viewKey = ''; renderJoin(me.code, false); };
