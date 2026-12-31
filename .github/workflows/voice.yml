@@ -15,6 +15,10 @@ jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [abu-trailer, abu-master, abu-host]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,7 +36,7 @@ jobs:
         run: huggingface-cli download inclusionAI/Ming-3.0-tts-0.5b --local-dir /tmp/ming-model
       - name: Record
         continue-on-error: true
-        run: python tools/voice/samples.py
+        run: python tools/voice/samples.py ${{ matrix.name }}
       - name: Save the clips to this branch
         if: always()
         run: |
@@ -40,4 +44,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add audio tools/voice/last-run.log || true
           git commit -m "Record narrator lines with Ming-3.0-tts [skip ci]" || exit 0
-          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
+          for i in 1 2 3 4 5; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
