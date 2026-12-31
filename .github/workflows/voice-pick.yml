@@ -1,0 +1,49 @@
+# Records all narrator lines in the voice named in tools/voice/voice.json, on 14 free machines at once (about 25 minutes).
+name: Record picked narrator voice
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['tools/voice/voice.json']
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: git clone --depth 1 https://github.com/inclusionAI/Ming-3.0-tts.git /tmp/ming
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          grep -vE '^(torch|torchaudio)==' /tmp/ming/requirements.txt > /tmp/req.txt
+          pip install -r /tmp/req.txt "huggingface_hub[cli]"
+          huggingface-cli download inclusionAI/Ming-3.0-tts-0.5b --local-dir /tmp/ming-model
+      - run: python tools/voice/pick.py --shard ${{ matrix.shard }} --of 14 --out /tmp/out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clips-${{ matrix.shard }}
+          path: /tmp/out
+  merge:
+    needs: record
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/clips
+      - run: |
+          python tools/voice/pick.py --merge /tmp/clips
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio && git commit -m "Narrator lines in the picked voice [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
