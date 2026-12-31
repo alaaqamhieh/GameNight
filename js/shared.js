@@ -13,7 +13,10 @@ export const decodeHTML = s => { const t = document.createElement('textarea'); t
 
 export { PICK as AVATARS } from './icons.js';
 export const TEAM_COLORS = ['#e07a5f', '#d9b25f', '#7fb8a4', '#b7a3e0', '#e7a6b8', '#9cc98a'];
-export const TEAM_NAMES = ['Team Abu Shalab', 'Chicken Mansaf Team', 'Shawarma Squad', "Khalto's Army", 'Wallah Bro', 'Zaatar Gang'];
+export const TEAM_NAMES = ['Team Abu Shalab', 'Chicken Mansaf Team', 'Villain Era', 'Habibi Hitmen', 'Main Characters', 'No Mercy'];
+export const NAME_MAX = 20;
+// swap a team's name wherever it is on screen, without redrawing (which would restart animations and clear typing)
+export function swapText(root, from, to) { if (!root || !from || from === to) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (n.data.includes(from)) n.data = n.data.split(from).join(to); } }
 
 export const ROUNDS = {
   trivia: { name: 'Trivia Ladder', blurb: 'Fast and right wins.', dur: 20, n: 8 },
