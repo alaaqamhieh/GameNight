@@ -6,11 +6,12 @@ import { HARD_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
 import { songArtistWords, bestTrack } from './song-match.js';
 import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
-import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
+import { TRIVIA, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
 import { SPELL, spellLine } from './content-spell.js';
-import { hiloImage } from './hilo-img.js';
+import { drawHilo, picOf } from './hilo-decks.js';
+import { PICS } from './hilo-pics.js';
 import { makeSudoku, makeTarget, SUDOKU_LEVELS, targetPts, miniLayout } from './puzzles.js';
 import { EXAMPLES, mountExample } from './examples.js';
 import { MINIS } from './content-mini.js';
@@ -277,8 +278,9 @@ async function buildRound(r) {
       else list = take('trivia', pool.filter(x => x.L === lvl || x.c === 'Your questions'));
       return list.map(tq);
     }
-    case 'hilo': return withPics(take('hilo', HILO).map(h => { const sw = Math.random() < .5; const A = { label: h[0], val: h[1] }, B = { label: h[2], val: h[3] };
-      const [a, b] = sw ? [B, A] : [A, B]; const low = h[6] === 'low'; return { a, b, prompt: h[4], unit: h[5], low, correct: (low ? a.val < b.val : a.val > b.val) ? 0 : 1 }; }));
+    case 'hilo': { const got = drawHilo(n, used.hilo, x => PICS[picOf(x)] != null); saveUsed();
+      const side = (d, x) => ({ label: x[0], val: x[1], img: PICS[picOf(x)] != null ? `img/hilo/${picOf(x)}.webp` : '', by: PICS[picOf(x)] || '' });
+      return preload(got.map(({ d, x, y }) => ({ a: side(d, x), b: side(d, y), topic: d.name, prompt: d.q, unit: d.unit, low: !!d.low, correct: (d.low ? x[1] < y[1] : x[1] > y[1]) ? 0 : 1 }))); }
     case 'ballpark': return take('ballpark', BALLPARK).map(b => ({ text: b[0], ans: b[1], unit: b[2] }));
     case 'pin': { const pool = PINS[r.cat] || Object.values(PINS).flat(); return take('pin', pool).map(p => ({ clue: p[0], name: p[1], lat: p[2], lon: p[3], cat: r.cat || 'Anywhere' })); }
     case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
@@ -439,7 +441,7 @@ function nextQ() {
   const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: Q.dur || ROUNDS[type].dur };
   const P = {
     trivia: () => ({ text: Q.text, choices: Q.choices, cat: Q.cat, level: Q.level }),
-    hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label, ai: Q.a.img?.src || '', bi: Q.b.img?.src || '' }),
+    hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label, ai: Q.a.img, bi: Q.b.img, topic: Q.topic, av: hiloNum(Q.a.val, Q.unit), unit: Q.unit === 'year' ? '' : Q.unit, by: [...new Set([Q.a.by, Q.b.by])].filter(Boolean).join(', ') }),
     ballpark: () => ({ text: Q.text, unit: Q.unit }),
     pin: () => ({ clue: Q.clue, cat: Q.cat }),
     emoji: () => ({ emo: Q.emo, hint: Q.hint }),
@@ -537,11 +539,11 @@ function doReveal(force) {
   if (isLive(type)) Object.assign(res, LV.results());
   if (isArcade(type)) { const sc = {}; for (const p of all) { const g = S.prog[p.id]; if (g && g.best != null) sc[p.id] = g.best; } const pts = arcadeRanks(sc, ARCADE[type].lower); for (const id of Object.keys(sc)) res[id] = { pts: pts[id] || 0, ok: true, txt: `best ${fmt(sc[id])} ${ARCADE[type].unit}${S.prog[id]?.runs > 1 ? ` · ${S.prog[id].runs} runs` : ''}` }; }
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
-  text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => Q.unit === 'year' ? String(v) : `${fmt(v)} ${Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
+  text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => `${hiloNum(v, Q.unit)} ${Q.unit === 'year' ? '' : Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
     pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', mini: () => '', trail: () => Q.words.find(w => w[2])?.[0] || '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => Q.kind === 'tt' ? Q.opts[Q.lie] : S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]?.() || '';
   if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
   songAuto = false; songHalt(); stopSong();
-  if (type === 'hilo') extra.correct = Q.correct;
+  if (type === 'hilo') { extra.correct = Q.correct; extra.bv = Q.b.val; }
   if (type === 'trivia') extra.correct = Q.correct;
   if (type === 'groups') extra.groups = Q.groups;
   if (type === 'wheel') extra.top = Q.w.filter(w => new Set(w).size === 7);
@@ -689,7 +691,7 @@ function render() {
   // once the song round is over, let go of the clip so the phone's lock screen stops showing a player
   if (audio && S.phase !== 'q' && S.phase !== 'reveal') { try { audio.removeAttribute('src'); audio.load(); } catch {} try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch {} }
   cancelAnimationFrame(timerRAF);
-  beams(['lobby', 'pick', 'intro', 'board', 'final', 'sd'].includes(S.phase)); if (S.phase !== 'lobby') clearEntrances();
+  beams(['lobby', 'pick', 'intro', 'reveal', 'board', 'final', 'sd'].includes(S.phase)); if (S.phase !== 'lobby') clearEntrances();
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
   abuFigureStage(S.phase === 'sd' ? 'q' : S.phase === 'q' && isLive(S.q?.type) ? 'live' : S.phase);
   if (S.phase !== 'intro') endDemo();
@@ -1088,7 +1090,7 @@ function renderQ() {
   let body = '';
   const head = `<div class="qhead"><span class="qnum">${['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(t) ? 'Puzzle' : t === 'target' ? 'Target' : isArcade(t) || isLive(t) ? 'Game' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
   if (t === 'trivia') body = `<h1 class="qtext">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i}"><span class="shape s${i}"></span>${esc(c)}</div>`).join('')}</div>`;
-  if (t === 'hilo') body = `<h1 class="qtext">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${q.ai ? 'pic' : ''}" ${q.ai ? `style="--img:url('${esc(q.ai)}')"` : ''}><span>${esc(q.a)}</span></div><div class="vs">or</div><div class="vs-card c1 ${q.bi ? 'pic' : ''}" ${q.bi ? `style="--img:url('${esc(q.bi)}')"` : ''}><span>${esc(q.b)}</span></div></div>${q.ai || q.bi ? '<p class="pcredit">Photos: Wikimedia Commons</p>' : ''}`;
+  if (t === 'hilo') body = `<p class="kicker hl-topic">${esc(q.topic)}</p><h1 class="qtext hl-q">${esc(q.prompt)}</h1>${hiloCards(q)}`;
   if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1>${q.unit ? `<p class="lede">${esc(q.unit)}</p>` : ''}`;
   if (t === 'pin') body = `<h1 class="qtext">${esc(q.clue)}</h1><div class="mapbox">${mapSVG()}</div>`;
   if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div>${q.hint ? `<p class="lede">${esc(q.hint)}</p>` : ''}`;
@@ -1142,8 +1144,8 @@ const revAgo = () => Math.min(9000, Date.now() - revStart); // a redraw after th
 function renderReveal() {
   const q = S.q, t = q.type, R = S.reveal, ps = Object.values(S.players);
   let body = '';
-  if (t === 'trivia') body = `<h1 class="qtext small">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i} ${i === R.correct ? 'right' : 'dim'}" style="--k:${(i > R.correct ? i - 1 : i) * 260 + 250 - revAgo()}ms"><span class="shape s${i}"></span>${esc(c)}<span class="pickers">${Object.keys(S.ans).filter(id => S.ans[id].a === i && S.players[id]).slice(0, 7).map(id => buddy(S.players[id], i === R.correct ? 'happy' : 'sad')).join('')}</span><span class="cnt">${Object.values(S.ans).filter(a => a.a === i).length || ''}</span></div>`).join('')}</div>`;
-  else if (t === 'hilo') body = `<h1 class="qtext small">${esc(q.prompt)}</h1><div class="versus"><div class="vs-card c0 ${q.ai ? 'pic' : ''} ${R.correct === 0 ? 'right' : 'dim'}" ${q.ai ? `style="--img:url('${esc(q.ai)}')"` : ''}><span>${esc(q.a)}</span></div><div class="vs">or</div><div class="vs-card c1 ${q.bi ? 'pic' : ''} ${R.correct === 1 ? 'right' : 'dim'}" ${q.bi ? `style="--img:url('${esc(q.bi)}')"` : ''}><span>${esc(q.b)}</span></div></div><p class="answer-line">${esc(R.text)}</p>`;
+  if (t === 'trivia') body = `<h1 class="qtext small">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i} ${i === R.correct ? 'right' : 'dim'}" style="--k:${(i > R.correct ? i - 1 : i) * 260 + 250 - revAgo()}ms"><span class="shape s${i}"></span>${esc(c)}<span class="pickers">${Object.keys(S.ans).filter(id => S.ans[id].a === i && S.players[id]).slice(0, 5).map(id => buddy(S.players[id], i === R.correct ? 'happy' : 'sad')).join('')}</span><span class="cnt">${Object.values(S.ans).filter(a => a.a === i).length || ''}</span></div>`).join('')}</div>`;
+  else if (t === 'hilo') body = `<h1 class="qtext small hl-q">${esc(q.prompt)}</h1>${hiloCards(q, R)}`;
   else if (t === 'pin' || t === 'street' || t === 'culture') {
     const [tx, ty] = px(R.truth.lat, R.truth.lon);
     const pins = (R.pins || []).map(p => { const [x, y] = px(p.lat, p.lon); const pl = S.players[p.pid]; return `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" class="pinline"/><g class="ppin" transform="translate(${x},${y})"><circle r="9"/><text y="4" text-anchor="middle">${avi(pl?.av || '')}</text></g>`; }).join('');
@@ -1172,6 +1174,7 @@ function renderReveal() {
   app.innerHTML = shell(`<main class="qstage reveal ${['trivia', 'hilo'].includes(t) ? 'staged' : ''}" style="--rv:${(['trivia', 'hilo'].includes(t) ? REV_MS : 0) - revAgo()}ms"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid"><div class="qbody">${body}</div>${list}</div>
     <footer class="qfoot"><div>${calloutHTML(tvCall, S.players, (['trivia', 'hilo'].includes(t) ? REV_MS + 350 : 500) - revAgo())}</div><div class="ctrls"><button class="btn big" data-next id="next">${S.qi + 1 >= S.qs.length ? 'See the scores' : 'Next'}</button></div></footer></main>`, 'tint-' + t);
   $('#next').onclick = nextQ;
+  if (t === 'hilo') hiloCount();
   $$('[data-flip]').forEach(b => b.onclick = () => flip(b.dataset.flip));
   if (rows.some(x => x.r.ok) && revAgo() < 400) setTimeout(() => S.phase === 'reveal' && fx.burst(), ['trivia', 'hilo'].includes(t) ? REV_MS : 0);
   if (t === 'song' && S.qs[S.qi]?.prev) playFull();
@@ -1179,9 +1182,11 @@ function renderReveal() {
 // team play: one card per team with the points the team earned, and what each player answered under it
 function teamResults(R, manual) {
   const cards = S.teams.filter(t => R.tg[t.id]).sort((a, b) => R.tg[b.id].pts - R.tg[a.id].pts);
+  // a full room gets faces instead of a line each, so every team fits on the TV
+  const tight = !manual && Object.keys(R.res).length > 10;
   return `<div class="results">${cards.map((t, i) => {
     const mem = Object.values(S.players).filter(p => p.team === t.id && R.res[p.id]).sort((a, b) => R.res[b.id].pts - R.res[a.id].pts);
-    return `<div class="tres" style="--tc:${t.color};--d:${i * 70}ms"><div class="tres-h"><b>${esc(t.name)}</b><span class="pts">+${fmt(R.tg[t.id].pts)}</span>${R.tg[t.id].by ? `<span class="tres-by">${esc(R.tg[t.id].by)}</span>` : ''}</div>${mem.map(p => { const r = R.res[p.id];
+    return `<div class="tres" style="--tc:${t.color};--d:${i * 70}ms"><div class="tres-h"><b>${esc(t.name)}</b><span class="pts">+${fmt(R.tg[t.id].pts)}</span>${R.tg[t.id].by ? `<span class="tres-by">${esc(R.tg[t.id].by)}</span>` : ''}</div>${tight && mem.length ? `<div class="tres-crew">${mem.map(p => `<span class="${R.res[p.id].ok ? 'ok' : 'no'}">${buddy(p, R.res[p.id].ok ? 'happy' : 'sad')}<small>${esc(p.name)}</small></span>`).join('')}</div>` : mem.map(p => { const r = R.res[p.id];
       return `<div class="tres-m ${r.ok ? 'ok' : 'no'}"><span class="av bdy">${buddy(p, r.ok ? 'happy' : 'sad')}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><i class="mk">${ic(r.ok ? 'check' : 'x')}</i>${manual ? `<button class="btn small flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${r.ok ? 'Mark wrong' : 'Mark right'}</button>` : ''}</div>`; }).join('') || '<div class="tres-m none">No answer this time</div>'}</div>`; }).join('')}</div>`;
 }
 function flip(pid) {
@@ -1558,9 +1563,21 @@ function wireSpell(q) {
   if (spellSaid !== key) { spellSaid = key; setTimeout(() => still() && say(q.w), 700); setTimeout(() => still() && say(q.w), 6000); }
 }
 
-// Higher or Lower pictures: look them up while the round is built, but never wait more than a few seconds
-async function withPics(items) {
-  const all = Promise.all(items.flatMap(q => [q.a, q.b].map(async x => { x.img = await hiloImage(x.label); })));
-  await Promise.race([all, new Promise(r => setTimeout(r, 4000))]);
-  return items;
+// Higher or Lower: years without a comma, everything else with one
+const hiloNum = (v, unit) => unit === 'year' ? String(v) : fmt(v);
+// the first card shows its number, the second one hides it until the reveal, when it counts up
+function hiloCards(q, R) {
+  const card = (i, name, img, num) => `<div class="vs-card c${i} ${img ? 'pic' : ''} ${R ? (R.correct === i ? 'right' : 'dim') : ''}" ${img ? `style="--img:url('${esc(new URL(img, document.baseURI).href)}')"` : ''}><span class="hl-plate"><b>${esc(name)}</b><em ${i && R ? `data-hlup="${R.bv}"` : ''}>${num}</em>${q.unit ? `<small>${esc(q.unit)}</small>` : ''}</span></div>`;
+  return `<div class="versus hl">${card(0, q.a, q.ai, esc(q.av))}<div class="vs">or</div>${card(1, q.b, q.bi, '?')}</div>${!R && q.by ? `<p class="pcredit">Photos from Wikimedia Commons: ${esc(q.by)}</p>` : ''}`;
+}
+function hiloCount() {
+  const el = $('[data-hlup]'); if (!el) return;
+  const to = +el.dataset.hlup, year = S.q.unit === '', dec = (String(to).split('.')[1] || '').length, show = v => { el.textContent = year ? String(Math.round(v)) : fmt(v.toFixed(dec)); };
+  const step = () => { if (!el.isConnected) return; const k = Math.min(1, revAgo() / REV_MS); show(k >= 1 ? to : year ? to - 40 * (1 - k) ** 2 : to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
+  step();
+}
+// load the pictures while the round is introduced, but never hold the game up for them
+function preload(qs) {
+  qs.flatMap(q => [q.a.img, q.b.img]).filter(Boolean).forEach(src => { new Image().src = src; });
+  return qs;
 }

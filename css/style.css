@@ -1274,13 +1274,24 @@ body.is-phone .cq-banner>b{font-size:34px}
 #psbin{text-transform:lowercase;font-size:22px;letter-spacing:.08em}
 
 /* Higher or Lower with pictures: the photo fills the card and the name sits on a plate at the bottom */
-.vs-card.pic{position:relative;min-height:clamp(220px,40vh,420px);background:#000 var(--img) center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;padding:0 12px 18px;overflow:hidden;box-shadow:0 20px 50px #000a}
+.hl-topic{margin:0}
+.hl-q{max-width:none;margin:0;font-size:clamp(24px,3vw,56px);text-wrap:balance}.hl-q.small{font-size:clamp(22px,2.2vw,42px)}
+.versus.hl{width:min(1240px,100%,max(700px,calc((100vh - 420px)*2.8)));align-items:center}
+.versus.hl .vs-card{flex:1;min-width:0;aspect-ratio:4/3;max-height:min(52vh,calc(100vh - 420px));min-height:210px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding:0 12px 16px;overflow:hidden;box-shadow:0 20px 50px #000a}
+.revgrid .versus.hl .vs-card{max-height:38vh}
+.vs-card.pic{background:#000 var(--img) center/cover no-repeat}
 .vs-card.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 45%,#000a)}
-.vs-card.pic>span{position:relative;background:#f3ead7;color:#0b0b0f;border-radius:12px;padding:8px 16px;font-weight:800;box-shadow:0 6px 18px #0008;max-width:90%}
-.vs-card.pic.right{outline:4px solid #7fc8a9}.vs-card.pic.dim{filter:grayscale(.7) brightness(.6)}
-.pch.pic{position:relative;background:#000 var(--img) center/cover no-repeat;min-height:150px;display:flex;align-items:flex-end;justify-content:center;padding:0 8px 10px;overflow:hidden}
+.hl-plate{position:relative;display:grid;justify-items:center;text-align:center;background:#f3ead7;color:#0b0b0f;border-radius:16px;padding:8px 20px 10px;box-shadow:0 6px 18px #0008;max-width:94%;line-height:1.1}
+.hl-plate b{font-size:clamp(18px,1.9vw,34px)}
+.hl-plate em{font-style:normal;font-size:clamp(26px,3.2vw,60px);font-variant-numeric:tabular-nums}
+.hl-plate small{font-size:clamp(13px,1.1vw,20px);font-weight:700;opacity:.75}
+.revgrid .hl-plate b{font-size:clamp(16px,1.4vw,26px)}.revgrid .hl-plate em{font-size:clamp(22px,2.4vw,44px)}
+.staged .versus.hl .vs-card.dim{animation:hlout .5s var(--rv) both}@keyframes hlout{25%{transform:rotate(-2deg) scale(1.02)}100%{transform:scale(.92);opacity:.72;filter:grayscale(.8) brightness(.8)}}
+.vs-card.pic.right{outline:4px solid #7fc8a9}.vs-card.pic.dim{opacity:1}
+.pch.pic{position:relative;background:#000 var(--img) center 30%/cover no-repeat;min-height:150px;display:flex;align-items:flex-end;justify-content:center;padding:0 8px 10px;overflow:hidden}
 .pch.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 40%,#000b)}
-.pch.pic>span{position:relative;background:#f3ead7;color:#0b0b0f;border-radius:10px;padding:6px 10px;font-weight:800;font-size:15px}
+.pch.pic>span{position:relative;background:#f3ead7;color:#0b0b0f;border-radius:12px;padding:6px 14px;font-weight:800;font-size:17px;line-height:1.15}
+.pch>span small{display:block;font-size:14px;font-weight:700;opacity:.75}
 .pcredit{font-size:12px;opacity:.55;margin-top:8px;text-align:center}
 
 /* how-to show: goal list, dice example, roll vs blitz */
@@ -2523,3 +2534,8 @@ body::before{opacity:.28;animation:none}
 .op-crew{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));width:min(94vw,1500px);justify-items:center;align-items:end}.op-crew span{animation:entrj .6s calc(.9s + var(--i)*.07s) var(--ease) both}.op-crew svg{width:min(100%,12vh);height:auto;max-height:15vh;display:block}
 .op-crew.jump span{animation:opjump .55s calc(var(--i)*.04s) ease-in-out infinite alternate}@keyframes opjump{from{transform:none}to{transform:translateY(-22%)}}
 .op-skip{position:absolute;right:2.5vw;top:3vh}
+
+.tres-crew{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:4px}.tres-crew span{display:flex;flex-direction:column;align-items:center;width:58px}.tres-crew svg{width:40px;height:44px}.tres-crew small{font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tres-crew .no{opacity:.5}
+.choice .pickers svg{flex:none;width:30px;height:34px}.choice .pickers{min-width:0;overflow:hidden}
+.tres:has(.tres-crew){padding:6px 14px}.tres:has(.tres-crew) .tres-by{display:none}.tres:has(.tres-crew) .tres-h .pts{font-size:24px}.tres-crew svg{width:34px;height:36px}.tres-crew{margin-top:0}.tres-crew small{font-size:12px;line-height:1.1}
+.tres-crew{gap:2px 6px}.tres-crew span{width:54px}

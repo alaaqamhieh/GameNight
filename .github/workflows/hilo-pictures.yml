@@ -1,0 +1,29 @@
+# Gets the freely licensed pictures for Higher or Lower from Wikimedia Commons and commits small copies to the branch.
+name: Higher or Lower pictures
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['js/hilo-decks.js', 'tools/hilo/pictures.py', 'tools/hilo/overrides.json', '.github/workflows/hilo-pictures.yml']
+permissions:
+  contents: write
+concurrency:
+  group: hilo-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -q pillow "opencv-python-headless<5" numpy
+      - run: python3 tools/hilo/pictures.py
+      - name: Save the pictures to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A img/hilo js/hilo-pics.js tools/hilo/report.txt
+          git commit -m "Higher or Lower pictures [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
