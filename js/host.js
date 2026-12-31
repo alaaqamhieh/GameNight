@@ -1,15 +1,11 @@
 // Host screen: runs the game, owns the state, shows the big screen.
-import { connect, LOCAL, hostLanes, pushGap, setPro } from './net.js';
-// Connection plan: 'Pro' lifts the message limit once the Supabase project is upgraded. Remembered on this device.
-const isPro = () => { try { return localStorage.getItem('mr-pro') === '1'; } catch { return false; } };
-const proLabel = () => `Connection: ${isPro() ? 'Pro' : 'Free'}`;
-function togglePro() { const on = !isPro(); try { localStorage.setItem('mr-pro', on ? '1' : '0'); } catch {} setPro(on); push(); }
-setPro(isPro());
+import { connect, LOCAL, hostLanes, pushGap, setPro, PLAN } from './net.js';
+const isPro = () => PLAN === 'pro';
 import { SONG_KINDS, songCat } from './song-cats.js';
 import { HARD_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
 import { songArtistWords, bestTrack } from './song-match.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
 import { TRIVIA, HILO, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
@@ -185,6 +181,7 @@ function onMsg(m) {
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'about') { p.about = cleanAbout(m.about); if (typeof m.fact === 'string') p.fact = m.fact.trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (m.t === 'tpick') { if (S.phase === 'pick' && S.pick && p.team === S.pick.team && S.pick.options.includes(m.type)) doPick(m.type); return; }
+  if (m.t === 'tname') { const t = S.mode === 'teams' && S.teams.find(t => t.cap === pid && t.id === p.team && t.id !== 'fallen'), n = String(m.name || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); if (!t || !n || n === t.name || S.teams.some(x => x !== t && x.name.toLowerCase() === n.toLowerCase())) return; const old = t.name; t.name = n; changed(); swapText(app, old, n); toast(`${old} is now ${n}`); return; }
   if (m.t === 'sd') { SD.onMsg(pid, m); return; }
   if (m.t === 'team' && S.phase === 'lobby' && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote|accuse)$/.test(m.t)) { MF.onMsg(pid, m); return; }
@@ -705,7 +702,7 @@ function renderLobby() {
       <div class="qrwrap"><div id="qr"></div></div>
       <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
-      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() && !abuNarrates() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="music" aria-pressed="${music.on()}" title="Background music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="pro" aria-pressed="${isPro()}" title="Turn to Pro only after upgrading Supabase to the Pro plan">${ic('zap')}${proLabel()}</button></div>
+      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() && !abuNarrates() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button><button class="btn ghost ${music.on() ? 'narr-on' : ''}" id="music" aria-pressed="${music.on()}" title="Background music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button></div>
       ${abuOn() ? `<div class="narrbox"><button class="btn small ghost" id="abuTest">${ic('play')}Hear Abu Shanab</button><small class="muted">${abuNarrates() ? 'Explains every game and jokes in between' : 'Jokes between rounds and after answers'}</small></div>` : ''}
       ${S.narr && !abuNarrates() ? `<div class="narrbox"><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
@@ -740,7 +737,6 @@ function renderLobby() {
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
   $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); });
   $('#music') && ($('#music').onclick = () => { music.toggle(); renderLobby(); });
-  $('#pro') && ($('#pro').onclick = () => { togglePro(); renderLobby(); });
   $('#turns') && ($('#turns').onchange = e => { S.turns = e.target.checked; changed(); renderLobby(); });
   $('#turnsPer') && ($('#turnsPer').onchange = e => { S.turnsPer = +e.target.value; changed(); });
   $('#editLineup').onclick = lineupEditor;
@@ -751,7 +747,7 @@ function renderLobby() {
 const STEER = ['race', 'bumper', 'guard', 'pong', 'soccer', 'trails'];
 function bigNote() {
   const box = $('#bignote'); if (!box) return; const n = Object.keys(S.players).length, bad = !isPro() && n >= 16 && !S.turns ? S.plan.filter(r => STEER.includes(r.type)) : [];
-  box.innerHTML = bad.length ? `<div class="turnsbox"><small>${n} phones are too many for ${esc([...new Set(bad.map(r => ROUNDS[r.type].name))].join(' and '))} on the free connection.</small><button class="btn small" id="bigfix">Switch to the big team night</button></div>` : '';
+  box.innerHTML = bad.length ? `<div class="turnsbox"><small>${n} phones are too many for ${esc([...new Set(bad.map(r => ROUNDS[r.type].name))].join(' and '))} to run smoothly.</small><button class="btn small" id="bigfix">Switch to the big team night</button></div>` : '';
   $('#bigfix') && ($('#bigfix').onclick = () => { S.plan = structuredClone(PRESETS.big); changed(); renderLobby(); });
 }
 function sdBox() {
@@ -772,9 +768,12 @@ function setMode(mode) {
   else Object.values(S.players).forEach(p => delete p.team);
   changed(); renderLobby();
 }
+const freeNames = () => shuffle(TEAM_NAMES.filter(n => !S.teams?.some(t => t?.name === n)));
+// deals other names from the pool; a name somebody typed stays
+function dealNames() { const pool = freeNames(); S.teams.forEach(t => { if (TEAM_NAMES.includes(t.name) && pool.length) t.name = pool.shift(); }); changed(); renderPlayers(); }
 function makeTeams(n) {
-  S.nTeams = n;
-  S.teams = Array.from({ length: n }, (_, i) => S.teams[i] || { id: 't' + i, name: TEAM_NAMES[i], color: TEAM_COLORS[i] });
+  S.nTeams = n; const pool = freeNames();
+  S.teams = Array.from({ length: n }, (_, i) => S.teams[i] || { id: 't' + i, name: pool.shift(), color: TEAM_COLORS[i] });
   const ids = S.teams.map(t => t.id);
   const ps = shuffle(Object.values(S.players));
   ps.forEach((p, i) => { if (!ids.includes(p.team)) p.team = ids[i % n]; });
@@ -787,12 +786,13 @@ function renderPlayers() {
   const now = Date.now();
   const chip = p => `<div class="pchip ${now - (p.seen || 0) > 20000 ? 'away' : ''}" data-pid="${esc(p.id)}"><span class="av bdy">${buddy(p)}</span><span class="nm">${esc(p.name)}</span>${p.fact ? '<span class="fact-dot" title="Fun fact in"></span>' : ''}<button class="x" data-kick="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button></div>`;
   if (S.mode === 'teams') {
-    $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="shuffleTeams">Shuffle teams</button>`;
+    $('#teamctl').innerHTML = `<label>Teams <select id="nteams">${[2, 3, 4, 5, 6].map(n => `<option ${n === S.nTeams ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn small ghost" id="shuffleTeams">Shuffle teams</button><button class="btn small ghost" id="newNames">${ic('shuffle')}New names</button>`;
+    $('#newNames').onclick = dealNames;
     $('#nteams').onchange = e => { Object.values(S.players).forEach(p => delete p.team); makeTeams(+e.target.value); changed(); renderPlayers(); };
     $('#shuffleTeams').onclick = () => { Object.values(S.players).forEach(p => delete p.team); makeTeams(S.nTeams); changed(); renderPlayers(); };
     box.innerHTML = `<div class="teamcols">${S.teams.map(t => `<div class="teamcol" style="--tc:${t.color}"><input class="tname" data-team="${t.id}" value="${esc(t.name)}" aria-label="Team name">
       ${ps.filter(p => p.team === t.id).map(chip).join('') || '<p class="muted">Waiting for players</p>'}</div>`).join('')}</div>`;
-    $$('.tname').forEach(i => i.onchange = () => { const t = S.teams.find(t => t.id === i.dataset.team); t.name = i.value.slice(0, 24) || t.name; changed(); });
+    $$('.tname').forEach(i => i.onchange = () => { const t = S.teams.find(t => t.id === i.dataset.team); t.name = i.value.trim().slice(0, NAME_MAX) || t.name; changed(); });
   } else {
     $('#teamctl').innerHTML = '';
     box.innerHTML = ps.length ? ps.map(chip).join('') : '<p class="muted waiting">Waiting for players…</p>';
@@ -1255,7 +1255,6 @@ function hostMenu() {
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
     <button class="btn ghost" data-h="music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button>
-    <button class="btn ghost" data-h="pro">${ic('zap')}${proLabel()}</button>
     <button class="btn bad" data-h="end">${ic('flag')}End the game now</button>
     <p class="muted small" id="hmsg">Rounds left after this: ${Math.max(0, S.plan.length - S.ri - 1)}</p></div>`);
   const msg = t => { const m = $('#hmsg', dlg); if (m) m.textContent = t; };
@@ -1269,7 +1268,6 @@ function hostMenu() {
     if (h === 'explain') { close(); narrateRound(true); }
     if (h === 'adjust') { adjust(); }
     if (h === 'music') { const on = music.toggle(); b.innerHTML = `${ic('music')}Music: ${on ? 'on' : 'off'}`; }
-    if (h === 'pro') { togglePro(); b.innerHTML = ic('zap') + proLabel(); msg(isPro() ? 'Faster updates are on. Only use this if Supabase is on the Pro plan.' : 'Back to the free plan limit.'); }
     if (h === 'midnight') { close(); midnight(); }
     if (h === 'end') { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `${ic('flag')}Tap again to end the game`; return; } close(); endGame(); }
   });

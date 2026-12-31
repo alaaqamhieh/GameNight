@@ -2498,3 +2498,6 @@ body::before{opacity:.28;animation:none}
 .sdrise{position:relative;display:flex;justify-content:space-between;width:min(1000px,86vw);margin:clamp(14px,4vh,40px) auto;border-radius:22px;overflow:hidden;background:var(--sun);isolation:isolate}
 .sdrise i{position:absolute;inset:0;background:#c3cfe2;transform-origin:left;transform:scaleX(var(--g));transition:transform .35s ease-out;z-index:-1}
 .sdrise b{padding:clamp(16px,4vh,40px) 26px;font-size:clamp(20px,3.6vh,38px);color:#16130d;text-align:left}.sdrise b:last-child{text-align:right}.sdrise small{display:block;font-size:.6em;font-weight:600}
+
+.capname{border:0;font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:5px;min-height:32px;cursor:pointer}.capname svg{width:13px;height:13px}
+.nmbox{width:min(360px,100%);background:#1b1a22;border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;align-self:start;margin-top:12vh}.nmbox h2{margin:0;font-size:24px;color:var(--cream)}.nmbox input{border:0;border-radius:12px;padding:14px;font:inherit;font-size:19px;font-weight:700;background:var(--cream);color:var(--ink)}

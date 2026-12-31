@@ -1,6 +1,6 @@
 // Phone controller
 import { connectPhone, LOCAL, CAP, setPro } from './net.js';
-import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule } from './shared.js';
+import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule, swapText, NAME_MAX } from './shared.js';
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
@@ -85,6 +85,7 @@ function onMsg(m) {
   if (m.t !== 'state' || !m.s) return;
   const s = m.s;
   if (S && s.v < S.v && s.code === S.code) return;
+  if (S?.teams && s.teams) for (const t of s.teams) { const o = S.teams.find(x => x.id === t.id); if (o && o.name !== t.name) swapText(app, o.name, t.name); }
   S = s; setPro(!!s.pro);
   const mine = S.players.find(p => p.id === me.pid);
   if (!mine) { sendJoin(); return; }
@@ -130,8 +131,18 @@ document.addEventListener('fullscreenchange', () => { const b = document.getElem
 document.addEventListener('pointerup', e => { if (autoFull || !canFull() || !document.body.classList.contains('is-phone') || !S || S.phase === 'lobby' || document.fullscreenElement || e.target.closest('#pfs')) return; autoFull = true; toggleFull(); }, true);
 function frame(inner, cls = '') {
   const p = myState(), team = S.teams.find(t => t.id === p.team);
-  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `<span class="tpill" style="--tc:${team.color}">${team.cap === p.id ? ic('crown') : ''}${esc(team.name)}</span>` : ''}${p.out ? '<span class="tpill cutpill">Cut</span>' : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
+  return `<main class="phone ${cls}"><header class="pbar"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${team ? `${team.cap === p.id && S.phase !== 'lobby' && team.id !== 'fallen' ? `<button class="tpill capname" data-tname aria-label="Rename your team" style="--tc:${team.color}">${esc(team.name)}${ic('pencil')}</button>` : `<span class="tpill" style="--tc:${team.color}">${team.cap === p.id ? ic('crown') : ''}${esc(team.name)}</span>`}` : ''}${p.out ? '<span class="tpill cutpill">Cut</span>' : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
 }
+// the captain can rename the team at any point in the game
+function renameSheet() {
+  const t = S?.teams.find(t => t.cap === me.pid); if (!t || $('#namesheet')) return;
+  const el = document.createElement('div'); el.className = 'modal'; el.id = 'namesheet';
+  el.innerHTML = `<form class="nmbox"><h2>Name your team</h2><input id="nmin" maxlength="${NAME_MAX}" value="${esc(t.name)}" autocomplete="off" enterkeyhint="done" aria-label="Team name"><p class="muted small" id="nmerr">Everyone sees it on the TV.</p><button class="btn full">Save</button><button type="button" class="linkbtn">Cancel</button></form>`;
+  document.body.append(el); const i = $('#nmin'); i.focus(); i.select();
+  el.onclick = e => { if (e.target === el || e.target.closest('.linkbtn')) el.remove(); };
+  el.firstChild.onsubmit = e => { e.preventDefault(); const name = i.value.trim(); if (!name) return; if (S.teams.some(x => x.id !== t.id && x.name.toLowerCase() === name.toLowerCase())) { $('#nmerr').textContent = 'Another team has that name.'; return; } net.send({ t: 'tname', pid: me.pid, name }); el.remove(); };
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-tname]')) renameSheet(); });
 function runBar() {
   const el = $('#tbar'); if (!el || !localEnd) return;
   const dur = S.q.dur * 1000;
