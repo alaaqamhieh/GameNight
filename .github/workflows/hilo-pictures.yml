@@ -3,7 +3,7 @@ name: Higher or Lower pictures
 on:
   push:
     branches-ignore: [main]
-    paths: ['js/hilo-decks.js', 'tools/hilo/pictures.py', 'tools/hilo/overrides.json']
+    paths: ['js/hilo-decks.js', 'tools/hilo/pictures.py', 'tools/hilo/overrides.json', '.github/workflows/hilo-pictures.yml']
 permissions:
   contents: write
 concurrency:
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: pip install -q pillow opencv-python-headless numpy
+      - run: pip install -q pillow "opencv-python-headless<5" numpy
       - run: python3 tools/hilo/pictures.py
       - name: Save the pictures to this branch
         run: |

@@ -157,3 +157,28 @@ export const DECKS = {
 };
 export const slug = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const picOf = it => slug(it[2] || it[0]);
+
+const shuffled = a => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+// far enough apart to be fair, close enough to be worth guessing
+export function goodPair(d, x, y) {
+  const a = x[1], b = y[1];
+  if (d.diff) return Math.abs(a - b) >= d.diff && Math.abs(a - b) <= d.diff * 12;
+  const r = Math.max(a, b) / Math.min(a, b); return r >= d.gap && r <= 4;
+}
+// n match-ups from n different topics. `seen` remembers topics, items and pairs, so the next round and the next night differ.
+export function drawHilo(n, seen) {
+  const keys = Object.keys(DECKS), out = [], busy = new Set();
+  for (let i = 0; i < n; i++) {
+    let left = keys.filter(k => !seen.has('d:' + k));
+    if (!left.length) { keys.forEach(k => seen.delete('d:' + k)); const now = out.slice(-Math.min(out.length, keys.length - 1)).map(o => o.k); left = keys.filter(k => !now.includes(k)); }
+    const k = shuffled(left)[0], d = DECKS[k], ik = x => `i:${k}:${x[0]}`, pk = (x, y) => 'p:' + k + ':' + [x[0], y[0]].sort().join('|');
+    const pairs = []; const it = shuffled(d.items);
+    for (let a = 0; a < it.length; a++) for (let b = a + 1; b < it.length; b++) if (goodPair(d, it[a], it[b])) pairs.push([it[a], it[b]]);
+    const cost = ([x, y]) => (seen.has(pk(x, y)) ? 8 : 0) + (busy.has(picOf(x)) || busy.has(picOf(y)) || picOf(x) === picOf(y) ? 20 : 0) + (seen.has(ik(x)) ? 1 : 0) + (seen.has(ik(y)) ? 1 : 0);
+    const best = shuffled(pairs).reduce((m, p) => { const c = cost(p); return c < m.c ? { c, p } : m; }, { c: 1e9 }).p, [x, y] = shuffled(best);
+    seen.add('d:' + k).add(ik(x)).add(ik(y)).add(pk(x, y)); busy.add(picOf(x)).add(picOf(y));
+    if (d.items.filter(z => !seen.has(ik(z))).length < 2) d.items.forEach(z => seen.delete(ik(z)));
+    out.push({ k, d, x, y });
+  }
+  return out;
+}
