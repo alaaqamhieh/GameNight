@@ -1016,7 +1016,7 @@ function narrateRound(force) {
   const first = narrated === '' && S.ri === 0;
   narrated = key;
   const t = r.type, abu = force ? [] : first ? [abuLine('start'), abuLine('first')]
-    : [abuLine(t === 'trivia' ? 'trivia' : t === 'spell' ? 'spell' : ['sudoku', 'mini', 'groups', 'wheel', 'lock', 'trail', 'target'].includes(t) ? 'puzzle' : isArcade(t) || isLive(t) ? 'quick' : 'round')];
+    : [abuLine(t === 'trivia' ? 'trivia' : t === 'spell' ? 'spell' : ['sudoku', 'mini', 'groups', 'wheel', 'lock', 'trail', 'target'].includes(t) ? 'puzzle' : t === 'rope' ? 'quick' : 'round')]; // his "quick" joke says to tap fast, which is only true for Pull the Rope
   speak([...abu, first && S.narr ? GAME_HOW.night : '', S.narr || force ? roundLine(t) : '']);
 }
 // the demo keeps playing while the intro screen redraws, so it is moved into each new screen, not restarted
