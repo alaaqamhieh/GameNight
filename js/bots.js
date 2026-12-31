@@ -24,7 +24,7 @@ function bot(code, i) {
     setTimeout(() => act(q), 1500 + Math.random() * 4000);
   }, ok => ok && join(), { fresh: true });
   const send = (t, x) => net.send({ t, pid, qi: S?.q?.i, ...x });
-  function join() { net.send({ t: 'join', pid, name: NAMES[i], av: ['bot', 'zap', 'rocket', 'gem', 'leaf', 'anchor'][i % 6] }); setTimeout(() => net.send({ t: 'about', pid, about: { qa: Object.fromEntries(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].map(k => [k, Math.floor(Math.random() * 2)])), tt: { t: [i * 3 % 40, (i * 3 + 1) % 40], l: (i * 3 + 2) % 40 } }, fact: `I am test bot number ${i + 1}` }), 500); }
+  function join() { net.send({ t: 'join', pid, name: NAMES[i] }); setTimeout(() => net.send({ t: 'about', pid, about: { qa: Object.fromEntries(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].map(k => [k, Math.floor(Math.random() * 2)])), tt: { t: [i * 3 % 40, (i * 3 + 1) % 40], l: (i * 3 + 2) % 40 } }, fact: `I am test bot number ${i + 1}` }), 500); }
   function act(q) {
     const r = Math.random(), t = q.type;
     if (t === 'trivia' || t === 'hilo') send('ans', { a: Math.floor(r * (t === 'hilo' ? 2 : 4)) });

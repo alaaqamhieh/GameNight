@@ -2452,7 +2452,7 @@ body::before{opacity:.28;animation:none}
 /* ---------- the show: characters, wipes, staged reveals ---------- */
 .buddy{width:100%;height:100%;display:block;overflow:visible}
 .bd-b{animation:bdidle 1.6s var(--bd,0ms) ease-in-out infinite alternate;transform-origin:50% 104px}
-.bd-eyes{animation:bdblink 4.2s calc(var(--bd,0ms)*2) infinite;transform-origin:50% 46px}
+.bd-eyes{animation:bdblink 4.2s calc(var(--bd,0ms)*2) infinite;transform-box:fill-box;transform-origin:center}
 .buddy.happy .bd-b{animation:bdhop .42s var(--bd,0ms) cubic-bezier(.3,0,.5,1) infinite alternate}
 .buddy.sad .bd-b{animation:bdsad 1.8s var(--bd,0ms) ease-in-out infinite alternate}
 @keyframes bdidle{from{transform:scale(1.03,.97)}to{transform:scale(.98,1.03)}}
@@ -2513,8 +2513,9 @@ body::before{opacity:.28;animation:none}
 .capname{border:0;font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:5px;min-height:32px;cursor:pointer}.capname svg{width:13px;height:13px}
 .nmbox{width:min(360px,100%);background:#1b1a22;border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;align-self:start;margin-top:12vh}.nmbox h2{margin:0;font-size:24px;color:var(--cream)}.nmbox input{border:0;border-radius:12px;padding:14px;font:inherit;font-size:19px;font-weight:700;background:var(--cream);color:var(--ink)}
 
-.lkbox{display:flex;flex-direction:column;gap:12px;align-items:center}.lkstage{width:150px;height:150px;border-radius:50% 50% 24px 24px;background:radial-gradient(ellipse at 50% 100%,#f6dd9b44,transparent 68%);display:grid;place-items:center}.lkstage svg{width:122px;height:138px}.lkstage.pop svg{animation:sdpop .28s var(--ease) both}
-.lkparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.lkparts button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d;color:var(--cream);font:inherit;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}.lkparts button:active{background:var(--sun);color:var(--ink)}.lkparts .lkr{color:var(--sun);border-color:var(--sun);font-size:14px}.lkparts .lkr.one{grid-column:span 2}.lkparts svg{width:17px;height:17px}
+.lkbox{display:flex;flex-direction:column;gap:10px;align-items:center}.lkstage{width:170px;height:160px;border-radius:50% 50% 24px 24px;background:radial-gradient(ellipse at 50% 100%,#f6dd9b44,transparent 68%);display:grid;place-items:center}.lkstage svg{width:150px;height:158px}.lkstage.pop svg{animation:sdpop .28s var(--ease) both}
+.lkname{text-align:center;line-height:1.25}.lkname b{display:block;font-size:20px}.lkname small{font-size:15px;opacity:.8}
+.lkgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}.lkgrid button{aspect-ratio:1;min-height:0;padding:3px;border-radius:14px;border:2px solid transparent;background:#ffffff0f}.lkgrid svg{width:100%;height:100%;display:block}.lkgrid .on{border-color:var(--sun);background:#ffffff24}.lkgrid :disabled{opacity:.22;filter:grayscale(1)}
 .lkcard{width:100%;border:1px solid var(--line);border-radius:20px;padding:14px;background:#ffffff08}.lkcard p{margin:0 0 6px}
 .pbar .av.bdy{width:36px;height:38px;flex:none}.pbar .av.bdy svg{width:100%;height:100%}
 
@@ -2539,3 +2540,21 @@ body::before{opacity:.28;animation:none}
 .choice .pickers svg{flex:none;width:30px;height:34px}.choice .pickers{min-width:0;overflow:hidden}
 .tres:has(.tres-crew){padding:6px 14px}.tres:has(.tres-crew) .tres-by{display:none}.tres:has(.tres-crew) .tres-h .pts{font-size:24px}.tres-crew svg{width:34px;height:36px}.tres-crew{margin-top:0}.tres-crew small{font-size:12px;line-height:1.1}
 .tres-crew{gap:2px 6px}.tres-crew span{width:54px}
+
+/* the cast: old round badges become the character itself */
+.av:has(.castic),.av.huge:has(.castic),.mlastring .av.huge:has(.castic){background:none;border:0;border-radius:0}.av .ic.castic,.av.huge .ic.castic,.skr-p .av .ic.castic{width:100%;height:100%;overflow:visible}.ic.castic{width:1.7em;height:1.8em;overflow:visible}
+.buddy.happy.mv-spin .bd-b{animation:mvspin 1.5s var(--bd,0ms) ease-in-out infinite}@keyframes mvspin{0%,100%{transform:none}20%{transform:translateY(-10px) scaleX(1)}35%{transform:translateY(-10px) scaleX(-1)}50%{transform:translateY(0) scaleX(-1)}65%{transform:translateY(-6px) scaleX(1)}}
+.buddy.happy.mv-shake .bd-b{animation:mvshake .16s linear infinite alternate}@keyframes mvshake{from{transform:translate(-2px,0) rotate(-4deg)}to{transform:translate(2px,-3px) rotate(4deg)}}
+.buddy.happy.mv-sway .bd-b{animation:mvsway .8s var(--bd,0ms) ease-in-out infinite alternate}@keyframes mvsway{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+.buddy.happy.mv-stomp .bd-b{animation:mvstomp .7s var(--bd,0ms) infinite}@keyframes mvstomp{0%,100%{transform:none}30%{transform:translateY(-10px) rotate(-7deg)}45%{transform:scale(1.12,.86)}75%{transform:translateY(-10px) rotate(7deg)}90%{transform:scale(1.12,.86)}}
+.buddy.happy.mv-slap .bd-b{animation:mvslap .7s var(--bd,0ms) infinite}@keyframes mvslap{0%,55%,100%{transform:none}30%{transform:rotate(-16deg)}42%{transform:rotate(18deg) translateX(4px)}}
+.buddy.happy.mv-melt .bd-b{animation:mvmelt 1.6s var(--bd,0ms) ease-in-out infinite alternate}@keyframes mvmelt{from{transform:scale(1.14,.82)}to{transform:scale(.95,1.08)}}
+.buddy.happy.mv-chomp .bd-b,.buddy.happy.mv-snap .bd-b{animation:mvchomp .5s var(--bd,0ms) infinite}@keyframes mvchomp{0%,100%{transform:scale(1.1)}40%{transform:scale(.94,1.06)}60%{transform:scale(1.16,1.02)}}
+.buddy.happy.mv-flap .bd-b{animation:mvflap .26s linear infinite alternate}@keyframes mvflap{from{transform:translateY(0) scaleX(1.08)}to{transform:translateY(-12px) scaleX(.94)}}
+.buddy.happy.mv-pour .bd-b{animation:mvpour 1.3s var(--bd,0ms) ease-in-out infinite}@keyframes mvpour{0%,100%{transform:none}40%,65%{transform:rotate(-22deg)}}
+.buddy.happy.mv-glitch .bd-b{animation:mvglitch .9s steps(1) infinite}@keyframes mvglitch{0%{transform:none}20%{transform:translateX(6px) skewX(12deg)}28%{transform:translateX(-7px)}36%{transform:none}60%{transform:translateY(-9px)}72%{transform:translateY(-9px) skewX(-14deg)}80%{transform:none}}
+.buddy.happy.mv-float .bd-b{animation:mvfloat 1.1s var(--bd,0ms) ease-in-out infinite alternate}@keyframes mvfloat{from{transform:translateY(2px) rotate(-3deg)}to{transform:translateY(-14px) rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.buddy.happy[class*=mv-] .bd-b{animation:none}}
+.versus.hl .vs-card{max-height:min(52vh,calc(100vh - 445px))}
+.lkr{min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--sun);font:inherit;font-weight:700;font-size:16px;display:inline-flex;align-items:center;gap:8px}
+:where(.av:has(.castic)){width:1.9em;height:2em;flex:none}.sdpick .av:has(.castic){width:46px;height:50px}.mpick .av:has(.castic),.mp .av:has(.castic){width:44px;height:48px}.sdtop .av.huge,.sdcaps .av.huge{margin-bottom:.12em}

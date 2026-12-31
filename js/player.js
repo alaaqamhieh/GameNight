@@ -19,7 +19,8 @@ import { vParty, partyKey, partyClock } from './party-phone.js';
 import { vConquest, conquestKey, conquestClock, conquestMission } from './conquest-phone.js';
 import { vShowdown, sdKey, sdClock, sdShove } from './showdown-phone.js';
 import { mountLook } from './look.js';
-import { buddy, lookOf } from './juice.js';
+import { buddy } from './juice.js';
+import { castNo } from './cast.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
 import { songPick } from './song-pick.js';
 import { browseHTML, wireBrowse, rowsHTML, openGame, closeBrowse } from './browse-phone.js';
@@ -48,12 +49,12 @@ function renderJoin(code, auto) {
       <button class="btn big full" type="submit">Join</button>
       <p class="muted small" id="jmsg"></p>
     </form></main>`;
-  const pick = { look: me.look || lookOf({ id: me.pid }).join('.'), av: me.av }; mountLook($('#lookbox'), pick);
+  const pick = { av: me.av }; mountLook($('#lookbox'), pick, { id: me.pid });
   $('#jf').onsubmit = e => {
     e.preventDefault();
     const c = $('#jcode').value.trim().toUpperCase().replace(/[^A-Z]/g, ''), n = $('#jname').value.trim();
     if (c.length !== 4 || !n) { $('#jmsg').textContent = 'Code and name, please.'; return; }
-    Object.assign(me, { code: c, name: n.slice(0, 16), av: pick.av, look: pick.look }); saveMe();
+    Object.assign(me, { code: c, name: n.slice(0, 16), av: pick.av }); saveMe();
     go(c);
   };
   if (auto && code && me.name && me.code === code) go(code);
@@ -67,7 +68,7 @@ function go(code) {
   setTimeout(() => { if (!S) app.innerHTML = `<main class="phone wait"><p>Can't find game <b>${esc(code)}</b> yet.</p><p class="muted">Check the code on the TV. The host screen has to be open.</p><button class="btn" id="back">Change code</button></main>`, $('#back') && ($('#back').onclick = () => renderJoin(code, false)); }, 9000);
   history.replaceState(null, '', '?r=' + code + (LOCAL ? '&local=1&p=' + (new URLSearchParams(location.search).get('p') || '') : ''));
 }
-function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, look: me.look, team: team ?? me.team }); }
+function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, team: team ?? me.team }); }
 const send = (t, extra = {}) => net.send({ t, pid: me.pid, qi: S?.q?.i, ...extra });
 // steering and live scores go only to the TV, a few times a second, so the game stays under the message limit
 const slowAt = {};
@@ -90,6 +91,8 @@ function onMsg(m) {
   const mine = S.players.find(p => p.id === me.pid);
   if (!mine) { sendJoin(); return; }
   joined = true;
+  if (mine.av !== me.av && castNo(mine.av) >= 0 && Date.now() - lookAt > 3500) { me.av = mine.av; saveMe(); }
+  if (S.phase === 'lobby' && $('#lookbox')) lookSync?.(me.av);
   if (S.phase !== 'lobby' && mine.team && me.team !== mine.team) { me.team = mine.team; saveMe(); }
   if (S.phase === 'sd') sdClock(S, me);
   if (LOCAL) window.__player = { S, unhide };
@@ -150,7 +153,7 @@ function runBar() {
   f();
 }
 
-let lookT = 0;
+let lookT = 0, lookAt = 0, lookSync = null;
 function vLobby() {
   const p = myState();
   app.innerHTML = frame(`<section class="pbody center">
@@ -164,8 +167,8 @@ function vLobby() {
     <button class="linkbtn" id="rename">Change name or face</button></section>`, 'lobbyv');
   wireBrowse(app, { color: myColor() });
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
-  { const st = { look: me.look || lookOf({ id: me.pid }).join('.'), av: me.av }, tint = () => S.mode === 'teams' ? S.teams.find(t => t.id === myState().team)?.color : null;
-    mountLook($('#lookbox'), st, { tint, onChange: () => { Object.assign(me, st); saveMe(); const h = $('.pbar .bdy'); if (h) h.innerHTML = buddy({ ...me, id: me.pid, tint: tint() }); clearTimeout(lookT); lookT = setTimeout(() => net.send({ t: 'look', pid: me.pid, look: me.look, av: me.av }), 700); } }); }
+  { const st = { av: me.av }, tint = () => S.mode === 'teams' ? S.teams.find(t => t.id === myState().team)?.color : null;
+    lookSync = mountLook($('#lookbox'), st, { id: me.pid, tint, taken: () => S.players.filter(p => p.id !== me.pid).map(p => p.av), onChange: () => { lookAt = Date.now(); Object.assign(me, st); saveMe(); const h = $('.pbar .bdy'); if (h) h.innerHTML = buddy({ ...me, id: me.pid, tint: tint() }); clearTimeout(lookT); lookT = setTimeout(() => net.send({ t: 'look', pid: me.pid, av: me.av }), 500); } }); }
   if ($('#aboutbox')) wireAbout($('#aboutbox'), me, send);
   $('#rename').onclick = () => { viewKey = ''; renderJoin(me.code, false); };
   lobbyCount();

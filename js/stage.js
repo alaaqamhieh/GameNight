@@ -1,14 +1,13 @@
 // The show before the show: players make an entrance on the TV as they join, and Start opens with the curtain, not a menu.
 import { esc } from './shared.js';
-import { buddy } from './juice.js';
+import { buddy, castOf } from './juice.js';
+import { CAST } from './cast.js';
 import { fx } from './fx.js';
 import { ic } from './icons.js';
 import { sound as snd } from './show.js';
 
 const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LINES = ['is in the building', 'came to win', 'is already trash talking', 'did not come to make friends', 'has entered the arena', 'looks way too confident', 'wants the crown', 'is feeling dangerous', 'brought snacks and revenge', 'trained all year for this', 'just raised the pressure', 'is here for the drama'];
-let bag = [], queue = [], busy = 0;
-const line = () => { if (!bag.length) bag = LINES.slice().sort(() => Math.random() - .5); return bag.pop(); };
+let queue = [], busy = 0;
 
 // moving lights behind the screen; on for the show moments, off while people play
 export function beams(on) {
@@ -24,7 +23,7 @@ function nextIn() {
   if (!queue.length) { busy = 0; return; }
   busy = 1; const many = queue.length > 2, ps = queue.splice(0, many ? 5 : 1), el = document.createElement('div');
   el.className = 'entr' + (many ? ' many' : ''); el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<div class="entr-b">${ps.map((p, i) => `<span style="--i:${i}">${buddy(p, 'happy')}</span>`).join('')}</div><div class="entr-t"><b>${esc(many ? ps.map(p => p.name).join(', ') : ps[0].name)}</b><small>${many ? 'have entered the arena' : line()}</small></div>`;
+  el.innerHTML = `<div class="entr-b">${ps.map((p, i) => `<span style="--i:${i}">${buddy(p, 'happy')}</span>`).join('')}</div><div class="entr-t"><b>${esc(many ? ps.map(p => p.name).join(', ') : ps[0].name)}</b><small>${many ? 'have entered the arena' : esc(`“${CAST[castOf(ps[0])][1]}”`)}</small></div>`;
   document.body.append(el); snd.hit(.45);
   setTimeout(nextIn, many ? 2300 : 1900);
 }

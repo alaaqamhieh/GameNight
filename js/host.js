@@ -27,9 +27,11 @@ const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.leng
 import { MAP } from './world.js';
 import { mount as mountShow, sound as showSound } from './show.js';
 import { fx } from './fx.js';
-import { ic, avi, AVATAR_ICONS } from './icons.js';
+import { ic, avi } from './icons.js';
+import { castNo, CAST_N } from './cast.js';
+import { randomCast } from './look.js';
 import { enter, opening, beams, clearEntrances } from './stage.js';
-import { buddy, wearTeams, cleanLook, wipe, popWords, countUp, callout, calloutHTML } from './juice.js';
+import { buddy, wearTeams, wipe, popWords, countUp, callout, calloutHTML } from './juice.js';
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEnvKey } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
@@ -158,6 +160,11 @@ function relayGhosts() {
   net.send({ t: 'ghosts', d });
 }
 
+// the first to take a character keeps it; the next person who wants it keeps their own, or gets a free one
+function freeCast(pid, want, have) {
+  const used = Object.values(S.players).filter(p => p.id !== pid).map(p => p.av), ok = v => castNo(v) >= 0 && (!used.includes(v) || used.length >= CAST_N);
+  return ok(want) ? want : ok(have) ? have : randomCast(used);
+}
 function onMsg(m) {
   if (!m || typeof m !== 'object' || !S) return;
   const pid = typeof m.pid === 'string' ? m.pid.slice(0, 20) : null;
@@ -165,7 +172,7 @@ function onMsg(m) {
   if (m.t === 'join') {
     const name = String(m.name || '').trim().slice(0, 16) || 'Player';
     const p = S.players[pid] || { id: pid, score: 0 };
-    Object.assign(p, { name, av: AVATAR_ICONS.includes(m.av) ? m.av : 'star', look: cleanLook(m.look) || p.look, seen: Date.now() });
+    Object.assign(p, { name, av: freeCast(pid, m.av, p.av), seen: Date.now() });
     if (S.mode === 'teams' && (S.phase === 'lobby' || (!S.players[pid] && !(S.phase === 'sd' && S.sd?.kind === 'caps')))) p.team = S.teams.some(t => t.id === m.team) ? m.team : (p.team ?? smallestTeam());
     const isNew = !S.players[pid];
     S.players[pid] = p;
@@ -179,8 +186,7 @@ function onMsg(m) {
   if (!p) { net.send({ t: 'who', pid, to: pid }); return; }
   p.seen = Date.now();
   if (m.t === 'hi') return;
-  // a new look is only drawn on the TV, so it isn't sent back out to everyone
-  if (m.t === 'look') { p.look = cleanLook(m.look) || p.look; if (AVATAR_ICONS.includes(m.av)) p.av = m.av; save(); if (S.phase === 'lobby') { const el = $$('.pchip').find(x => x.dataset.pid === pid)?.querySelector('.bdy'); if (el) el.innerHTML = buddy(p); } return; }
+  if (m.t === 'look') { p.av = freeCast(pid, m.av, p.av); changed(); if (S.phase === 'lobby') { const el = $$('.pchip').find(x => x.dataset.pid === pid)?.querySelector('.bdy'); if (el) el.innerHTML = buddy(p); } return; }
   if (m.t === 'in') { lastIn[pid] = Date.now(); LV.input(pid, m.v); return; }
   if (m.t === 'gp' && Array.isArray(m.v)) { ghosts[pid] = { v: m.v.slice(0, 3).map(Number), at: Date.now() }; if (Date.now() - ghostT > 1000) { ghostT = Date.now(); relayGhosts(); } return; }
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }
