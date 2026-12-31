@@ -183,4 +183,5 @@ export async function speak(parts, { onend, late } = {}) {
   }
   if (my === token) onend?.();
 }
+export const speaking = () => !!(player && !player.paused && !player.ended);
 export function hush(keepToken) { if (!keepToken) token++; try { player?.pause(); } catch {} player = null; try { window.speechSynthesis?.cancel(); } catch {} }

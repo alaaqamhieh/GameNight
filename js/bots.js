@@ -62,6 +62,7 @@ function bot(code, i) {
     if (k === 'split' && st === 'choose') { if ([d.a, d.b].includes(side)) { if (lead) say(one(['share', 'snatch'])); } else say(one([0, 1, 2])); }
     if (st === 'offer' && d.who === pid && Math.random() < .25) say('take');
     if (st === 'offer' && d.who !== pid && Math.random() < .7) say(one(['go', 'stay']));
+    if (k === 'circle' && st === 'choose') say(+(Math.random() < .25));
     if (st === 'champ' && lead) say(one(S.players.filter(p => p.team === side && !p.out).map(p => p.id)));
     if (st === 'fuse' && d.champs.includes(pid)) say(0, 'drop', 6000 + Math.random() * 26000);
     if (st === 'crack' && side === d.thief && !lead) say(one([0, 1, 2]), 'v', 2500);

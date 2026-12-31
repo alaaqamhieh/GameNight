@@ -34,7 +34,8 @@ import { ic, avi, AVATAR_ICONS } from './icons.js';
 import { mountWalk } from './walk.js';
 import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEnvKey } from './gmaps.js';
 import { createMafia, mafiaDefaults } from './mafia-host.js';
-import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile } from './narrator.js';
+import { HOW, GAME_HOW, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, speaking } from './narrator.js';
+import { music } from './music.js';
 import { abuLine, abuAny, setAbu, abuOn, resetAbu } from './abu.js';
 import { showAbuFigure, abuFigureStage } from './abu-figure.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
@@ -145,7 +146,7 @@ function pushNow() { clearTimeout(pushT); pushT = 0; pushedAt = Date.now(); if (
 const MF = createMafia({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
 const PG = createParty({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m) });
 const CQ = createConquest({ S: () => S, net: () => net, changed: () => changed(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, toast: m => toast(m), openDialog: (a, b) => openDialog(a, b) });
-const SD = createShowdown({ S: () => S, net: () => net, changed: () => changed(), push: () => push(), now: () => pushNow(), active: () => activePlayers(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app });
+const SD = createShowdown({ S: () => S, net: () => net, changed: () => changed(), push: () => push(), now: () => pushNow(), active: () => activePlayers(), render: () => render(), shell: (a, b) => shell(a, b), app: () => app, winTune: () => music.win(), say: k => { if (S.narr && SHOWDOWN[k]) speak(SHOWDOWN[k]); } });
 function changed() { save(); push(); pushSecret(); }
 const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true) });
 const ghosts = {}, lastIn = {}; let ghostT = 0, lanes = null;
@@ -614,7 +615,7 @@ const FIN_MS = 9500;
 function finish() { S.phase = 'final'; S.q = null; S.reveal = null; S.finAt = Date.now() + FIN_MS; changed(); render();
   const at = (ms, f) => setTimeout(() => S.phase === 'final' && f(), ms), few = standings().length;
   if (few > 2) at(1500, () => showSound.hit(.6)); at(3800, () => showSound.hit(.8)); for (let i = 0; i < 5; i++) at(5000 + i * 850, () => { showSound.heart(i / 5); showSound.riser(i / 5); });
-  at(FIN_MS, () => { showSound.stopRiser(); showSound.hit(1.2); showSound.crowd(6, .2); fx.sound('final'); fx.confetti(8000); push(); });
+  at(FIN_MS, () => { showSound.stopRiser(); showSound.hit(1.2); showSound.crowd(6, .2); fx.sound('final'); fx.confetti(8000); push(); setTimeout(setMood, 5000); });
   if (abuOn()) setTimeout(() => S.phase === 'final' && speak([abuLine('winner'), standings().length > 1 ? abuLine('second') : '']), FIN_MS + 1500); }
 
 // ---------- rendering ----------
@@ -665,7 +666,14 @@ function render() {
   abuFigureStage(S.phase === 'sd' ? 'q' : S.phase);
   if (S.phase !== 'intro') endDemo();
   const f = { lobby: renderLobby, pick: renderPick, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render, sd: SD.render }[S.phase];
-  f && f(); tickMidnight();
+  f && f(); tickMidnight(); setMood();
+}
+// Background music: lively between games, quiet while people think, off when a round makes its own sound.
+const NO_MUSIC = ['song', 'spell', 'street', 'culture', 'rope', 'race', 'bumper', 'guard', 'pong'];
+music.duckWhen(() => speaking());
+function setMood() {
+  const ph = S.phase, t = S.q?.type;
+  music.mood($('.midnight') ? null : ph === 'sd' ? SD.mood() : ph === 'q' ? NO_MUSIC.includes(t) ? null : 'think' : ph === 'reveal' ? NO_MUSIC.includes(t) ? null : 'think' : ph === 'final' ? S.finAt > Date.now() ? null : 'party' : ['lobby', 'intro', 'board', 'pick'].includes(ph) ? 'party' : null);
 }
 
 function renderLobby() {
@@ -675,7 +683,7 @@ function renderLobby() {
       <div class="qrwrap"><div id="qr"></div></div>
       <p class="joinurl"><b>${esc(location.host)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
-      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="pro" aria-pressed="${isPro()}" title="Turn to Pro only after upgrading Supabase to the Pro plan">${ic('zap')}${proLabel()}</button></div>
+      <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="music" aria-pressed="${music.on()}" title="Background music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button><button class="btn ghost ${isPro() ? 'narr-on' : ''}" id="pro" aria-pressed="${isPro()}" title="Turn to Pro only after upgrading Supabase to the Pro plan">${ic('zap')}${proLabel()}</button></div>
       ${abuOn() ? `<div class="narrbox"><button class="btn small ghost" id="abuTest">${ic('play')}Hear Abu Shanab</button><small class="muted">Jokes between rounds and after answers</small></div>` : ''}
       ${S.narr ? `<div class="narrbox"><button class="btn small ghost" id="narrTest">${ic('play')}Hear it</button><small class="muted" id="narrStatus">${esc(voiceStatus())}</small></div>` : ''}
     </section>
@@ -709,6 +717,7 @@ function renderLobby() {
   if (isParty(S.game)) { if (!PARTY[S.game].teams) { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; } const re = () => { $('#pgsetup').innerHTML = PG.setupHTML(S.game); PG.wireSetup(S.game, re); }; PG.wireSetup(S.game, re); renderPlayers(); tickMidnight(); return; }
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
   $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); });
+  $('#music') && ($('#music').onclick = () => { music.toggle(); renderLobby(); });
   $('#pro') && ($('#pro').onclick = () => { togglePro(); renderLobby(); });
   $('#turns') && ($('#turns').onchange = e => { S.turns = e.target.checked; changed(); renderLobby(); });
   $('#turnsPer') && ($('#turnsPer').onchange = e => { S.turnsPer = +e.target.value; changed(); });
@@ -1205,6 +1214,7 @@ function hostMenu() {
     <label class="field hadd"><b>Add a round after this one</b><select id="hAddType"><option value="">Choose a round…</option>${roundCats().map(c => `<optgroup label="${esc(c.name)}">${c.types.map(k => `<option value="${k}">${esc(ROUNDS[k].name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
+    <button class="btn ghost" data-h="music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button>
     <button class="btn ghost" data-h="pro">${ic('zap')}${proLabel()}</button>
     <button class="btn bad" data-h="end">${ic('flag')}End the game now</button>
     <p class="muted small" id="hmsg">Rounds left after this: ${Math.max(0, S.plan.length - S.ri - 1)}</p></div>`);
@@ -1218,6 +1228,7 @@ function hostMenu() {
     if (h === 'endround') { close(); endRound(); }
     if (h === 'explain') { close(); narrateRound(true); }
     if (h === 'adjust') { adjust(); }
+    if (h === 'music') { const on = music.toggle(); b.innerHTML = `${ic('music')}Music: ${on ? 'on' : 'off'}`; }
     if (h === 'pro') { togglePro(); b.innerHTML = ic('zap') + proLabel(); msg(isPro() ? 'Faster updates are on. Only use this if Supabase is on the Pro plan.' : 'Back to the free plan limit.'); }
     if (h === 'midnight') { close(); midnight(); }
     if (h === 'end') { if (!b.dataset.sure) { b.dataset.sure = 1; b.innerHTML = `${ic('flag')}Tap again to end the game`; return; } close(); endGame(); }
@@ -1259,7 +1270,7 @@ function midnight(auto) {
   if (S.phase === 'conquest' && CQ.hold) { midHeld = CQ.hold(true); }
   const target = nextMidnight(), year = target.getFullYear();
   if (auto && S.narr) speak(MIDNIGHT_LINES[0]); else if (abuOn() && target - Date.now() > 70000) speak(abuLine('countdown'));
-  const el = document.createElement('div'); el.className = 'midnight mid2';
+  const el = document.createElement('div'); el.className = 'midnight mid2'; music.mood(null);
   el.innerHTML = `<div class="mid-in"><p class="mid-brand">${ic('circle-dot')}Midnight Rounds</p>
     <p class="mid-label" id="mlabel">Countdown to ${year}</p>
     <div class="mid-flip" id="mflip"></div>
@@ -1304,7 +1315,7 @@ function midnight(auto) {
     setTimeout(tick, Math.min(250, 1000 - (Date.now() % 1000) + 5));
   };
   tick();
-  const closeMid = () => { show.stop(); showSound.stopRiser(); el.remove(); if (midHeld) { midHeld = false; CQ.hold(false); } };
+  const closeMid = () => { show.stop(); showSound.stopRiser(); el.remove(); setMood(); if (midHeld) { midHeld = false; CQ.hold(false); } };
   $('.close', el).onclick = closeMid;
   net.send({ t: 'midnight', at: target.getTime() - Date.now() });
 }

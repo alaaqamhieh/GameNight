@@ -14,6 +14,7 @@ export const TWISTS = {
   split: { name: 'Share or Snatch', icon: 'handshake', blurb: 'Two sides, one pot, one secret choice', rules: ['Both share: split the points. One snatches: they take it all.', 'Both snatch: nobody gets anything.'] },
   offer: { name: 'The Briefcase', icon: 'coins', blurb: 'How much to betray your people?', rules: ['One player gets a bribe that keeps growing.', 'Take it and betray your team, or stay loyal.'] },
   fuse: { name: 'Last Nerve', icon: 'flame', blurb: 'Hold on until just before it blows', rules: ['Each team sends one champion to hold a button.', 'Last to let go before the bomb blows wins. Too late and you\'re out.'] },
+  circle: { name: 'The Circle', icon: 'users-round', blurb: 'Step in for points, if not too many do', rules: ['Step in for points, or stay out.', 'If too many step in, everyone inside loses.'] },
   vault: { name: 'Three Vaults', icon: 'lock', blurb: 'Last place robs someone', rules: ['Last place robs another team. One vault has an alarm.', 'The other team says where it is. They can lie.'] },
   pact: { name: 'Secret Handshake', icon: 'heart', blurb: 'Pick each other or get played', rules: ['Secretly pick someone. If they picked you too, you both score.', 'If they didn\'t, they score off you.'] }
 };
@@ -52,7 +53,17 @@ export function createShowdown(ctx) {
 
   // ---------- engine ----------
   function start(kind, step, secs, pub = {}, sec = {}) { S().sd = { kind, step, id: 1, end: 0, dur: 0, acted: [], pub, sec }; S().phase = 'sd'; S().q = null; S().reveal = null; go(step, secs); loop(); }
-  function go(step, secs = 0, fresh = true) { const d = D(); d.step = step; d.id++; d.end = secs ? now() + secs * 1000 : 0; d.dur = secs; if (fresh) d.acted = []; ctx.changed(); ctx.render(); }
+  function go(step, secs = 0, fresh = true) { const d = D(); d.step = step; d.id++; d.end = secs ? now() + secs * 1000 : 0; d.dur = secs; if (fresh) d.acted = []; ctx.changed(); ctx.render(); voice(step); }
+  // the narrator, when it's on; lines live in narrator.js
+  const say = key => key && ctx.say?.(key);
+  function voice(st) {
+    const p = P(), k = D().kind;
+    if (st === 'intro') return say(k); if (['cintro', 'cnoms', 'ccaps', 'cdone', 'bintro'].includes(st)) return say(st);
+    if (st === 'cvote' && p.qn === 1) return say('cvote0'); if (st === 'draft' && !D().sec.dn) return say('draft'); if (st === 'bgo') return say(p.m.t);
+    if (st === 'result' && k === 'cut') return say('cutres'); if (st === 'result' && k === 'offer') return say(p.took ? 'betrayal' : 'loyal');
+  }
+  // which background music fits this moment
+  const mood = () => { const d = D(); return !d ? null : d.kind === 'blitz' || d.step === 'hang' ? 'quick' : d.kind === 'caps' ? 'party' : ['fuse', 'run'].includes(d.step) ? null : 'dark'; };
   function loop() { clearInterval(loopT); loopT = setInterval(() => {
     if (S().phase !== 'sd') return clearInterval(loopT);
     const d = D(); if (d.kind === 'freeze' && d.step === 'run') freezeTick();
@@ -71,7 +82,7 @@ export function createShowdown(ctx) {
   function finish() { const f = done; stop(); f?.(); }
   // results come out in beats: each beat bumps pub.beat, re-renders and plays a hit
   function beats(n, ms, end) { P().beat = 0; go('result'); for (let i = 1; i <= n; i++) after.push(setTimeout(() => { if (S().phase !== 'sd') return; P().beat = i; i === n ? (show.hit(1), end?.()) : show.hit(.6); ctx.changed(); ctx.render(); }, ms * i)); }
-  const win = () => { fx.confetti(3000); show.crowd(3, .14); };
+  const win = () => { ctx.winTune?.(); fx.confetti(3000); show.crowd(3, .14); };
 
   // ---------- captain ceremony ----------
   const nT = () => S().teams.length;
@@ -135,6 +146,7 @@ export function createShowdown(ctx) {
     const sd = sides(), n = here().length;
     if (k === 'cut') return teams() && sd.length > 1 && sd.every(t => phones(t).filter(p => !p.out).length >= 3) && S().ri >= 1;
     if (k === 'fuse') return teams() ? sd.length > 1 && sd.every(t => phones(t).filter(p => !p.out).length >= 2) : n >= 3;
+    if (k === 'circle') return n >= 5;
     if (k === 'floor') return n >= 4; if (k === 'freeze') return n >= 2;
     if (k === 'split') return sd.length >= 2;
     if (k === 'offer') return teams() ? sd.length > 1 && !!traitor() : n >= 3;
@@ -163,6 +175,7 @@ export function createShowdown(ctx) {
     if (k === 'freeze') { const ids = here().map(p => p.id); Object.assign(P(), { all: ids, light: 'ready', out: [], safe: [] }); D().sec = { pos: {}, next: now() + 4000 }; go('run', 64); }
     if (k === 'split') { const last = r[r.length - 1], rest = r.slice(0, -1); Object.assign(P(), { a: teams() ? r[0] : pick(rest), b: last, pot: u * 3 }); D().sec.c = {}; D().sec.bet = {}; go('choose', 45); }
     if (k === 'offer') { const who = teams() ? traitor() : pick(here()).id; Object.assign(P(), { who, home: teams() ? pl(who).team : null, rival: teams() ? r[r.length - 1] : null, i: 0, amts: OFFERS.map(x => Math.round(x * u / 50) * 50) }); go('offer', 12); }
+    if (k === 'circle') { P().lim = Math.max(2, Math.round(here().length / 4)); D().sec.in = {}; go('choose', 25); }
     if (k === 'fuse') { if (teams()) { D().sec.pick = {}; go('champ', 25); } else fuseStart(here().map(x => x.id)); }
     if (k === 'vault') { Object.assign(P(), { thief: r[r.length - 1], opts: r.slice(0, -1) }); go('target', 20); }
     if (k === 'pact') { D().sec.p = {}; go('choose', 40); }
@@ -243,6 +256,10 @@ export function createShowdown(ctx) {
       p.cuts = sides().map(t => [t, s.pick[t] || capOf(t) || phones(t)[0].id, !s.pick[t]]);
       beats(p.cuts.length, 2200, () => { p.cuts.forEach(([t, id]) => { if (pl(id)) knockOut(id); }); }); return;
     }
+    if (k === 'circle') {
+      p.inside = shuffle(Object.keys(s.in).filter(id => s.in[id] === 1 && pl(id))); p.nb = Math.max(1, Math.min(14, p.inside.length));
+      return beats(p.nb, 480, () => { const held = p.inside.length && p.inside.length <= p.lim; p.inside.forEach(id => give(mySide(id), p.u * (held ? teams() ? .5 : .8 : teams() ? -.2 : -.4))); if (held) win(); else if (p.inside.length) fx.sound('broken'); say(held ? 'circlewin' : p.inside.length ? 'circlelose' : ''); });
+    }
     if (k === 'fuse') { if (st === 'champ') fuseStart(sides().map(t => s.pick[t] || (capOf(t) || phones(t).find(x => !x.out)?.id)).filter(Boolean)); return; }
     if (k === 'floor') return st === 'stand' ? floorDrop() : floorNext();
     if (k === 'freeze') return freezeEnd();
@@ -287,6 +304,7 @@ export function createShowdown(ctx) {
     else if (st === 'draft' && pid === (capOf(p.turn) || pid) && pl(pid).team === p.turn && isP(v) && !pl(v).team) return drafted(v, p.turn);
     else if (st === 'free' && pid === p.chooser && p.open.includes(v)) return drafted(pid, v);
     else if (k === 'cut' && st === 'choose') { const t = pl(pid).team; if (acts(pid, t) && isP(v) && pl(v).team === t && !pl(v).out) { s.pick[t] = v; act(pid); p.ready = Object.keys(s.pick); if (sides().every(x => s.pick[x])) soon(); refresh(); } }
+    else if (k === 'circle' && st === 'choose' && (v === 0 || v === 1)) { s.in[pid] = v; act(pid); refresh(); }
     else if (k === 'fuse' && st === 'champ') { const t = pl(pid).team; if (acts(pid, t) && isP(v) && pl(v).team === t && !pl(v).out) { s.pick[t] = v; act(pid); p.ready = Object.keys(s.pick); if (sides().every(x => s.pick[x])) soon(); refresh(); } }
     else if (k === 'floor' && st === 'stand' && Number.isInteger(v) && v >= 0 && v < p.k) { if (p.alive.includes(pid)) { s.at[pid] = v; if (!p.dark) { p.at = { ...s.at }; ctx.push(); } } else if (p.all.includes(pid)) s.haunt[pid] = v; act(pid); refresh(); }
     else if (k === 'split' && st === 'choose') { if ([p.a, p.b].includes(mySide(pid))) { if (acts(pid, mySide(pid)) && ['share', 'snatch'].includes(v)) { s.c[mySide(pid)] = v; act(pid); p.ready = Object.keys(s.c); refresh(); } } else if ([0, 1, 2].includes(v)) { s.bet[pid] = v; act(pid); refresh(); } }
@@ -320,7 +338,7 @@ export function createShowdown(ctx) {
     let box = $('#sdair'); if (!box) { box = document.createElement('div'); box.id = 'sdair'; document.body.append(box); } if (box.childElementCount > 24) return;
     const e = document.createElement('span'); e.style.cssText = `left:${4 + Math.random() * 88}%;color:${c[1]}`; e.innerHTML = ic(c[0]) + `<b>${esc(nm(pid))}</b>`; box.append(e); setTimeout(() => e.remove(), 3200);
   }
-  const busyDone = () => { const p = P(), k = D().kind; return k === 'cut' ? p.beat >= p.cuts.length : k === 'split' ? p.beat >= 2 : ['vault', 'pact'].includes(k) ? p.beat >= 1 : true; };
+  const busyDone = () => { const p = P(), k = D().kind; return k === 'cut' ? p.beat >= p.cuts.length : k === 'split' ? p.beat >= 2 : k === 'circle' ? p.beat >= p.nb : ['vault', 'pact'].includes(k) ? p.beat >= 1 : true; };
   function skip() { const cb = done; if (D().kind === 'caps') autofill(); if (D().kind === 'allin') S().bets = null; show.stopRiser(); stop(); cb?.(); }
 
   // after each round: the best knocked-out player gets back in
@@ -330,7 +348,7 @@ export function createShowdown(ctx) {
     if (outs.length) { delete outs[0][0].out; s.sdback = outs[0][0].id; }
     s.sdsnap = Object.fromEntries(Object.values(s.players).map(p => [p.id, p.score])); ctx.changed(); return s.sdback;
   }
-  function pub() { const d = D(); if (!d) return null; const { gains, boom, ...p } = d.pub; return { kind: d.kind, step: d.step, id: d.id, leftMs: d.end ? Math.max(0, d.end - now()) : 0, dur: d.dur, acted: d.acted, ...p, at: undefined, gains: d.step === 'result' && (p.beat == null || busyDone()) ? gains : undefined, ...(d.kind === 'split' && p.beat < 2 ? { cb: undefined, ...(p.beat < 1 ? { ca: undefined } : {}) } : {}), ...(d.kind === 'cut' && d.step === 'result' ? { cuts: p.cuts.slice(0, p.beat) } : {}) }; }
+  function pub() { const d = D(); if (!d) return null; if (d.kind === 'circle' && d.step === 'result' && !busyDone()) { const { inside, gains, ...q } = d.pub; return { kind: d.kind, step: d.step, id: d.id, leftMs: 0, dur: 0, acted: [], ...q }; } const { gains, boom, ...p } = d.pub; return { kind: d.kind, step: d.step, id: d.id, leftMs: d.end ? Math.max(0, d.end - now()) : 0, dur: d.dur, acted: d.acted, ...p, at: undefined, gains: d.step === 'result' && (p.beat == null || busyDone()) ? gains : undefined, ...(d.kind === 'split' && p.beat < 2 ? { cb: undefined, ...(p.beat < 1 ? { ca: undefined } : {}) } : {}), ...(d.kind === 'cut' && d.step === 'result' ? { cuts: p.cuts.slice(0, p.beat) } : {}) }; }
 
   // ---------- the TV ----------
   const chip = (id, x = '') => `<span class="sdp ${x}" data-p="${esc(id)}" ${teams() && pl(id)?.team ? `style="--tc:${color(pl(id).team)}"` : ''}><span class="av">${avi(pl(id)?.av || '')}</span>${esc(nm(id))}</span>`;
@@ -365,6 +383,9 @@ export function createShowdown(ctx) {
       return `<p class="kicker">Share or Snatch</p><h1 class="mega">${r && p.beat >= 2 ? p.ca === p.cb ? p.ca === 'share' ? 'They kept their word' : 'Greed! Nobody gets it' : `${esc(label(p.ca === 'snatch' ? p.a : p.b))} took it all` : `${fmt(p.pot)} points on the table`}</h1>${clock()}<div class="sdvs">${c(p.a, p.ca, 1)}${c(p.b, p.cb, 2)}</div>${r ? p.beat >= 2 ? gains() : '' : `<p class="lede">Talk to each other. Out loud. You can change your choice until time runs out.${sides().length > 2 ? ' Everyone else: predict what happens for points.' : ''}</p>`}`; }
     if (k === 'offer') return st === 'offer' ? `<p class="kicker">Offer ${p.i + 1} of ${p.amts.length}</p><div class="sdcase">${ic('coins')}<b>${fmt(p.amts[p.i])}</b></div><h1 class="mega">${esc(nm(p.who))}, take it?</h1>${clock()}<div id="sdlive">${crowdHTML()}</div><p class="lede">${teams() ? `Take it and you leave ${side(p.home)} for ${side(p.rival)}, and bring the points with you. Refuse every offer and your team gets ${fmt(p.u)}.` : `Take it, and everyone else pays for it. Refuse every offer and the whole room gets ${fmt(p.u * .5)}.`}</p>`
       : `<p class="kicker">The Briefcase</p><h1 class="mega">${p.took ? 'Betrayal!' : 'Loyal to the end'}</h1>${chip(p.who, 'big')}<p class="lede">${p.took ? teams() ? `${esc(nm(p.who))} walked out on ${esc(label(p.home))} for ${fmt(p.amts[p.i])} and now plays for ${esc(label(p.rival))}.` : `${esc(nm(p.who))} took ${fmt(p.amts[p.i])}, and you all paid.` : `${esc(nm(p.who))} turned down ${fmt(p.amts[p.amts.length - 1])}.`}</p>${gains()}`;
+    if (k === 'circle') { if (st === 'choose') return `<p class="kicker">Room for ${p.lim}</p><h1 class="mega">In or out?</h1>${clock()}<div class="sdring"><b>${p.lim}</b></div><p class="lede">Up to ${p.lim} people win. One more, and everyone inside loses. Talk it out!</p><div id="sdlive">${acted(N)}</div>`;
+      const all = p.inside.length, seen = busyDone() ? all : Math.ceil(all * p.beat / p.nb), bad = seen > p.lim;
+      return `<p class="kicker">Room for ${p.lim}</p><h1 class="mega">${!busyDone() ? 'Who stepped in?' : !all ? 'Nobody dared' : all <= p.lim ? 'The circle holds!' : 'Too many!'}</h1><div class="sdring ${bad ? 'bad' : ''}"><b>${seen}</b></div><div class="sdps ${all > 12 ? 'small' : ''}">${p.inside.slice(0, seen).map(id => chip(id, all > 12 ? '' : 'big')).join('')}</div>${busyDone() ? gains() : ''}`; }
     if (k === 'fuse') return st === 'champ' ? `<p class="kicker">Captains, choose your champion</p><h1 class="mega">Who has the most nerve?</h1>${clock()}<div class="sdps" id="sdlive">${cutLive()}</div><p class="lede">Whoever you send can win the pot, or get knocked out.</p>`
       : st === 'fuse' ? `<div class="sdfuse" id="sdfuse"><p class="kicker">Hold your button. Let go before it blows.</p>${BOMB}<h1 class="mega" id="sdpot">${fmt(P().u * .5)}</h1></div><div id="sdlive">${fuseHTML()}</div>`
       : `<p class="kicker">Last Nerve</p><h1 class="mega">${p.win ? `${esc(nm(p.win))} takes ${fmt(p.pot)}` : 'Nobody let go!'}</h1><div class="sdps">${p.drops.slice().reverse().map((id, i) => chip(id, 'big ' + (i ? '' : 'rdy'))).join('')}${p.burned.map(id => chip(id, 'big gone')).join('')}</div><p class="lede">${p.burned.length ? `${p.burned.map(id => esc(nm(id))).slice(0, 5).join(', ')} held too long${teams() ? p.burned.length > 1 ? ' and are knocked out' : ' and is knocked out' : ''}.` : 'Everyone let go in time.'}</p>${gains()}`;
@@ -406,5 +427,5 @@ export function createShowdown(ctx) {
     $('#sdnext') && ($('#sdnext').onclick = next); $('#sdskip') && ($('#sdskip').onclick = skip);
     if (st === 'run' || st === 'hang') refresh();
   }
-  return { render, onMsg, pub, between, blitz, wantsBlitz, ceremony, wantsCeremony, onBoard, play, can, stop: () => { if (S().sd) stop(); show.stopRiser(); }, skip, cfg };
+  return { render, mood, onMsg, pub, between, blitz, wantsBlitz, ceremony, wantsCeremony, onBoard, play, can, stop: () => { if (S().sd) stop(); show.stopRiser(); }, skip, cfg };
 }
