@@ -56,6 +56,14 @@ export const SHOWDOWN = {
   circle: 'The Circle. Step in for points. But if too many step in, everyone inside loses.', circlewin: 'The circle holds!', circlelose: 'Too many!',
   allin: 'One round left. Captains, how much do you dare to bet?', betrayal: 'Betrayal!', loyal: 'Loyal to the end!', winner: 'And the winner is...'
 };
+// Abu Shanab in the lobby and at the opening
+export const STAGE = {
+  open: 'Ladies and gentlemen! Habibi, habibti! Many of you came tonight. Only one name will be remembered. Welcome to the show!',
+  in3: 'The first players are here. Choose your character. Make it scary.',
+  in8: 'The room is filling up. I can smell the fear.',
+  in14: 'So many players. So many future losers.',
+  in20: 'Twenty players! Now this, my friends, is a show.'
+};
 export const GAME_HOW = {
   night: 'Welcome to game night! Everything is on your phone. I will explain every game. Good luck. You will need it.',
   mafia: 'Welcome to Mafia. Your secret role is on your phone. At night, the Mafia takes someone out. By day, everyone talks and votes. Find all the Mafia to win.',

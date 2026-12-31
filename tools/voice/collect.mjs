@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 const noop = () => {};
 Object.assign(globalThis, { window: globalThis, matchMedia: () => ({ matches: false, addEventListener: noop }), addEventListener: noop, localStorage: { getItem: () => null, setItem: noop } });
-const { HOW, GAME_HOW, MIDNIGHT_LINES, SHOWDOWN } = await import('../../js/narrator.js');
+const { HOW, GAME_HOW, MIDNIGHT_LINES, SHOWDOWN, STAGE } = await import('../../js/narrator.js');
 const { ROUNDS, TEAM_NAMES } = await import('../../js/shared.js');
 const { allThemeLines } = await import('../../js/mafia-themes.js');
 const { VO, HOWTO, CRIES, SHOW } = await import('../../js/conquest-host.js');
@@ -21,7 +21,7 @@ allThemeLines().forEach(t => add(t));
 // game night
 add('Hello! I will be your narrator tonight.'); add('Narrator is on. I will explain each game before it starts.');
 Object.values(GAME_HOW).forEach(t => add(t));
-Object.values(SHOWDOWN).forEach(t => add(t)); // near the front, so a fresh run records them first
+[...Object.values(STAGE), ...Object.values(SHOWDOWN)].forEach(t => add(t)); // near the front, so a fresh run records them first
 MIDNIGHT_LINES.forEach(t => add(t));
 SHOW.forEach(x => add(x.s));
 SPELL.forEach(([w, d, sn]) => { add(spellLine(w)); add(d); add(sn); });
