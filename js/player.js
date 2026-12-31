@@ -22,6 +22,7 @@ import { mountLook } from './look.js';
 import { buddy } from './juice.js';
 import { castNo } from './cast.js';
 import { crowdDock } from './crowd.js';
+import { FREEZE_S } from './powers.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
 import { songPick } from './song-pick.js';
 import { browseHTML, wireBrowse, rowsHTML, openGame, closeBrowse } from './browse-phone.js';
@@ -98,7 +99,7 @@ function onMsg(m) {
   if (S.phase === 'conquest') conquestClock(S.cq);
   if (S.phase === 'party') partyClock(S.pg); else if (pp && S.phase === 'lobby') { pp = null; ppRaw = ''; }
   if (S.phase === 'mafia') mafiaClock(S.maf); else if (mp && S.phase === 'lobby') { mp = null; mpRaw = ''; }
-  if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; } }
+  if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; if (S.ice && S.ice === mine.team) iced(); } }
   render();
   crowdNow();
 }
@@ -107,6 +108,11 @@ function myState() { return S.players.find(p => p.id === me.pid) || {}; }
 function rankOf() {
   if (S.mode === 'teams') { const t = myState().team; const order = S.teams.map(x => ({ id: x.id, s: S.teamPts[x.id] || 0 })).sort((a, b) => b.s - a.s); return { rank: order.findIndex(x => x.id === t) + 1, of: order.length }; }
   const order = S.players.slice().sort((a, b) => b.score - a.score); return { rank: order.findIndex(p => p.id === me.pid) + 1, of: order.length };
+}
+// Ice Age, a power card: this phone is frozen for the first seconds of the question
+function iced() {
+  document.getElementById('iced')?.remove(); const el = document.createElement('div'); el.id = 'iced'; el.innerHTML = `${ic('snowflake')}<b>${FREEZE_S}</b><p>Your team is frozen!</p>`; document.body.append(el); navigator.vibrate?.([80, 60, 80]); fx.sound('hold');
+  let n = FREEZE_S; const iv = setInterval(() => { n--; if (n <= 0 || S.phase !== 'q') { clearInterval(iv); el.remove(); return; } el.querySelector('b').textContent = n; }, 1000);
 }
 // the reaction bar: whenever this phone has nothing to do. Typing is off while a question or a secret is open
 function crowdNow() {

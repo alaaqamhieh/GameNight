@@ -37,6 +37,7 @@ import { gKey, setGKey, loadGMaps, findPano, mountGSV, keyReady, localKey, hasEn
 import { createMafia, mafiaDefaults } from './mafia-host.js';
 import { HOW, GAME_HOW, abuNarrates, abuJokes, speak, hush, canSpeak, VOICES, setVoice, watchVoice, voiceStatus, pregen, lightDevice, MIDNIGHT_LINES, hasRecording, voiceReady, playLine, lineFile, SHOWDOWN, STAGE, speaking } from './narrator.js';
 import { music } from './music.js';
+import { POWERS } from './powers.js';
 import { crowdTV, crowdClear } from './crowd.js';
 import { abuLine, abuAny, setAbu, setAbuDir, abuOn, resetAbu } from './abu.js';
 import { showAbuFigure, abuFigureStage } from './abu-figure.js';
@@ -135,7 +136,7 @@ function begin(state) {
 function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
-  return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q, quiet: S.quiet ? 1 : undefined, drafting: drafting() ? 1 : undefined,
+  return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q, quiet: S.quiet ? 1 : undefined, ice: S.phase === 'q' && fxOn()?.k === 'ice' ? S.fx.to : undefined, drafting: drafting() ? 1 : undefined,
     answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
@@ -406,7 +407,7 @@ async function startGame() {
   abuBoard = { leader: null, order: [], ri: -2 }; resetAbu();
   Object.values(S.players).forEach(p => { p.score = 0; delete p.out; });
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
-  Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sdfake: false, sdfell: [], sdfellAt: null, sd: null, aw: {}, awl: null, awi: null });
+  Object.assign(S, { fx: null, bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sdfake: false, sdfell: [], sdfellAt: null, sd: null, aw: {}, awl: null, awi: null });
   S.ri = -1; narrated = '';
   S.tp = null; evenTeams();
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
@@ -584,6 +585,13 @@ function applyPoints(res) {
   return tg;
 }
 // What each team earns for a question. The way of counting depends on the round, see TEAM_BY in shared.js.
+const fxOn = () => S.fx && S.fx.ri === S.ri && S.mode === 'teams' ? S.fx : null;
+// a small sign on the TV for as long as a power card is on
+function fxSign() {
+  const f = ['intro', 'q', 'reveal'].includes(S.phase) && fxOn(), n = id => S.teams.find(t => t.id === id)?.name || ''; let el = document.getElementById('fxsign');
+  if (!f) return el?.remove(); if (!el) { el = document.createElement('div'); el.id = 'fxsign'; document.body.append(el); }
+  const h = `${ic(POWERS[f.k].icon)}<b>${POWERS[f.k].name}</b><span>${esc(POWERS[f.k].done(n(f.by), n(f.to)))}</span>`; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+}
 function teamGain(res) {
   const type = S.round?.type, how = teamBy(type), author = type === 'whos' ? S.qs[S.qi]?.author : null, out = {};
   // someone who left or has no phone doesn't pull a team's average down
@@ -604,6 +612,10 @@ function teamGain(res) {
     }
     if (all.length) out[t.id] = { pts, by };
   }
+  // a power card from the last twist
+  const f = fxOn(), a = f && out[f.by], b = f && out[f.to];
+  if (f?.k === 'double' && a) { a.pts *= 2; a.by = `${a.by ? a.by + ' · ' : ''}Double Up x2`; }
+  if (f?.k === 'thief' && a && b) { const x = Math.round(b.pts / 2); if (x > 0) { a.pts += x; b.pts -= x; a.by = `${a.by ? a.by + ' · ' : ''}stole ${x}`; b.by = `${b.by ? b.by + ' · ' : ''}lost ${x} to the Thief`; } }
   return out;
 }
 // Ballpark: ranked by how close you were. Closest gets 1000, then it steps down; ties share a place.
@@ -712,7 +724,7 @@ function render() {
   beams(['lobby', 'pick', 'intro', 'reveal', 'board', 'final', 'sd'].includes(S.phase)); if (S.phase !== 'lobby') clearEntrances();
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
   abuFigureStage(S.phase === 'sd' ? 'q' : S.phase === 'q' && isLive(S.q?.type) ? 'live' : S.phase);
-  if (S.phase !== 'intro') endDemo();
+  if (S.phase !== 'intro') endDemo(); fxSign();
   const f = { lobby: renderLobby, pick: renderPick, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render, sd: SD.render }[S.phase];
   f && f(); showTime(); tickMidnight(); setMood();
 }
@@ -1218,7 +1230,7 @@ function flip(pid) {
   const val = r.ok ? 0 : 500 + speedPts(a?.ms ?? S.q.dur * 1000, S.q.dur);
   const delta = val - r.pts; p.score += delta; r.pts = val; r.ok = !r.ok;
   const g = S.mode === 'teams' && R.tg?.[p.team];
-  if (g) { const was = g.pts; Object.assign(g, teamGain(R.res)[p.team]); S.teamPts[p.team] = (S.teamPts[p.team] || 0) + g.pts - was; }
+  if (g) for (const [id, x] of Object.entries(teamGain(R.res))) { const o = R.tg[id]; if (!o) continue; S.teamPts[id] = (S.teamPts[id] || 0) + x.pts - o.pts; Object.assign(o, x); } // every team, because a power card can move points between two of them
   changed(); renderReveal();
 }
 

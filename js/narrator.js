@@ -1,4 +1,5 @@
 // Narrator: the TV explains each game out loud (browser text-to-speech) when the host turns it on.
+import { ASKS } from './powers.js';
 export const HOW = {
   trail: "Just like Strands. Drag across the letters to find words. They all fit one theme.",
   stack: "Tap to drop the block. Line it up, or it gets cut off. Build the tallest tower.",
@@ -58,6 +59,9 @@ export const SHOWDOWN = {
   rise: 'Plot twist! Everyone who was knocked out is back. As one team. The Fallen!',
   faker: 'The Faker. Everyone gets the same secret question, except one of you. Find the liar.',
   circle: 'The Circle. Step in for points. But if too many step in, everyone inside loses.', circlewin: 'The circle holds!', circlelose: 'Too many!',
+  power: 'Power card! The next game is in your hands. Who do you want to hurt?', pwthief: 'Thief! Half of their points belong to you now.', pwdouble: 'Double Up! Every point counts twice.',
+  pwice: 'Ice Age! Their phones are frozen.', pwswap: 'Player swap! Pack your bags, habibi. You have a new team.', pwbench: 'Benched! Their best player goes out.',
+  ...Object.fromEntries(Object.entries(ASKS).map(([k, v]) => ['ask:' + k, v])),
   allin: 'One round left. Captains, how much do you dare to bet?', allinn: 'One round left. How much do you dare to bet?', betrayal: 'Betrayal!', loyal: 'Loyal to the end!', winner: 'And the winner is...'
 };
 // Abu Shanab in the lobby and at the opening

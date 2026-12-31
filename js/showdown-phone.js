@@ -1,4 +1,5 @@
 // Showdown, the phone side: votes, the hold-on challenge, the draft and every twist.
+import { POWERS } from './powers.js';
 import { CAPGAMES, capHTML, capPlay } from './capgames.js';
 import { $, $$, esc, fmt } from './shared.js';
 import { ic, avi } from './icons.js';
@@ -36,6 +37,10 @@ export function vShowdown({ S, me, send, frame, app }) {
     return;
   }
   if (st === 'intro' || st === 'cintro' || st === 'bintro') b = wait('Something is coming…', 'Eyes on the TV.');
+  else if (k === 'power') { const c = POWERS[d.card], mineW = mySide === d.w;
+    if (st === 'pw') b = mineW ? lead ? `<h1 class="ptitle">Pick a power card</h1><p class="muted">It changes the next game.</p>${btns(d.cards.map(x => [x, POWERS[x].name, POWERS[x].how]))}` : capWait('Tell them which card to play.') : wait('Uh oh', `${esc(lab(d.w))} is picking a power card.`);
+    else if (st === 'pwt') b = mineW ? lead ? `<h1 class="ptitle">${c.name}: on who?</h1>${btns(d.rivals.map(t => [t, esc(lab(t))]))}` : capWait('Who deserves it?') : wait('Beg for mercy', 'They are choosing who to hit.');
+    else b = d.who.includes(me.pid) ? d.card === 'bench' ? wait('You\'re knocked out!', 'Best of the knocked-out gets back in. Fight for it.') : wait('You\'ve been traded!', `You now play for ${esc(lab(mySide))}.`) : wait(c.name, esc(c.done(lab(d.w), d.to ? lab(d.to) : ''))); }
   else if (st === 'cvote') { c = ''; b = `<p class="pq">${esc(d.q)}</p>${people(S.players.filter(p => p.id !== me.pid).map(p => p.id).sort((x, y) => P(x).name.localeCompare(P(y).name)))}`; }
   else if (st === 'cres') b = d.top?.[0]?.[0] === me.pid ? wait(`They chose you!`, esc(d.title)) : wait('Look at the TV', 'The room has spoken.');
   else if (st === 'cnoms') b = d.noms.includes(me.pid) ? wait(CAPGAMES[d.cg].name, CAPGAMES[d.cg].how) : wait('Pick your favourites', 'You\'ll be able to trip the others.');
