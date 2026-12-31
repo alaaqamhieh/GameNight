@@ -1,4 +1,4 @@
-# Records the narrator's lines with Ming-3.0-tts (MIT licence) on GitHub's free runners
+# Records the narrator's lines with Ming-3.0-tts (MIT licence) on GitHub's free runners (voice check)
 # and commits the mp3 files back to the same branch. Runs when the list of lines changes.
 name: Record narrator voice
 on:
