@@ -14,7 +14,7 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,7 +32,7 @@ jobs:
         run: huggingface-cli download inclusionAI/Ming-3.0-tts-0.5b --local-dir /tmp/ming-model
       - name: Record
         continue-on-error: true
-        run: python tools/voice/record.py --ming /tmp/ming --model /tmp/ming-model --budget 290
+        run: python tools/voice/samples.py
       - name: Save the clips to this branch
         if: always()
         run: |
