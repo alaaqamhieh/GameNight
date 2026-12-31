@@ -41,6 +41,7 @@ import { abuLine, abuAny, setAbu, setAbuDir, abuOn, resetAbu } from './abu.js';
 import { showAbuFigure, abuFigureStage } from './abu-figure.js';
 import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
+import { countAnswers, pickAwards } from './awards.js';
 import { createShowdown, sdDefaults, TWISTS } from './showdown-host.js';
 import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
 
@@ -134,7 +135,7 @@ function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q,
-    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
+    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
 let pushedAt = 0, pushT = 0;
@@ -382,7 +383,7 @@ async function startGame() {
   abuBoard = { leader: null, order: [], ri: -2 }; resetAbu();
   Object.values(S.players).forEach(p => { p.score = 0; delete p.out; });
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
-  Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sd: null });
+  Object.assign(S, { bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sdfake: false, sd: null, aw: {}, awl: null, awi: null });
   S.ri = -1; narrated = '';
   S.tp = null;
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
@@ -540,6 +541,7 @@ function doReveal(force) {
   if (type === 'lock') { extra.grids = {}; for (const p of all) { const g = S.ans[p.id]?.a || S.prog[p.id]; if (g?.rows) extra.grids[p.id] = g.rows; } }
   const tg = applyPoints(res);
   S.streak ||= {}; if (!isArcade(type) && !isLive(type)) for (const p of all) S.streak[p.id] = res[p.id]?.ok ? (S.streak[p.id] || 0) + 1 : 0;
+  if (!isArcade(type) && !isLive(type) && type !== 'whos') countAnswers(S, res);
   S.reveal = { text, res, tg, ...extra };
   tvCall = isArcade(type) || isLive(type) ? null : callout({ res, ans: S.ans, players: S.players, streak: S.streak, teams: S.mode === 'teams' ? S.teams : null });
   // a choice question gets a drum roll while the wrong answers fall away
@@ -618,7 +620,7 @@ function judgeBuzz(ok) {
 }
 // The winner comes out slowly: third, second, a held breath, then first. Phones wait for the TV.
 const FIN_MS = 9500;
-function finish() { S.phase = 'final'; S.q = null; S.reveal = null; S.finAt = Date.now() + FIN_MS; changed(); render();
+function finish() { S.awl = pickAwards(S); S.awi = null; S.phase = 'final'; S.q = null; S.reveal = null; S.finAt = Date.now() + FIN_MS; changed(); render();
   const at = (ms, f) => setTimeout(() => S.phase === 'final' && f(), ms), few = standings().length;
   if (few > 2) at(1500, () => showSound.hit(.6)); at(3800, () => showSound.hit(.8)); for (let i = 0; i < 5; i++) at(5000 + i * 850, () => { showSound.heart(i / 5); showSound.riser(i / 5); });
   at(FIN_MS, () => { showSound.stopRiser(); showSound.hit(1.2); showSound.crowd(6, .2); fx.sound('final'); fx.confetti(8000); push(); setTimeout(setMood, 5000); });
@@ -1214,14 +1216,25 @@ function adjust() {
     $(`[data-sc="${id}"]`, dlg).textContent = fmt(now); changed(); });
   $('#manAdd', dlg).onclick = () => { const n = $('#manName', dlg).value.trim(); if (!n) return; const id = 'm' + uid(6); S.players[id] = { id, name: n.slice(0, 16), av: pick(['gift', 'star', 'gem', 'crown']), score: 0, manual: true, seen: Date.now() + 864e5, team: S.mode === 'teams' ? smallestTeam() : undefined }; changed(); dlg.remove(); adjust(); };
 }
+// the awards come one at a time: the title first, then a beat, then the name
+function renderAward() {
+  const [id, title, icon, line] = S.awl[S.awi], p = S.players[id], last = S.awi === S.awl.length - 1;
+  app.innerHTML = shell(`<main class="final award" style="--tc:${S.teams.find(t => t.id === p?.team && S.mode === 'teams')?.color || 'var(--sun)'}"><p class="kicker">Award ${S.awi + 1} of ${S.awl.length}</p><div class="sdicon">${ic(icon)}</div><h2 class="awt">${esc(title)}</h2>
+    <div class="aww"><div class="awb">${p ? buddy(p, 'happy') : ''}</div><h1 class="mega">${esc(p?.name || 'Someone')}</h1><p class="lede">${esc(line)}</p></div>
+    <div class="row gap center"><button class="btn big" id="awnext" data-next>${last ? 'Back to the winners' : 'Next award'}</button></div></main>`);
+  $('#awnext').onclick = () => last ? (S.awi = null, S.awdone = true, changed(), render()) : showAward(S.awi + 1);
+}
+function showAward(i) { S.awi = i; S.awOn = false; changed(); render(); showSound.riser(.3); const n = S.awi; setTimeout(() => { showSound.stopRiser(); if (S.phase !== 'final' || S.awi !== n) return; S.awOn = true; changed(); showSound.hit(1); showSound.crowd(2.5, .16); fx.confetti(1800); }, 2200); }
 function renderFinal() {
+  if (S.awi != null && S.awl?.[S.awi]) return renderAward();
   const st = standings(), [a, b, c] = st;
   const pod = (x, place) => x ? `<div class="pod p${place}"><div class="podcrew">${(x.sub || [S.players[x.id]]).slice(0, 8).map(p => buddy(p, 'happy')).join('')}</div><b>${esc(x.name)}</b><span>${fmt(x.score)}</span><div class="step">${place}</div></div>` : '<div class="pod"></div>';
   const t = Date.now() - ((S.finAt || 0) - FIN_MS);
   app.innerHTML = shell(`<main class="final slow" style="--t:${-Math.max(0, t)}ms"><p class="kicker">And the winner is</p><h1 class="mega">${esc(a?.name || 'Everyone')}</h1>
     <div class="podium">${pod(b, 2)}${pod(a, 1)}${pod(c, 3)}</div>
-    <div class="row gap center"><button class="btn big" id="mid">Midnight countdown</button><button class="btn ghost" id="again">Play again with the same people</button></div></main>`);
+    <div class="row gap center">${S.awl?.length ? `<button class="btn ${S.awdone ? 'ghost' : 'big'}" id="aws">${ic('trophy')}The night's awards</button>` : ''}<button class="btn ${S.awl?.length && !S.awdone ? 'ghost' : 'big'}" id="mid">Midnight countdown</button><button class="btn ghost" id="again">Play again with the same people</button></div></main>`);
   $('#mid').onclick = midnight;
+  $('#aws') && ($('#aws').onclick = () => showAward(0));
   $('#again').onclick = () => { if (abuOn()) speak(abuLine('bye')); restorePlan(); S.phase = 'lobby'; S.ri = -1; S.round = null; Object.values(S.players).forEach(p => { p.score = 0; delete p.out; }); S.teamPts = {}; changed(); render(); };
 }
 

@@ -2492,3 +2492,6 @@ body::before{opacity:.28;animation:none}
 @media (prefers-reduced-motion:reduce){.bd-b,.bd-eyes,.buddy.happy .bd-b,.buddy.sad .bd-b{animation:none}}
 .qstage.reveal .qbody{padding-left:14px;padding-right:14px}
 .pod.p3 .step{background:#c98a5a}
+/* the night's awards */
+.award .sdicon{transform-origin:center;margin:0;animation:sdpop .5s var(--ease) both}.awt{font-size:clamp(28px,5vh,54px);margin:6px 0 0;color:var(--sun);animation:sdpop .5s .35s var(--ease) both}
+.aww{animation:sdpop .7s 2.2s var(--ease) both}.awb svg{width:clamp(90px,18vh,190px);height:auto;filter:drop-shadow(0 0 26px var(--tc))}.award>.row{animation:sdpop .5s 3.4s both;margin-top:18px}

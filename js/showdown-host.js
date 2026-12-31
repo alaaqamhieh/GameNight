@@ -5,6 +5,7 @@ import { fx } from './fx.js';
 import { sound as show } from './show.js';
 import { ic, avi } from './icons.js';
 import { buddy } from './juice.js';
+import { count } from './awards.js';
 import { FAKES, tag } from './faker.js';
 import { makeRun, publicPart, score as judge, tvArt } from './blitz.js';
 
@@ -191,6 +192,7 @@ export function createShowdown(ctx) {
 
   // survivors share the prize; team shares go by how much of the team survived, so a big team has no edge
   function payout(surv, all) {
+    surv.forEach(id => count(S(), id, 'alive')); all.filter(id => !surv.includes(id)).forEach(id => count(S(), id, 'out'));
     const u = P().u, stash = u * .5 * (all.length - surv.length); P().stash = Math.round(stash); if (!surv.length) return;
     if (!teams()) { surv.forEach(id => give(id, u * .5 + stash / surv.length)); return; }
     const w = sides().map(t => { const n = all.filter(id => pl(id)?.team === t).length; return [t, n ? surv.filter(id => pl(id)?.team === t).length / n : 0]; }), sum = w.reduce((s, x) => s + x[1], 0) || 1, cap = Math.min(stash, u * 3);
@@ -204,7 +206,7 @@ export function createShowdown(ctx) {
     p.top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3); const got = cnt[s.id] || 0;
     beats(2, 2400, () => {
       p.who = s.id; p.got = got; p.caught = got >= 2 && got === p.top[0][1]; const home = mySide(s.id);
-      if (!p.caught) { give(home, p.u * 1.2); show.crowd(3, .2); return fx.sound('broken'); }
+      if (!p.caught) { count(S(), s.id, 'liar'); give(home, p.u * 1.2); show.crowd(3, .2); return fx.sound('broken'); }
       if (teams()) sides().filter(t => t !== home).forEach(t => { const m = phones(t), r = m.filter(x => s.v[x.id] === s.id).length; if (r) give(t, p.u * (.3 + .6 * r / m.length)); });
       else Object.entries(s.v).forEach(([id, x]) => x === s.id && give(id, p.u * .6)); win();
     });
@@ -254,7 +256,7 @@ export function createShowdown(ctx) {
       p.burned.forEach(id => { if (!teams()) return give(id, -p.u * .5); if (pl(id)) knockOut(id); }); go('result');
     }, boom ? 1100 : 600));
   }
-  function knockOut(id) { const t = pl(id).team; pl(id).out = S().ri + 1; if (teamOf(t)?.cap === id) teamOf(t).cap = phones(t).filter(x => !x.out).sort((a, b) => b.score - a.score)[0]?.id; }
+  function knockOut(id) { count(S(), id, 'out'); const t = pl(id).team; pl(id).out = S().ri + 1; if (teamOf(t)?.cap === id) teamOf(t).cap = phones(t).filter(x => !x.out).sort((a, b) => b.score - a.score)[0]?.id; }
 
   // ---------- All In ----------
   function allinStart(cb) { done = cb; start('allin', 'intro', 0, { u: unit() }, { bet: {} }); show.hit(1); fx.sound('event'); }
@@ -286,7 +288,7 @@ export function createShowdown(ctx) {
     if (k === 'split') {
       p.ca = s.c[p.a] || 'share'; p.cb = s.c[p.b] || 'share'; const n = (p.ca === 'snatch') + (p.cb === 'snatch');
       return beats(2, 2600, () => {
-        if (!n) { give(p.a, p.pot / 2); give(p.b, p.pot / 2); win(); } else if (n === 1) { give(p.ca === 'snatch' ? p.a : p.b, p.pot); fx.sound('broken'); } else fx.sound('wrong');
+        if (!n) { give(p.a, p.pot / 2); give(p.b, p.pot / 2); win(); } else if (n === 1) { const w = p.ca === 'snatch' ? p.a : p.b; count(S(), teams() ? capOf(w) : w, 'traitor'); give(p.ca === 'snatch' ? p.a : p.b, p.pot); fx.sound('broken'); } else fx.sound('wrong');
         const right = Object.entries(s.bet).filter(([, v]) => v === n).map(([id]) => id); p.right = right;
         if (teams()) sides().filter(t => t !== p.a && t !== p.b).forEach(t => { const m = phones(t).length, r = right.filter(id => pl(id)?.team === t).length; if (r) give(t, p.u * .5 * r / m); }); else right.forEach(id => give(id, p.u * .4));
       });
@@ -329,7 +331,7 @@ export function createShowdown(ctx) {
     else if (k === 'fuse' && st === 'champ') { const t = pl(pid).team; if (acts(pid, t) && isP(v) && pl(v).team === t && !pl(v).out) { s.pick[t] = v; act(pid); p.ready = Object.keys(s.pick); if (sides().every(x => s.pick[x])) soon(); refresh(); } }
     else if (k === 'floor' && st === 'stand' && Number.isInteger(v) && v >= 0 && v < p.k) { if (p.alive.includes(pid)) { s.at[pid] = v; if (!p.dark) { p.at = { ...s.at }; ctx.push(); } } else if (p.all.includes(pid)) s.haunt[pid] = v; act(pid); refresh(); }
     else if (k === 'split' && st === 'choose') { if ([p.a, p.b].includes(mySide(pid))) { if (acts(pid, mySide(pid)) && ['share', 'snatch'].includes(v)) { s.c[mySide(pid)] = v; act(pid); p.ready = Object.keys(s.c); refresh(); } } else if ([0, 1, 2].includes(v)) { s.bet[pid] = v; act(pid); refresh(); } }
-    else if (k === 'offer' && st === 'offer' && pid === p.who && v === 'take') { p.took = true; const a = p.amts[p.i]; show.stopRiser(); if (teams()) { pl(pid).team = p.rival; give(p.rival, a); } else { const o = here().filter(x => x.id !== pid); give(pid, a); o.forEach(x => give(x.id, -a / o.length)); } fx.sound('broken'); show.crowd(3, .2); return go('result'); }
+    else if (k === 'offer' && st === 'offer' && pid === p.who && v === 'take') { p.took = true; count(S(), pid, 'traitor'); const a = p.amts[p.i]; show.stopRiser(); if (teams()) { pl(pid).team = p.rival; give(p.rival, a); } else { const o = here().filter(x => x.id !== pid); give(pid, a); o.forEach(x => give(x.id, -a / o.length)); } fx.sound('broken'); show.crowd(3, .2); return go('result'); }
     else if (k === 'offer' && st === 'offer' && pid !== p.who && ['go', 'stay'].includes(v)) { (s.crowd ||= {})[pid] = v; refresh(); }
     else if (k === 'vault') {
       if (st === 'crack' && mySide(pid) === p.thief && !acts(pid, p.thief) && [0, 1, 2].includes(v)) { (s.tips ||= {})[pid] = v; return refresh(); }
@@ -355,7 +357,7 @@ export function createShowdown(ctx) {
   // anyone watching can throw a reaction onto the TV
   const CHEERS = [['flame', '#ff8a5c'], ['heart', '#ff6f91'], ['party-popper', '#e6b84c'], ['drama', '#b79cf2']], cheerAt = {};
   function cheer(pid, v) {
-    const c = CHEERS[v]; if (!c || now() - (cheerAt[pid] || 0) < 1500) return; cheerAt[pid] = now();
+    const c = CHEERS[v]; if (!c || now() - (cheerAt[pid] || 0) < 1500) return; cheerAt[pid] = now(); count(S(), pid, 'cheer');
     let box = $('#sdair'); if (!box) { box = document.createElement('div'); box.id = 'sdair'; document.body.append(box); } if (box.childElementCount > 24) return;
     const e = document.createElement('span'); e.style.cssText = `left:${4 + Math.random() * 88}%;color:${c[1]}`; e.innerHTML = ic(c[0]) + `<b>${esc(nm(pid))}</b>`; box.append(e); setTimeout(() => e.remove(), 3200);
   }
