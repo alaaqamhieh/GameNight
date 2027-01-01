@@ -17,7 +17,7 @@ export const PALETTE = ['#141210', '#e63946', '#f4a261', '#d9b25f', '#2a9d8f', '
 
 export function partyDefaults() {
   return {
-    imposter: { cats: [], rounds: 3, clues: 2, typed: true, hint: false, two: false, talk: 90 },
+    imposter: { cats: [], rounds: 3, clues: 2, typed: true, hint: false, many: 1, talk: 90 },
     sketch: { draw: 75, guess: 35, choose: true, fav: true, level: 'easy' },
     charades: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false, who: 'turns' },
     hum: { cats: [], level: 'choose', turn: 60, turns: 2, skipCost: false, who: 'turns' },
@@ -25,6 +25,8 @@ export function partyDefaults() {
   };
 }
 
+// the host picks how many imposters; they always stay fewer than everyone else
+const impMax = n => Math.max(1, Math.floor((n - 1) / 2));
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\b(a|an|the)\b/g, '').replace(/[^a-z0-9]+/g, '');
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -45,9 +47,9 @@ export function createParty(ctx) {
     const c = P()[kind], n = ids().length, g = PARTY[kind];
     const need = n < g.min ? `<p class="pgwarn">${ic('users')} ${g.name} needs at least ${g.min} players. ${n ? `You have ${n}.` : ''}</p>` : '';
     if (kind === 'imposter') return `<div class="pgsetup">${need}<h3>Word topics</h3>${catChips(IMPOSTER, c.cats)}
-      <div class="pgopts">${sel('pgrounds', c.rounds, [[3, '3'], [5, '5'], [8, '8']], `${ic('repeat')} Rounds`)}${sel('pgclues', c.clues, [[1, '1 lap'], [2, '2 laps'], [3, '3 laps']], `${ic('message-circle')} Clues`)}${sel('pgtalk', c.talk, [[60, '1 min'], [90, '1.5 min'], [120, '2 min'], [180, '3 min']], `${ic('timer')} Talk`)}</div>
-      <h3>Extras</h3><div class="pgopts">${tick('pgtyped', c.typed, 'Type clues on phones (off: say them out loud)')}${tick('pghint', c.hint, 'Imposter gets a hint word')}${tick('pgtwo', c.two, 'Two imposters with 7 or more players')}</div>
-      <p class="muted small">Everyone gets the same secret word except the imposter, who only sees the topic. Give one-word clues, talk, then vote.</p></div>`;
+      <div class="pgopts">${sel('pgmany', c.many || 1, [1, 2, 3, 4, 5].map(k => [k, k > 1 && n && k > impMax(n) ? `${k} (needs ${2 * k + 1} players)` : k]), `${ic('scan-eye')} Imposters`)}${sel('pgrounds', c.rounds, [[3, '3'], [5, '5'], [8, '8']], `${ic('repeat')} Rounds`)}${sel('pgclues', c.clues, [[1, '1 lap'], [2, '2 laps'], [3, '3 laps']], `${ic('message-circle')} Clues`)}${sel('pgtalk', c.talk, [[60, '1 min'], [90, '1.5 min'], [120, '2 min'], [180, '3 min']], `${ic('timer')} Talk`)}</div>
+      <h3>Extras</h3><div class="pgopts">${tick('pgtyped', c.typed, 'Type clues on phones (off: say them out loud)')}${tick('pghint', c.hint, 'Imposter gets a hint word')}</div>
+      <p class="muted small">Everyone gets the same secret word except the imposters, who only see the topic. Give one-word clues, talk, then vote.</p></div>`;
     if (kind === 'sketch') return `<div class="pgsetup">${need}<div class="pgopts">${sel('pgsklevel', c.level || 'easy', [['easy', 'Easy: one simple thing'], ['medium', 'Medium: a small scene'], ['hard', 'Hard: tricky ideas'], ['mixed', 'Mixed']], `${ic('target')} Words`)}${sel('pgdraw', c.draw, [[45, '45 s'], [60, '1 min'], [75, '75 s'], [90, '1.5 min'], [120, '2 min']], `${ic('paintbrush')} Draw time`)}${sel('pgguess', c.guess, [[25, '25 s'], [35, '35 s'], [50, '50 s']], `${ic('pencil-line')} Guess time`)}</div>
       <h3>Extras</h3><div class="pgopts">${tick('pgchoose', c.choose, 'Pick your own word from three')}${tick('pgfav', c.fav, 'Vote for the best sketch in each chain')}</div>
       <p class="muted small">Everyone draws their word at the same time. Phones pass along: guess the drawing, draw the guess. The TV replays every chain at the end.</p></div>`;
@@ -62,8 +64,8 @@ export function createParty(ctx) {
     $$('[data-pgcat]').forEach(b => b.onclick = () => { const k = b.dataset.pgcat; c.cats = c.cats.includes(k) ? c.cats.filter(x => x !== k) : [...c.cats, k]; ch(); rerender(); });
     const num = (id, k) => { const e = $('#' + id); if (e) e.onchange = () => { c[k] = isNaN(+e.value) ? e.value : +e.value; ch(); }; };
     const bool = (id, k) => { const e = $('#' + id); if (e) e.onchange = () => { c[k] = e.checked; ch(); }; };
-    num('pgrounds', 'rounds'); num('pgclues', 'clues'); num('pgtalk', 'talk'); num('pgdraw', 'draw'); num('pgguess', 'guess'); num('pglevel', 'level'); num('pgturn', 'turn'); num('pgturns', 'turns'); num('pgwho', 'who'); num('pgsklevel', 'level');
-    bool('pgtyped', 'typed'); bool('pghint', 'hint'); bool('pgtwo', 'two'); bool('pgchoose', 'choose'); bool('pgfav', 'fav'); bool('pgskip', 'skipCost');
+    num('pgrounds', 'rounds'); num('pgmany', 'many'); num('pgclues', 'clues'); num('pgtalk', 'talk'); num('pgdraw', 'draw'); num('pgguess', 'guess'); num('pglevel', 'level'); num('pgturn', 'turn'); num('pgturns', 'turns'); num('pgwho', 'who'); num('pgsklevel', 'level');
+    bool('pgtyped', 'typed'); bool('pghint', 'hint'); bool('pgchoose', 'choose'); bool('pgfav', 'fav'); bool('pgskip', 'skipCost');
   }
 
   // ---------- shared flow ----------
@@ -93,13 +95,13 @@ export function createParty(ctx) {
   }
   function timeUp() {
     const r = R();
-    if (r.kind === 'imposter') { if (r.phase === 'clue') impClue(r.order[r.turn], r.cfg.typed ? '(no clue)' : ''); else if (r.phase === 'talk') impVote(); else if (r.phase === 'vote') impTally(); else if (r.phase === 'guess') impGuess(r.imps[0], ''); else if (r.phase === 'deal') impClues(); }
+    if (r.kind === 'imposter') { if (r.phase === 'clue') impClue(r.order[r.turn], r.cfg.typed ? '(no clue)' : ''); else if (r.phase === 'talk') impVote(); else if (r.phase === 'vote') impTally(); else if (r.phase === 'guess') impGuess(r.out, ''); else if (r.phase === 'deal') impClues(); }
     else if (r.kind === 'sketch') { if (r.phase === 'pick') skPickAll(); else if (r.phase === 'step') skNext(); else if (r.phase === 'fav') skFavDone(); }
     else { if (r.phase === 'play') actEndTurn(); }
   }
   function next() {
     const r = R(); if (!r) return;
-    if (r.kind === 'imposter') { if (r.phase === 'deal') impClues(); else if (r.phase === 'clue') impClue(r.order[r.turn], r.cfg.typed ? '(skipped)' : ''); else if (r.phase === 'talk') impVote(); else if (r.phase === 'vote') impTally(); else if (r.phase === 'guess') impGuess(r.imps[0], ''); else if (r.phase === 'result') r.round >= r.of ? finish() : impRound(); else if (r.phase === 'end') toLobby(); }
+    if (r.kind === 'imposter') { if (r.phase === 'deal') impClues(); else if (r.phase === 'clue') impClue(r.order[r.turn], r.cfg.typed ? '(skipped)' : ''); else if (r.phase === 'talk') impVote(); else if (r.phase === 'vote') impTally(); else if (r.phase === 'guess') impGuess(r.out, ''); else if (r.phase === 'result') r.round >= r.of ? finish() : impRound(); else if (r.phase === 'end') toLobby(); }
     else if (r.kind === 'sketch') { if (r.phase === 'pick') skPickAll(); else if (r.phase === 'step') { if (left() > 3000 && !r.paused) { r.was = 0; setT(3); } else skNext(); } else if (r.phase === 'reveal') skReveal(); else if (r.phase === 'fav') skFavDone(); else if (r.phase === 'end') toLobby(); }
     else { if (r.phase === 'ready') actGo(); else if (r.phase === 'play') actEndTurn(); else if (r.phase === 'between') actNextTurn(); else if (r.phase === 'end') toLobby(); }
     ctx.changed(); ctx.render();
@@ -117,7 +119,7 @@ export function createParty(ctx) {
     let cat, pair, tries = 0;
     do { cat = cats[Math.floor(Math.random() * cats.length)]; pair = IMPOSTER[cat][Math.floor(Math.random() * IMPOSTER[cat].length)]; } while (r.used.includes(pair[0]) && ++tries < 40);
     r.used.push(pair[0]);
-    const nImp = c.two && all.length >= 7 ? 2 : 1;
+    const nImp = Math.min(c.many || 1, impMax(all.length));
     r.imps = shuffle(all).slice(0, nImp);
     const crew = shuffle(all.filter(id => !r.imps.includes(id)));
     r.order = [crew[0], ...shuffle([...crew.slice(1), ...r.imps])];
@@ -336,7 +338,7 @@ export function createParty(ctx) {
     const out = {};
     if (r.kind === 'imposter') ids().forEach(id => {
       const imp = r.imps.includes(id);
-      out[id] = imp ? { role: 'imp', cat: r.cat, hint: r.cfg.hint ? r.hint : null, mates: r.imps.filter(x => x !== id).map(name), opts: r.phase === 'guess' && r.out === id ? r.guessOpts : null } : { role: 'crew', cat: r.cat, word: r.word };
+      out[id] = imp ? { role: 'imp', n: r.imps.length, cat: r.cat, hint: r.cfg.hint ? r.hint : null, mates: r.imps.filter(x => x !== id).map(name), opts: r.phase === 'guess' && r.out === id ? r.guessOpts : null } : { role: 'crew', n: r.imps.length, cat: r.cat, word: r.word };
       out[id].round = r.round;
     });
     else if (r.kind === 'sketch') r.order.forEach(id => {
@@ -360,13 +362,15 @@ export function createParty(ctx) {
   function render() {
     const r = R(); if (!r) return toLobby();
     const html = r.kind === 'imposter' ? tvImp(r) : r.kind === 'sketch' ? tvSketch(r) : tvAct(r);
-    ctx.app().innerHTML = ctx.shell(`<main class="pg pg-${r.kind}">${html}</main>`, 'tint-pg');
+    // the same chain goes on: only the new page is added, so the row keeps its place and scrolls on from there
+    const more = r.kind === 'sketch' && addPage(r, html);
+    if (!more) ctx.app().innerHTML = ctx.shell(`<main class="pg pg-${r.kind}">${html}</main>`, 'tint-pg');
     $('#pgnext') && ($('#pgnext').onclick = next);
     $('#pgpause') && ($('#pgpause').onclick = pause);
     $('#pgend') && ($('#pgend').onclick = () => { if (r.phase === 'end') toLobby(); else { finish(); ctx.changed(); ctx.render(); } });
     $('#pglobby') && ($('#pglobby').onclick = toLobby);
     $('#pgagain') && ($('#pgagain').onclick = () => { P().run = null; start(); });
-    if (r.kind === 'sketch') paintTV(r);
+    if (r.kind === 'sketch') paintTV(r, more);
     const el = $('#pgclock'); if (el && !r.deadline) el.textContent = '';
   }
   const endScreen = () => `<section class="pgstage pgend"><h2>${ic('trophy')} Final scores</h2>${board()}</section><footer class="qfoot pgfoot"><div class="row gap"><button class="btn ghost" id="pglobby">Back to lobby</button></div><button class="btn big" id="pgagain" data-next>Play again</button></footer>`;
@@ -375,13 +379,13 @@ export function createParty(ctx) {
     if (r.phase === 'end') return head('Game over') + endScreen();
     const sub = `Round ${r.round} of ${r.of}`;
     const clueList = `<ol class="pgclues">${r.order.map((id, i) => { const mine = r.clues.filter(c => c.id === id); const now = r.phase === 'clue' && r.turn === i; return `<li class="${now ? 'now' : ''}">${pill(id)}<span class="cl">${mine.map(c => `<b>${esc(c.text || 'said it')}</b>`).join('') || (now ? `<em>${r.cfg.typed ? 'typing' : 'speaking'}…</em>` : '')}</span></li>`; }).join('')}</ol>`;
-    if (r.phase === 'deal') return head('Check your phone', sub) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic('smartphone')}</span><p class="pgbig">Topic: <b>${esc(r.cat)}</b></p><p class="pgsub">Everyone has the secret word except the imposter. Look at your phone, then tap Ready.</p><div class="pgready">${ids().map(id => `<span class="${r.ready[id] ? 'ok' : ''}">${pill(id)}${r.ready[id] ? ic('check') : ''}</span>`).join('')}</div></section>` + ctrls('Start clues');
+    if (r.phase === 'deal') return head('Check your phone', sub) + `<section class="pgstage pgcenter"><span class="pgbadge">${ic('smartphone')}</span><p class="pgbig">Topic: <b>${esc(r.cat)}</b></p><p class="pgsub">Everyone has the secret word except ${r.imps.length > 1 ? `<b>${r.imps.length} imposters</b>. Catch any one of them to win` : 'the imposter'}. Look at your phone, then tap Ready.</p><div class="pgready">${ids().map(id => `<span class="${r.ready[id] ? 'ok' : ''}">${pill(id)}${r.ready[id] ? ic('check') : ''}</span>`).join('')}</div></section>` + ctrls('Start clues');
     if (r.phase === 'clue') return head(`${esc(name(r.order[r.turn]))}, give a clue`, `${sub} · Lap ${r.lap} of ${r.cfg.clues}`) + `<section class="pgstage"><p class="pgsub">One word about the secret word. Not too obvious, not too vague. Topic: <b>${esc(r.cat)}</b></p>${clueList}</section>` + ctrls('Skip this player');
     if (r.phase === 'talk') return head('Who is faking it?', sub) + `<section class="pgstage"><p class="pgsub">Talk it over. Whose clue felt off?</p>${clueList}</section>` + ctrls('Vote now');
     if (r.phase === 'vote') return head('Vote on your phones', sub) + `<section class="pgstage">${clueList}<p class="pgsub">${r.voted ? '' : ''}${Object.keys(r.votes).length} of ${ids().length} voted</p></section>` + ctrls('Count the votes');
-    if (r.phase === 'guess') return head(`${esc(name(r.out))} was caught!`, sub) + `<section class="pgstage pgcenter"><span class="pgbadge bad">${ic('scan-eye')}</span><p class="pgbig">${pill(r.out)} is the imposter.</p><p class="pgsub">One last chance: if they can guess the secret word, they still score.</p></section>` + ctrls('Skip the guess');
+    if (r.phase === 'guess') return head(`${esc(name(r.out))} was caught!`, sub) + `<section class="pgstage pgcenter"><span class="pgbadge bad">${ic('scan-eye')}</span><p class="pgbig">${pill(r.out)} is ${r.imps.length > 1 ? 'an' : 'the'} imposter.</p><p class="pgsub">One last chance: if they can guess the secret word, they still score.</p></section>` + ctrls('Skip the guess');
     const tallies = Object.entries(r.tally || {}).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<span class="pgtally">${pill(id)}<b>${n}</b></span>`).join('') || '<span class="muted">Nobody voted.</span>';
-    const verdict = r.won === 'crew' ? `Caught! The crew wins.` : r.won === 'steal' ? `Caught, but they guessed the word!` : r.out ? `Wrong person! ${esc(name(r.out))} was innocent.` : 'No one was voted out. The imposter escapes!';
+    const verdict = r.won === 'crew' ? `Caught! The crew wins.` : r.won === 'steal' ? `Caught, but they guessed the word!` : r.out ? `Wrong person! ${esc(name(r.out))} was innocent.` : `No one was voted out. The ${r.imps.length > 1 ? 'imposters escape' : 'imposter escapes'}!`;
     return head(verdict, sub) + `<section class="pgstage pgresult"><div class="pgreveal"><div><small>The secret word</small><b>${esc(r.word)}</b></div><div><small>${r.imps.length > 1 ? 'The imposters' : 'The imposter'}</small><b>${r.imps.map(pill).join(' ')}</b></div>${r.won === 'steal' || (r.guess !== null && r.out) ? `<div><small>Their guess</small><b>${esc(r.guess || 'no guess')}</b></div>` : ''}</div><div class="pgtallies">${tallies}</div>${board()}</section>` + ctrls(r.round >= r.of ? 'Final scores' : 'Next round');
   }
 
@@ -411,19 +415,42 @@ export function createParty(ctx) {
     const lastShown = r.re === b.entries.length - 1;
     const fav = r.phase === 'fav' ? `<p class="pgsub">${ic('thumbs-up')} Vote on your phones for the best sketch in this chain. ${Object.keys(r.favs[r.rb] || {}).length} voted.</p>` : '';
     const done = lastShown && b.survived ? `<p class="pgwin">${ic('sparkles')} The word made it all the way! +1 for everyone in this chain.</p>` : '';
-    return head(`${esc(name(b.owner))}'s chain`, `Chain ${r.rb + 1} of ${r.books.length}`) + `<section class="pgstage pgchain"><div class="pgcards">${shown.map(card).join('')}</div>${done}${fav}</section>` + ctrls(r.phase === 'fav' ? 'Count the votes' : !lastShown ? 'Show next' : r.rb + 1 < r.books.length ? 'Next chain' : 'Final scores');
+    return head(`${esc(name(b.owner))}'s chain`, `Chain ${r.rb + 1} of ${r.books.length}`) + `<section class="pgstage pgchain"><div class="pgcards" data-chain="${r.rb}">${shown.map(card).join('')}</div>${done}${fav}</section>` + ctrls(r.phase === 'fav' ? 'Count the votes' : !lastShown ? 'Show next' : r.rb + 1 < r.books.length ? 'Next chain' : 'Final scores');
   }
-  // replay the newest drawing stroke by stroke; older ones appear at once
-  function paintTV(r) {
+  function addPage(r, html) {
+    const row = ctx.app().querySelector('.pgcards'); if (!row || (r.phase !== 'reveal' && r.phase !== 'fav') || +row.dataset.chain !== r.rb || row.children.length > r.re + 1) return false;
+    const t = document.createElement('template'); t.innerHTML = html;
+    [...row.children].forEach(c => c.classList.remove('new'));
+    row.append(...[...t.content.querySelector('.pgcards').children].slice(row.children.length));
+    row.dataset.x = row.scrollLeft;
+    row.parentNode.replaceChildren(row, ...[...t.content.querySelector('.pgchain').children].filter(x => !x.matches('.pgcards')));
+    ctx.app().querySelector('.pgfoot').replaceWith(t.content.querySelector('.pgfoot'));
+    return true;
+  }
+  // replay the newest drawing stroke by stroke; older ones appear at once. The row always ends on the newest page
+  function paintTV(r, more) {
     if (r.phase !== 'reveal' && r.phase !== 'fav') return;
-    const b = r.books[r.rb];
-    $$('canvas[data-ent]').forEach(cv => {
-      const i = +cv.dataset.ent, e = b.entries[i], key = r.rb + ':' + i, fresh = i === r.re && anim !== key;
+    const b = r.books[r.rb], row = ctx.app().querySelector('.pgcards'); if (!row) return;
+    row.querySelectorAll('canvas[data-ent]').forEach(cv => {
+      const i = +cv.dataset.ent, key = r.rb + ':' + i, fresh = i === r.re && anim !== key;
+      if (cv.dataset.ok) return; cv.dataset.ok = 1;
       if (fresh) anim = key;
-      drawStrokes(cv, e.v, fresh ? 2600 : 0);
-      cv.closest('.pgcard')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      drawStrokes(cv, b.entries[i].v, fresh ? 2600 : 0);
     });
+    glide(row, more ? 700 : 0);
   }
+  // one steady scroll to the far right; taking a card out and back in (the row moving in the page) does not stop it
+  function glide(row, ms) {
+    const from = more0(row), t0 = performance.now(), me = row.glide = {};
+    const step = () => {
+      if (row.glide !== me || !row.isConnected) return;
+      const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1, e = 1 - (1 - k) ** 3;
+      row.scrollLeft = from + (row.scrollWidth - row.clientWidth - from) * e;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
+  }
+  const more0 = row => +row.dataset.x || 0;
 
   function tvAct(r) {
     if (r.phase === 'end') return head('Game over') + endScreen();
@@ -456,12 +483,18 @@ export function drawStrokes(cv, strokes, ms = 0) {
     const e = Math.min(p.length, n * 2) - 2; g.lineTo(p[e] * k, p[e + 1] * k); g.stroke();
   };
   if (!ms || !total) { strokes.forEach(s => s.p.length && dot(s, s.p.length / 2)); if (!total) { g.fillStyle = '#9a8f7a'; g.font = `${28 * k}px Schibsted Grotesk, sans-serif`; g.textAlign = 'center'; g.fillText('(nothing drawn)', W / 2, H / 2); } return; }
-  const t0 = performance.now(), id = cv.dataset.anim = Math.random();
+  // finished strokes are kept on a second canvas, so a busy drawing replays as smoothly as a simple one
+  const t0 = performance.now(), id = cv.dataset.anim = Math.random(), list = strokes.filter(s => s.p.length);
+  const base = document.createElement('canvas'); base.width = W; base.height = H; const bg = base.getContext('2d'); bg.drawImage(cv, 0, 0);
+  let at = 0, before = 0;
   const frame = () => {
     if (cv.dataset.anim != id || !cv.isConnected) return;
     const want = Math.min(total, total * (performance.now() - t0) / ms);
-    g.fillStyle = '#fffdf6'; g.fillRect(0, 0, W, H);
-    let n = want; for (const s of strokes) { if (n <= 0) break; const m = s.p.length / 2; if (m) dot(s, Math.min(m, Math.ceil(n))); n -= m; }
+    g.drawImage(base, 0, 0);
+    let moved = false;
+    while (at < list.length && before + list[at].p.length / 2 <= want) { dot(list[at], list[at].p.length / 2); before += list[at].p.length / 2; at++; moved = true; }
+    if (moved) bg.drawImage(cv, 0, 0);
+    if (at < list.length && want > before) dot(list[at], Math.ceil(want - before));
     if (want < total) requestAnimationFrame(frame);
   };
   frame();

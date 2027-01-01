@@ -36,7 +36,7 @@ export function vParty({ S, me, pp, send, frame, app }) {
     if (!pp || pp.round !== G.round) { need(); body = `${head()}<p class="muted center">Getting your card…</p>`; }
     else {
       const imp = pp.role === 'imp';
-      const face = `<div class="ppcard ${imp ? 'imp' : ''}"><small>Topic: ${esc(pp.cat)}</small>${imp ? `<b>You are the imposter</b><span>Blend in. Listen to the clues and guess the word.</span>${pp.hint ? `<span class="pphint">Hint: ${esc(pp.hint)}</span>` : ''}${pp.mates?.length ? `<span class="pphint">Your partner: ${esc(pp.mates.join(', '))}</span>` : ''}` : `<span>The secret word</span><b>${esc(pp.word)}</b><span>One of you doesn't know it.</span>`}</div>`;
+      const face = `<div class="ppcard ${imp ? 'imp' : ''}"><small>Topic: ${esc(pp.cat)}</small>${imp ? `<b>You are ${pp.n > 1 ? 'an' : 'the'} imposter</b><span>Blend in. Listen to the clues and guess the word.</span>${pp.hint ? `<span class="pphint">Hint: ${esc(pp.hint)}</span>` : ''}${pp.mates?.length ? `<span class="pphint">${pp.mates.length > 1 ? 'Your partners' : 'Your partner'}: ${esc(pp.mates.join(', '))}</span>` : ''}` : `<span>The secret word</span><b>${esc(pp.word)}</b><span>${pp.n > 1 ? `${pp.n} of you don't` : "One of you doesn't"} know it.</span>`}</div>`;
       const peek = `<div class="ppflip" id="ppflip"><div class="ppback">${ic('eye')}<b>Hold to see your card</b><small>Keep it hidden from others</small></div>${face}</div>`;
       const clues = `<ol class="ppclues">${G.order.map((id, i) => { const mine = G.clues.filter(c => c.id === id); return `<li class="${G.phase === 'clue' && G.turn === i ? 'now' : ''}">${pill(id)}<span>${mine.map(c => `<b>${esc(c.text || 'said it')}</b>`).join('')}</span></li>`; }).join('')}</ol>`;
       if (G.phase === 'deal') { const ready = G.ready.includes(me.pid); body = `${head(`Round ${G.round} of ${G.of}`)}${peek}<button class="btn big full" id="ppready" ${ready ? 'disabled' : ''}>${ready ? 'Waiting for everyone…' : 'Got it, ready'}</button>`; }
@@ -49,13 +49,13 @@ export function vParty({ S, me, pp, send, frame, app }) {
       else if (G.phase === 'vote') {
         const voted = G.voted.includes(me.pid);
         body = voted ? `${head('Vote')}${clock}<div class="center"><span class="pgbadge">${ic('check')}</span><p>Vote in. Waiting for the others.</p></div>`
-          : `${head('Vote')}${clock}<h1 class="ptitle center">Who is the imposter?</h1><div class="mlist">${G.order.filter(id => id !== me.pid).map(id => `<button class="mpick" data-vote="${esc(id)}"><span class="av">${avi(P(id).av)}</span><span>${esc(P(id).name)}<small>${esc(G.clues.filter(c => c.id === id).map(c => c.text).filter(Boolean).join(', '))}</small></span></button>`).join('')}<button class="mpick skip" data-vote="skip"><span class="av">${ic('x')}</span><span>Not sure, skip</span></button></div>`;
+          : `${head('Vote')}${clock}<h1 class="ptitle center">${pp.n > 1 ? 'Who is an imposter?' : 'Who is the imposter?'}</h1><div class="mlist">${G.order.filter(id => id !== me.pid).map(id => `<button class="mpick" data-vote="${esc(id)}"><span class="av">${avi(P(id).av)}</span><span>${esc(P(id).name)}<small>${esc(G.clues.filter(c => c.id === id).map(c => c.text).filter(Boolean).join(', '))}</small></span></button>`).join('')}<button class="mpick skip" data-vote="skip"><span class="av">${ic('x')}</span><span>Not sure, skip</span></button></div>`;
       } else if (G.phase === 'guess') {
         body = pp.opts ? `${head('Last chance')}${clock}<h1 class="ptitle center">You were caught! Guess the word</h1><div class="ppopts">${pp.opts.map(w => `<button class="ppopt" data-guess="${esc(w)}">${esc(w)}</button>`).join('')}</div>`
           : `${head()}${clock}<div class="center"><p><b>${esc(P(G.out).name)}</b> was caught and is guessing the word…</p></div>`;
       } else {
         const won = G.won, iWin = (won === 'imp' || won === 'steal') ? G.imps.includes(me.pid) : !G.imps.includes(me.pid);
-        body = `${head(`Round ${G.round} of ${G.of}`)}<div class="center"><span class="pgbadge ${iWin ? '' : 'bad'}">${ic(iWin ? 'party-popper' : 'scan-eye')}</span><h1 class="ptitle">${won === 'crew' ? 'Imposter caught' : won === 'steal' ? 'Caught, but they guessed it' : 'The imposter escaped'}</h1><p>The word was <b>${esc(G.word)}</b>. ${G.imps.map(id => esc(P(id).name)).join(' and ')} ${G.imps.length > 1 ? 'were' : 'was'} the imposter.</p>${gain}</div>`;
+        body = `${head(`Round ${G.round} of ${G.of}`)}<div class="center"><span class="pgbadge ${iWin ? '' : 'bad'}">${ic(iWin ? 'party-popper' : 'scan-eye')}</span><h1 class="ptitle">${won === 'crew' ? 'Imposter caught' : won === 'steal' ? 'Caught, but they guessed it' : 'The imposter escaped'}</h1><p>The word was <b>${esc(G.word)}</b>. ${G.imps.map(id => esc(P(id).name)).join(' and ')} ${G.imps.length > 1 ? 'were the imposters' : 'was the imposter'}.</p>${gain}</div>`;
       }
     }
   }
