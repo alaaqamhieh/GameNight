@@ -31,7 +31,7 @@ const placePts = (order, n) => { const out = {}; order.forEach((id, i) => out[id
 export function createLive(ctx) {
   let G = null, raf = 0, last = 0, inputs = {};
   const S = () => ctx.S();
-  const nameOf = id => id === 'cpu' ? 'Abu Shanab' : S().players[id]?.name || 'Player';
+  const nameOf = id => id === 'cpu' ? 'Abu Shanab' : (S().players[id] || S().left?.[id])?.name || 'Player';
   const teamOf = id => S().mode === 'teams' ? S().players[id]?.team || null : null;
   const sameTeam = (a, b) => { const t = teamOf(a); return !!t && t === teamOf(b); };
 
@@ -45,6 +45,31 @@ export function createLive(ctx) {
     ctx.changed();
   }
   function stop() { cancelAnimationFrame(raf); raf = 0; }
+  // someone was taken out of the night: the game goes on without them
+  function drop(pid) {
+    const g = G; if (!g || g.over || !g.ids.includes(pid) || g.left?.includes(pid)) return;
+    (g.left ||= []).push(pid); delete inputs[pid]; const rest = g.ids.filter(id => !g.left.includes(id));
+    if (g.type === 'pong') return; // see pongTidy
+    if (g.type === 'guard' && g.lives[pid] > 0) { g.lives[pid] = 0; g.outOrder.push(pid); }
+    if (g.cars) delete g.cars[pid]; if (g.heads?.[pid]) g.heads[pid].alive = false; if (g.men) delete g.men[pid];
+    if (g.type === 'rope') { const sd = g.side[pid]; delete g.side[pid]; if (!Object.values(g.side).includes(sd)) g.side.cpu = sd; } // an empty end of the rope gets Abu Shanab
+    if (g.type !== 'trails') { if (g.type !== 'guard') g.ids = rest; if (g.order) g.order = g.order.filter(id => id !== pid); } // the lines on the Light Trails floor are numbered by this list, so it waits for the next round
+    rest.forEach(need); // phones drawing the game get a fresh picture, without them
+    if (rest.length < 2) { say(rest.length ? `${nameOf(rest[0])} is the only one left` : 'Everybody left', 2); endGame(); }
+    ctx.changed();
+  }
+  // table tennis: a side that left gives up its match and its place in line; a partner plays on alone
+  function pongTidy(g) {
+    const gone = id => g.left.includes(id), none = u => u.every(gone), n = g.q.length;
+    g.q = g.q.filter(u => !none(u)); g.matches -= n - g.q.length; for (const u of g.q) for (const id of u.filter(gone)) u.splice(u.indexOf(id), 1);
+    if (g.champ) return;
+    if (g.pause > 0) { if (g.q.length < 2) { g.champ = g.q[0] || []; g.rank = g.rank.filter(u => u !== g.champ); g.rank.unshift(g.champ); g.q = []; if (g.champ.length) say(`${sideNames(g.champ)} ${g.champ.length > 1 ? 'are the champions' : 'is the champion'}!`, 3.4); ctx.changed(); } return; }
+    g.cur.forEach((u, k) => {
+      if (none(u)) { if (g.quit) return; g.quit = true; g.pts[1 - k] = g.goal - 1; g.hold = 0; g.ball = { x: CX, y: k ? H : 0, vx: 0, vy: k ? 1 : -1, wait: 0 }; return; } // the ball drops behind the empty side
+      const off = u.filter(gone); if (!off.length) return; for (const id of off) u.splice(u.indexOf(id), 1);
+      u.forEach((id, i) => { const w = 1 / u.length, o = u.length > 1 ? .07 : 0; g.zone[id] = [Math.max(0, i * w - o), Math.min(1, (i + 1) * w + o)]; }); g.tell = true; ctx.changed();
+    });
+  }
   function input(pid, v) {
     if (!G || !Array.isArray(v)) return;
     const prev = inputs[pid] || [];
@@ -55,6 +80,7 @@ export function createLive(ctx) {
   function loop(now) {
     const dt = Math.min(.033, (now - last) / 1000); last = now;
     if (G) {
+      if (G.left?.length && G.type === 'pong' && !G.over) pongTidy(G);
       if (G.count > 0) G.count -= dt; else if (!G.over) { G.t += dt; STEP[G.type](G, dt); }
       if (G.bannerT > 0) G.bannerT -= dt;
       draw(); mirrorOut(now);
@@ -156,7 +182,7 @@ export function createLive(ctx) {
     g.stage = left === 2 ? 'The final' : left <= 4 ? 'Semifinal' : left <= 8 ? 'Quarterfinal' : 'Knockout';
     // everyone on a side covers their own part, with a little overlap to argue about
     g.zone = {}; for (const u of g.cur) u.forEach((id, i) => { const w = 1 / u.length, o = u.length > 1 ? .07 : 0; g.zone[id] = [Math.max(0, i * w - o), Math.min(1, (i + 1) * w + o)]; g.pad[id] = (i + .5) * w; });
-    delete inputs.cpu;
+    delete inputs.cpu; g.quit = false;
   }
   // the players' phones get the same table: right after every hit, and 25 times a second over a direct link
   function pongFeed(g, dt) {
@@ -465,7 +491,7 @@ export function createLive(ctx) {
       }
     },
     trails(g, dt) {
-      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); Object.assign(g, trailRound(g.ids)); g.round++; } return; }
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); if (g.left) g.ids = g.ids.filter(id => !g.left.includes(id)); Object.assign(g, trailRound(g.ids)); g.round++; } return; }
       g.rt += dt; const base = Math.min(250, 165 + g.rt * 3), SAFE = 1.2;
       const alive = () => Object.entries(g.heads).filter(([, h]) => h.alive);
       // pickups: a lightning bolt (faster for a while) and a ghost (slip through lines for a while)
@@ -769,5 +795,5 @@ export function createLive(ctx) {
     if (g.type === 'rope') { info = {}; for (const id of g.ids) info[id] = `You're on ${g.side[id] === 'L' ? 'the left' : 'the right'} · tap as fast as you can`; }
     return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over, info, playing: g.type === 'pong' ? g.cur.flat() : null };
   }
-  return { start, stop, input, results, pub, need, mirror, get _g() { return G; }, get active() { return !!G && !G.over; } };
+  return { start, stop, drop, input, results, pub, need, mirror, get _g() { return G; }, get active() { return !!G && !G.over; } };
 }

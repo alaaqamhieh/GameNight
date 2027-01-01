@@ -47,6 +47,7 @@ import { classicCfg } from './conquest-rules.js';
 import { count, countAnswers, pickAwards } from './awards.js';
 import { createShowdown, sdDefaults, TWISTS } from './showdown-host.js';
 import { newBoard, apply as tbApply, progress as tbProgress, didTxt } from './team-board.js';
+import { createRoster } from './roster.js';
 import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
 
 const app = $('#app');
@@ -129,14 +130,14 @@ function begin(state) {
     if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); $('[data-next]')?.click(); }
     if (e.key === 'm' || e.key === 'M') midnight();
   });
-  document.addEventListener('click', e => { if (e.target.closest('#hostmenu')) hostMenu(); });
+  document.addEventListener('click', e => { if (e.target.closest('#hostmenu')) hostMenu(); if (e.target.closest('#rosterbtn')) RO.open(); });
   render(); tickMidnight();
-  if (LOCAL) window.__g = () => LV._g; window.__host = { get S() { return S; }, get CQ() { return CQ; }, get PG() { return PG; }, get LV() { return LV; }, get SD() { return SD; }, changed, render };
+  if (LOCAL) window.__g = () => LV._g; window.__host = { get S() { return S; }, get CQ() { return CQ; }, get PG() { return PG; }, get LV() { return LV; }, get SD() { return SD; }, get RO() { return RO; }, changed, render };
 }
 
 // ---------- networking ----------
 function pub() {
-  const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
+  const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, left: p.left, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q, quiet: S.quiet ? 1 : undefined, ice: S.phase === 'q' && fxOn()?.k === 'ice' ? S.fx.to : undefined, drafting: drafting() ? 1 : undefined,
     ...(S.phase === 'q' && S.q?.tb ? { tb: S.tb, tbn: Object.fromEntries(Object.keys(S.tb).map(t => [t, crew(t).length])) } : {}), lockBy: S.lockBy === 'auto' ? 'auto' : undefined, answered: Object.keys(S.ans), ...(S.phase === 'q' && S.q?.hud ? { picks: Object.fromEntries(Object.entries(S.ans).map(([id, a]) => [id, a.a])), tl: S.tl, ...(S.lockBy === 'auto' ? { need: Object.fromEntries(S.teams.map(t => [t.id, Math.floor(pickers(t.id).length / 2) + 1])), cd: Object.fromEntries(Object.entries(S.cd).map(([t, c]) => [t, { a: c.a, left: Math.max(0, c.at + AGREE_MS - Date.now()) }])) } : { caps: Object.fromEntries(S.teams.map(t => [t.id, capOf(t.id)])) }) } : {}), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
@@ -157,6 +158,27 @@ const SD = createShowdown({ S: () => S, net: () => net, changed: () => changed()
 const drafting = () => S.phase === 'lobby' && S.game === 'night' && S.mode === 'teams' && SD.cfg().caps !== 'off';
 wearTeams(p => S?.mode === 'teams' && p.team && !drafting() ? S.teams.find(t => t.id === p.team)?.color : null);
 function changed() { save(); push(); pushSecret(); }
+const RO = createRoster({ S: () => S, changed: () => changed(), render: () => render(), toast: m => toast(m), openDialog: (a, b) => openDialog(a, b), smallest: () => smallestTeam(), freeCast: (id, av) => freeCast(id, av, av), bye: pid => net.send({ t: 'bye', to: pid }), leave: pid => gameLeave(pid), rejoin: pid => { if (S.phase === 'conquest') CQ.rejoin(pid); else if (S.phase === 'lobby') renderPlayers(); } });
+// someone was taken out: the running game goes on without them, and nobody waits for their answer
+function gameLeave(pid) {
+  const ph = S.phase;
+  if (ph === 'lobby') return renderPlayers();
+  if (ph === 'sd') return SD.leave(pid);
+  if (ph === 'mafia') return MF.leave(pid);
+  if (ph === 'party') return PG.leave(pid);
+  if (ph === 'conquest') return CQ.leave(pid);
+  if (['intro', 'q', 'reveal'].includes(ph) && S.round?.type === 'whos') { S.qs = S.qs.filter((q, i) => i <= S.qi || q.author !== pid); if (S.q) S.q.of = S.qs.length; } // no more clues about them
+  if (ph !== 'q') return;
+  delete S.ans[pid]; delete S.prog[pid];
+  if (isLive(S.q.type)) LV.drop(pid);
+  if (S.buzz?.winner === pid) { S.buzz.winner = null; S.buzz.open = true; render(); }
+  if (S.q.author === pid) { toast('That clue was about someone who left. Next one!'); return skipQuestion(); }
+  if (S.q.hud) teamLocks(); renderStatus(); S.q.hud ? allLocked() : S.q.tb ? boardsDone() : allAnswered(); // nobody waits for them, but a team that still has to answer keeps its time
+}
+function allAnswered() {
+  const active = activePlayers().filter(x => !(S.q.type === 'whos' && x.id === S.qs[S.qi].author));
+  if (active.length && active.every(x => S.ans[x.id])) { clearTimeout(revealTimer); revealTimer = setTimeout(doReveal, 700); }
+}
 const DL = directHost(m => onMsg(m));
 const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true), direct: pid => DL.has(pid), raw: (pid, str) => DL.send(pid, str), to: (pid, m) => { m = { ...m, to: pid }; if (!DL.send(pid, m)) net.send(m); } });
 const ghosts = {}, lastIn = {}; let ghostT = 0, lanes = null;
@@ -168,7 +190,7 @@ function relayGhosts() {
 }
 
 // someone whose phone has been quiet for a while no longer holds their character
-const gone = p => Date.now() - (p.seen || 0) > 45000;
+const gone = p => p.left || Date.now() - (p.seen || 0) > 45000;
 // the first to take a character keeps it; the next person who wants it keeps their own, or gets a free one
 function freeCast(pid, want, have) {
   const used = Object.values(S.players).filter(p => p.id !== pid && !gone(p)).map(p => p.av), ok = v => castNo(v) >= 0 && (!used.includes(v) || used.length >= CAST_N);
@@ -178,6 +200,8 @@ function onMsg(m) {
   if (!m || typeof m !== 'object' || !S) return;
   const pid = typeof m.pid === 'string' ? m.pid.slice(0, 20) : null;
   if (!pid) return;
+  // a phone that was taken out stays out until its player taps Rejoin, or the host brings them back
+  if (RO.isLeft(pid) && m.t !== 'ctl' && m.t !== 'rhello') { if (m.t === 'join' && m.back) RO.restore(pid); else { if (m.t === 'join' || m.t === 'hi') net.send({ t: 'bye', to: pid }); return; } }
   if (m.t === 'join') {
     const name = String(m.name || '').trim().slice(0, 16) || 'Player';
     const p = S.players[pid] || { id: pid, score: 0 };
@@ -228,8 +252,7 @@ function onMsg(m) {
     S.ans[pid] = { a: m.a, ms, stage: S.q.stage || 0 };
     fx.sound('tick2');
     renderStatus(); push();
-    const active = activePlayers().filter(x => !(S.q.type === 'whos' && x.id === S.qs[S.qi].author));
-    if (active.length && active.every(x => S.ans[x.id])) { clearTimeout(revealTimer); revealTimer = setTimeout(doReveal, 700); }
+    allAnswered();
   }
 }
 // ---------- Who's That? ----------
@@ -270,14 +293,14 @@ function buildWhos(n) {
   }
   return ps.length >= 2 ? out : [];
 }
-function activePlayers() { return Object.values(S.players).filter(p => Date.now() - (p.seen || 0) < 20000); }
+function activePlayers() { return Object.values(S.players).filter(p => !p.left && Date.now() - (p.seen || 0) < 20000); }
 // teams start the night even: never more than one player apart. Whoever joined a big team last moves to the smallest one
 function evenTeams() {
   if (S.mode !== 'teams' || S.teams.length < 2) return; const of = id => Object.values(S.players).filter(p => p.team === id);
   Object.values(S.players).forEach(p => { if (!S.teams.some(t => t.id === p.team)) p.team = smallestTeam(); });
   for (let i = 0; i < 60; i++) { const by = S.teams.map(t => [t.id, of(t.id)]).sort((a, b) => b[1].length - a[1].length), big = by[0], small = by.at(-1); if (big[1].length - small[1].length <= 1) return; big[1].at(-1).team = small[0]; }
 }
-function smallestTeam() { const c = {}; S.teams.forEach(t => c[t.id] = 0); Object.values(S.players).forEach(p => { if (c[p.team] != null) c[p.team]++; }); return S.teams.slice().sort((a, b) => c[a.id] - c[b.id])[0]?.id; }
+function smallestTeam() { const c = {}; S.teams.forEach(t => c[t.id] = 0); Object.values(S.players).forEach(p => { if (c[p.team] != null && !p.left) c[p.team]++; }); return S.teams.slice().sort((a, b) => c[a.id] - c[b.id])[0]?.id; }
 
 // ---------- team picks ----------
 // Team play, tap-a-choice rounds: phones show teammates' picks live (they travel in the normal room update, so they cost no extra messages)
@@ -295,7 +318,10 @@ function topPick(t) { // most picked; a tie goes to the answer that was picked f
 const capOf = t => { const ps = pickers(t), c = S.teams.find(x => x.id === t)?.cap; return (ps.find(p => p.id === c) || ps[0])?.id; };
 function lockTeam(t, a, ms, by) {
   S.tl[t] = { a, n: Object.values(S.players).filter(p => p.team === t && !p.out && S.ans[p.id]?.a === a).length, of: pickers(t).length, ms, by }; delete S.cd[t]; fx.sound('buzz');
-  if (S.teams.every(x => S.tl[x.id] || bluffing(x.id) || !pickers(x.id).length)) { clearTimeout(revealTimer); revealTimer = setTimeout(doReveal, 1200); }
+  allLocked();
+}
+function allLocked() {
+  if (Object.keys(S.tl).length && S.teams.every(x => S.tl[x.id] || bluffing(x.id) || !pickers(x.id).length)) { clearTimeout(revealTimer); revealTimer = setTimeout(doReveal, 1200); }
 }
 function teamLocks() {
   if (S.lockBy !== 'auto') return;
@@ -522,7 +548,7 @@ async function nextRound() {
   S.qi = -1; changed(); render();
 }
 function nextQ() {
-  hush();
+  hush(); RO.settle(true);
   S.qi++;
   if (S.qi >= S.qs.length) { S.phase = 'board'; S.q = null; S.reveal = null; changed(); render(); fx.sound('board'); return; }
   const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: Q.dur || ROUNDS[type].dur };
@@ -664,7 +690,7 @@ function koCheck(res) {
 // one line on the TV for as long as somebody is out
 function koLine() {
   if (S.mode !== 'teams' || S.game !== 'night' || !['intro', 'q', 'reveal', 'board'].includes(S.phase)) return '';
-  const nm = l => l.slice(0, 4).map(p => `<b>${esc(p.name)}</b>`).join(', ') + (l.length > 4 ? ` and ${l.length - 4} more` : ''), all = Object.values(S.players), out = all.filter(p => p.out), back = S.phase === 'reveal' ? all.filter(p => S.reveal?.res?.[p.id]?.back) : [];
+  const nm = l => l.slice(0, 4).map(p => `<b>${esc(p.name)}</b>`).join(', ') + (l.length > 4 ? ` and ${l.length - 4} more` : ''), all = Object.values(S.players).filter(p => !p.left), out = all.filter(p => p.out), back = S.phase === 'reveal' ? all.filter(p => S.reveal?.res?.[p.id]?.back) : [];
   if (!out.length && !back.length) return ''; const more = S.ri + 1 < S.plan.length || S.tp && S.tp.i < S.tp.total; if (S.phase === 'board' && !more) return '';
   return `<p class="koline ${back.length ? 'yes' : ''}" style="--d:${S.phase === 'reveal' ? Math.max(0, REV_MS - revAgo()) : 0}ms">${back.length ? `${ic('undo-2')}<span>${nm(back)} ${back.length > 1 ? 'are' : 'is'} back in!</span>` : `${ic('scissors')}<span>Knocked out: ${nm(out)}. ${esc(koWay(S.phase === 'board' ? '' : S.round?.type).replace("you're", "they're").replace('your', 'their').replace(/^Win/, 'They can win'))}</span>`}</p>`;
 }
@@ -772,7 +798,7 @@ function scoreBar() {
 function shell(inner, cls = '') {
   return `<div class="host ${cls}"><header class="topbar"><div class="brand"><span class="mark"></span>${esc(S.title)}</div>
     ${S.round && S.phase !== 'lobby' && S.phase !== 'final' ? `<div class="roundchip">${badge(S.round.type, 26)} Round ${S.round.n} of ${S.round.of} · ${esc(S.round.name)}</div>` : '<div></div>'}
-    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}${S.phase !== 'lobby' ? `<button class="btn small ghost tolobby" id="tolobby" aria-label="Back to lobby" title="Leave this game and go back to the lobby">${ic('house')}<span>Lobby</span></button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(siteName)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${scoreBar()}${koLine()}${inner}<div id="toast" class="toast"></div></div>`;
+    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}${S.phase !== 'lobby' && S.phase !== 'final' ? `<button class="btn small ghost tolobby" id="rosterbtn" aria-label="Players and teams" title="Remove someone who left, or change the teams">${ic('users')}<span>Players</span></button>` : ''}${S.phase !== 'lobby' ? `<button class="btn small ghost tolobby" id="tolobby" aria-label="Back to lobby" title="Leave this game and go back to the lobby">${ic('house')}<span>Lobby</span></button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(siteName)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${scoreBar()}${koLine()}${inner}<div id="toast" class="toast"></div></div>`;
 }
 function askLobby() {
   const dlg = openDialog('Back to the lobby?', `<p>This ends the current game. Everyone stays joined, and you can pick another game or start again.</p><div class="row gap lobbyask"><button class="btn" id="lobbyyes">${ic('house')}Go to the lobby</button><button class="btn ghost" id="lobbyno">Keep playing</button></div>`);
@@ -818,6 +844,7 @@ function showTime() {
 }
 const roundColor = t => { const s = t && badge(t, 20).match(/#[0-9a-f]{6}/i); return s ? s[0] : '#d9b25f'; };
 function render() {
+  RO.settle();
   try { tvWalk?.destroy(); } catch {} tvWalk = null;
   if (S.phase !== 'q' || S.q?.type !== 'song') { try { audio?.pause(); } catch {} }
   // once the song round is over, let go of the clip so the phone's lock screen stops showing a player
@@ -945,7 +972,7 @@ function renderPlayers() {
     $('#teamctl').innerHTML = '';
     box.innerHTML = ps.length ? ps.map(chip).join('') : '<p class="muted waiting">Waiting for players…</p>';
   }
-  $$('[data-kick]').forEach(b => b.onclick = () => { delete S.players[b.dataset.kick]; changed(); renderPlayers(); });
+  $$('[data-kick]').forEach(b => b.onclick = () => RO.remove([b.dataset.kick]));
 }
 function renderLineupChips() {
   const box = $('#lineup'); if (!box) return;
@@ -1445,6 +1472,7 @@ function hostMenu() {
     ${inRound && !(play && ph === 'q') ? `<button class="btn ghost" data-h="endround">${ic('skip-forward')}End ${name}, show the leaderboard</button>` : ''}
     ${t === 'song' ? `<label class="field hadd"><b>Time between clips</b><select id="hGap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${songGapSecs() === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label>` : ''}
     <label class="field hadd"><b>Add a game after this one</b><select id="hAddType"><option value="">Choose a game…</option>${roundCats().map(c => `<optgroup label="${esc(c.name)}">${c.types.map(k => `<option value="${k}">${esc(ROUNDS[k].name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <button class="btn ghost" data-h="roster">${ic('users')}Players and teams</button>
     <button class="btn ghost" data-h="adjust">${ic('pencil')}Adjust points</button>
     <button class="btn ghost" data-h="midnight">${ic('clock-12')}Midnight countdown</button>
     <button class="btn ghost" data-h="crowd">${ic('megaphone')}Crowd reactions: ${S.quiet ? 'off' : 'on'}</button>
@@ -1461,6 +1489,7 @@ function hostMenu() {
     if (h === 'endround') { close(); endRound(); }
     if (h === 'explain') { close(); narrateRound(true); }
     if (h === 'adjust') { adjust(); }
+    if (h === 'roster') RO.open();
     if (h === 'crowd') { S.quiet = !S.quiet; if (S.quiet) crowdClear(); b.innerHTML = `${ic('megaphone')}Crowd reactions: ${S.quiet ? 'off' : 'on'}`; changed(); }
     if (h === 'music') { const on = music.toggle(); b.innerHTML = `${ic('music')}Music: ${on ? 'on' : 'off'}`; }
     if (h === 'midnight') { close(); midnight(); }

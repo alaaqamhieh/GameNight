@@ -59,7 +59,7 @@ function renderJoin(code, auto) {
     const c = $('#jcode').value.trim().toUpperCase().replace(/[^A-Z]/g, ''), n = $('#jname').value.trim();
     if (c.length !== 4 || !n) { $('#jmsg').textContent = 'Code and name, please.'; return; }
     Object.assign(me, { code: c, name: n.slice(0, 16), av: castNo(me.av) >= 0 ? me.av : null }); saveMe();
-    go(c);
+    rejoin = true; bye = false; go(c); // typing your name and tapping Join always lets you in
   };
   if (auto && code && me.name && me.code === code) go(code);
 }
@@ -70,13 +70,20 @@ function go(code) {
   const slow = connectPhone(code, me.pid, onMsg, ok => { if (ok) { sendJoin(); setTimeout(() => D?.dial(), 600 + Math.random() * 2500); } });
   D?.close(); D = directPhone(m => slow.send({ ...m, pid: me.pid }), onMsg);
   // steering takes the direct link when there is one; everything else always goes through the service
-  net = { send: m => { if ((m.t === 'in' || m.t === 'gp' || (m.t === 'sd' && m.k === 'mv')) && D.send(m)) return; slow.send(m); }, close: () => { D.close(); slow.close(); } };
+  net = { send: m => { if (bye && m.t !== 'join' && m.t !== 'hi') return; if ((m.t === 'in' || m.t === 'gp' || (m.t === 'sd' && m.k === 'mv')) && D.send(m)) return; slow.send(m); }, close: () => { D.close(); slow.close(); } };
   if (!go.hb) go.hb = setInterval(() => net?.send({ t: 'hi', pid: me.pid }), 7000);
-  setTimeout(() => { if (!S) app.innerHTML = `<main class="phone wait"><p>Can't find game <b>${esc(code)}</b> yet.</p><p class="muted">Check the code on the TV. The host screen has to be open.</p><button class="btn" id="back">Change code</button></main>`, $('#back') && ($('#back').onclick = () => renderJoin(code, false)); }, 9000);
+  setTimeout(() => { if (!S && !bye) app.innerHTML = `<main class="phone wait"><p>Can't find game <b>${esc(code)}</b> yet.</p><p class="muted">Check the code on the TV. The host screen has to be open.</p><button class="btn" id="back">Change code</button></main>`, $('#back') && ($('#back').onclick = () => renderJoin(code, false)); }, 9000);
   history.replaceState(null, '', '?r=' + code + (LOCAL ? '&local=1&p=' + (new URLSearchParams(location.search).get('p') || '') : ''));
 }
 let D = null, pongP = null, LM = null, LC = null; window.__direct = () => !!D?.open;
-function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, team: team ?? me.team }); }
+// The host took this player out (they went home, or the phone went quiet). One tap brings them back in.
+let bye = false, rejoin = false;
+function vBye() {
+  if (bye && $('#byeback')) return; bye = true; rejoin = false; viewKey = 'bye'; cancelAnimationFrame(barRAF); arcGame?.stop(); arcGame = null; LM?.stop(); LM = null; pDemoStop?.(); pDemoStop = null; closeBrowse(); crowdDock(false); $('#namesheet')?.remove();
+  app.innerHTML = `<main class="phone wait"><h1 class="ptitle">You're out of the game</h1><p>The host took you out, so nobody waits for your phone. Still here?</p><button class="btn big" id="byeback">Rejoin</button></main>`;
+  $('#byeback').onclick = e => { e.target.disabled = true; e.target.textContent = 'Joining…'; rejoin = true; sendJoin(); setTimeout(() => { if (bye && $('#byeback')) { $('#byeback').disabled = false; $('#byeback').textContent = 'Rejoin'; } }, 4000); };
+}
+function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, team: team ?? me.team, back: rejoin ? 1 : undefined }); }
 const send = (t, extra = {}) => net.send({ t, pid: me.pid, qi: S?.q?.i, ...extra });
 // steering and live scores go only to the TV, a few times a second, so the game stays under the message limit
 const slowAt = {};
@@ -85,6 +92,7 @@ function fastSend(t, extra, slowMs = 250, must = false) { const m = { t, pid: me
 function onMsg(m) {
   if (!m) return;
   if (m.t === 'who' && m.pid === me.pid) return sendJoin();
+  if (m.t === 'bye') { if (m.to === me.pid) vBye(); return; }
   if (m.t === 'rtc') { if (m.to === me.pid) D?.answer(m); return; }
   if (m.t === 'lv') { LM?.feed(m); return; }
   if (m.t === 'pg') { if (m.to === me.pid) pongP?.feed({ ...m, lead: D?.open ? .04 : .22 }); return; }
@@ -100,7 +108,8 @@ function onMsg(m) {
   if (S?.teams && s.teams) for (const t of s.teams) { const o = S.teams.find(x => x.id === t.id); if (o && o.name !== t.name) swapText(app, o.name, t.name); }
   S = s; setPro(!!s.pro);
   const mine = S.players.find(p => p.id === me.pid);
-  if (!mine) { sendJoin(); return; }
+  if (!mine || mine.left) { if (!bye) sendJoin(); return; }
+  rejoin = false; if (bye) { bye = false; viewKey = ''; }
   joined = true;
   if (mine.av !== me.av && castNo(mine.av) >= 0 && Date.now() - lookAt > 3500) { me.av = mine.av; saveMe(); }
   if (S.phase === 'lobby' && $('#lookbox')) lookSync?.(me.av);

@@ -615,6 +615,16 @@ export function createConquest(ctx) {
     banner(`<small>Truce</small><span class="evic">${ic('handshake')}</span><b><span style="color:${A.color}">${esc(A.name)}</span> &amp; <span style="color:${B.color}">${esc(B.name)}</span></b><span>No attacks between them until round ${c.round + 2}. Breaking it costs a card.</span>`, 'turn truce', 3200, 'truce');
     fx.sound('truce'); say('A truce is agreed. No attacks between them for two rounds.'); return true;
   }
+  // someone went home: their side plays on with whoever is left on it, and a side with nobody left is played by the computer
+  let seatT = 0;
+  function leave(pid) { for (const f of C().factions || []) if (f.members.includes(pid)) { f.members = f.members.filter(x => x !== pid); (f.away ||= []).push(pid); } ctx.changed(); ctx.render(); emptySeat(); }
+  function rejoin(pid) { for (const f of C().factions || []) if (f.away?.includes(pid)) { f.away = f.away.filter(x => x !== pid); if (!f.out) f.members.push(pid); } }
+  function emptySeat() {
+    clearInterval(seatT); seatT = setInterval(() => {
+      const c = C(); if (ctx.S().phase !== 'conquest') return clearInterval(seatT);
+      const f = c.phase === 'turn' && !c.paused && fac(c.order[c.cur]); if (f && f.id !== NEUTRAL && !f.members.length && f.away?.length) autoTurn();
+    }, 2500);
+  }
   // the host can play a seat whose players all left (Skip button makes the AI finish the turn)
   function autoTurn() {
     const c = C(); if (c.phase !== 'turn') return;
@@ -956,5 +966,5 @@ export function createConquest(ctx) {
     document.querySelectorAll('.cq-banner').forEach(x => x.remove());
     ctx.S().phase = 'lobby'; ctx.changed(); ctx.render();
   }
-  return { setupHTML, wireSetup, start, onMsg, pub, render, pushPrivate, hold, toLobby, get board3d() { return B3; }, flyOver };
+  return { leave, rejoin, setupHTML, wireSetup, start, onMsg, pub, render, pushPrivate, hold, toLobby, get board3d() { return B3; }, flyOver };
 }
