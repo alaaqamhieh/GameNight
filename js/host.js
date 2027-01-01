@@ -142,7 +142,7 @@ function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, left: p.left, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q, quiet: S.quiet ? 1 : undefined, ice: S.phase === 'q' && fxOn()?.k === 'ice' ? S.fx.to : undefined, drafting: drafting() ? 1 : undefined,
-    ...(S.phase === 'q' && S.q?.tb ? { tb: S.tb, tbn: Object.fromEntries(Object.keys(S.tb).map(t => [t, crew(t).length])) } : {}), lockBy: S.lockBy === 'auto' ? 'auto' : undefined, soft: S.soft ? 1 : undefined, answered: Object.keys(S.ans), ...(S.phase === 'q' && S.q?.hud ? { picks: Object.fromEntries(Object.entries(S.ans).map(([id, a]) => [id, a.a])), tl: S.tl, ...(S.lockBy === 'auto' ? { need: Object.fromEntries(S.teams.map(t => [t.id, Math.floor(pickers(t.id).length / 2) + 1])), cd: Object.fromEntries(Object.entries(S.cd).map(([t, c]) => [t, { a: c.a, left: Math.max(0, c.at + AGREE_MS - Date.now()) }])) } : { caps: Object.fromEntries(S.teams.map(t => [t.id, capOf(t.id)])) }) } : {}), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
+    ...(S.phase === 'q' && S.q?.tb ? { tb: S.tb, tbn: Object.fromEntries(Object.keys(S.tb).map(t => [t, crew(t).length])) } : {}), lockBy: S.lockBy === 'auto' ? 'auto' : undefined, soft: S.soft ? 1 : undefined, answered: Object.keys(S.ans), ...(S.phase === 'q' && S.q?.hud ? { picks: Object.fromEntries(Object.entries(S.ans).map(([id, a]) => [id, a.a])), tl: S.tl, locked: Object.keys(S.ans).filter(id => S.ans[id].lk != null), need: Object.fromEntries(S.teams.map(t => [t.id, needOf(t.id)])), caps: Object.fromEntries(S.teams.map(t => [t.id, capOf(t.id)])) } : {}), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
 let pushedAt = 0, pushT = 0;
@@ -253,11 +253,11 @@ function onMsg(m) {
   if (m.t === 'buzz' && S.q.type === 'buzz') { onBuzz(pid); return; }
   // A player can take back a locked-in answer and change it until the answer is revealed.
   if (m.t === 'unans' && S.ans[pid] && !S.q.hud) { delete S.ans[pid]; clearTimeout(revealTimer); renderStatus(); push(); return; }
-  if (m.t === 'tlock') { if (S.q.hud && S.lockBy !== 'auto' && S.ans[pid] && !S.tl[p.team] && !bluffing(p.team) && capOf(p.team) === pid) { lockTeam(p.team, S.ans[pid].a, ms, pid); renderStatus(); push(); } return; }
+  if (m.t === 'tlock') { const a = S.ans[pid]; if (S.q.hud && a && a.a === m.a && a.lk == null && !p.out && !S.tl[p.team] && !bluffing(p.team)) { a.lk = ms; if (capOf(p.team) === pid) lockTeam(p.team, a.a, ms, pid); else { fx.sound('tick2'); teamLocks(); } renderStatus(); push(); } return; }
   if (m.t === 'ans' && S.q.hud) {
     const old = S.ans[pid]; if (!p.out && S.tl[p.team] || bluffing(p.team) || old?.a === m.a) return; // a knocked-out player answers alone, to get back in: it never counts in the team's pick
     S.ans[pid] = { a: m.a, ms, stage: 0, was: old ? old.was ?? old.a : undefined }; if (!old) fx.sound('tick2');
-    teamLocks(); renderStatus(); push(); return;
+    renderStatus(); push(); return;
   }
   if (m.t === 'ans' && !S.ans[pid]) {
     if (S.q.type === 'whos' && S.qs[S.qi].author === pid) return;
@@ -316,9 +316,9 @@ function smallestTeam() { const c = {}; S.teams.forEach(t => c[t.id] = 0); Objec
 
 // ---------- team picks ----------
 // Team play, tap-a-choice rounds: phones show teammates' picks live (they travel in the normal room update, so they cost no extra messages)
-// and anyone can switch. S.lockBy: 'cap' (default), the captain locks their own pick for the team; 'auto', it locks by itself
-// AGREE_MS after more than half of the team's phones agree, unless someone switches. S.tl holds each team's locked answer, S.cd the countdowns.
-const AGREE_MS = 3000; let lockT = 0;
+// and anyone can switch. Every teammate can lock in their pick (ans.lk, the moment they did); switching takes the lock back.
+// The team's answer locks once more than half of its phones locked the same one, so with two players it takes both.
+// S.lockBy: 'cap' (default), the captain's lock also decides alone; 'auto', it is always more than half. S.tl holds each team's locked answer.
 const bluffing = t => S.q?.type === 'whos' && S.players[S.q.author]?.team === t; // the clue is about someone on this team
 const crew = t => activePlayers().filter(p => p.team === t && !p.manual);
 const pickers = t => crew(t).filter(p => !p.out);
@@ -326,24 +326,20 @@ function topPick(t) { // most picked; a tie goes to the answer that was picked f
   const by = new Map(); Object.values(S.players).filter(p => p.team === t && !p.out && S.ans[p.id]).forEach(p => { const a = S.ans[p.id], x = by.get(a.a) || { a: a.a, n: 0, ms: Infinity }; x.n++; x.ms = Math.min(x.ms, a.ms); by.set(a.a, x); });
   return [...by.values()].sort((x, y) => y.n - x.n || x.ms - y.ms)[0];
 }
-// who locks for the team: its captain, or the first teammate who is here when there is none (or the captain's phone is gone)
-const capOf = t => { const ps = pickers(t), c = S.teams.find(x => x.id === t)?.cap; return (ps.find(p => p.id === c) || ps[0])?.id; };
+// the captain, while their phone is here. No stand-in: without a captain it takes more than half, so nobody else decides alone
+const capOf = t => { const c = S.teams.find(x => x.id === t)?.cap; return S.lockBy !== 'auto' && pickers(t).some(p => p.id === c) ? c : undefined; };
+const needOf = t => Math.floor(pickers(t).length / 2) + 1;
 function lockTeam(t, a, ms, by) {
-  S.tl[t] = { a, n: Object.values(S.players).filter(p => p.team === t && !p.out && S.ans[p.id]?.a === a).length, of: pickers(t).length, ms, by }; delete S.cd[t]; fx.sound('buzz');
+  S.tl[t] = { a, n: Object.values(S.players).filter(p => p.team === t && !p.out && S.ans[p.id]?.a === a).length, of: pickers(t).length, ms, by }; fx.sound('buzz');
   allLocked();
 }
 function allLocked() {
   if (Object.keys(S.tl).length && S.teams.every(x => S.tl[x.id] || bluffing(x.id) || !pickers(x.id).length)) { clearTimeout(revealTimer); revealTimer = setTimeout(doReveal, 1200); }
 }
-function teamLocks() {
-  if (S.lockBy !== 'auto') return;
-  clearTimeout(lockT); const now = Date.now(); let next = Infinity;
+function teamLocks() { // also called when someone leaves, because then fewer locks are needed
   for (const { id: t } of S.teams) { if (S.tl[t] || bluffing(t)) continue;
-    const top = topPick(t); if (!top || top.n * 2 <= pickers(t).length) { delete S.cd[t]; continue; }
-    if (S.cd[t]?.a !== top.a) S.cd[t] = { a: top.a, at: now };
-    if (now - S.cd[t].at >= AGREE_MS) lockTeam(t, top.a, S.cd[t].at - S.qStart); // the countdown itself costs no points
-    else next = Math.min(next, S.cd[t].at + AGREE_MS - now); }
-  if (next < Infinity) { const q = S.qStart; lockT = setTimeout(() => { if (S.phase !== 'q' || S.qStart !== q) return; teamLocks(); renderStatus(); push(); }, next + 20); }
+    const by = new Map(), need = needOf(t); pickers(t).forEach(p => { const a = S.ans[p.id]; if (a?.lk != null) by.set(a.a, [...by.get(a.a) || [], a.lk]); });
+    for (const [a, at] of by) if (at.length >= need) { lockTeam(t, a, at.sort((x, y) => x - y)[need - 1]); break; } } // the lock that made it more than half sets the speed
 }
 // time is up or every team has locked: work out what each team's answer earns
 function teamScores(Q, type, dur, mult) {
@@ -607,7 +603,7 @@ function nextQ() {
     song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev), hard: S.plan[S.ri]?.mode === 'hard' ? 1 : 0, own: (custom().song || []).slice(0, 200).map(x => [String(x[0] || ''), String(x[1] || '')]) }),
     street: () => Q.g ? { g: 1, pano: Q.pano, head: Q.head, gk: Q.gk } : { id: Q.id, col: Q.col, sd: Q.sd, pano: Q.pano, az: Q.az }
   }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1, rounds: Q.rounds || 0 } : {});
-  S.q = { ...base, ...P, ...(S.mode === 'teams' && teamBy(type) === 'team' ? { hud: 1 } : {}), ...(S.mode === 'teams' && teamBy(type) === 'board' ? { tb: 1 } : {}) }; S.tb = S.q.tb ? Object.fromEntries(S.teams.filter(t => crew(t.id).length).map(t => [t.id, newBoard(type, S.q, unhide(S.q.k))])) : null; S.tl = {}; S.cd = {}; clearTimeout(lockT); S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
+  S.q = { ...base, ...P, ...(S.mode === 'teams' && teamBy(type) === 'team' ? { hud: 1 } : {}), ...(S.mode === 'teams' && teamBy(type) === 'board' ? { tb: 1 } : {}) }; S.tb = S.q.tb ? Object.fromEntries(S.teams.filter(t => crew(t.id).length).map(t => [t.id, newBoard(type, S.q, unhide(S.q.k))])) : null; S.tl = {}; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
   S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
   if (isLive(type)) { const ids = turnIds(Q); LV.start(type, ids, { rounds: Q.rounds, laps: Q.laps, one: Q.one, turn: Q.ids ? `Turn ${S.qi + 1} of ${S.qs.length}` : '' }); if (Q.ids) S.q.turns = S.qs.map(x => x.ids); }
   for (const k of Object.keys(ghosts)) delete ghosts[k];
@@ -754,7 +750,7 @@ function teamGain(res) {
     } else if (how === 'team') {
       // a Who's That? clue about someone here: this team bluffs instead of guessing
       if (author && all.some(p => p.id === author)) { const f = Object.values(S.players).filter(p => p.team !== t.id && res[p.id] && !res[p.id].ok).length; pts = f * 100; by = `Their clue: fooled ${f}`; }
-      else { const L = S.tl?.[t.id]; if (L) { pts = L.pts || 0; by = L.late ? 'Ran out of time: most picked answer' : `${L.by ? `${S.players[L.by]?.name || 'Captain'} locked it` : 'Agreed'} in ${(L.ms / 1000).toFixed(1)} seconds`; } }
+      else { const L = S.tl?.[t.id]; if (L) { pts = L.pts || 0; by = L.late ? 'Ran out of time: most picked answer' : `${L.by ? `${S.players[L.by]?.name || 'Captain'} locked it` : 'Team locked it'} in ${(L.ms / 1000).toFixed(1)} seconds`; } }
     } else {
       const n = all.filter(p => p.id !== author && (res[p.id] || here.has(p.id))).length;
       if (n) pts = Math.round(mem.reduce((s, p) => s + res[p.id].pts, 0) / n);
@@ -954,7 +950,7 @@ function renderLobby() {
         <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
       <div id="teamctl" class="teamctl"></div>
       <div id="players" class="players"></div>
-      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `${sdBox()}<div class="turnsbox"><label>Scoring <select id="tough"><option value="tough">Tough: do badly and you get 0</option><option value="soft" ${S.soft ? 'selected' : ''}>Friendly: everyone who plays scores</option></select></label></div>${S.mode === 'teams' ? `<div class="turnsbox"><label class="sw"><input type="checkbox" id="turns" ${S.turns ? 'checked' : ''}><span>Teams take turns picking the next game</span></label>${S.turns ? `<label>Picks per team <select id="turnsPer">${[1, 2, 3, 4, 5].map(n => `<option ${n === (S.turnsPer || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="muted">The lineup below is skipped. Everyone can look through the games on their phone while they wait.</small>` : ''}</div><div class="turnsbox"><label>Team answers <select id="lockBy"><option value="cap">The captain locks the answer</option><option value="auto" ${S.lockBy === 'auto' ? 'selected' : ''}>Locks by itself, 3 seconds after most agree</option></select></label><small class="muted">For Trivia, Higher or Lower and Who's That. Teammates see each other's picks live. When time runs out, the most picked answer counts.</small></div>` : ''}<div id="bignote"></div><div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
+      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `${sdBox()}<div class="turnsbox"><label>Scoring <select id="tough"><option value="tough">Tough: do badly and you get 0</option><option value="soft" ${S.soft ? 'selected' : ''}>Friendly: everyone who plays scores</option></select></label></div>${S.mode === 'teams' ? `<div class="turnsbox"><label class="sw"><input type="checkbox" id="turns" ${S.turns ? 'checked' : ''}><span>Teams take turns picking the next game</span></label>${S.turns ? `<label>Picks per team <select id="turnsPer">${[1, 2, 3, 4, 5].map(n => `<option ${n === (S.turnsPer || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="muted">The lineup below is skipped. Everyone can look through the games on their phone while they wait.</small>` : ''}</div><div class="turnsbox"><label>Who locks a team's answer <select id="lockBy"><option value="cap">Captain, or more than half of the team</option><option value="auto" ${S.lockBy === 'auto' ? 'selected' : ''}>Always more than half of the team</option></select></label><small class="muted">For Trivia, Higher or Lower and Who's That. Everyone sees their teammates' picks live and has a Lock in button. In a team of 2, both must lock the same answer, unless the captain decides. When time runs out, the most picked answer counts.</small></div>` : ''}<div id="bignote"></div><div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
       <div id="lineup" class="lineup"></div>`}
     </section></main>`);
   drawQR();
@@ -1317,7 +1313,7 @@ function renderStatus() {
   }
   if (S.q.hud) { // who has locked, never what they picked
     box.innerHTML = `<div class="hudrow">${S.teams.filter(t => ps.some(p => p.team === t.id)).map(t => { const L = S.tl[t.id], mem = ps.filter(p => p.team === t.id && !p.out);
-      return `<div class="hudt ${L ? 'in' : ''}" style="--tc:${t.color}"><b>${esc(t.name)}</b><small>${bluffing(t.id) ? 'Bluffing' : L ? `${ic('lock')}Locked in ${(L.ms / 1000).toFixed(1)} s` : S.cd[t.id] ? 'Locking in…' : `${mem.filter(p => S.ans[p.id]).length} of ${mem.length} picked`}</small></div>`; }).join('')}</div>`;
+      return `<div class="hudt ${L ? 'in' : ''}" style="--tc:${t.color}"><b>${esc(t.name)}</b><small>${bluffing(t.id) ? 'Bluffing' : L ? `${ic('lock')}Locked in ${(L.ms / 1000).toFixed(1)} s` : mem.some(p => S.ans[p.id]?.lk != null) ? `${mem.filter(p => S.ans[p.id]?.lk != null).length} of ${mem.length} locked in` : `${mem.filter(p => S.ans[p.id]).length} of ${mem.length} picked`}</small></div>`; }).join('')}</div>`;
     return;
   }
   const n = Object.keys(S.ans).length, of = ps.filter(p => !(t === 'whos' && p.id === S.q.author)).length;

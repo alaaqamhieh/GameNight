@@ -22,7 +22,7 @@ function bot(code, i) {
     const q = S.q; if (S.phase !== 'q' || !q) return;
     const key = S.round.n + ':' + q.i;
     if (q.hud && done === key && S.picks?.[pid] != null && Math.random() < .12) { const t = S.players.find(p => p.id === pid).team, n = {}; if (!S.tl?.[t]) { S.players.filter(p => p.team === t && S.picks[p.id] != null).forEach(p => n[S.picks[p.id]] = (n[S.picks[p.id]] || 0) + 1); const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0][0]; if (top !== String(S.picks[pid])) send('ans', { a: typeof S.picks[pid] === 'number' ? +top : top }); } }
-    if (q.hud && done === key && S.caps?.[S.players.find(p => p.id === pid).team] === pid && S.picks?.[pid] != null && !answered.has('L' + key)) { answered.add('L' + key); setTimeout(() => send('tlock'), 2500 + Math.random() * 5000); }
+    if (q.hud && done === key && S.picks?.[pid] != null && !S.locked?.includes(pid) && !answered.has('L' + key + S.picks[pid])) { const a = S.picks[pid]; answered.add('L' + key + a); setTimeout(() => send('tlock', { a }), 1500 + Math.random() * 6000); }
     if (done === key) return; done = key;
     setTimeout(() => act(q), 1500 + Math.random() * 4000);
   }, ok => ok && join(), { fresh: true });

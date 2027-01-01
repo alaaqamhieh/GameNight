@@ -231,11 +231,11 @@ function vIntro() {
   if (practice) { const pal = S.pal || ['#d9b25f'], idx = S.players.findIndex(p => p.id === me.pid); arcGame = mountArcade(r.type, $('#parc'), { seed: 99, color: pal[Math.max(0, idx) % pal.length] }); }
   else if (like) pDemoStop = mountDemo(r.type, $('#pdemo'), { small: true });
 }
-// ---------- team picks: teammates' choices show up live, anyone can switch. The captain locks it, or it locks by itself once most agree ----------
+// ---------- team picks: teammates' choices show up live, anyone can switch. Everyone can lock in; more than half on the same answer, or the captain, locks it for the team ----------
 const hud = () => S.phase === 'q' && !!S.q?.hud;
 function hudPick(a) {
   const t = myState().team; if (S.tl?.[t] && !myState().out || local.pick === a) return;
-  local.pick = a; local.pickAt = Date.now(); send('ans', { a }); navigator.vibrate?.(30); hudShow();
+  local.pick = a; local.lk = null; local.pickAt = Date.now(); send('ans', { a }); navigator.vibrate?.(30); hudShow();
 }
 function hudShow() {
   const bar = $('#hudbar'); if (!bar) return;
@@ -243,20 +243,22 @@ function hudShow() {
   if (!L && local.pick != null && picks[me.pid] !== local.pick) { if (Date.now() - local.pickAt < 4000) picks[me.pid] = local.pick; else if (picks[me.pid] == null) { local.pickAt = Date.now(); send('ans', { a: local.pick }); picks[me.pid] = local.pick; } else local.pick = picks[me.pid]; } // my own tap shows at once, and is sent again if it got lost
   const mates = S.players.filter(p => ko ? p.id === me.pid : p.team === t && !p.out), n = {}; // knocked out: I answer alone
   mates.forEach(p => { if (picks[p.id] != null) n[picks[p.id]] = (n[picks[p.id]] || 0) + 1; });
+  const lk = id => !!S.locked?.includes(id) && (id !== me.pid || S.picks?.[id] === local.pick) || id === me.pid && local.pick != null && local.lk === local.pick && Date.now() - local.lkAt < 4000; // my own lock shows at once; if it got lost, the button comes back
   $$('[data-a]').forEach(b => { const v = b.dataset.a, on = mates.filter(p => String(picks[p.id]) === v);
     b.classList.toggle('mine', String(picks[me.pid]) === v); b.classList.toggle('won', !!L && String(L.a) === v); b.classList.toggle('lost', !!L && String(L.a) !== v); b.disabled = !!L;
     let c = b.querySelector('.hudc'); if (!c) { c = document.createElement('span'); c.className = 'hudc'; b.append(c); }
-    const h = on.map(p => `<i class="${p.id === me.pid ? 'me' : ''}">${buddy(p)}<em>${p.id === me.pid ? 'You' : esc(p.name)}</em></i>`).join(''); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; } });
-  const top = Math.max(0, ...Object.values(n)), need = S.need?.[t] || 1, cap = S.caps?.[t], iCap = cap === me.pid, cd = !ko && !L && S.cd?.[t], label = v => (document.querySelector(`[data-a="${CSS.escape(String(v))}"] > span:not(.hudc):not(.shape):not(.av)`)?.textContent || document.querySelector(`[data-a="${CSS.escape(String(v))}"]`)?.dataset.shown || 'this');
-  if (cd) { if (local.cdA !== cd.a || !local.cdEnd) { local.cdA = cd.a; local.cdEnd = Date.now() + cd.left; } } else { local.cdA = null; local.cdEnd = 0; }
-  clearTimeout(local.cdT); if (cd) local.cdT = setTimeout(hudShow, 250);
-  const capName = esc(S.players.find(p => p.id === cap)?.name || 'your captain');
+    const h = on.map(p => `<i class="${p.id === me.pid ? 'me' : ''}${lk(p.id) ? ' lk' : ''}">${buddy(p)}${lk(p.id) ? ic('lock') : ''}<em>${p.id === me.pid ? 'You' : esc(p.name)}</em></i>`).join(''); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; } });
+  const need = S.need?.[t] || 1, cap = S.caps?.[t], iCap = cap === me.pid, mine = lk(me.pid), label = v => (document.querySelector(`[data-a="${CSS.escape(String(v))}"] > span:not(.hudc):not(.shape):not(.av)`)?.textContent || document.querySelector(`[data-a="${CSS.escape(String(v))}"]`)?.dataset.shown || 'this');
+  const capName = cap && esc(S.players.find(p => p.id === cap)?.name || 'your captain'), orCap = cap ? `, or ${capName} decides` : '';
+  const more = Math.max(1, need - mates.filter(p => lk(p.id) && String(picks[p.id]) === String(picks[me.pid])).length);
+  const rule = need === 1 ? '' : mates.length === 2 ? `You both must lock the same answer${orCap}` : `${need} of ${mates.length} must lock the same answer${orCap}`;
   const txt = ko ? (local.pick == null ? `<b>Answer on your own.</b> ${koWay(S.q.type)}` : '<b>Picked!</b> You can still switch')
     : L ? `${ic('lock')}<b>Locked in!</b> ${L.n} of ${L.of} picked it`
-    : S.lockBy === 'auto' ? (cd ? `<b>Locking in ${Math.max(1, Math.ceil((local.cdEnd - Date.now()) / 1000))}</b> Switch now to stop it` : top ? `<b>${Math.max(1, need - top)} more</b> must agree. You can still switch` : `<b>${need} of you</b> must agree. Faster scores more`)
-    : iCap ? (local.pick == null ? "<b>You're the captain.</b> Pick, then lock it in for your team" : "<b>You decide.</b> Watch your team's picks, then lock") : local.pick == null ? `<b>${capName}</b> locks the answer. Show them your pick` : `Waiting for <b>${capName}</b> to lock. You can still switch`;
-  if (bar.dataset.h !== txt) { bar.dataset.h = txt; bar.innerHTML = txt; bar.classList.toggle('in', !!L); bar.classList.toggle('cd', !!cd); if (L && !local.lockBuzz) { local.lockBuzz = 1; navigator.vibrate?.([40, 40, 80]); } }
-  const btn = $('#hudlock'); if (btn) { const on = iCap && !L && S.lockBy !== 'auto' && !!S.caps; btn.hidden = !on; btn.disabled = local.pick == null || S.picks?.[me.pid] !== local.pick; btn.querySelector('span').textContent = local.pick == null ? 'Pick an answer first' : `Lock in ${label(local.pick)}`; }
+    : mine ? `${ic('lock')}You locked in. <b>${more} more</b> must lock the same answer${orCap}. You can still switch`
+    : iCap ? "<b>You're the captain.</b> Your lock decides for the team"
+    : local.pick == null ? `<b>Pick, then lock in.</b> ${rule}` : `<b>Sure? Lock it in.</b> ${rule}`;
+  if (bar.dataset.h !== txt) { bar.dataset.h = txt; bar.innerHTML = txt; bar.classList.toggle('in', !!L); if (L && !local.lockBuzz) { local.lockBuzz = 1; navigator.vibrate?.([40, 40, 80]); } }
+  const btn = $('#hudlock'); if (btn) { btn.hidden = ko || !!L || !S.need; btn.disabled = mine || local.pick == null || S.picks?.[me.pid] !== local.pick; btn.classList.toggle('done', mine); btn.querySelector('span').textContent = local.pick == null ? 'Pick an answer first' : mine ? `You locked in ${label(local.pick)}` : `Lock in ${label(local.pick)}`; }
 }
 function vLocked() {
   app.innerHTML = frame(`<section class="pbody center"><div class="lockedin"><div class="check"></div><h2>Locked in</h2>${local.shown ? `<p class="muted">${esc(local.shown)}</p>` : ''}<p class="muted small">Eyes on the TV.</p><button class="btn ghost" id="unlock">Change my answer</button></div></section>`, 'tint-' + S.q.type);
@@ -318,7 +320,7 @@ function vQ() {
   app.innerHTML = frame(`${q.tb ? '<p class="tbbar" id="tbbar" aria-live="polite"></p>' : ''}<section class="pbody">${body}</section>`, 'tint-' + t + ' qv' + (q.hud ? ' hud' : '') + (KEYED.includes(t) && !q.tb ? ' kphone' : '') + (q.tb ? ' tb' : ''));
   if (q.tb) tbBar();
   runBar();
-  if (q.hud) { $$('[data-a]').forEach(b => b.onclick = () => hudPick(t === 'whos' && q.kind !== 'tt' ? b.dataset.a : +b.dataset.a)); $('#hudlock') && ($('#hudlock').onclick = () => { send('tlock'); navigator.vibrate?.(40); }); hudShow(); }
+  if (q.hud) { $$('[data-a]').forEach(b => b.onclick = () => hudPick(t === 'whos' && q.kind !== 'tt' ? b.dataset.a : +b.dataset.a)); $('#hudlock') && ($('#hudlock').onclick = () => { local.lk = local.pick; local.lkAt = Date.now(); send('tlock', { a: local.pick }); navigator.vibrate?.(40); hudShow(); setTimeout(hudShow, 4100); }); hudShow(); }
   else $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' && S.q.kind !== 'tt' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
   const typed = local.typed ||= { v: '' };
   if (t === 'ballpark') wireKeys(typed, { max: 15, onEnter: x => { const v = parseFloat(x); if (isFinite(v)) answer(v, fmt(v) + ' ' + q.unit); } });
