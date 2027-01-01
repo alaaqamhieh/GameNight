@@ -147,17 +147,24 @@ export const wheelPts = w => (w.length === 4 ? 1 : w.length) + (new Set(w).size 
 // How a team's points are counted in each round. Teams can be uneven, so points are never added up.
 // best: rounds where you have to know or work out one answer, so one person cracking it is enough
 // buzz: first to buzz, in full
-// average: the team total divided by its players, for trivia and other tap-a-choice rounds, guesses by distance, solo puzzles and action games, where everyone's play counts
-const TEAM_BY = { emoji: 'best', gibberish: 'best', clues: 'best', song: 'best', spell: 'best', buzz: 'buzz' };
+// team: tap-a-choice rounds. One answer per team: teammates see each other's picks live and talk it out (see "team picks" in host.js)
+// average: the team total divided by its players, for action games, where everyone's play counts
+// Everyone gets the same question, so telling a teammate the answer must never pay: with best a copy adds nothing, and with team everyone sees the picks anyway.
+const BEST = ['emoji', 'gibberish', 'clues', 'song', 'spell', 'ballpark', 'pin', 'street', 'culture', 'target'];
+// board: one puzzle for the whole team (see team-board.js). Everyone works on it from their own phone
+const BOARD = ['lock', 'groups', 'wheel', 'trail', 'mini', 'sudoku'];
+const TEAM_BY = { ...Object.fromEntries(BEST.map(k => [k, 'best'])), ...Object.fromEntries(BOARD.map(k => [k, 'board'])), trivia: 'team', hilo: 'team', whos: 'team', buzz: 'buzz' };
 export const teamBy = type => TEAM_BY[type] || 'average';
-export const teamRule = type => ({
+export const teamRule = (type, lockBy) => ({
   best: "Best answer counts: your team gets its top player's points.",
+  team: `One answer per team. You see your teammates' picks live. ${lockBy === 'auto' ? 'It locks 3 seconds after more than half agree' : 'Your captain locks the final answer'}, and faster scores more.`,
+  board: `One puzzle for the whole team. Every move shows up on all your phones.${type === 'lock' ? ' Take turns: after your try, a teammate goes next.' : ''}`,
   buzz: 'A right answer gives your team the full points.',
   average: "Everyone counts: your team's total is divided by its number of players."
 })[teamBy(type)];
 
 // Knocked out: you keep playing, earn nothing, and win your way back in. In games with right and wrong answers one right answer does it,
-// everywhere else it's a finish in the top half. This is the only rule, so the TV and the phones say the same words.
+// in a shared team puzzle one right move does, everywhere else it's a finish in the top half. This is the only rule, so the TV and the phones say the same words.
 const ONE_RIGHT = ['trivia', 'hilo', 'emoji', 'gibberish', 'clues', 'song', 'whos', 'spell', 'buzz', 'lock'];
-export const koWay = type => !type ? 'Win your way back in the next game.' : ONE_RIGHT.includes(type) ? 'One right answer and you\'re back in.' : 'Finish in the top half and you\'re back in.';
-export const koBack = (type, res, id) => { const r = res[id]; if (!r || r.author) return false; if (ONE_RIGHT.includes(type)) return !!r.ok; const all = Object.values(res).filter(x => !x.author); return r.pts > 0 && all.filter(x => x.pts > r.pts).length < all.length / 2; };
+export const koWay = type => !type ? 'Win your way back in the next game.' : type === 'lock' ? 'Try a word. If your team gets it, you\'re back in.' : teamBy(type) === 'board' ? 'One right move for your team and you\'re back in.' : ONE_RIGHT.includes(type) ? 'One right answer and you\'re back in.' : 'Finish in the top half and you\'re back in.';
+export const koBack = (type, res, id) => { const r = res[id]; if (!r || r.author) return false; if (ONE_RIGHT.includes(type) || teamBy(type) === 'board') return !!r.ok; const all = Object.values(res).filter(x => !x.author); return r.pts > 0 && all.filter(x => x.pts > r.pts).length < all.length / 2; };

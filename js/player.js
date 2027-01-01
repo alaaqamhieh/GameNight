@@ -26,6 +26,7 @@ import { castNo } from './cast.js';
 import { crowdDock } from './crowd.js';
 import { FREEZE_S } from './powers.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
+import { newBoard, apply as tbApply, lockWait, lastTxt } from './team-board.js';
 import { songPick } from './song-pick.js';
 import { fieldHTML, padHTML, wireKeys, wobble, fitSheets } from './keys.js';
 import { browseHTML, wireBrowse, rowsHTML, openGame, closeBrowse } from './browse-phone.js';
@@ -132,15 +133,15 @@ function crowdNow() {
 }
 function render() {
   const answered = S.answered.includes(me.pid);
-  const key = S.phase === 'final' && S.aw ? 'aw' + S.aw.join() : S.phase === 'sd' ? sdKey(S, me) : S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + (S.drafting || '') + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
-  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
+  const key = S.phase === 'final' && S.aw ? 'aw' + S.aw.join() : S.phase === 'sd' ? sdKey(S, me) : S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, hud() ? 'hud' : answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + (S.drafting || '') + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
+  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (hud()) hudShow(); if (tbOn()) tbSync(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null; pDemoStop?.(); pDemoStop = null; closeBrowse();
   cancelAnimationFrame(barRAF);
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'sd') return vShowdown({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
-  const v = { lobby: vLobby, pick: vPick, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
+  const v = { lobby: vLobby, pick: vPick, intro: vIntro, q: S.q && answered && !hud() && !['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
 // Full screen on phones. Android and most browsers allow it after a tap; iPhone Safari does not,
@@ -216,9 +217,36 @@ function vIntro() {
     ${like ? `<p class="i2-like sm">${esc(like)}</p>` : `<p>${esc(r.blurb)}</p>`}
     ${practice ? `<div class="practice"><p class="kicker">Practice run, it doesn't count</p><canvas id="parc" class="arc" aria-label="Practice ${esc(r.name)}"></canvas></div>` : like ? `<div class="i2-demo sm" id="pdemo"></div>` : ''}
     ${HOWTO[r.type] ? howHTML(r.type, true) : r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}
-    ${S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(r.type))}</span></p>` : ''}</section>`, 'tint-' + r.type);
+    ${S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(r.type, S.lockBy))}</span></p>` : ''}</section>`, 'tint-' + r.type);
   if (practice) { const pal = S.pal || ['#d9b25f'], idx = S.players.findIndex(p => p.id === me.pid); arcGame = mountArcade(r.type, $('#parc'), { seed: 99, color: pal[Math.max(0, idx) % pal.length] }); }
   else if (like) pDemoStop = mountDemo(r.type, $('#pdemo'), { small: true });
+}
+// ---------- team picks: teammates' choices show up live, anyone can switch. The captain locks it, or it locks by itself once most agree ----------
+const hud = () => S.phase === 'q' && !!S.q?.hud;
+function hudPick(a) {
+  const t = myState().team; if (S.tl?.[t] && !myState().out || local.pick === a) return;
+  local.pick = a; local.pickAt = Date.now(); send('ans', { a }); navigator.vibrate?.(30); hudShow();
+}
+function hudShow() {
+  const bar = $('#hudbar'); if (!bar) return;
+  const t = myState().team, ko = !!myState().out, L = !ko && S.tl?.[t], picks = { ...S.picks };
+  if (!L && local.pick != null && picks[me.pid] !== local.pick) { if (Date.now() - local.pickAt < 4000) picks[me.pid] = local.pick; else if (picks[me.pid] == null) { local.pickAt = Date.now(); send('ans', { a: local.pick }); picks[me.pid] = local.pick; } else local.pick = picks[me.pid]; } // my own tap shows at once, and is sent again if it got lost
+  const mates = S.players.filter(p => ko ? p.id === me.pid : p.team === t && !p.out), n = {}; // knocked out: I answer alone
+  mates.forEach(p => { if (picks[p.id] != null) n[picks[p.id]] = (n[picks[p.id]] || 0) + 1; });
+  $$('[data-a]').forEach(b => { const v = b.dataset.a, on = mates.filter(p => String(picks[p.id]) === v);
+    b.classList.toggle('mine', String(picks[me.pid]) === v); b.classList.toggle('won', !!L && String(L.a) === v); b.classList.toggle('lost', !!L && String(L.a) !== v); b.disabled = !!L;
+    let c = b.querySelector('.hudc'); if (!c) { c = document.createElement('span'); c.className = 'hudc'; b.append(c); }
+    const h = on.map(p => `<i class="${p.id === me.pid ? 'me' : ''}">${buddy(p)}<em>${p.id === me.pid ? 'You' : esc(p.name)}</em></i>`).join(''); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; } });
+  const top = Math.max(0, ...Object.values(n)), need = S.need?.[t] || 1, cap = S.caps?.[t], iCap = cap === me.pid, cd = !ko && !L && S.cd?.[t], label = v => (document.querySelector(`[data-a="${CSS.escape(String(v))}"] > span:not(.hudc):not(.shape):not(.av)`)?.textContent || document.querySelector(`[data-a="${CSS.escape(String(v))}"]`)?.dataset.shown || 'this');
+  if (cd) { if (local.cdA !== cd.a || !local.cdEnd) { local.cdA = cd.a; local.cdEnd = Date.now() + cd.left; } } else { local.cdA = null; local.cdEnd = 0; }
+  clearTimeout(local.cdT); if (cd) local.cdT = setTimeout(hudShow, 250);
+  const capName = esc(S.players.find(p => p.id === cap)?.name || 'your captain');
+  const txt = ko ? (local.pick == null ? `<b>Answer on your own.</b> ${koWay(S.q.type)}` : '<b>Picked!</b> You can still switch')
+    : L ? `${ic('lock')}<b>Locked in!</b> ${L.n} of ${L.of} picked it`
+    : S.lockBy === 'auto' ? (cd ? `<b>Locking in ${Math.max(1, Math.ceil((local.cdEnd - Date.now()) / 1000))}</b> Switch now to stop it` : top ? `<b>${Math.max(1, need - top)} more</b> must agree. You can still switch` : `<b>${need} of you</b> must agree. Faster scores more`)
+    : iCap ? (local.pick == null ? "<b>You're the captain.</b> Pick, then lock it in for your team" : "<b>You decide.</b> Watch your team's picks, then lock") : local.pick == null ? `<b>${capName}</b> locks the answer. Show them your pick` : `Waiting for <b>${capName}</b> to lock. You can still switch`;
+  if (bar.dataset.h !== txt) { bar.dataset.h = txt; bar.innerHTML = txt; bar.classList.toggle('in', !!L); bar.classList.toggle('cd', !!cd); if (L && !local.lockBuzz) { local.lockBuzz = 1; navigator.vibrate?.([40, 40, 80]); } }
+  const btn = $('#hudlock'); if (btn) { const on = iCap && !L && S.lockBy !== 'auto' && !!S.caps; btn.hidden = !on; btn.disabled = local.pick == null || S.picks?.[me.pid] !== local.pick; btn.querySelector('span').textContent = local.pick == null ? 'Pick an answer first' : `Lock in ${label(local.pick)}`; }
 }
 function vLocked() {
   app.innerHTML = frame(`<section class="pbody center"><div class="lockedin"><div class="check"></div><h2>Locked in</h2>${local.shown ? `<p class="muted">${esc(local.shown)}</p>` : ''}<p class="muted small">Eyes on the TV.</p><button class="btn ghost" id="unlock">Change my answer</button></div></section>`, 'tint-' + S.q.type);
@@ -230,6 +258,7 @@ const KEYED = ['ballpark', 'emoji', 'gibberish', 'clues', 'song', 'spell', 'lock
 function vQ() {
   const q = S.q, t = q.type;
   const answer = (a, shown) => { local.shown = shown; send('ans', { a }); viewKey = ''; if (navigator.vibrate) navigator.vibrate(30); };
+  if (q.tb) tbFill();
   let body = '';
   if (t === 'trivia') body = `<p class="pq">${esc(q.text)}</p><div class="pchoices">${q.choices.map((c, i) => `<button class="pch c${i}" data-a="${i}"><span class="shape s${i}"></span><span>${esc(c)}</span></button>`).join('')}</div>`;
   if (t === 'hilo') body = `<p class="pq">${esc(q.prompt)}</p><div class="pvs"><button class="pch c0 ${q.ai ? 'pic' : ''}" data-a="0" ${q.ai ? `style="--img:url('${esc(new URL(q.ai, document.baseURI).href)}')"` : ''}><span>${esc(q.a)}</span></button><span class="vs">or</span><button class="pch c1 ${q.bi ? 'pic' : ''}" data-a="1" ${q.bi ? `style="--img:url('${esc(new URL(q.bi, document.baseURI).href)}')"` : ''}><span>${esc(q.b)}</span></button></div>`;
@@ -238,7 +267,8 @@ function vQ() {
   if (t === 'gibberish') body = `<div class="kq"><p class="kicker center">Say it out loud</p><p class="pgib">${esc(q.gib)}</p></div>${fieldHTML('Your answer')}${padHTML({ digits: false })}`;
   if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p>${mapWrap()}`;
   if (t === 'whos') {
-    if (q.author === me.pid) body = `<div class="center"><h2>This one's about you!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
+    if (q.hud && q.author !== me.pid && S.players.find(p => p.id === q.author)?.team === myState().team) body = `<div class="center"><h2>It's about someone on your team!</h2><p>Act natural. Your team gets 100 points for everyone you fool.</p></div>`;
+    else if (q.author === me.pid) body = `<div class="center"><h2>This one's about you!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
     else if (q.kind === 'tt') body = `<p class="kicker center">${esc(q.name)}: two truths and a lie</p><p class="pq">Which one is the lie?</p><div class="plist">${q.opts.map((o, i) => `<button class="pname tt" data-a="${i}" data-shown="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     else body = `${q.kind === 'profile' ? `<p class="kicker center">Who is this?</p><ul class="whos-lines ph">${q.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p class="pq">“${esc(q.fact)}”</p>`}<div class="plist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="pname" data-a="${esc(p.id)}" data-shown="${esc(p.name)}"><span class="av">${avi(p.av)}</span>${esc(p.name)}</button>`).join('')}</div>`;
   }
@@ -274,9 +304,12 @@ function vQ() {
   if (isArcade(t)) body = `<div class="arcwrap"><div class="arctop"><b>${esc(ARCADE[t].name)}</b><span id="arcclock" class="arcclock"></span><span id="arcbest">${local.arc?.best != null ? `Best: ${fmt(local.arc.best)} ${ARCADE[t].unit}` : 'Best run counts'}</span></div><canvas id="arc" class="arc" aria-label="${esc(ARCADE[t].name)}"></canvas></div>`;
   if (t === 'target') body = targetUI(q);
   try { pWalk?.destroy(); } catch {} pWalk = null;
-  app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv' + (KEYED.includes(t) ? ' kphone' : ''));
+  if (q.hud && body.includes('data-a=')) body = `<p class="hudbar" id="hudbar" aria-live="polite"></p>${body}<button class="btn big full" id="hudlock" hidden>${ic('lock')}<span></span></button>`;
+  app.innerHTML = frame(`${q.tb ? '<p class="tbbar" id="tbbar" aria-live="polite"></p>' : ''}<section class="pbody">${body}</section>`, 'tint-' + t + ' qv' + (q.hud ? ' hud' : '') + (KEYED.includes(t) && !q.tb ? ' kphone' : '') + (q.tb ? ' tb' : ''));
+  if (q.tb) tbBar();
   runBar();
-  $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' && S.q.kind !== 'tt' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
+  if (q.hud) { $$('[data-a]').forEach(b => b.onclick = () => hudPick(t === 'whos' && q.kind !== 'tt' ? b.dataset.a : +b.dataset.a)); $('#hudlock') && ($('#hudlock').onclick = () => { send('tlock'); navigator.vibrate?.(40); }); hudShow(); }
+  else $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' && S.q.kind !== 'tt' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
   const typed = local.typed ||= { v: '' };
   if (t === 'ballpark') wireKeys(typed, { max: 15, onEnter: x => { const v = parseFloat(x); if (isFinite(v)) answer(v, fmt(v) + ' ' + q.unit); } });
   if (t === 'emoji' || t === 'gibberish') wireKeys(typed, { onEnter: v => v && answer(v, v) });
@@ -458,7 +491,7 @@ function lockUI() {
   return `<div class="lockgrid" id="lockgrid">${rows.join('')}</div><p class="lmsg" id="lmsg">${esc(msg)}</p>${L.done ? `<p class="muted center small">${ic('check')} Done</p>` : `<div class="keyboard">${kb}</div>`}`;
 }
 function lockWire() {
-  const L = local.lock;
+  const L = local.lock; if (tbOn()) lockTurn();
   const redraw = () => { $('.pbody').innerHTML = lockUI(); lockWire(); };
   const press = k => {
     if (L.done) return;
@@ -466,10 +499,11 @@ function lockWire() {
     else if (k === 'enter') {
       if (L.cur.length < 5) return flash('Five letters, please');
       if (!valid5.has(L.cur)) return flash('Not in my word list');
+      if (tbOn()) { const s = lockLeft(); if (s) return flash(`A teammate goes next. Or wait ${Math.ceil(s / 1000)} s`); const w = L.cur; L.cur = ''; L.sent = [w, L.rows.length]; tbMove(['w', w, L.rows.length]); if (L.solved) fx.burst(); return redraw(); }
       const p = lockEval(L.cur, L.word); L.rows.push(L.cur); L.pats.push(p); L.cur = '';
       L.solved = p === 'ccccc'; L.done = L.solved || L.rows.length >= 6;
       const prog = { rows: L.pats, tries: L.rows.length, solved: L.solved };
-      send(L.done ? 'ans' : 'prog', L.done ? { a: prog } : { p: prog });
+      psend(L.done ? 'ans' : 'prog', L.done ? { a: prog } : { p: prog });
       if (L.solved) fx.burst();
     } else if (L.cur.length < 5) L.cur += k;
     redraw();
@@ -509,17 +543,18 @@ function trailWire(q) {
   };
   soft();
   const add = i => { if (T.found.some(k => T.words[k][1].includes(i))) return; const last = T.sel[T.sel.length - 1]; if (T.sel[T.sel.length - 2] === i) T.sel.pop(); else if (!T.sel.includes(i) && (last === undefined || trAdj(last, i))) { T.sel.push(i); navigator.vibrate?.(5); } soft(); };
+  let dragging = false, moved = false, startI = -1;
   const check = () => {
     const word = T.sel.map(i => q.grid[i]).join(''), k = T.words.findIndex((w, j) => !T.found.includes(j) && w[1].length === T.sel.length && w[1].every((c, x) => c === T.sel[x]));
     if (k >= 0) { T.found.push(k); T.msg = T.words[k][2] ? `${word} is the theme word!` : `Found ${word}`; fx.sound('reveal'); if (T.words[k][2]) fx.burst(); }
     else if (T.words.some(w => w[0] === word)) T.msg = 'Right word, but it runs a different way';
     else { T.msg = word.length < 3 ? '' : `${word} isn't one of the words`; fx.sound('wrong'); }
-    T.sel = []; T.done = T.found.length === T.words.length;
+    T.sel = []; T.done = T.found.length === T.words.length; dragging = false;
     const prog = { found: T.found.length, span: T.found.some(j => T.words[j][2]), hints: T.hints.length };
-    if (k >= 0) send(T.done ? 'ans' : 'prog', T.done ? { a: prog } : { p: prog });
+    if (k >= 0 && tbOn()) { const m = T.msg; tbMove(['f', k]); T.msg = m; }
+    if (k >= 0) psend(T.done ? 'ans' : 'prog', T.done ? { a: prog } : { p: prog });
     redraw();
   };
-  let dragging = false, moved = false, startI = -1;
   const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-i]'); return el && grid.contains(el) ? +el.dataset.i : -1; };
   grid.onpointerdown = e => { const i = cellAt(e); if (i < 0) return; e.preventDefault(); dragging = true; moved = false; startI = i; if (!T.sel.length || !trAdj(T.sel[T.sel.length - 1], i) && T.sel[T.sel.length - 2] !== i) { if (!T.sel.includes(i)) T.sel = []; } add(i); };
   grid.onpointermove = e => { if (!dragging) return; const i = cellAt(e); if (i >= 0 && i !== T.sel[T.sel.length - 1]) { moved = true; add(i); } };
@@ -527,7 +562,7 @@ function trailWire(q) {
   grid.onpointerup = end; grid.onpointercancel = end; grid.onpointerleave = end;
   $('#trok') && ($('#trok').onclick = check);
   $('#trclr') && ($('#trclr').onclick = () => { T.sel = []; T.msg = ''; redraw(); });
-  $('#trhint') && ($('#trhint').onclick = () => { const left = T.words.map((w, j) => j).filter(j => !T.found.includes(j) && !T.hints.includes(j)); const k = left.find(j => !T.words[j][2]) ?? left[0]; if (k === undefined) return; T.hints.push(k); T.msg = 'The dashed letters make one word'; send('prog', { p: { found: T.found.length, span: T.found.some(j => T.words[j][2]), hints: T.hints.length } }); redraw(); });
+  $('#trhint') && ($('#trhint').onclick = () => { const left = T.words.map((w, j) => j).filter(j => !T.found.includes(j) && !T.hints.includes(j)); const k = left.find(j => !T.words[j][2]) ?? left[0]; if (k === undefined) return; T.hints.push(k); T.msg = 'The dashed letters make one word'; if (tbOn()) tbMove(['h', k]); psend('prog', { p: { found: T.found.length, span: T.found.some(j => T.words[j][2]), hints: T.hints.length } }); redraw(); });
 }
 
 // ---------- all-at-once games: the phone is a controller ----------
@@ -664,7 +699,7 @@ function miniUI(q) {
   const M = miniState(q), C = M.L.C, W = mxWords(M, M.sel), cur = W[M.dir] || W.a || W.d, dir = W[M.dir] ? M.dir : W.a ? 'a' : 'd';
   const clue = cur ? (dir === 'a' ? q.a : q.d).find(x => x[0] === cur.n)?.[1] : '';
   const cells = q.shape.join('').split('').map((ch, i) => ch === '#' ? '<i class="blk"></i>'
-    : `<button class="${i === M.sel ? 'sel' : cur?.cells.includes(i) ? 'word' : ''} ${M.bad.has(i) ? 'bad' : ''} ${M.done ? 'ok' : ''}" data-mc="${i}" aria-label="Square ${i + 1}${M.v[i] ? ', ' + M.v[i] : ''}">${M.L.num[i] ? `<sup>${M.L.num[i]}</sup>` : ''}${M.v[i]}</button>`).join('');
+    : `<button class="${i === M.sel ? 'sel' : cur?.cells.includes(i) ? 'word' : ''} ${M.bad.has(i) ? 'bad' : ''} ${M.done ? 'ok' : ''} ${fresh(i)}" data-mc="${i}" aria-label="Square ${i + 1}${M.v[i] ? ', ' + M.v[i] : ''}">${M.L.num[i] ? `<sup>${M.L.num[i]}</sup>` : ''}${M.v[i]}</button>`).join('');
   const keys = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, k) => `<div class="mx-row">${[...row].map(l => `<button data-mk="${l}">${l}</button>`).join('')}${k === 2 ? `<button class="wide" data-mk="back" aria-label="Delete">${ic('delete')}</button>` : ''}</div>`).join('');
   const filled = M.v.filter(Boolean).length, total = q.shape.join('').replace(/#/g, '').length;
   return `<p class="kicker center">Mini Crossword · ${M.done ? 'solved' : `${filled} of ${total} squares`}</p>
@@ -679,25 +714,26 @@ function miniWire(q) {
   const M = local.mx, redraw = () => { $('.pbody').innerHTML = miniUI(q); miniWire(q); };
   const words = () => [...M.L.across.map(w => ['a', w]), ...M.L.down.map(w => ['d', w])];
   const curWord = () => { const W = mxWords(M, M.sel); return W[M.dir] || W.a || W.d; };
-  const report = () => {
+  const report = mv => {
+    if (tbOn()) { if (mv) tbMove(mv); M.msg = !M.done && M.v.filter(Boolean).length === M.sol.replace(/#/g, '').length ? "Every square is filled, but something isn't right. Tap Check to see which." : ''; if (M.done) { fx.burst(); navigator.vibrate?.([20, 40, 20]); } return; }
     const total = M.sol.replace(/#/g, '').length, filled = M.v.filter(Boolean).length, right = M.v.filter((x, i) => x && x === M.sol[i]).length;
     M.done = right === total;
     const prog = { filled, right, checks: M.checks, solved: M.done };
-    if (M.done) { send('ans', { a: prog }); fx.burst(); navigator.vibrate?.([20, 40, 20]); }
-    else if (Date.now() - M.sentAt > 700) { M.sentAt = Date.now(); send('prog', { p: prog }); }
+    if (M.done) { psend('ans', { a: prog }); fx.burst(); navigator.vibrate?.([20, 40, 20]); }
+    else if (Date.now() - M.sentAt > 700) { M.sentAt = Date.now(); psend('prog', { p: prog }); }
     M.msg = !M.done && filled === total ? "Every square is filled, but something isn't right. Tap Check to see which." : '';
   };
   const jumpWord = step => { const ws = words(), k = ws.findIndex(([d, w]) => d === M.dir && w === curWord()); const [d, w] = ws[(k + step + ws.length) % ws.length]; M.dir = d; M.sel = w.cells.find(i => !M.v[i]) ?? w.cells[0]; };
   $$('[data-mc]').forEach(b => b.onclick = () => { const i = +b.dataset.mc, W = mxWords(M, i); if (i === M.sel && W.a && W.d) M.dir = M.dir === 'a' ? 'd' : 'a'; else if (!W[M.dir]) M.dir = W.a ? 'a' : 'd'; M.sel = i; redraw(); });
   $$('[data-mnav]').forEach(b => b.onclick = () => { jumpWord(+b.dataset.mnav); redraw(); });
   $$('[data-mk]').forEach(b => b.onclick = () => {
-    if (M.done) return; const k = b.dataset.mk, w = curWord(), pos = w ? w.cells.indexOf(M.sel) : -1;
-    if (k === 'back') { if (M.v[M.sel]) M.v[M.sel] = ''; else if (pos > 0) { M.sel = w.cells[pos - 1]; M.v[M.sel] = ''; } M.bad.delete(M.sel); }
-    else { M.v[M.sel] = k; M.bad.delete(M.sel); navigator.vibrate?.(5);
+    if (M.done) return; let mv = null; const k = b.dataset.mk, w = curWord(), pos = w ? w.cells.indexOf(M.sel) : -1;
+    if (k === 'back') { if (M.v[M.sel]) M.v[M.sel] = ''; else if (pos > 0) { M.sel = w.cells[pos - 1]; M.v[M.sel] = ''; } M.bad.delete(M.sel); mv = ['l', M.sel, ' ']; }
+    else { M.v[M.sel] = k; mv = ['l', M.sel, k]; M.bad.delete(M.sel); navigator.vibrate?.(5);
       if (w) { const next = w.cells.slice(pos + 1).find(i => !M.v[i]); if (next != null) M.sel = next; else if (pos < w.cells.length - 1) M.sel = w.cells[pos + 1]; else if (w.cells.some(i => !M.v[i])) M.sel = w.cells.find(i => !M.v[i]); else if (M.v.some((x, i) => !x && M.sol[i] !== '#')) jumpWord(1); } }
-    report(); redraw();
+    report(mv); redraw();
   });
-  $('#mxcheck') && ($('#mxcheck').onclick = () => { M.checks++; M.bad = new Set(M.v.map((x, i) => x && x !== M.sol[i] ? i : -1).filter(i => i >= 0)); M.msg = M.bad.size ? `${M.bad.size} letter${M.bad.size > 1 ? 's are' : ' is'} wrong, shown in red` : 'Every letter so far is right'; M.sentAt = 0; report(); if (M.bad.size) M.msg = `${M.bad.size} letter${M.bad.size > 1 ? 's are' : ' is'} wrong, shown in red`; redraw(); });
+  $('#mxcheck') && ($('#mxcheck').onclick = () => { M.checks++; M.bad = new Set(M.v.map((x, i) => x && x !== M.sol[i] ? i : -1).filter(i => i >= 0)); M.msg = M.bad.size ? `${M.bad.size} letter${M.bad.size > 1 ? 's are' : ' is'} wrong, shown in red` : 'Every letter so far is right'; M.sentAt = 0; report(['c']); if (M.bad.size) M.msg = `${M.bad.size} letter${M.bad.size > 1 ? 's are' : ' is'} wrong, shown in red`; redraw(); });
 }
 
 // ---------- sudoku ----------
@@ -710,7 +746,7 @@ function sudokuUI(q) {
   const cells = D.g.map((v, i) => {
     const r = Math.floor(i / n), c = i % n, given = q.puz[i] !== '0';
     const peer = D.sel >= 0 && (r === sr || c === sc || box(i) === box(D.sel));
-    const cls = [given ? 'gv' : v ? 'fl' : '', i === D.sel ? 'sel' : '', peer && i !== D.sel ? 'peer' : '', selV && v === selV ? 'same' : '', i === D.bad ? 'bad' : '', (c + 1) % bc === 0 && c < n - 1 ? 'br' : '', (r + 1) % br === 0 && r < n - 1 ? 'bb' : ''].filter(Boolean).join(' ');
+    const cls = [given ? 'gv' : v ? 'fl' : '', i === D.sel ? 'sel' : '', peer && i !== D.sel ? 'peer' : '', selV && v === selV ? 'same' : '', i === D.bad ? 'bad' : '', fresh(i), (c + 1) % bc === 0 && c < n - 1 ? 'br' : '', (r + 1) % br === 0 && r < n - 1 ? 'bb' : ''].filter(Boolean).join(' ');
     return `<button class="${cls}" data-c="${i}" aria-label="Row ${r + 1} column ${c + 1}${v ? ', ' + v : ', empty'}">${v || ''}</button>`;
   }).join('');
   const pad = Array.from({ length: n }, (_, k) => k + 1).map(d => `<button class="sdkey" data-d="${d}" ${left(d) ? '' : 'disabled'}><b>${d}</b><small>${left(d) || ''}</small></button>`).join('');
@@ -727,10 +763,11 @@ function sudokuWire(q) {
     const d = +b.dataset.d;
     if (D.sol[D.sel] === d) { D.g[D.sel] = d; D.bad = -1; navigator.vibrate?.(8); }
     else { D.mistakes++; D.bad = D.sel; fx.sound('wrong'); navigator.vibrate?.([40, 40, 40]); }
+    if (tbOn()) tbMove(['d', D.sel, d]);
     const filled = D.g.filter((v, i) => v && q.puz[i] === '0').length;
     D.done = D.g.every(Boolean);
     const prog = { filled, mistakes: D.mistakes, solved: D.done };
-    send(D.done ? 'ans' : 'prog', D.done ? { a: prog } : { p: prog });
+    psend(D.done ? 'ans' : 'prog', D.done ? { a: prog } : { p: prog });
     if (D.done) fx.burst();
     redraw();
     if (D.bad >= 0) { const m = $('#sdmsg'); if (m) m.textContent = `${d} doesn't go there`; }
@@ -790,13 +827,15 @@ function groupsWire() {
   $('#gshuf').onclick = () => { G.left = shuffle(G.left); redraw(); };
   $('#gclr').onclick = () => { G.sel = []; redraw(); };
   $('#gsub').onclick = () => {
+    if (tbOn()) { const sel = G.sel, id = [...sel].sort().join(), old = G.tried.find(t => [...t[0]].sort().join() === id); if (old) return redraw(`Your team already tried that`);
+      const f = G.found.length; G.sel = []; tbMove(['g', sel]); if (G.found.length > f) fx.sound('reveal'); else navigator.vibrate?.(60); if (G.found.length === 4) fx.burst(); return redraw(G.found.length > f || G.done ? '' : G.tried[G.tried.length - 1]?.[2] ? 'One away!' : 'Not a group'); }
     const hit = G.key.findIndex(g => G.sel.every(w => g.includes(w)));
     let msg = '';
     if (hit >= 0) { G.found.push(hit); G.left = G.left.filter(w => !G.sel.includes(w)); fx.sound('reveal'); }
     else { G.mistakes++; msg = G.key.some(g => G.sel.filter(w => g.includes(w)).length === 3) ? 'One away!' : 'Not a group'; if (navigator.vibrate) navigator.vibrate(60); }
     G.sel = []; G.done = G.found.length === 4 || G.mistakes >= 4;
     const prog = { found: G.found.length, mistakes: G.mistakes };
-    send(G.done ? 'ans' : 'prog', G.done ? { a: prog } : { p: prog });
+    psend(G.done ? 'ans' : 'prog', G.done ? { a: prog } : { p: prog });
     if (G.found.length === 4) fx.burst();
     redraw(msg);
   };
@@ -810,7 +849,7 @@ function wheelUI() {
   return `<div class="wcur" id="wcur">${esc(W.cur.toUpperCase()) || '<span class="muted">Tap letters</span>'}</div><p class="lmsg" id="wmsg"></p>
     <div class="hexes phex">${[...W.letters].map((ch, i) => `<button style="left:${pos[i][0]}%;top:${pos[i][1]}%" data-l="${ch}">${ch.toUpperCase()}</button>`).join('')}<button class="mid" style="left:50%;top:50%" data-l="${S.q.c}">${S.q.c.toUpperCase()}</button></div>
     <div class="row gap"><button class="btn ghost" id="wdel">Delete</button><button class="btn ghost" id="wshuf">Shuffle</button><button class="btn full" id="went">Enter</button></div>
-    <div class="wfound"><b>${W.words.length} words · ${score} pts</b><div>${W.words.slice().reverse().map(w => `<span>${esc(w)}</span>`).join('')}</div></div>`;
+    <div class="wfound"><b>${W.words.length} words · ${score} pts</b><div>${W.words.slice().reverse().map(w => `<span>${esc(w)}${W.who?.[w] ? ` <small>${esc(W.who[w])}</small>` : ''}</span>`).join('')}</div></div>`;
 }
 function wheelWire() {
   const W = local.w;
@@ -824,10 +863,69 @@ function wheelWire() {
     if (!w.includes(S.q.c)) return redraw('Use the middle letter');
     if (W.words.includes(w)) return redraw('Already found');
     if (!W.list.includes(w)) return redraw('Not in my word list');
-    W.words.push(w); send('prog', { p: { words: W.words } });
+    if (tbOn()) tbMove(['w', w]); else W.words.push(w); psend('prog', { p: { words: W.words } });
     redraw(new Set(w).size === 7 ? 'All seven letters! Bonus!' : 'Nice!');
     if (new Set(w).size === 7) fx.burst();
   };
+}
+
+// ---------- one puzzle per team: teammates' moves land on every phone ----------
+const tbOn = () => S?.phase === 'q' && !!S.q?.tb;
+const psend = (t, x) => { if (!tbOn()) send(t, x); }; // in a team puzzle only moves are sent
+const fresh = i => tbOn() && local.tbNew?.has(i) ? 'mate' : '';
+const tbAt = () => S.q.dur * 1000 - Math.max(0, localEnd - Date.now());
+const tbKey = () => local.key ??= unhide(S.q.k);
+const tbSize = () => S.tbn?.[myState().team] || 1;
+const first = id => S.players.find(p => p.id === id)?.name || 'A teammate';
+let fingerDown = false, tbLater = false; // never redraw under a finger, or the tap is lost
+addEventListener('pointerdown', () => { fingerDown = true; }, true);
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { fingerDown = false; if (tbLater) setTimeout(() => { if (!fingerDown && tbLater && tbOn()) tbSync(); }, 40); }, true);
+function tbMove(mv) {
+  const B = local.tb; B.pend.push([++B.seq, ...mv]); tbFill(); tbFlush();
+}
+// the first move goes at once, the next ones share a message, spaced out as the room grows. Unconfirmed moves are sent again
+function tbFlush() {
+  const B = local.tb; if (!B?.pend.length || B.t) return;
+  const gap = Math.max(300, S.players.length * (S.pro ? 12 : 60)), wait = B.at + (B.pend[B.pend.length - 1][0] > B.sentTo ? gap : 2500) - Date.now(), q = local;
+  const go = () => { B.t = 0; if (local !== q || !tbOn() || !B.pend.length) return; B.at = Date.now(); B.sentTo = B.seq; send('tb', { rn: S.round.n, mv: B.pend.slice(0, 60) }); tbFlush(); };
+  if (wait <= 0) go(); else B.t = setTimeout(go, wait);
+}
+// builds my view: the TV's board plus my moves it hasn't confirmed, put into the same variables the solo puzzles use
+function tbFill() {
+  const q = S.q, t = q.type, key = tbKey(), srv = S.tb?.[myState().team], T = srv ? structuredClone(srv) : newBoard(t, q, key);
+  const B = local.tb ||= { seq: T.ack[me.pid] || 0, pend: [], at: 0, sentTo: 0, t: 0 }, ack = T.ack[me.pid] || 0;
+  B.pend = B.pend.filter(m => m[0] > ack); for (const [, ...m] of B.pend) tbApply(T, t, q, key, me.pid, m, tbAt(), tbSize());
+  const old = B.T; B.T = T; const diff = (a, b) => new Set([...b].map((c, i) => a && c !== a[i] && T.last?.[0] !== me.pid ? i : -1).filter(i => i >= 0));
+  if (t === 'mini') { const M = miniState(q); local.tbNew = diff(old?.v, T.v); M.v = [...T.v].map(c => c === ' ' || c === '#' ? '' : c); M.checks = T.checks; M.bad = new Set(T.bad); M.done = T.done === 1; }
+  if (t === 'sudoku') { const D = local.su ||= { sel: -1, bad: -1, sol: [...key].map(Number) }; local.tbNew = diff(old?.g, T.g); D.g = [...T.g].map(Number); D.mistakes = T.miss; D.done = T.done === 1; if (D.bad >= 0 && D.g[D.bad]) D.bad = -1; }
+  if (t === 'groups') { const G = local.g ||= { left: shuffle(q.words), sel: [], key }; G.found = T.found; G.tried = T.tried; G.mistakes = T.tried.length; G.done = !!T.done; const gone = new Set(T.found.flatMap(i => key[i])); G.left = G.left.filter(w => !gone.has(w)); G.sel = G.sel.filter(w => !gone.has(w)); }
+  if (t === 'lock') { const L = local.lock ||= { cur: '', word: key }; L.rows = T.rows.map(r => r[0]); L.pats = T.rows.map(r => r[3]); L.done = !!T.done; L.solved = T.done === 1; L.note = '';
+    if (L.sent && !B.pend.length) { const [w, i] = L.sent, r = T.rows[i]; L.sent = null; if (r?.[1] !== me.pid && !L.done) { if (!L.cur) L.cur = w; L.note = r ? `${first(r[1])} got there first` : ''; } } } // a teammate's try landed before mine: I keep my word
+  if (t === 'trail') { const R = local.tr ||= { words: key, sel: [], msg: '' }; R.found = T.found; R.hints = T.hints; R.done = !!T.done; const used = new Set(T.found.flatMap(k => key[k][1])); if (R.sel.some(i => used.has(i))) R.sel = []; }
+  if (t === 'wheel') { const W = local.w ||= { cur: '', list: key, letters: q.l }; W.words = T.words.map(w => w[0]); W.who = Object.fromEntries(T.words.filter(w => w[1] !== me.pid).map(w => [w[0], first(w[1])])); }
+}
+function tbSync() {
+  const srv = S.tb?.[myState().team], t = S.q.type; if (!srv || !$('.pbody')) return;
+  if (fingerDown) { tbLater = true; return; } tbLater = false;
+  const was = local.tb?.T, sig = T => T && JSON.stringify({ ...T, ack: 0, last: 0, did: 0, n: 0, ms: 0, rows: T.rows?.map(r => r[0]) }), done = was?.done; const before = sig(was), note = $('#gmsg, #wmsg')?.textContent || '';
+  tbFill(); tbBar(); tbFlush();
+  if (sig(local.tb.T) === before && !local.lock?.note) return;
+  const ui = { lock: lockUI, groups: groupsUI, wheel: wheelUI, sudoku: () => sudokuUI(S.q), mini: () => miniUI(S.q), trail: () => trailUI(S.q) }[t], wire = { lock: lockWire, groups: groupsWire, wheel: wheelWire, sudoku: () => sudokuWire(S.q), mini: () => miniWire(S.q), trail: () => trailWire(S.q) }[t];
+  const sc = $('.wfound')?.scrollTop; $('.pbody').innerHTML = ui(); wire(); const m = $('#gmsg, #wmsg'); if (m && note) m.textContent = note; if (sc) $('.wfound').scrollTop = sc;
+  if (local.tb.T.done === 1 && !done) { fx.burst(); navigator.vibrate?.([20, 40, 20]); }
+}
+function tbBar() {
+  const bar = $('#tbbar'); if (!bar) return; const T = local.tb?.T, l = T?.last, mates = S.players.filter(p => p.team === myState().team && p.id !== me.pid);
+  if (!T?.done && l?.[0] === me.pid && bar.dataset.h) return; // my own move doesn't wipe a teammate's
+  const h = T?.done ? (T.done === 1 ? `${ic('check')}<b>Your team did it!</b>` : 'Out of tries') : l && l[0] !== me.pid ? `<span>${esc(lastTxt(T, S.q.type, first(l[0])))}</span>` : mates.length ? `${ic('users-round')}<span>Same puzzle for all ${mates.length + 1} of you</span>` : '<span>Your team puzzle</span>';
+  if (bar.dataset.h !== h) { bar.dataset.h = h; bar.innerHTML = h; bar.classList.remove('pop'); void bar.offsetWidth; bar.classList.add('pop'); }
+}
+// Letter Lock: teammates take turns, so nobody burns all six tries
+const lockLeft = () => local.tb?.T ? lockWait(local.tb.T, me.pid, tbAt(), tbSize()) : 0;
+function lockTurn() {
+  clearTimeout(local.turnT); const L = local.lock, m = $('#lmsg'); if (!m || L.done) return;
+  const s = lockLeft(); if (L.note) { m.textContent = L.note; L.note = ''; local.turnT = setTimeout(lockTurn, 2500); return; }
+  if (s) { m.textContent = `Teammate's turn, or yours in ${Math.ceil(s / 1000)} s`; local.turnT = setTimeout(lockTurn, 500); local.waited = 1; } else if (local.waited) { local.waited = 0; m.textContent = 'Anyone can try now'; }
 }
 
 // ---------- results ----------
@@ -839,7 +937,7 @@ function vReveal() {
     if (r?.back) { fx.confetti(1500); navigator.vibrate?.([40, 40, 120]); } return;
   }
   app.innerHTML = frame(`<section class="pbody center result ${r?.ok ? 'good' : r ? 'bad' : ''}">
-    <div class="rbig">${tg?.pts > 0 && !r?.ok ? 'Your team scored!' : r ? (r.author ? 'Nice bluff!' : r.ok ? (t === 'ballpark' || t === 'pin' ? 'Close!' : 'Correct!') : (r.pts > 0 ? 'Some points!' : 'Not this time')) : 'No answer'}</div>
+    <div class="rbig">${S.reveal?.sum && tg ? (S.reveal.sum[team.id]?.startsWith('solved') || tg.pts >= 600 ? 'Nice teamwork!' : tg.pts > 0 ? 'Some points!' : 'Not this time') : tg?.pts > 0 && !r?.ok ? 'Your team scored!' : r ? (r.author ? 'Nice bluff!' : r.ok ? (t === 'ballpark' || t === 'pin' ? 'Close!' : 'Correct!') : (r.pts > 0 ? 'Some points!' : 'Not this time')) : 'No answer'}</div>
     <div class="rpts">+${fmt((tg ? tg.pts : r?.pts) || 0)}</div>
     ${tg ? `<p class="rteam" style="--tc:${team.color}">for <b>${esc(team.name)}</b></p>${tg.by ? `<p class="muted">${esc(tg.by)}</p>` : ''}` : ''}
     ${S.reveal?.text ? `<p class="ranswer">${esc(S.reveal.text)}</p>` : ''}
