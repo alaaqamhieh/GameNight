@@ -604,7 +604,6 @@ export const EMOJI = {
 
 // Gibberish warm-up (the "Easier" level): [nonsense phrase, real phrase, ...alt answers]. The normal level is in gib-hard.js.
 export const GIBBERISH = [
-  ["Ease He Come He See Go", "Easy come, easy go"],
   ["Yore Hound Mute", "You're on mute", "You are on mute"],
   ["Weed Own Talk Above Brew No", "We Don't Talk About Bruno"],
   ["Seal Hater Alley Gate Her", "See you later, alligator", "See ya later alligator"],
@@ -626,14 +625,9 @@ export const GIBBERISH = [
   ["Bray King Pad", "Breaking Bad"],
   ["Strain Chair Thinks", "Stranger Things"],
   ["Bray Kale Egg", "Break a leg"],
-  ["Coal Turk Key", "Cold turkey"],
-  ["Hove Earth A Moon", "Over the moon"],
   ["Won Sup On A Thyme", "Once upon a time"],
   ["Hits Reign Ink Cat Sand Dawgs", "It's raining cats and dogs", "Raining cats and dogs"],
-  ["Coo Lazy Queue Come Bur", "Cool as a cucumber"],
   ["Inner Wile Crock Odd Isle", "In a while crocodile", "In a while, crocodile"],
-  ["Ape Any Four Yore Thoughts", "A penny for your thoughts", "Penny for your thoughts"],
-  ["Wear Their Sea Will Theirs Away", "Where there's a will there's a way"],
   ["Hope Hen Says Ah Me", "Open sesame"],
   ["Fern Chef Rise", "French fries"],
   ["Grill Ditch Ease Hand Witch", "Grilled cheese sandwich", "Grilled cheese"],
@@ -646,7 +640,6 @@ export const GIBBERISH = [
   ["Hue Stun We Have Up Rob Lamb", "Houston we have a problem", "Houston, we have a problem"],
   ["Mass Edge Inn A Bot Hull", "Message in a bottle"],
   ["Thug Hood Thub Add Andy Ugly", "The good, the bad and the ugly", "Good bad and ugly"],
-  ["Coal Lit Ah Day", "Call it a day"],
   ["May Cow Wish", "Make a wish"],
   ["Rink In Thin Ewe Ear", "Ring in the New Year"],
   ["Let Sketch This Par Tea Star Ted", "Let's get this party started"],
@@ -654,13 +647,8 @@ export const GIBBERISH = [
   ["Par Tea Pooh Purr", "Party pooper"],
   ["Cow Chop Ate Toe", "Couch potato"],
   ["Bray Infer Ease", "Brain freeze"],
-  ["Hun Durr The Wet Her", "Under the weather"],
   ["Bet Her Say Fan Sore He", "Better safe than sorry"],
-  ["Bar Kin Gap Thur Wrung Tree", "Barking up the wrong tree"],
-  ["Ab Less Sing In This Guys", "A blessing in disguise", "Blessing in disguise"],
   ["Thub Est Hove Boat Twirls", "The best of both worlds", "Best of both worlds"],
-  ["Eve Reek Loud Has Ah Sill Fur Lie Ning", "Every cloud has a silver lining"],
-  ["Butter Flies Sin My Stum Mock", "Butterflies in my stomach"],
   ["Light Scammer Rack Shun", "Lights, camera, action", "Lights camera action"],
   ["The Whiz Herd Dove Oz", "The Wizard of Oz", "Wizard of Oz"],
   ["Bee Ute Tea Hand The Beast", "Beauty and the Beast"],
@@ -678,11 +666,6 @@ export const GIBBERISH = [
   ["Hugh Shell Knot Pass", "You shall not pass"],
   ["Wee Arthur Champ Yuns", "We are the champions"],
   ["Win Turn Won Dur Land", "Winter wonderland"],
-  ["Bean Dove Hair Back Words", "Bend over backwards"],
-  ["Coal Deaf Eat", "Cold feet"],
-  ["Bite Thub Hull Let", "Bite the bullet"],
-  ["Hit Thus Sack", "Hit the sack"],
-  ["Once Inn Up Lou Moon", "Once in a blue moon"],
   ["Hoe Mall Own", "Home Alone"]
 ];
 
