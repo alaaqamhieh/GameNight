@@ -221,5 +221,8 @@ export const HARD_GIBBERISH = [
   ["Mine Jaw Roan Busy Ness", "Mind your own business"],
   ["Law Angst Tory Short", "Long story short"],
   ["Watt Goes Sir Round Come Sir Round", "What goes around comes around"],
-  ["Why Five Has Weird", "Wi-Fi password"]
+  ["Why Five Has Weird", "Wi-Fi password"],
+  ["Reed Bit Win The Lions", "Read between the lines"],
+  ["Bag Tusk Where Won", "Back to square one"],
+  ["Cud Tooth Itch Ace", "Cut to the chase"]
 ];
