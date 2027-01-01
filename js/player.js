@@ -1,6 +1,7 @@
 // Phone controller
-import { connectPhone, LOCAL, CAP, setPro } from './net.js';
+import { connectPhone, LOCAL, CAP, setPro, slowShare } from './net.js';
 import { directPhone } from './direct.js';
+import { tapMeter, meterHTML } from './taps.js';
 import { pongPad } from './pong-phone.js';
 import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule, swapText, NAME_MAX } from './shared.js';
 import { VALID5 } from './words.js';
@@ -68,7 +69,7 @@ function go(code) {
   const slow = connectPhone(code, me.pid, onMsg, ok => { if (ok) { sendJoin(); setTimeout(() => D?.dial(), 600 + Math.random() * 2500); } });
   D?.close(); D = directPhone(m => slow.send({ ...m, pid: me.pid }), onMsg);
   // steering takes the direct link when there is one; everything else always goes through the service
-  net = { send: m => { if ((m.t === 'in' || m.t === 'gp' || (m.t === 'sd' && m.k === 'mv')) && D.send(m)) return; slow.send(m); }, close: () => { D.close(); slow.close(); } };
+  net = { send: m => { if ((m.t === 'in' || m.t === 'gp' || (m.t === 'sd' && (m.k === 'mv' || m.k === 'tap'))) && D.send(m, m.t === 'in')) return; slow.send(m); }, close: () => { D.close(); slow.close(); } };
   if (!go.hb) go.hb = setInterval(() => net?.send({ t: 'hi', pid: me.pid }), 7000);
   setTimeout(() => { if (!S) app.innerHTML = `<main class="phone wait"><p>Can't find game <b>${esc(code)}</b> yet.</p><p class="muted">Check the code on the TV. The host screen has to be open.</p><button class="btn" id="back">Change code</button></main>`, $('#back') && ($('#back').onclick = () => renderJoin(code, false)); }, 9000);
   history.replaceState(null, '', '?r=' + code + (LOCAL ? '&local=1&p=' + (new URLSearchParams(location.search).get('p') || '') : ''));
@@ -84,7 +85,7 @@ function onMsg(m) {
   if (!m) return;
   if (m.t === 'who' && m.pid === me.pid) return sendJoin();
   if (m.t === 'rtc') { if (m.to === me.pid) D?.answer(m); return; }
-  if (m.t === 'lv') { LM?.feed(m); return; }
+  if (m.t === 'lv' || m.t === 'le') { LM?.feed(m); return; }
   if (m.t === 'pg') { if (m.to === me.pid) pongP?.feed({ ...m, lead: D?.open ? .04 : .22 }); return; }
   if (m.t === 'shove') { if (m.to === me.pid) sdShove(); return; }
   if (m.t === 'midnight') return midnightPhone(m.at);
@@ -563,7 +564,7 @@ function liveInfo() {
 function liveUI(t) {
   const { col, line } = liveInfo(), G = LIVE[t];
   const pad = G.ctl === 'hold' ? `<button class="lbig hold" id="lhold">${ic('gauge')}<b>${G.hold}</b><small>Let go before the sharp corners</small></button>`
-    : G.ctl === 'tap' ? `<button class="lbig tap" id="ltap">${ic('hand')}<b>${G.tap}</b><small>Tap as fast as you can</small></button>`
+    : G.ctl === 'tap' ? `<button class="lbig tap" id="ltap">${ic('hand')}<b id="ltapn">${G.tap}</b><small id="ltaps">Tap as fast as you can</small></button>${meterHTML}`
     : G.ctl === 'table' ? `<canvas class="ptable" id="ptable"></canvas>`
     : G.ctl === 'slide' ? `<div class="lpad slide" id="lpad"><i class="lknob" id="lknob"></i><span>Slide left and right</span></div>`
     : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="${G.left || 'Turn left'}">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="${G.right || 'Turn right'}">${ic('arrow-right')}</button></div>`
@@ -572,33 +573,40 @@ function liveUI(t) {
     // and the whole left side counts as a press, so a thumb that lands next to the circle still works
     : `${MIRROR[t] ? '<canvas class="lview" id="lview"></canvas>' : ''}<div class="lfloat ${G.action ? '' : 'solo'}">${G.action ? `<button class="lactzone" id="lact"><span class="lact">${G.action}</span></button>` : ''}<div class="lzone" id="lpad"><span class="lzhint">Put your thumb anywhere here and drag</span><i class="lbase" id="lbase"><i class="lknob" id="lknob"></i></i></div></div>`;
   // the knob and pad wear your colour on the TV, so you can tell which car is yours at a glance
-  return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p><div class="lwrap" style="--pc:${col}">${pad}</div>`;
+  return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p><p class="llink" id="llink" hidden></p><div class="lwrap" style="--pc:${col}">${pad}</div>`;
 }
 function liveStatus() {
   const l = $('#lline'); if (l) l.textContent = liveInfo().line;
+  const k = $('#llink'); if (k) { const far = !D?.open && Date.now() - liveAt > 5000, t = !far ? '' : MIRROR[S.q?.type] && !LM?.on ? "Watch the TV for this one. To see the game here too, join the TV's Wi-Fi." : "Slow link. Join the TV's Wi-Fi for quicker controls."; if (k.textContent !== t) k.textContent = t; k.hidden = !t; }
+  if (S.live?.go > 0 && goFrom !== S.v) { goFrom = S.v; goAt = Date.now() + S.live.go; } // tapping starts to count then
   // when only some people play at a time, everyone else's controls fade, and a buzz says it's your turn
   const w = $('.lwrap'), idle = !!S.live?.playing && !S.live.playing.includes(me.pid); if (w && w.classList.contains('idle') !== idle) { w.classList.toggle('idle', idle); if (!idle) navigator.vibrate?.([90, 60, 90]); }
 }
+let liveAt = 0, goAt = 0, goFrom = 0;
 function liveWire(t) {
+  liveAt = Date.now(); goAt = 0; D?.kick();
   liveStatus();
-  // controls are rounded off and sent only when they change, at most about four times a second
-  const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' || G.ctl === 'hold' || G.ctl === 'tap' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
+  // controls are rounded off and sent when they change. Over a direct link that's up to 30 times a second, and the latest is
+  // repeated ten times a second in case one got lost. Without one, the phones in that position share the allowance (slowShare)
+  const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' || G.ctl === 'hold' || G.ctl === 'tap' ? [0] : G.ctl === 'stick' ? [0, 0, 0, 0] : [0, 0, 0], seq = 0, sentAt = 0, sentKey = '', pending = 0;
   // when only a few people play at a time (table tennis), they share the whole allowance, and nobody else sends
   const on = () => !S.live?.playing || S.live.playing.includes(me.pid), n = S.live?.playing ? 4 : S.players.length;
-  const gap0 = Math.max(n > 10 || S.live?.playing ? n * 3400 / CAP : 0, G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90);
+  const gap0 = () => S.live?.playing ? Math.max(90, n * 3400 / CAP) : slowShare(S.live?.slow ?? n).steer;
   const out = force => {
     if (!on()) return;
     const key = JSON.stringify(v); if (!force && key === sentKey) return;
-    const wait = (D?.open ? 33 : gap0) - (Date.now() - sentAt);
+    const wait = (D?.open ? 33 : gap0()) - (Date.now() - sentAt);
     if (!force && wait > 0) { clearTimeout(pending); pending = setTimeout(() => out(), wait); return; }
-    clearTimeout(pending); sentAt = Date.now(); sentKey = key; fastSend('in', { v }, 0, true);
+    clearTimeout(pending); sentAt = Date.now(); sentKey = key; seq = Math.max(seq + 1, Date.now()); fastSend('in', { v, s: seq }, 0, true);
   };
+  const again = setInterval(() => { if (!$('.lhead')) return clearInterval(again); if (D?.open && Date.now() - sentAt > 95) out(true); }, 50);
   const keep = setInterval(() => { if (!$('.lhead')) return clearInterval(keep); if (Date.now() - sentAt > 3000) out(true); liveStatus(); }, 1000);
   const pad = $('#lpad'), knob = $('#lknob');
   LM?.stop(); LM = null;
   if (MIRROR[t] && $('#lview')) { // the same game on your own phone, whenever there is a direct link
     LC ||= createLive({ S: () => ({ mode: S.mode, teams: S.teams, players: Object.fromEntries(S.players.map(p => [p.id, p])) }), direct: () => false });
-    LM = LC.mirror($('#lview'), me.pid, () => D?.open && D.send({ t: 'lvneed', pid: me.pid }));
+    LM = LC.mirror($('#lview'), me.pid, () => { const q = { t: 'lvneed', pid: me.pid }; if (!D?.send(q) && slowShare(S.live?.slow ?? n).pic) net.send(q); }, () => v, () => !!D?.open);
+    if (LOCAL) window.__lm = LM;
   }
   if (G.ctl === 'table') { v = [-1]; pongP = pongPad($('#ptable'), me.pid, id => S.live?.color?.[id] || '#d9b25f', id => id === 'cpu' ? 'Abu Shanab' : S.players.find(p => p.id === id)?.name || '', x => { v = [x]; out(); }); }
   if (G.ctl === 'slide') {
@@ -609,7 +617,10 @@ function liveWire(t) {
     b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {} held.add(e.pointerId); b.classList.add('on'); v = [1]; out(S.players.length <= 10); navigator.vibrate?.(8); };
     b.onpointerup = b.onpointercancel = e => { held.delete(e.pointerId); if (!held.size) { b.classList.remove('on'); v = [0]; out(S.players.length <= 10); } }; }
   if (G.ctl === 'tap') { const b = $('#ltap'); let n = 0; // a running count, so taps sent together are never lost
-    b.onpointerdown = e => { e.preventDefault(); n++; v = [n]; out(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); navigator.vibrate?.(5); }; }
+    const big = $('#ltapn'), small = $('#ltaps'), ready = () => Date.now() >= goAt, M = tapMeter(b, () => on() && ready() && !S.live?.over);
+    b.onpointerdown = e => { e.preventDefault(); if (!M.hit(e)) return; n++; v = [n]; out(); big.textContent = n; small.textContent = 'taps'; b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 55); };
+    b.oncontextmenu = e => e.preventDefault();
+    const wait = setInterval(() => { if (!b.isConnected) return clearInterval(wait); const w = !ready() && !S.live?.over; b.classList.toggle('wait', w); if (w) small.textContent = `Get ready: ${Math.ceil((goAt - Date.now()) / 1000)}`; else if (small.textContent.startsWith('Get')) small.textContent = n ? 'taps' : 'Tap as fast as you can'; }, 100); }
   if (G.ctl === 'turn') { const held = []; const apply = () => { v = [held.length ? held[held.length - 1] : 0]; out(); };
     $$('[data-d]').forEach(b => { const d = +b.dataset.d; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {} b.classList.add('on'); held.push(d); apply(); navigator.vibrate?.(8); }; b.onpointerup = b.onpointercancel = () => { b.classList.remove('on'); const i = held.lastIndexOf(d); if (i >= 0) held.splice(i, 1); apply(); }; }); }
   if (G.ctl === 'arrows') {
@@ -627,15 +638,15 @@ function liveWire(t) {
     const set = e => { let x = (e.clientX - cx) / rad, y = (e.clientY - cy) / rad; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
       // analog: any direction, and how far you push sets the speed (rounded so small wobbles don't send)
       const mm = Math.hypot(x, y) < .15 ? 0 : 1;
-      v = [Math.round(x * mm * 10) / 10, Math.round(y * mm * 10) / 10, v[2]]; knob.style.transform = `translate(${x * rad}px,${y * rad}px)`; out(); };
+      const q = D?.open ? 50 : 10; v = [Math.round(x * mm * q) / q, Math.round(y * mm * q) / q, v[2], v[3]]; knob.style.transform = `translate(${x * rad}px,${y * rad}px)`; out(); };
     pad.onpointerdown = e => { if (owner !== null) return; e.preventDefault(); owner = e.pointerId; const r = pad.getBoundingClientRect(); rad = Math.max(44, Math.min(80, r.width * .2));
       cx = e.clientX; cy = e.clientY; base.style.left = `${cx - r.left}px`; base.style.top = `${cy - r.top}px`; base.style.setProperty('--rad', `${rad}px`); pad.classList.add('on'); try { pad.setPointerCapture?.(e.pointerId); } catch {} set(e); navigator.vibrate?.(6); };
     pad.onpointermove = e => { if (e.pointerId === owner) set(e); };
-    pad.onpointerup = pad.onpointercancel = e => { if (e.pointerId !== owner) return; owner = null; pad.classList.remove('on'); base.style.left = base.style.top = ''; v = [0, 0, v[2]]; knob.style.transform = ''; out(true); };
+    pad.onpointerup = pad.onpointercancel = e => { if (e.pointerId !== owner) return; owner = null; pad.classList.remove('on'); base.style.left = base.style.top = ''; v = [0, 0, v[2], v[3]]; knob.style.transform = ''; out(true); };
     const act = $('#lact');
     if (act) {
-      act.onpointerdown = e => { e.preventDefault(); act.classList.add('on'); v = [v[0], v[1], 1]; out(true); navigator.vibrate?.(15); };
-      act.onpointerup = act.onpointercancel = act.onpointerleave = () => { act.classList.remove('on'); if (v[2]) { v = [v[0], v[1], 0]; out(); } };
+      act.onpointerdown = e => { e.preventDefault(); act.classList.add('on'); v = [v[0], v[1], 1, v[3] + 1]; out(true); navigator.vibrate?.(15); };
+      act.onpointerup = act.onpointercancel = act.onpointerleave = () => { act.classList.remove('on'); if (v[2]) { v = [v[0], v[1], 0, v[3]]; out(); } };
     }
   }
 }
