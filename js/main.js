@@ -1,5 +1,6 @@
 import './fx.js';
 import { $ } from './shared.js';
+import { keepUpright } from './upright.js';
 const qs = new URLSearchParams(location.search);
 // Phones: no page zoom (pinch or double-tap). Maps and street views handle their own pinch.
 // Double-tap zoom is turned off in CSS (touch-action: manipulation) so fast taps still register.
@@ -13,10 +14,10 @@ if (qs.has('host')) {
   document.body.classList.add('is-host');
   import('./host.js').then(m => { m.startHost(); const n = +qs.get('bots'); if (n) { const go = () => window.__code ? import('./bots.js').then(b => b.startBots(window.__code(), n)) : setTimeout(go, 500); setTimeout(go, 1500); } });
 } else if (qs.has('remote')) {
-  document.body.classList.add('is-phone'); noZoom();
+  document.body.classList.add('is-phone'); noZoom(); keepUpright();
   import('./remote.js').then(m => m.startRemote(qs.get('remote').toUpperCase(), qs.get('k') || ''));
 } else if (qs.has('r')) {
-  document.body.classList.add('is-phone'); noZoom();
+  document.body.classList.add('is-phone'); noZoom(); keepUpright();
   import('./player.js').then(m => m.startPlayer(qs.get('r')));
 } else {
   const keep = qs.has('local') ? '&local=1' : '';
