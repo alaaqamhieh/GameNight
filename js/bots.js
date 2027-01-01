@@ -59,7 +59,7 @@ function bot(code, i) {
     if (st === 'free' && d.chooser === pid) say(one(d.open), 'v', 700);
     if (k === 'cut' && st === 'choose' && lead) say(one(S.players.filter(p => p.team === side && !p.out).map(p => p.id)));
     if (st === 'stand') { say(Math.floor(Math.random() * d.k)); say(Math.floor(Math.random() * d.k), 'v', 9000 + Math.random() * 12000); }
-    if (st === 'run') { let x = 0, on = 0, at = Date.now(); const tell = (k, v) => net.send({ t: 'sd', pid, k, v }), iv = setInterval(() => { const q = S.sd, t = Date.now(); if (q?.step !== 'run') return clearInterval(iv); if (on) x = Math.min(1, x + (t - at) / 1000 / 10); at = t; if (x === 1) { tell('pos', 1); return clearInterval(iv); } if (q.light === 'go' && !on && Math.random() < .6) { on = 1; tell('mv', [x, 1]); } else if (q.light !== 'go' && on) { if (q.light === 'red' || Math.random() < .015) { tell('caught'); return clearInterval(iv); } if (Math.random() < .7) { on = 0; tell('mv', [x, 0]); } } }, 150 + Math.random() * 100); }
+    if (st === 'run') { let x = 0, on = 0, slip = 0, at = Date.now(); const tell = (k, v) => net.send({ t: 'sd', pid, k, v }), iv = setInterval(() => { const q = S.sd, t = Date.now(); if (q?.step !== 'run') return clearInterval(iv); if (on) x = Math.min(1, x + (t - at) / 1000 / 10); at = t; if (x === 1) { tell('pos', 1); return clearInterval(iv); } if (q.light === 'go' && !on && Math.random() < .6) { on = 1; tell('mv', [x, 1]); } else if (q.light !== 'go' && on) { if (q.light === 'red' || Math.random() < .015) { if (!slip) { slip = 1; on = 0; x = 0; tell('slip'); return; } tell('caught'); return clearInterval(iv); } if (Math.random() < .7) { on = 0; tell('mv', [x, 0]); } } }, 150 + Math.random() * 100); }
     if (k === 'split' && st === 'choose') { if ([d.a, d.b].includes(side)) { if (lead) say(one(['share', 'snatch'])); } else say(one([0, 1, 2])); }
     if (st === 'offer' && d.who === pid && Math.random() < .25) say('take');
     if (st === 'offer' && d.who !== pid && Math.random() < .7) say(one(['go', 'stay']));
@@ -70,7 +70,7 @@ function bot(code, i) {
     if (st === 'fuse' && d.champs.includes(pid)) say(0, 'drop', 6000 + Math.random() * 26000);
     if (st === 'crack' && side === d.thief && !lead) say(one([0, 1, 2]), 'v', 2500);
     if (['fuse', 'result', 'ccaps', 'draft', 'champ'].includes(st) && Math.random() < .5) say(one([0, 1, 2, 3]), 'react', 1000 + Math.random() * 3000);
-    if (k === 'vault') { if (st === 'target' && side === d.thief && lead) say(one(d.opts)); if (st === 'hide' && side === d.target && lead) say(one([0, 1, 2])); if (st === 'crack' && side === d.thief && lead) say(one([0, 1, 2]), 'v', 5000); }
+    if (k === 'vault') { if (['hide', 'claim'].includes(st) && side === d.target && lead) say(one([0, 1, 2])); if (st === 'crack' && side !== d.thief && side !== d.target) say(one([0, 1])); if (st === 'crack' && side === d.thief && lead) say(one([0, 1, 2]), 'v', 5000); }
     if (k === 'pact' && st === 'choose') say(one(S.players.filter(p => p.id !== pid && (!tm || p.team !== side)).map(p => p.id)));
     if (k === 'allin' && st === 'choose' && lead) say(one([0, 10, 25, 50]));
   }
