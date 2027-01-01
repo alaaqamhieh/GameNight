@@ -2593,3 +2593,6 @@ body::before{opacity:.28;animation:none}
 #iced{position:fixed;inset:0;z-index:95;background:linear-gradient(#cfeaff,#7db8ea);color:#0c2a45;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center}#iced svg{width:110px;height:110px}#iced b{font:400 110px/1 var(--disp)}#iced p{font-size:24px;font-weight:800;margin:0}
 
 .ptable{display:block;width:min(100%,calc(62vh*.72));height:62vh;margin:0 auto;border-radius:18px;touch-action:none;-webkit-user-select:none;user-select:none}
+.lview{display:none;width:100%;height:44dvh;border-radius:18px;margin-bottom:10px;background:#0b0b0f}
+.lview.on{display:block}.lview.on+.lfloat .lzone{height:min(28dvh,240px)}.lview.on+.lfloat .lact{width:112px;height:112px;font-size:20px}
+.phone:has(.lview.on) .lline{margin:4px 0 6px;font-size:15px}.phone:has(.lview.on) .lhead{margin:4px 0}

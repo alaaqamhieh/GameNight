@@ -6,7 +6,7 @@ const ok = () => typeof RTCPeerConnection === 'function';
 // one message with every address in it, so the introduction stays at two messages
 const gathered = pc => new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, 1500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
 const live = l => l?.dc?.readyState === 'open' && l.pc.connectionState === 'connected';
-const put = (l, m) => { if (!live(l) || l.dc.bufferedAmount > 20000) return false; try { l.dc.send(JSON.stringify(m)); return true; } catch { return false; } };
+const put = (l, m) => { if (!live(l) || l.dc.bufferedAmount > 150000) return false; try { l.dc.send(typeof m === 'string' ? m : JSON.stringify(m)); return true; } catch { return false; } };
 const read = (dc, fn) => { dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') fn(m); }; };
 
 export function directPhone(send, onMsg) {

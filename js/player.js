@@ -11,7 +11,7 @@ import { applyOp, miniLayout } from './puzzles.js';
 import { ARCADE, isArcade, mountArcade } from './arcade.js';
 import { HOWTO, howHTML } from './howto.js';
 import { mountDemo, LIKE } from './demo.js';
-import { LIVE, isLive } from './live-host.js';
+import { LIVE, isLive , MIRROR, createLive} from './live-host.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
 import { mountGSV, mountGPin, gKey, keyReady } from './gmaps.js';
@@ -73,7 +73,7 @@ function go(code) {
   setTimeout(() => { if (!S) app.innerHTML = `<main class="phone wait"><p>Can't find game <b>${esc(code)}</b> yet.</p><p class="muted">Check the code on the TV. The host screen has to be open.</p><button class="btn" id="back">Change code</button></main>`, $('#back') && ($('#back').onclick = () => renderJoin(code, false)); }, 9000);
   history.replaceState(null, '', '?r=' + code + (LOCAL ? '&local=1&p=' + (new URLSearchParams(location.search).get('p') || '') : ''));
 }
-let D = null, pongP = null; window.__direct = () => !!D?.open;
+let D = null, pongP = null, LM = null, LC = null; window.__direct = () => !!D?.open;
 function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, team: team ?? me.team }); }
 const send = (t, extra = {}) => net.send({ t, pid: me.pid, qi: S?.q?.i, ...extra });
 // steering and live scores go only to the TV, a few times a second, so the game stays under the message limit
@@ -84,6 +84,7 @@ function onMsg(m) {
   if (!m) return;
   if (m.t === 'who' && m.pid === me.pid) return sendJoin();
   if (m.t === 'rtc') { if (m.to === me.pid) D?.answer(m); return; }
+  if (m.t === 'lv') { LM?.feed(m); return; }
   if (m.t === 'pg') { if (m.to === me.pid) pongP?.feed({ ...m, lead: D?.open ? .04 : .22 }); return; }
   if (m.t === 'shove') { if (m.to === me.pid) sdShove(); return; }
   if (m.t === 'midnight') return midnightPhone(m.at);
@@ -552,9 +553,9 @@ function trailWire(q) {
 // ---------- all-at-once games: the phone is a controller ----------
 function liveInfo() {
   const L = S.live || {}, col = L.color?.[me.pid] || '#d9b25f';
-  let line = 'Watch the TV and steer here';
+  let line = 'Steer here';
   if (L.type === 'guard' && L.lives) line = L.lives[me.pid] > 0 ? `${L.lives[me.pid]} ${L.lives[me.pid] === 1 ? 'life' : 'lives'} left` : "You're out. Cheer the others on!";
-  if (L.rounds && LIVE[L.type]?.rounds && L.round) line = `Round ${L.round} of ${L.rounds} · watch the TV`;
+  if (L.rounds && LIVE[L.type]?.rounds && L.round) line = `Round ${L.round} of ${L.rounds}`;
   if (L.info?.[me.pid]) line = L.info[me.pid];
   if (L.type === 'soccer' && L.team) line = `You're on the ${L.team[me.pid] === 'A' ? 'red' : 'blue'} team · ${L.score?.A ?? 0} to ${L.score?.B ?? 0}`;
   return { col, line };
@@ -569,7 +570,7 @@ function liveUI(t) {
     : G.ctl === 'arrows' ? `<div class="larrows"><div class="ldpad">${[['up', 0, -1, 'arrow-up'], ['left', -1, 0, 'arrow-left'], ['right', 1, 0, 'arrow-right'], ['down', 0, 1, 'arrow-down']].map(([k, x, y, icon]) => `<button class="lbtn ld-${k}" data-ax="${x}" data-ay="${y}" aria-label="Move ${k}">${ic(icon)}</button>`).join('')}</div><button class="lact" id="lact">${G.action}</button></div>`
     // floating stick on the right for the right thumb: it centres wherever that thumb lands; the action button sits on the left for the other thumb,
     // and the whole left side counts as a press, so a thumb that lands next to the circle still works
-    : `<div class="lfloat ${G.action ? '' : 'solo'}">${G.action ? `<button class="lactzone" id="lact"><span class="lact">${G.action}</span></button>` : ''}<div class="lzone" id="lpad"><span class="lzhint">Put your thumb anywhere here and drag</span><i class="lbase" id="lbase"><i class="lknob" id="lknob"></i></i></div></div>`;
+    : `${MIRROR[t] ? '<canvas class="lview" id="lview"></canvas>' : ''}<div class="lfloat ${G.action ? '' : 'solo'}">${G.action ? `<button class="lactzone" id="lact"><span class="lact">${G.action}</span></button>` : ''}<div class="lzone" id="lpad"><span class="lzhint">Put your thumb anywhere here and drag</span><i class="lbase" id="lbase"><i class="lknob" id="lknob"></i></i></div></div>`;
   // the knob and pad wear your colour on the TV, so you can tell which car is yours at a glance
   return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p><div class="lwrap" style="--pc:${col}">${pad}</div>`;
 }
@@ -594,6 +595,11 @@ function liveWire(t) {
   };
   const keep = setInterval(() => { if (!$('.lhead')) return clearInterval(keep); if (Date.now() - sentAt > 3000) out(true); liveStatus(); }, 1000);
   const pad = $('#lpad'), knob = $('#lknob');
+  LM?.stop(); LM = null;
+  if (MIRROR[t] && $('#lview')) { // the same game on your own phone, whenever there is a direct link
+    LC ||= createLive({ S: () => ({ mode: S.mode, teams: S.teams, players: Object.fromEntries(S.players.map(p => [p.id, p])) }), direct: () => false });
+    LM = LC.mirror($('#lview'), me.pid, () => D?.open && D.send({ t: 'lvneed', pid: me.pid }));
+  }
   if (G.ctl === 'table') { v = [-1]; pongP = pongPad($('#ptable'), me.pid, id => S.live?.color?.[id] || '#d9b25f', x => { v = [x]; out(); }); }
   if (G.ctl === 'slide') {
     const set = e => { const r = pad.getBoundingClientRect(); const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); v = [Math.round(u * 20) / 20]; knob.style.left = `${u * 100}%`; out(); };

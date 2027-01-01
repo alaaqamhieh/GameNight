@@ -157,7 +157,7 @@ const drafting = () => S.phase === 'lobby' && S.game === 'night' && S.mode === '
 wearTeams(p => S?.mode === 'teams' && p.team && !drafting() ? S.teams.find(t => t.id === p.team)?.color : null);
 function changed() { save(); push(); pushSecret(); }
 const DL = directHost(m => onMsg(m));
-const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true), direct: pid => DL.has(pid), to: (pid, m) => { m = { ...m, to: pid }; if (!DL.send(pid, m)) net.send(m); } });
+const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true), direct: pid => DL.has(pid), raw: (pid, str) => DL.send(pid, str), to: (pid, m) => { m = { ...m, to: pid }; if (!DL.send(pid, m)) net.send(m); } });
 const ghosts = {}, lastIn = {}; let ghostT = 0, lanes = null;
 function relayGhosts() {
   if (S?.phase !== 'q' || !isArcade(S.q?.type)) return;
@@ -196,6 +196,7 @@ function onMsg(m) {
   if (m.t === 'hi') return;
   if (m.t === 'crowd') { if (S.quiet) return; const k = crowdTV(p, m, { type: !(S.phase === 'q' && !isLive(S.q?.type) && !isArcade(S.q?.type)) }); if (k) count(S, pid, 'cheer', k); return; }
   if (m.t === 'look') { p.av = freeCast(pid, m.av, p.av); changed(); if (S.phase === 'lobby') { const el = $$('.pchip').find(x => x.dataset.pid === pid)?.querySelector('.bdy'); if (el) el.innerHTML = buddy(p); } return; }
+  if (m.t === 'lvneed') { LV.need(pid); return; }
   if (m.t === 'rtc') { DL.offer(pid, m, a => net.send(a)); return; }
   if (m.t === 'in') { lastIn[pid] = Date.now(); LV.input(pid, m.v); return; }
   if (m.t === 'gp' && Array.isArray(m.v)) { ghosts[pid] = { v: m.v.slice(0, 3).map(Number), at: Date.now() }; if (Date.now() - ghostT > 1000) { ghostT = Date.now(); relayGhosts(); } return; }
