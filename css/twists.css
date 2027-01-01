@@ -65,3 +65,5 @@
 .k-vault{gap:clamp(5px,1.1vh,16px)}.k-vault .mega{font-size:clamp(28px,3.6vw,64px)}.k-vault .sdvault{width:clamp(84px,min(13vw,17vh),220px);border-radius:18px}.k-vault .sdclock{position:absolute;top:6px;right:clamp(16px,3vw,56px)}.k-vault .sdclock b{font-size:clamp(40px,5vw,90px)}.k-vault .twsay{font-size:clamp(20px,2.1vw,40px);padding:clamp(5px,.9vh,14px) 30px}.k-vault .sdask{font-size:clamp(16px,2.2vh,26px);margin:0 auto}.k-vault .lede{font-size:clamp(17px,1.5vw,28px)}
 .s-crack .sdtips{margin:0}
 .s-choose.k-circle .sdring{width:clamp(110px,15vw,250px)}
+/* the small characters and the team's note share the card with three other teams, so the note sits next to the team's name */
+.tres:has(.tres-crew) .tres-h{flex-wrap:nowrap;gap:10px;line-height:1.2}.tres:has(.tres-crew) .tres-h b{flex:0 1 auto;max-width:55%}.tres:has(.tres-crew) .tres-by{order:0;flex:1;min-width:0;margin:0;font-size:12px;line-height:1.15}.tres:has(.tres-crew) .tres-h .pts{order:1;margin-left:auto}
