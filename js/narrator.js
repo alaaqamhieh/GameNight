@@ -7,7 +7,7 @@ export const HOW = {
   mini: "A tiny crossword. Tap a square and type. The fastest to finish scores the most.",
   guard: "Guard your goal. Drag to move your paddle, tap Dash to jump across. Three lives. The last one left wins.",
   bumper: "Bumper cars! Drag to drive, tap Boost to ram. Push everyone off the island.",
-  race: "Just like Mario Kart. Drag to drive, tap Boost to speed up. Stay off the grass. Four laps.",
+  race: "Just like Mario Kart. Drag to drive, tap Boost to speed up. Stay off the grass.",
   rope: "Tug of war. Tap Pull as fast as you can. Best of three.",
   pong: "Just like Pong. Slide your finger to cover your side. Win, and you move on. Lose, and you're out.",
   trails: "Just like Snake. Drag to turn. Do not hit any line or the wall. The last one moving wins.",
@@ -56,6 +56,7 @@ export const SHOWDOWN = {
   fuse: 'Last Nerve. Hold the button, and let go before the bomb blows. The last one to let go wins.',
   vault: 'Three Vaults. One of them has an alarm. Can you tell who is lying?',
   pact: 'Secret Handshake. Pick someone in secret, and hope they pick you too.',
+  path: 'Knocked out, but not finished. How do they get back?', pathfight: 'Fight back! Win your way in, and return to your own team.', pathoffer: 'An offer is on the table. Will you switch sides?',
   rise: 'Plot twist! Everyone who was knocked out is back. As one team. The Fallen!',
   faker: 'The Faker. Everyone gets the same secret question, except one of you. Find the liar.',
   circle: 'The Circle. Step in for points. But if too many step in, everyone inside loses.', circlewin: 'The circle holds!', circlelose: 'Too many!',
@@ -75,7 +76,8 @@ export const STAGE = {
 export const GAME_HOW = {
   night: 'Welcome to game night! Everything is on your phone. I will explain every game. Good luck. You will need it.',
   mafia: 'Welcome to Mafia. Your secret role is on your phone. At night, the Mafia takes someone out. By day, everyone talks and votes. Find all the Mafia to win.',
-  conquest: 'Welcome to Midnight Conquest. Just like Risk. On your turn, place your armies, attack your neighbours, then move your troops. Hold a whole region for extra armies. The most stars at the end wins.'
+  conquest: 'Welcome to Midnight Conquest. Just like Risk. On your turn, place your armies, attack your neighbours, then move your troops. Hold a whole region for extra armies. The most stars at the end wins.',
+  feud: 'Welcome to Khalto Says! Just like Family Feud. We asked one hundred khaltos, and you guess what they said. Buzz first, find the popular answers, and never trust the other team.'
 };
 
 // ---------- voices ----------

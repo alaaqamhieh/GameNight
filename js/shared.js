@@ -76,7 +76,7 @@ export function badge(type, size = 64) {
 
 // ---------- matching ----------
 // Arabic: drop harakat and tatweel, fold alef/yaa/taa marbuta variants, Arabic-Indic digits to 0-9.
-function normAr(s) {
+export function normAr(s) {
   return s.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A').replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
     .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x6F0));
 }
@@ -105,6 +105,12 @@ export function matches(guess, answers) {
   });
 }
 
+// Typing the gibberish back letter for letter is not an answer, even when it is spelled close to the real phrase.
+export function copied(guess, gib, answers) {
+  const sq = s => norm(s).replace(/ /g, ''), g = sq(guess);
+  return g === sq(gib) && !answers.some(a => sq(a) === g);
+}
+
 // ---------- geo ----------
 export function km(lat1, lon1, lat2, lon2) {
   const R = 6371, r = Math.PI / 180;
@@ -121,10 +127,18 @@ export function ballparkPts(g, a) {
   const r = Math.min(g, a) / Math.max(g, a);
   return Math.round(1000 * r * r);
 }
-export const pinPts = d => Math.round(1000 * Math.exp(-d / 2500));
+// Tough scoring (the default): doing badly earns 0. Friendly (S.soft) keeps the older, kinder points.
+export const pinPts = (d, soft) => soft ? Math.round(1000 * Math.exp(-d / 2500)) : d > 2000 ? 0 : Math.round(1000 * Math.exp(-d / 1000));
+// Culture Trail: anywhere in the right country is full points. Outside it, closeness to its middle, never more than 600 and 0 past 1,500 km.
+export const culturePts = (inside, d) => inside ? 1000 : d > 1500 ? 0 : Math.min(600, pinPts(d));
+// Action games: 500 for 1st, stepping down. Tough pays the top half of the room only. place counts from 0, n = how many played.
+export const placeScore = (place, n, soft) => {
+  if (soft) return Math.max(60, Math.round(500 * (1 - place / Math.max(2, n))));
+  const paid = Math.ceil(n / 2); return place < paid ? Math.round(500 * (1 - place / paid)) : 0;
+};
 // Street Scout: points grow fast as you get close, so the right street beats the right city, which beats the right country.
-// About 950 on the spot, 760 at 1 km, 640 at 5 km, 410 at 100 km, 230 at 1,000 km, 0 on the far side of the world.
-export const streetPts = d => Math.round(1000 * Math.max(0, 1 - Math.log10(1 + d / .05) / Math.log10(1 + 20000 / .05)));
+// About 950 on the spot, 760 at 1 km, 640 at 5 km, 410 at 100 km, 230 at 1,000 km, 0 beyond that (Friendly: 0 on the far side of the world).
+export const streetPts = (d, soft) => !soft && d > 1000 ? 0 : Math.round(1000 * Math.max(0, 1 - Math.log10(1 + d / .05) / Math.log10(1 + 20000 / .05)));
 export const STREET_BONUS = [300, 200, 100];
 export const distTxt = d => d < 1 ? `${Math.max(10, Math.round(d * 100) * 10)} m` : d < 10 ? `${d.toFixed(1)} km` : `${fmt(Math.round(d))} km`;
 
@@ -141,11 +155,24 @@ export const wheelPts = w => (w.length === 4 ? 1 : w.length) + (new Set(w).size 
 // How a team's points are counted in each round. Teams can be uneven, so points are never added up.
 // best: rounds where you have to know or work out one answer, so one person cracking it is enough
 // buzz: first to buzz, in full
-// average: the team total divided by its players, for trivia and other tap-a-choice rounds, guesses by distance, solo puzzles and action games, where everyone's play counts
-const TEAM_BY = { emoji: 'best', gibberish: 'best', clues: 'best', song: 'best', spell: 'best', buzz: 'buzz' };
+// team: tap-a-choice rounds. One answer per team: teammates see each other's picks live and talk it out (see "team picks" in host.js)
+// average: the team total divided by its players, for action games, where everyone's play counts
+// Everyone gets the same question, so telling a teammate the answer must never pay: with best a copy adds nothing, and with team everyone sees the picks anyway.
+const BEST = ['emoji', 'gibberish', 'clues', 'song', 'spell', 'ballpark', 'pin', 'street', 'culture', 'target'];
+// board: one puzzle for the whole team (see team-board.js). Everyone works on it from their own phone
+const BOARD = ['lock', 'groups', 'wheel', 'trail', 'mini', 'sudoku'];
+const TEAM_BY = { ...Object.fromEntries(BEST.map(k => [k, 'best'])), ...Object.fromEntries(BOARD.map(k => [k, 'board'])), trivia: 'team', hilo: 'team', whos: 'team', buzz: 'buzz' };
 export const teamBy = type => TEAM_BY[type] || 'average';
-export const teamRule = type => ({
+export const teamRule = (type, lockBy, soft) => ({
   best: "Best answer counts: your team gets its top player's points.",
+  team: `One answer per team. You see your teammates' picks live. ${lockBy === 'auto' ? 'It locks 3 seconds after more than half agree' : 'Your captain locks the final answer'}, and faster scores more.`,
+  board: `One puzzle for the whole team. Every move shows up on all your phones.${type === 'lock' ? ' Take turns: after your try, a teammate goes next.' : ''}`,
   buzz: 'A right answer gives your team the full points.',
-  average: "Everyone counts: your team's total is divided by its number of players."
+  average: `Everyone counts: your team's total is divided by its number of players.${soft ? '' : ' The last team gets 0.'}`
 })[teamBy(type)];
+
+// Knocked out: you keep playing, earn nothing, and win your way back in. In games with right and wrong answers one right answer does it,
+// in a shared team puzzle one right move does, everywhere else it's a finish in the top half. This is the only rule, so the TV and the phones say the same words.
+const ONE_RIGHT = ['trivia', 'hilo', 'emoji', 'gibberish', 'clues', 'song', 'whos', 'spell', 'buzz', 'lock'];
+export const koWay = type => !type ? 'Win your way back in the next game.' : type === 'lock' ? 'Try a word. If your team gets it, you\'re back in.' : teamBy(type) === 'board' ? 'One right move for your team and you\'re back in.' : ONE_RIGHT.includes(type) ? 'One right answer and you\'re back in.' : 'Finish in the top half and you\'re back in.';
+export const koBack = (type, res, id) => { const r = res[id]; if (!r || r.author) return false; if (ONE_RIGHT.includes(type) || teamBy(type) === 'board') return !!r.ok; const all = Object.values(res).filter(x => !x.author); if (r.rk != null) return r.rk < all.length / 2; return r.pts > 0 && all.filter(x => x.pts > r.pts).length < all.length / 2; };

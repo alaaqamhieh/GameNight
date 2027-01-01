@@ -10,6 +10,7 @@ const { allThemeLines } = await import('../../js/mafia-themes.js');
 const { VO, HOWTO, CRIES, SHOW } = await import('../../js/conquest-host.js');
 const { TERR, REALMS, loadMap, MAPS } = await import('../../js/conquest-map.js');
 const { EVENTS, eventText } = await import('../../js/conquest-rules.js');
+const { feudLines } = await import('../../js/content-feud.js');
 const { SPELL, spellLine } = await import('../../js/content-spell.js');
 
 export const voiceKey = t => createHash('sha1').update(t.trim()).digest('hex').slice(0, 12);
@@ -21,6 +22,7 @@ allThemeLines().forEach(t => add(t));
 // game night
 add('Hello! I will be your narrator tonight.'); add('Narrator is on. I will explain each game before it starts.');
 Object.values(GAME_HOW).forEach(t => add(t));
+feudLines().forEach(t => add(t));
 [...Object.values(STAGE), ...Object.values(SHOWDOWN)].forEach(t => add(t)); // near the front, so a fresh run records them first
 MIDNIGHT_LINES.forEach(t => add(t));
 SHOW.forEach(x => add(x.s));

@@ -1,0 +1,77 @@
+/* Answer screens on the phone: the page never scrolls, the keys never move (js/keys.js) */
+.phone.kphone{position:fixed;inset:0;margin:0 auto;width:100%;min-height:0;overflow:hidden;--kh:clamp(36px,7.4vh,54px)}
+.kphone .tbar{flex:none;margin-bottom:8px}
+.kphone .pbody{flex:1 1 0;min-height:0;gap:8px}
+.kphone .kq{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px}
+.kphone .kq>:first-child{margin-top:auto}.kphone .kq>:last-child{margin-bottom:auto}
+.kphone .kq>*{flex:none}
+.kphone .kq .kicker,.kphone .kq p{margin-bottom:0}
+.kphone .lmsg{flex:none;min-height:0}.kphone .lmsg:empty{display:none}
+.kphone .pemoji{font-size:clamp(48px,11vh,84px)}
+.kphone .pgib{font-size:clamp(24px,5vh,36px)}
+
+.kfield{flex:none;display:flex;align-items:center;min-height:clamp(44px,8vh,60px);padding:6px 16px;border-radius:14px;background:var(--cream);color:var(--ink);font-size:22px;font-weight:800;overflow-x:auto;scrollbar-width:none}
+.kfield::-webkit-scrollbar{display:none}
+.kfield #ktext{white-space:pre}
+.kfield .gibcaret{flex:none;background:var(--ink)}
+.kfield.empty::after{content:attr(data-hint);opacity:.55;font-weight:600;font-size:16px;margin-left:6px;white-space:nowrap}
+.kunit{text-align:center;opacity:.8;margin:0}
+
+.kpad{flex:none;margin:0 -10px;user-select:none;-webkit-user-select:none;touch-action:none}
+.kr{display:flex;justify-content:center}
+/* the gap between keys belongs to the nearest key, so a tap between two letters still types */
+.kk{flex:1 1 0;max-width:10%;min-width:0;height:var(--kh);padding:3px 2px;border:0;background:none;color:#f3ead7;font:700 19px/1 inherit;font-family:inherit;touch-action:none}
+.kk span{display:grid;place-items:center;height:100%;border-radius:8px;background:#3a362d;box-shadow:0 2px 0 #0008;pointer-events:none}
+.kk .ic{width:22px;height:22px}
+.kk.wide,.kk.alt{max-width:15%;flex-grow:1.5}.kk.wide span,.kk.alt span{background:#26231c}.kk.alt{font-size:16px}
+.kk.space{max-width:none;flex-grow:4.5;font-size:16px}
+.kk.go{max-width:none;flex-grow:2.8;font-size:17px}.kk.go span{background:var(--gold);color:var(--ink)}
+.kk.down span,.kk:active span{transform:translateY(2px);box-shadow:none;filter:brightness(1.45)}
+.kpad.num{display:grid;grid-template-columns:repeat(4,1fr);margin:0}
+.kpad.num .kk{max-width:none;font-size:22px}
+.kpad.num .go{grid-column:4;grid-row:2/5;height:auto;font-size:18px}
+
+/* the sound button would sit on the space bar; the first key you tap turns the sound on anyway */
+body:has(.kphone) .soundgate{display:none}
+.kphone .tpill{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kphone .pbar>*{flex-shrink:0}.kphone .pbar .tpill,.kphone .pbar .nm{flex-shrink:1}
+
+/* Guess the Song: the list of songs is always on the screen */
+.kphone .sgbar{flex:none;margin:0;white-space:nowrap}.kphone .sghide{padding:7px 12px;flex:none}
+.kphone .sglist{flex:1 1 0;min-height:0;max-height:none;margin:0;box-shadow:none}
+.kphone .sgopt{flex:none}
+.sgnone{padding:14px;text-align:center;opacity:.8;margin:0}
+.kpad[hidden]{display:none}
+
+/* Spelling Bee */
+.kphone .sb-hear{width:clamp(56px,13vh,110px);margin:0 auto;box-shadow:0 0 0 6px #d9b25f22}
+.kphone .sb-slots.p{flex:none;margin:0;min-height:clamp(44px,8vh,60px);align-items:center;gap:5px;flex-wrap:nowrap}
+.kphone .sb-slots.p.word{border-radius:14px;background:#ffffff10;border:1px solid var(--line);padding:4px 12px}
+.kphone .sb-word{font-size:clamp(20px,7vw,34px);letter-spacing:.06em}
+.kphone .sb-slots.p.dash i{flex:0 1 26px;min-width:0;font-size:clamp(16px,5vw,24px)}
+.kphone .sb-hint{margin:0 auto;min-height:0}.kphone .sb-hint:empty{display:none}
+.kphone .sb-hbtns{justify-content:center}.kphone .sb-hbtns .btn{min-height:42px;padding:6px 14px}
+
+/* Letter Lock: the squares take the room the keys leave */
+.kphone .lockgrid{flex:1 1 0;min-height:0;justify-content:center;gap:5px}
+.kphone .lrow5{display:flex;justify-content:center;width:auto;flex:0 1 62px;min-height:0;gap:5px}
+.kphone .lrow5 .tile{height:100%;aspect-ratio:1;font-size:clamp(15px,3.4vh,26px);line-height:1}
+.kphone .keyboard{flex:none;margin:0 -8px}.kphone .keyboard .key{min-height:0;height:calc(var(--kh) + 2px)}
+/* Word Wheel: shrink the wheel on short phones so the buttons stay on screen */
+.qv.tint-wheel .phex{width:min(76vw,300px,max(170px,calc(100vh - 400px)))}
+.qv.tint-wheel .pbody{gap:10px}
+
+/* Sketch Relay and Imposter */
+.kphone .ppcanvas{flex:1 1 0;min-height:130px}
+.kphone .ppcanvas canvas{height:100%;aspect-ratio:auto;object-fit:contain}
+.kphone .pclock{font-size:26px;line-height:1.1}
+.kphone .ppflip,.kphone .ppflip .ppcard{min-height:130px}
+.kphone .ptitle{font-size:clamp(22px,4.4vh,32px);margin:0}
+
+@media (max-height:620px){.kphone .ksm{display:none}.kphone .pclip span{padding:3px 9px;font-size:15px}.kphone .pclock{font-size:22px}.kphone .ppwhat{flex-direction:row;justify-content:center;align-items:baseline;gap:8px}.kphone .ppcanvas{min-height:110px}.kphone .sgopt{padding:8px 14px}}
+@media (max-height:500px){.qv.tint-wheel .wcur{font-size:26px;min-height:34px}.qv.tint-wheel .pbody{gap:6px}.qv.tint-wheel .lmsg{min-height:0}.qv.tint-wheel .phex{width:170px}.kphone .pbar{padding-bottom:4px}.kphone .kq,.kphone .pbody{gap:5px}.phone.kphone{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}}
+@media (max-height:430px) and (orientation:landscape){.phone.kphone{max-width:760px;--kh:34px}.kphone .pbar,.kphone .pclip,.kphone .kq>.kicker,.kphone .sgbar{display:none}.kphone .kfield{min-height:40px;padding:2px 14px}.kphone .pemoji{font-size:40px}.qv.tint-wheel .phex{width:190px}.kphone .keyboard .key{height:30px}.kphone .krow{gap:4px}.kphone .keyboard{gap:3px}.kphone .kq>.row{margin:0 auto}}
+
+/* sheets that do use the phone's keyboard stay in the free part of the screen */
+body.is-phone .modal{top:var(--vvt,0px);height:var(--vvh,100%);bottom:auto;overflow-y:auto}
+body.is-phone .modal .nmbox{margin-top:min(12vh,24px)}
+body:has(input:focus,textarea:focus) .crdock{display:none}

@@ -1918,6 +1918,13 @@ main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 .lbig small{font:500 15px system-ui,sans-serif;opacity:.7}
 .lbig.on,.lbig.pop{background:color-mix(in srgb,var(--pc,#d9b25f) 45%,transparent);transform:scale(.98)}
 .lbig.pop{transition:transform .06s}
+/* every tapping game: a ring where the finger lands, the count, and a bar for the speed (js/taps.js) */
+.lbig.tap{position:relative;overflow:hidden;height:min(54dvh,420px)}.lbig.tap b{font-size:84px;line-height:1;font-variant-numeric:tabular-nums}.lbig.tap{color:#fff}.lbig.wait{opacity:.5}
+.tapring{position:absolute!important;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:6px solid #fff;background:#ffffff40;pointer-events:none;animation:tapring .42s ease-out both}@keyframes tapring{from{transform:scale(.25);opacity:1}to{transform:scale(1.5);opacity:0}}
+.sdtug,.bzpad,.cgbox{position:relative;overflow:hidden}
+.tapm{width:100%;margin-top:12px;flex:none}.tapm i{display:block;position:relative;height:22px;border-radius:11px;background:#0006;overflow:hidden}.tapm u{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;transition:transform .12s linear;background:linear-gradient(90deg,#1c9a6a,#ffd166 60%,#ff5a3c)}.tapm s{position:absolute;top:0;bottom:0;width:4px;margin-left:-4px;background:#fff}.tapm span{display:block;margin-top:6px;text-align:center;font:800 19px Schibsted Grotesk,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.llink{margin:0 0 6px;padding:4px 8px;border-radius:9px;background:#ffd16626;font-size:13px;line-height:1.3;text-align:center}.phone:has(.llink:not([hidden])) .lview{height:38dvh}.llink[hidden]{display:none}
+.sdfast{display:flex;gap:12px;align-items:center;justify-content:center;margin:16px 0 0;font-size:clamp(18px,3vh,34px)}.sdfast svg{width:1.3em;height:1.3em;flex:none}
 .lfloat{display:grid;grid-template-columns:auto 1fr;align-items:stretch}
 .lfloat.solo{grid-template-columns:1fr}
 /* the tap area is the whole left side: out to the screen edge and right up to the steering pad */
@@ -2612,3 +2619,45 @@ body::before{opacity:.28;animation:none}
 .host:has(.scorebar) .livecv{height:min(calc(100vh - 290px),calc((100vw - 32px)*9/16))}.host:has(.scorebar) .versus.hl .vs-card{max-height:min(48vh,calc(100vh - 490px))}
 .bsc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:190px;padding:12px 16px;border-radius:18px;background:#ffffff0d}.bsc>b{font-size:clamp(34px,4.4vw,76px);line-height:1.05}.bsc.lead>b{color:var(--gold)}.bsc small{opacity:.8}
 @media (max-width:900px){.scorebar{overflow:auto}.sbt{flex:none}}
+
+/* a full room also sees whose answer scored for the team */
+.tres:has(.tres-crew) .tres-by{display:block;margin-top:-10px;font-size:13px;line-height:1.1}
+/* team picks: teammates' choices live on the phone, and which teams have locked on the TV */
+.hudbar{margin:0 0 8px;padding:9px 14px;border-radius:14px;background:#ffffff14;text-align:center;font-size:16px;line-height:1.25}
+.hudbar b{color:var(--gold)}.hudbar.in{background:var(--gold);color:#16130d}.hudbar.in b{color:inherit}.hudbar .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+.hud [data-a]{position:relative}
+.hud .hudc{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
+.hud .hudc i{display:flex;align-items:center;gap:3px;font-style:normal;background:#16130dcc;color:#f3ead7;border-radius:99px;padding:1px 9px 1px 3px;font-size:13px;font-weight:700;animation:rise 200ms var(--ease) both}
+.hud .hudc i.me{background:#f3ead7;color:#16130d}.hud .hudc em{font-style:normal;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud .hudc svg{width:20px;height:22px}
+.hud .pchoices .pch{flex-wrap:wrap;align-content:center}.hud .pchoices .hudc{flex-basis:100%}
+.hud .pvs .hudc{position:absolute;left:8px;right:8px;top:8px;justify-content:center}
+.hud [data-a].mine{outline:4px solid #f3ead7;outline-offset:-4px}.hud [data-a].won{outline:5px solid #fff;outline-offset:-5px}.hud [data-a].lost{opacity:.35}
+.hudrow{display:flex;flex-wrap:wrap;gap:10px}
+.hudt{display:grid;gap:2px;border-radius:14px;padding:8px 16px;background:#ffffff12;box-shadow:inset 5px 0 0 var(--tc);font-size:clamp(15px,1.2vw,24px)}
+.hudt small{font-size:.8em;opacity:.85;display:flex;align-items:center;gap:5px}.hudt small .ic{width:1em;height:1em}
+.hudt.in{background:var(--tc);color:#16130d}.hudt.in small{opacity:1;font-weight:800}
+.hud .pch.pic>.hudc{position:absolute;background:none;padding:0}
+.hudbar.cd{background:#c8452f;color:#fff}.hudbar.cd b{color:#fff}#hudlock{margin-top:10px;flex:none}#hudlock[hidden]{display:none}#hudlock span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hudlock{position:sticky;bottom:8px;z-index:3;box-shadow:0 -6px 24px #000a}.qv.hud .hudbar{position:sticky;top:0;z-index:3;background:#2a2620}.qv.hud .hudbar.in{background:var(--gold)}.qv.hud .hudbar.cd{background:#c8452f}
+
+/* one puzzle per team: the latest teammate move on the phone, team boards on the TV */
+.tbbar{margin:0 0 6px;padding:7px 14px;border-radius:12px;background:#ffffff14;font-size:15px;line-height:1.25;text-align:center;flex:none}
+.tbbar.pop{animation:rise 220ms var(--ease) both}.tbbar .ic{width:17px;height:17px;vertical-align:-3px;margin-right:6px}
+.sdk button.mate,.mx-grid button.mate{animation:tbmate 1.6s ease-out}@keyframes tbmate{0%,40%{background:var(--gold);color:#16130d}}
+.wfound span small{opacity:.7;font-size:.75em}
+.live.tb{box-shadow:inset 6px 0 0 var(--tc);padding:8px 16px;font-size:clamp(15px,1.2vw,24px)}.live.tb.done{background:var(--tc);color:#16130d}
+.tbhands{display:flex}.tbhands svg{width:26px;height:30px;margin-left:-4px}
+.tbg{align-items:flex-start;gap:4px;padding:10px 14px;border-radius:14px;background:#ffffff12;box-shadow:inset 0 5px 0 var(--tc);display:flex;flex-direction:column}
+.tbrow{display:flex;gap:4px;align-items:center}.tbrow i{font-style:normal;font-weight:800;width:1.7em;height:1.7em;display:grid;place-items:center;border-radius:5px;background:#ffffff30;font-size:clamp(13px,1.1vw,20px)}
+.tbrow i.m-c{background:#4f9d69;color:#fff}.tbrow i.m-p{background:#d9b25f;color:#16130d}.tbrow small{margin-left:6px;opacity:.85}
+.qv.tb .pbody{gap:8px}.qv.tb.tint-mini .pbody>.kicker,.qv.tb.tint-sudoku .pbody>.kicker{margin:0}
+.qv.tb.tint-mini .pbody>.kicker{display:none}
+
+/* Tough scoring: a real 0 gets a red stamp on the character and the word ZERO instead of +0 */
+.av.bdy,.tres-crew span{position:relative}
+.zstamp{position:absolute;right:-5px;bottom:-4px;width:1.5em;height:1.5em;display:grid;place-items:center;border:2px solid #fffaf0;border-radius:50%;background:#d3262e;color:#fffaf0;font:900 12px/1 var(--disp);rotate:-14deg;animation:zstamp 420ms calc(var(--rv,0ms) + var(--d,0ms) + 900ms) var(--ease) both}
+.tres-crew .no{opacity:1}.tres-crew .no svg,.tres-crew .no small{opacity:.6}
+.tres-crew .zstamp{right:4px;bottom:auto;top:19px;font-size:14px}
+.pts.zero,.rpts.zero{color:#d3262e}.rpts.zero{display:inline-block;color:#ff5a5f;border:6px solid;border-radius:16px;padding:8px 20px;rotate:-6deg}
+@keyframes zstamp{from{opacity:0;transform:scale(3)}to{opacity:1;transform:none}}

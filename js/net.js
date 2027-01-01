@@ -53,6 +53,10 @@ export const setPro = on => { CAP = on ? 2500 : 100; };
 // shortest time between two TV updates for n phones: about half the allowance, the rest is for the phones
 export const pushGap = n => Math.min(900, Math.round((n + 1) * 1000 / (CAP * .5)));
 
+// Phones with a direct link to the TV cost nothing. The k phones without one share about half the allowance for steering and
+// for the picture of the game. Gaps in ms; pic 0 means there are too many of them for a picture, so all of it goes to steering.
+export const slowShare = k => { const per = CAP * .52 / (2 * Math.max(1, k)), pic = per >= 3.2, gap = x => Math.max(70, Math.round(1000 / x)); return { steer: gap(pic ? per * .55 : per), pic: pic ? gap(per * .45) : 0 }; };
+
 // Lanes: each phone talks to the TV on one of 40 side channels, and the TV answers that phone alone the same way.
 // Only the TV and that phone (rarely one more) are on a lane, so a message costs 2, not one per player.
 const LANES = 40;

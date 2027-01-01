@@ -22,14 +22,14 @@ export function browseHTML() {
 // a sheet over the phone screen: what the game is like, a short moving demo, the steps, and a practice run where there is one
 let stopDemo = null, arc = null;
 function close() { stopDemo?.(); stopDemo = null; arc?.stop?.(); arc = null; $('#bsheet')?.remove(); }
-export function openGame(k, { color = '#d9b25f', pick = null } = {}) {
+export function openGame(k, { color = '#d9b25f', pick = null, soft = false } = {}) {
   close();
   const v = ROUNDS[k], practice = isArcade(k), like = LIKE[k];
   document.body.insertAdjacentHTML('beforeend', `<div class="bsheet" id="bsheet" role="dialog" aria-label="${esc(v.name)}"><div class="bsheet-in">
     <button class="bclose" aria-label="Close">${ic('x')}</button>
     <div class="bhead">${thumb(k, v.name)}<div><h2>${esc(v.name)}</h2><p>${esc(like || v.blurb)}</p></div></div>
     ${practice ? `<p class="kicker">Practice run, it doesn't count</p><canvas id="bprac" class="arc" aria-label="Practice ${esc(v.name)}"></canvas>` : like ? `<div class="i2-demo sm" id="bdemo"></div>` : ''}
-    ${HOWTO[k] ? howHTML(k, true) : ''}
+    ${HOWTO[k] ? howHTML(k, true, soft) : ''}
     ${pick ? `<button class="btn big" id="bpick">${ic('check')}Pick ${esc(v.name)}</button>` : ''}
   </div></div>`);
   $('#bsheet .bclose').onclick = close;

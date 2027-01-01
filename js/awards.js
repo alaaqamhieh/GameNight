@@ -3,6 +3,7 @@
 export const AWARDS = [
   ['liar', 'Best liar', 'drama', n => 'Fooled the whole room as the Faker'],
   ['traitor', 'Biggest traitor', 'coins', n => n > 1 ? `Betrayed people ${n} times` : 'Sold everyone out for points'],
+  ['zero', 'Most zeros', 'circle-dot', n => `Scored a perfect 0, ${n} times`],
   ['first', 'Fastest fingers', 'zap', n => `First with the right answer ${n} time${n > 1 ? 's' : ''}`],
   ['streak', 'On fire', 'flame', n => `${n} right answers in a row`],
   ['alive', 'The survivor', 'heart', n => `Lived through ${n} elimination${n > 1 ? 's' : ''}`],
@@ -10,7 +11,7 @@ export const AWARDS = [
   ['wrong', 'Bravest guesser', 'circle-help', n => `${n} wrong answers, zero regrets`],
   ['cheer', 'Loudest in the room', 'party-popper', n => `${n} reactions thrown at the TV`]
 ];
-const MIN = { streak: 3, wrong: 3, cheer: 3, first: 2 };
+const MIN = { streak: 3, zero: 3, wrong: 3, cheer: 3, first: 2 };
 export const count = (S, id, k, n = 1) => { if (!S.players[id]) return; const a = (S.aw ||= {})[id] ||= {}; a[k] = (a[k] || 0) + n; };
 export function countAnswers(S, res) {
   let first = null;

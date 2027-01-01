@@ -31,17 +31,39 @@ export const HOWTO = {
   dodge: { steps: [["arrow-left-right", "Tap left or right to switch lanes"], ["coins", "Dodge the rocks, grab the coins"]], score: [BEST] },
   guard: { steps: [["gamepad-2", "Drag to move your paddle"], ["shield", "Keep the ball out of your goal"], ["zap", "Tap Dash to jump across"]], score: [["trophy", "3 lives each. Last one left wins"]] },
   bumper: { steps: [["gamepad-2", "Drag to drive"], ["zap", "Tap Boost to ram people"], ["circle-dot", "Stay on the island"]], score: [["trophy", "Win a round: 200 points. Knock someone off: 60"]] },
-  race: { steps: [["gamepad-2", "Drag to drive"], ["zap", "Tap Boost to speed up"], ["flag", "Stay on the road. Grass is slow"]], score: [["trophy", "4 laps. Finish higher, score more"]] },
+  race: { steps: [["gamepad-2", "Drag to drive"], ["zap", "Tap Boost to speed up"], ["flag", "Stay on the road. Grass is slow"]], score: [["trophy", "Finish higher, score more"]] },
   rope: { steps: [["hand", "Tap Pull as fast as you can"], ["flag", "Drag the rope to your side"]], score: [["trophy", "Winning side: 400 points each, plus up to 150 for hard pulling"]] },
   pong: { steps: [["gamepad-2", "Slide your finger on the phone to move"], ["shield-half", "Stop the ball on your side of the table"], ["repeat", "Win and you move on. Lose and you're out"]], score: [["trophy", "Win the final to be champion"]] },
   soccer: { steps: [['users', 'Two teams, one ball'], ['gamepad-2', 'Move with the joystick'], ['goal', 'Tap Kick near the ball to shoot']], score: [['trophy', 'Winning team: 400 each. A draw: 250 each'], ['plus', 'Every goal you score: 80 more']] },
   trails: { steps: [["gamepad-2", "Drag to turn your line"], ["x", "Hit a line or the wall and you're out"]], score: [["trophy", "Last one moving wins the round"]] }
 };
-export const howIcons = () => [...new Set(Object.values(HOWTO).flatMap(h => [...h.steps, ...h.score].map(x => x[0])))];
+// what changes with Tough scoring, the default. The cards above hold the Friendly rules.
+const RUNS = [['trophy', 'Play again and again until time runs out. Your best run counts, and 1st place gets 500 points'], ['x', 'The bottom half of the room gets 0']];
+const TOUGH = {
+  ballpark: [['trophy', 'The three closest get 1,000, 600 and 300 points'], ['x', 'Everyone else gets 0']],
+  pin: [['target', 'Closer is better, up to 1,000 points'], ['x', 'More than 2,000 km away: 0']],
+  street: [['target', 'Closer is better. The closest three get a bonus'], ['x', 'More than 1,000 km away: 0']],
+  culture: [['target', 'Right country: up to 1,000 points. Early scores more'], ['x', 'Way off: 0']],
+  groups: [['check', '150 points for each group, plus a bonus for all four'], ['x', 'Fewer than 2 groups: 0']],
+  wheel: [['plus', 'Longer words score more. Use all 7 letters for a big bonus'], ['x', 'Fewer than 5 words: 0']],
+  trail: [['check', '80 points a word, plus bonuses. Hints cost 50'], ['x', 'Less than half the words: 0']],
+  mini: [['trophy', 'Solve it: 500 points, plus speed. Each Check costs 50'], ['x', 'Less than half done: 0']],
+  sudoku: [['trophy', 'Solve it: 500 points, plus speed. A wrong number costs 25'], ['x', 'Less than half done: 0']],
+  stack: RUNS, dash: RUNS, tiles: RUNS, flap: RUNS, dodge: RUNS,
+  reflex: [HOWTO.reflex.score[0], HOWTO.reflex.score[1], ['x', 'The bottom half of the room gets 0']],
+  guard: [['trophy', '3 lives each. Last one left wins'], ['x', 'The bottom half gets 0']],
+  bumper: [['trophy', 'Win a round: 200 points. Knock someone off: 60'], ['x', 'Do neither and you get 0']],
+  race: [['trophy', '4 laps. Finish higher, score more'], ['x', 'The bottom half gets 0']],
+  rope: [['trophy', 'Winning side: 400 points each, plus up to 150 for hard pulling'], ['x', 'Losing side: 0']],
+  pong: [['trophy', 'Win the final to be champion'], ['x', 'Lose your first match: 0']],
+  soccer: [['trophy', 'Winning team: 400 each. A draw: 250 each'], ['plus', 'Every goal you score: 80 more'], ['x', 'Losing team: 0']],
+  trails: [['trophy', 'Last one moving wins the round'], ['x', 'The bottom half gets 0']]
+};
+export const howIcons = () => [...new Set(Object.values(HOWTO).flatMap(h => [...h.steps, ...h.score].map(x => x[0])).concat('x'))];
 
-export function howHTML(type, small = false) {
+export function howHTML(type, small = false, soft = false) {
   const h = HOWTO[type]; if (!h) return '';
   return `<div class="howto2 ${small ? 'sm' : ''}">
     <div class="hsteps">${h.steps.map(([i, t], k) => `<div class="hstep" style="--d:${k * 120}ms"><span class="hnum">${k + 1}</span><span class="hic">${ic(i)}</span><p>${t}</p></div>`).join('')}</div>
-    <div class="hscore"><b>${ic('award')}How points work</b>${h.score.map(([i, t]) => `<span>${ic(i)}${t}</span>`).join('')}</div></div>`;
+    <div class="hscore"><b>${ic('award')}How points work</b>${(!soft && TOUGH[type] || h.score).map(([i, t]) => `<span>${ic(i)}${t}</span>`).join('')}</div></div>`;
 }

@@ -2,6 +2,7 @@
 // makeRun() builds the list on the TV, view() draws one on the phone, score() turns what a phone sent into 0..1.
 import { esc, shuffle, pick } from './shared.js';
 import { ic } from './icons.js';
+import { tapMeter, meterHTML } from './taps.js';
 
 const HUES = ['#c4391f', '#1c7a5a', '#3d5fc4', '#8a3fa8', '#b8700f', '#0f7f8c', '#b02e62'];
 const INKS = [['Red', '#ff4d3d'], ['Green', '#35c46a'], ['Blue', '#4d8dff'], ['Yellow', '#ffd23d']];
@@ -75,7 +76,7 @@ export function tvAnswer(m, ans) {
 }
 // the phone. tell(v) sends the one result; left() is the seconds that remain.
 export function view(m) {
-  if (m.t === 'tap') return '<button class="bzpad" id="bzpad"><b id="bzn">0</b></button>';
+  if (m.t === 'tap') return '<button class="bzpad" id="bzpad"><b id="bzn">0</b></button>' + meterHTML;
   if (m.t === 'still') return '<button class="bzpad" id="bzpad"><b>Tap me</b><small>Go on. Nobody will know.</small></button>';
   if (m.t === 'five') return '<button class="bzpad" id="bzpad"><b>Tap at 5</b><small>Count in your head</small></button>';
   if (m.t === 'odd') return `<div class="bzgrid">${Array.from({ length: 16 }, (_, i) => `<button data-bz="${i}" aria-label="Shape ${i + 1}">${ic(m.grid[i === m.at ? 1 : 0])}</button>`).join('')}</div>`;
@@ -84,7 +85,7 @@ export function view(m) {
 export function play(root, m, left, tell, buzz) {
   let done = false; const once = v => { if (done) return; done = true; tell(v); }, pad = root.querySelector('#bzpad'), t0 = performance.now() - Math.max(0, m.s - left()) * 1000, alive = () => root.isConnected;
   root.querySelectorAll('[data-bz]').forEach(b => b.onclick = () => { if (done) return; b.classList.add('on'); root.classList.add('locked'); buzz(25); once(+b.dataset.bz); });
-  if (m.t === 'tap') { let n = 0, last = 0; pad.onpointerdown = e => { e.preventDefault(); const t = Date.now(); if (done || t - last < 45) return; last = t; n++; pad.querySelector('b').textContent = n; pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 50); }; setTimeout(() => alive() && once(Math.min(n, 120)), Math.max(0, left() * 1000)); }
+  if (m.t === 'tap') { let n = 0; const M = tapMeter(pad, () => !done); pad.onpointerdown = e => { e.preventDefault(); if (!M.hit(e)) return; n++; pad.querySelector('b').textContent = n; pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 50); }; setTimeout(() => alive() && once(Math.min(n, 120)), Math.max(0, left() * 1000)); }
   if (m.t === 'still') { pad.onpointerdown = e => { e.preventDefault(); if (done) return; pad.innerHTML = '<b>Caught!</b>'; pad.classList.add('bad'); buzz([80, 40, 200]); once(0); }; setTimeout(() => alive() && once(1), Math.max(0, left() * 1000)); }
   if (m.t === 'five') pad.onpointerdown = e => { e.preventDefault(); if (done) return; const s = Math.round((performance.now() - t0) / 10) / 100; pad.innerHTML = `<b>${s.toFixed(2)}</b><small>seconds</small>`; buzz(40); once(s); };
 }

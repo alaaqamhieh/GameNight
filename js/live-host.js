@@ -4,6 +4,10 @@
 import { drawPaddle, pongTable, pongFloor, pongBall } from './pong-art.js';
 import { castArt, CAST_BOX } from './cast.js';
 import { castOf } from './juice.js';
+import { drawRound, winnerOf, roundName } from './ladder.js';
+import { slowShare } from './net.js';
+import { ordinal } from './taps.js';
+import { placeScore } from './shared.js';
 
 export const LIVE = {
   guard: { name: 'Goal Guard', ctl: 'stick', action: 'Dash' },
@@ -15,23 +19,23 @@ export const LIVE = {
   pong: { name: 'Table Tennis', ctl: 'table' }
 };
 export const isLive = t => !!LIVE[t];
-// what a phone needs to draw the same game: plain values, and the moving things with the fields that are drawn. cam is how much of the field fits across the phone
+// what a phone needs to draw the same game: plain values, quick ones that change all the time, and the moving things with the fields that are drawn. cam is how much of the field fits across the phone
 export const MIRROR = {
-  guard: { top: ['span', 'lives', 'pad', 'flash', 'balls'], cam: 980 },
-  bumper: { top: ['R', 'rt', 'calm', 'round', 'wins', 'kos'], many: 'cars', f: ['x', 'y', 'vx', 'vy', 'alive', 'fall', 'boost', 'a'], cam: 860 },
-  trails: { top: ['items', 'rt', 'round'], many: 'heads', f: ['x', 'y', 'h', 'alive', 'ghost', 'fast'], cam: 760 },
-  race: { top: ['laps'], many: 'cars', f: ['x', 'y', 'a', 'no', 'boost', 'done', 's', 'lap'], cam: 700 }
+  guard: { top: ['span', 'lives'], quick: ['pad', 'flash', 'balls'], cam: 980 },
+  bumper: { top: ['calm', 'round', 'wins', 'kos'], quick: ['R', 'rt'], many: 'cars', f: ['x', 'y', 'vx', 'vy', 'alive', 'fall', 'boost', 'a'], cam: 860 },
+  trails: { top: ['round'], quick: ['items', 'rt'], many: 'heads', f: ['x', 'y', 'h', 'alive', 'ghost', 'fast'], cam: 760 },
+  race: { top: ['laps'], quick: [], many: 'cars', f: ['x', 'y', 'vx', 'vy', 'a', 'no', 'boost', 'done', 's', 'lap', 'off'], cam: 700 }
 };
 export const PAL = ['#d9b25f', '#7fc8a9', '#ff6b6b', '#9fd3ff', '#b388ff', '#f08a4b', '#f78fb3', '#c3e88d', '#4fd1c5', '#ffd166', '#80cbc4', '#e7a3ff'];
 const W = 1600, H = 900, CX = 800, CY = 450, TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const placePts = (order, n) => { const out = {}; order.forEach((id, i) => out[id] = Math.max(60, Math.round(500 * (1 - i / Math.max(2, n))))); return out; };
+const placePts = (order, soft) => Object.fromEntries(order.map((id, i) => [id, placeScore(i, order.length, soft)]));
 
 export function createLive(ctx) {
   let G = null, raf = 0, last = 0, inputs = {};
   const S = () => ctx.S();
-  const nameOf = id => id === 'cpu' ? 'Abu Shanab' : S().players[id]?.name || 'Player';
+  const nameOf = id => id === 'cpu' ? 'Abu Shanab' : (S().players[id] || S().left?.[id])?.name || 'Player';
   const teamOf = id => S().mode === 'teams' ? S().players[id]?.team || null : null;
   const sameTeam = (a, b) => { const t = teamOf(a); return !!t && t === teamOf(b); };
 
@@ -39,67 +43,148 @@ export function createLive(ctx) {
     stop(); inputs = {};
     // in team play everyone on a team shares the team's colour; otherwise each player gets their own
     const color = {}; ids.forEach((id, i) => { const t = teamOf(id); color[id] = (t && S().teams?.find(x => x.id === t)?.color) || PAL[i % PAL.length]; });
-    G = { type, ids, color, t: 0, count: 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(+opts.rounds || (type === 'rope' ? 3 : 5), ids.length > 14 && type !== 'rope' ? 3 : 15)), ...SETUP[type](ids, opts) };
-    MO = { n: 0, at: 0, seen: {}, need: MO.need, len: {} }; for (const id in MO.need) MO.need[id] = 1;
+    G = { type, ids, color, t: 0, turn: opts.turn || '', count: opts.turn ? 5 : 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(+opts.rounds || (type === 'rope' ? 3 : 5), ids.length > 14 && type !== 'rope' ? 3 : 15)), ...SETUP[type](ids, opts) };
+    for (const k of ['fast', 'slow']) { MO[k] = stream(MO[k].need); for (const id in MO[k].need) MO[k].need[id] = 1; }
     last = performance.now(); raf = requestAnimationFrame(loop);
     ctx.changed();
   }
   function stop() { cancelAnimationFrame(raf); raf = 0; }
-  function input(pid, v) {
-    if (!G || !Array.isArray(v)) return;
-    const prev = inputs[pid] || [];
-    inputs[pid] = v.slice(0, 3).map(Number);
-    if (LIVE[G.type].ctl === 'tap') { const n = +v[0] || 0, was = G.tapSeen?.[pid] ?? n; (G.tapSeen ||= {})[pid] = n; if (n > was) (G.taps ||= {})[pid] = (G.taps[pid] || 0) + Math.min(6, n - was); }
-    if ((LIVE[G.type].ctl === 'stick' || LIVE[G.type].ctl === 'arrows') && v[2] && !prev[2]) (G.press ||= {})[pid] = true;
+  // someone was taken out of the night: the game goes on without them
+  function drop(pid) {
+    const g = G; if (!g || g.over || !g.ids.includes(pid) || g.left?.includes(pid)) return;
+    (g.left ||= []).push(pid); delete inputs[pid]; const rest = g.ids.filter(id => !g.left.includes(id));
+    if (g.type === 'pong') return; // see pongTidy
+    if (g.type === 'guard' && g.lives[pid] > 0) { g.lives[pid] = 0; g.outOrder.push(pid); }
+    if (g.cars) delete g.cars[pid]; if (g.heads?.[pid]) g.heads[pid].alive = false; if (g.men) delete g.men[pid];
+    if (g.type === 'rope') { const sd = g.side[pid]; delete g.side[pid]; if (!Object.values(g.side).includes(sd)) g.side.cpu = sd; } // an empty end of the rope gets Abu Shanab
+    if (g.type !== 'trails') { if (g.type !== 'guard') g.ids = rest; if (g.order) g.order = g.order.filter(id => id !== pid); } // the lines on the Light Trails floor are numbered by this list, so it waits for the next round
+    rest.forEach(need); // phones drawing the game get a fresh picture, without them
+    if (rest.length < 2) { say(rest.length ? `${nameOf(rest[0])} is the only one left` : 'Everybody left', 2); endGame(); }
+    ctx.changed();
+  }
+  // table tennis: a side that left gives up its match and its place in line; a partner plays on alone
+  function pongTidy(g) {
+    const gone = id => g.left.includes(id), none = u => u.every(gone), n = g.q.length;
+    g.q = g.q.filter(u => !none(u)); g.matches -= n - g.q.length; for (const u of g.q) for (const id of u.filter(gone)) u.splice(u.indexOf(id), 1);
+    if (g.champ) return;
+    if (g.pause > 0) { if (g.q.length < 2) { g.champ = g.q[0] || []; g.rank = g.rank.filter(u => u !== g.champ); g.rank.unshift(g.champ); g.q = []; if (g.champ.length) say(`${sideNames(g.champ)} ${g.champ.length > 1 ? 'are the champions' : 'is the champion'}!`, 3.4); ctx.changed(); } return; }
+    g.cur.forEach((u, k) => {
+      if (none(u)) { if (g.quit) return; g.quit = true; g.pts[1 - k] = g.goal - 1; g.hold = 0; g.ball = { x: CX, y: k ? H : 0, vx: 0, vy: k ? 1 : -1, wait: 0 }; return; } // the ball drops behind the empty side
+      const off = u.filter(gone); if (!off.length) return; for (const id of off) u.splice(u.indexOf(id), 1);
+      u.forEach((id, i) => { const w = 1 / u.length, o = u.length > 1 ? .07 : 0; g.zone[id] = [Math.max(0, i * w - o), Math.min(1, (i + 1) * w + o)]; }); g.tell = true; ctx.changed();
+    });
+  }
+  // v is the stick (x, y), the button, and how often the button was pressed. s grows with every message, so one that arrives late is dropped
+  const heard = {}, order = {};
+  function input(pid, v, s) {
+    if (!G || !Array.isArray(v) || !G.ids.includes(pid)) return;
+    if (s > 0) { if (s <= order[pid]) return; order[pid] = s; }
+    const prev = inputs[pid] || [], now = performance.now(), quiet = now - (heard[pid] || 0); heard[pid] = now;
+    inputs[pid] = v.slice(0, 4).map(Number);
+    if (LIVE[G.type].ctl === 'tap') { const n = +v[0] || 0, seen = G.tapSeen ||= {}, was = seen[pid] > n ? 0 : seen[pid] || 0; seen[pid] = n; // a phone that came back counts from 0 again
+      // a slow link sends many taps at once: take as many as two fast thumbs could have done since the last message
+      if (n > was && !(G.count > 0) && !(G.pause > 0)) (G.taps ||= {})[pid] = (G.taps[pid] || 0) + Math.min(n - was, 4 + Math.ceil(Math.min(3000, quiet) * .016)); }
+    if ((LIVE[G.type].ctl === 'stick' || LIVE[G.type].ctl === 'arrows') && (v.length > 3 ? +v[3] > (prev[3] || 0) : v[2] && !prev[2])) (G.press ||= {})[pid] = true;
   }
   function loop(now) {
-    const dt = Math.min(.033, (now - last) / 1000); last = now;
+    // a TV that can't keep up takes more steps per picture, so the game itself never runs in slow motion
+    const dt = Math.min(.12, (now - last) / 1000); last = now;
     if (G) {
-      if (G.count > 0) G.count -= dt; else if (!G.over) { G.t += dt; STEP[G.type](G, dt); }
+      if (G.left?.length && G.type === 'pong' && !G.over) pongTidy(G);
+      // a phone with a direct link speaks ten times a second. If it goes silent, let go of its stick
+      for (const id in inputs) if (inputs[id].length > 3 && now - heard[id] > 800 && ctx.direct(id)) inputs[id] = [0, 0, 0, inputs[id][3]];
+      if (G.count > 0) G.count -= dt; else for (let left = dt; left > .0005 && !G.over;) { const s = Math.min(.025, left); left -= s; G.t += s; STEP[G.type](G, s); }
       if (G.bannerT > 0) G.bannerT -= dt;
       draw(); mirrorOut(now);
     }
     raf = requestAnimationFrame(loop);
   }
-  // phones with a direct link get the game itself, 30 times a second: only what changed, the whole picture when a phone asks
-  let MO = { n: 0, at: 0, seen: {}, need: {}, len: {} };
-  const need = pid => { MO.need[pid] = 1; };
-  const r1 = k => (x => typeof x === 'number' ? (Math.abs(x) < 20 ? Math.round(x * 100) / 100 : Math.round(x * 10) / 10) : x && typeof x === 'object' ? (Array.isArray(x) ? x.map(r1(k)) : Object.fromEntries(Object.entries(x).map(([a, b]) => [a, r1(k)(b)]))) : x);
+  // Phones get the game itself, only what changed, and the whole picture when a phone asks. Two groups:
+  // fast: phones with a direct link, 20 to 30 times a second. What must arrive goes in order, positions go the quick way.
+  // slow: phones without one, a few times a second through the online service, as far as the allowance goes.
+  const stream = (need = {}) => ({ n: 0, i: 0, at: 0, all: 0, seen: {}, need, len: {}, path: {}, k: Math.random() * 1e6 | 0 });
+  let MO = { fast: stream(), slow: stream() }, slowN = 0, slowAt = 0;
+  const need = pid => { const d = ctx.direct(pid); if (!d && G && !G.ids.includes(pid)) return; // someone waiting for their turn without a direct link watches the TV
+     delete MO[d ? 'slow' : 'fast'].need[pid]; MO[d ? 'fast' : 'slow'].need[pid] = 1; };
+  const r1 = x => typeof x === 'number' ? (Math.abs(x) < 20 ? Math.round(x * 100) / 100 : Math.round(x * 10) / 10) : Array.isArray(x) ? x.map(r1) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([a, b]) => [a, r1(b)])) : x;
   function mirrorOut(now) {
-    const M = MIRROR[G.type], who = Object.keys(MO.need); if (!M || !who.length || now - MO.at < (who.length > 14 ? 48 : 32)) return; MO.at = now; MO.n++;
-    const all = { type: G.type, ids: G.ids, color: G.color, rounds: G.rounds, over: G.over, banner: G.bannerT > 0 ? G.banner : '', count: Math.max(0, Math.ceil(G.count)) }; for (const k of M.top) all[k] = r1()(G[k]);
-    const ents = {}; if (M.many) for (const [id, e] of Object.entries(G[M.many])) ents[id] = M.f.map(f => r1()(typeof e[f] === 'boolean' ? +e[f] : e[f] ?? 0));
-    const diff = { t: 'lv', n: MO.n, g: {}, e: {}, p: {} };
-    for (const k in all) { const s = JSON.stringify(all[k]); if (MO.seen[k] !== s) { MO.seen[k] = s; diff.g[k] = all[k]; } }
-    for (const id in ents) { const s = ents[id].join(); if (MO.seen['e' + id] !== s) { MO.seen['e' + id] = s; diff.e[id] = ents[id]; } }
-    const pt = q => q && [Math.round(q[0]), Math.round(q[1])];
-    if (G.type === 'trails') for (const [id, h] of Object.entries(G.heads)) { let L = MO.len[id] || 0; if (h.path.length < L || MO.path?.[id] !== h.path) { L = 0; (MO.path ||= {})[id] = h.path; } if (h.path.length > L || !L) diff.p[id] = [L, h.path.slice(L).map(pt)]; MO.len[id] = h.path.length; }
-    const str = JSON.stringify(diff); let full = '';
-    for (const id of who) {
-      if (!ctx.direct(id)) { delete MO.need[id]; continue; }
-      if (MO.need[id] === 1) { full ||= JSON.stringify({ t: 'lv', n: MO.n, f: 1, g: all, e: ents, p: G.type === 'trails' ? Object.fromEntries(Object.entries(G.heads).map(([i, h]) => [i, [0, h.path.map(pt)]])) : {} }); if (ctx.raw(id, full)) MO.need[id] = 2; }
-      else ctx.raw(id, str);
+    if (now - slowAt > 1000) { slowAt = now; const ids = ctx.slow().filter(id => G.ids.includes(id)), k = ids.length; for (const id in MO.slow.need) if (!ids.includes(id)) delete MO.slow.need[id]; if (k !== slowN) { slowN = k; ctx.changed(); } }
+    if (!MIRROR[G.type]) return;
+    for (const id in MO.fast.need) if (!ctx.direct(id)) delete MO.fast.need[id];
+    const nf = Object.keys(MO.fast.need).length, pic = slowShare(slowN).pic;
+    if (nf && now - MO.fast.at >= (nf > 14 ? 46 : 31)) feedOut(MO.fast, now, true);
+    if (pic && Object.keys(MO.slow.need).length && now - MO.slow.at >= pic) feedOut(MO.slow, now, false);
+  }
+  function feedOut(F, now, fast) {
+    const M = MIRROR[G.type]; F.at = now;
+    const all = { type: G.type, ids: G.ids, color: G.color, rounds: G.rounds, over: G.over, hold: G.pause > 0, banner: G.bannerT > 0 ? G.banner : '', count: Math.max(0, Math.ceil(G.count)) }, quick = {}, ents = {};
+    for (const k of M.top) all[k] = r1(G[k]); for (const k of M.quick) if (G[k] !== undefined) quick[k] = r1(G[k]);
+    if (M.many) for (const [id, e] of Object.entries(G[M.many])) ents[id] = M.f.map(f => r1(typeof e[f] === 'boolean' ? +e[f] : e[f] ?? 0));
+    if (now - F.all > 1000) { F.all = now; for (const k in F.seen) if (k[0] !== 'g') delete F.seen[k]; } // once a second everything again, in case the last position of something got lost
+    const diff = (kind, now2) => { const out = {}; for (const k in now2) { const s = JSON.stringify(now2[k]); if (F.seen[kind + k] !== s) { F.seen[kind + k] = s; out[k] = now2[k]; } } return out; };
+    const g = diff('g', all), q = diff('q', quick), e = diff('e', ents), p = {}, pt = a => a && [Math.round(a[0]), Math.round(a[1])];
+    if (G.type === 'trails') for (const [id, h] of Object.entries(G.heads)) { let L = F.len[id] || 0; if (F.path[id] !== h.path) { L = 0; F.path[id] = h.path; } if (h.path.length > L || !L) p[id] = [L, h.path.slice(L).map(pt)]; F.len[id] = h.path.length; }
+    const some = o => Object.keys(o).length > 0, sure = !fast || some(g) || some(p); if (sure) F.n++; F.i++;
+    const a = sure ? JSON.stringify(fast ? { t: 'lv', n: F.n, g, p } : { t: 'lv', n: F.n, i: F.i, k: F.k, g, p, q, e }) : '', b = fast && (some(q) || some(e)) ? JSON.stringify({ t: 'le', i: F.i, k: F.k, q, e }) : ''; let full = null;
+    for (const id in F.need) {
+      const put = (s, quickly) => fast ? ctx.raw(id, s, quickly) : (ctx.to(id, JSON.parse(s)), true);
+      if (F.need[id] === 1) { full ||= JSON.stringify({ t: 'lv', n: F.n, i: F.i, k: F.k, f: 1, g: all, q: quick, e: ents, p: G.type === 'trails' ? Object.fromEntries(Object.entries(G.heads).map(([i, h]) => [i, [0, h.path.map(pt)]])) : {} }); if (put(full)) F.need[id] = 2; }
+      else { if (a && !put(a)) F.need[id] = 1; else if (b) put(b, true); }
     }
   }
-  // the phone's side: keeps the picture up to date and draws it around your own player
-  function mirror(cv, me, ask) {
-    let n = -1, T = null, at = 0, asked = 0, cam = null, prev = 0, stopAt = 0; PV = true;
-    const want = () => { if (Date.now() - asked > 600) { asked = Date.now(); ask(); } };
+  // draws a little coarser on a device that can't keep up, and goes back to sharp when that turns out not to help (a 30 Hz screen)
+  const pace = least => { let q = 1, avg = .016, at = 0, prev = 0, tried = 0, before = 0, off = false;
+    return { k(width) { const now = performance.now(), d = Math.min(.1, (now - prev) / 1000); prev = now; avg += (d - avg) * .04; if (off || now - at < 1500) return q; at = now;
+      if (tried >= 2 && avg > before * .9) { off = true; return q = 1; }
+      if (avg > .0235 && width * q * .8 >= least) { if (!tried) before = avg; tried++; q *= .8; } return q; } }; };
+  const tvQ = pace(900);
+  // The phone's side: keeps the picture up to date and draws it around your own player. ask(): send me everything.
+  // pad(): my stick and button right now. direct(): is there a direct link. Your own player answers your thumb at once and is
+  // then pulled gently to where the TV says it is; everything else moves on along its path until the next update.
+  function mirror(cv, me, ask, pad = () => [0, 0, 0, 0], direct = () => true) {
+    let n = -1, qi = -1, T = null, at = 0, eat = 0, asked = 0, cam = null, prev = 0, stopAt = 0, P = null; const Q = pace(300); PV = true;
+    const want = () => { if (Date.now() - asked > (direct() ? 600 : 2000)) { asked = Date.now(); ask(); } };
+    const moved = m => { if (!T || m.k !== T.k || !(m.i > qi)) return; qi = m.i; eat = performance.now(); Object.assign(T, m.q); const M = MIRROR[T.type]; for (const id in m.e) T.ents[id] = Object.fromEntries(M.f.map((f, i) => [f, m.e[id][i]])); };
     const feed = m => {
-      if (!m.f && (!T || m.n !== n + 1)) return want(); n = m.n; at = performance.now();
-      if (m.f) { T = { t: T?.t || 0, puffs: [], ents: {}, path: {} }; G = null; if (m.g.type === 'race') trackInit(); }
-      if (m.g.round !== undefined && T.round !== undefined && m.g.round !== T.round) cam = null;
-      Object.assign(T, m.g); const M = MIRROR[T.type]; for (const id in m.e) T.ents[id] = Object.fromEntries(M.f.map((f, i) => [f, m.e[id][i]]));
+      at = performance.now();
+      if (m.t === 'le') return moved(m);
+      if (!m.f && (!T || m.n !== n + 1)) { if (m.n > n) want(); return; } n = m.n;
+      if (m.f) { T = { k: m.k, t: T?.t || 0, puffs: [], ents: {}, path: {} }; G = null; P = null; qi = -1; if (m.g.type === 'race') trackInit(); }
+      if (m.g.round !== undefined && T.round !== undefined && m.g.round !== T.round) { cam = null; P = null; }
+      Object.assign(T, m.g); if (m.e) moved(m);
       for (const id in m.p) { const [s, pts] = m.p[id]; (T.path[id] ||= []).length = Math.min(s, T.path[id].length); T.path[id].push(...pts); }
+    };
+    // where a thing is by now, going by its last known speed
+    const onward = (e, a) => { if (T.type === 'trails') { const sp = Math.min(250, 165 + (T.rt || 0) * 3) * (e.fast > 0 ? 1.55 : 1); return { ...e, x: e.x + Math.cos(e.h) * sp * a, y: e.y + Math.sin(e.h) * sp * a }; } const k = (1 - Math.exp(-2 * a)) / 2; return { ...e, x: e.x + e.vx * k, y: e.y + e.vy * k }; };
+    // my own player, moved here by the same rules as on the TV
+    const mineNow = (e, to, dt, v) => {
+      if (!P || Math.hypot(P.x - to.x, P.y - to.y) > (direct() ? 220 : 380)) P = { ...to, cd: 0, n: v[3], burst: 0 };
+      let [x, y] = v; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } const near = r => 1 - Math.exp(-dt * r);
+      if (T.type === 'trails') { const sp = Math.min(250, 165 + (T.rt || 0) * 3) * (e.fast > 0 ? 1.55 : 1); if (m > .2) P.h += Math.max(-4.2 * dt, Math.min(4.2 * dt, angDiff(Math.atan2(y, x), P.h))); P.x += Math.cos(P.h) * sp * dt; P.y += Math.sin(P.h) * sp * dt; P.h += angDiff(to.h, P.h) * near(3); }
+      else {
+        const grip = e.off > 0 ? 780 : 1500; P.vx += x * grip * dt; P.vy += y * grip * dt; P.cd -= dt; P.burst -= dt;
+        if (v[3] > P.n) { if (P.cd <= 0) { const d = m > .2 ? [x, y] : [P.vx, P.vy], q = Math.hypot(...d) || 1, kick = T.type === 'race' ? 520 : 620; P.vx += d[0] / q * kick; P.vy += d[1] / q * kick; P.cd = 1.6; P.burst = .35; } } P.n = v[3];
+        const f = Math.max(0, 1 - 2 * dt); P.vx *= f; P.vy *= f; P.x += P.vx * dt; P.y += P.vy * dt; P.vx += (e.vx - P.vx) * near(4); P.vy += (e.vy - P.vy) * near(4);
+        if (e.a !== undefined && T.type === 'race' && Math.hypot(P.vx, P.vy) > 40) P.a += angDiff(Math.atan2(P.vy, P.vx), P.a) * Math.min(1, dt * 12);
+      }
+      P.x += (to.x - P.x) * near(5); P.y += (to.y - P.y) * near(5);
+      const d = { ...to, x: P.x, y: P.y }; if (T.type === 'trails') d.h = P.h; else { d.vx = P.vx; d.vy = P.vy; if (P.burst > 0) d.boost = P.burst; if (T.type === 'race') d.a = P.a; } return d;
     };
     const frame = now => {
       if (!cv.isConnected || stopAt) return; requestAnimationFrame(frame); const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-      if (!T || now - at > 1500) want(); if (!T) return; cv.classList.add('on');
-      const M = MIRROR[T.type], k0 = 1 - Math.exp(-dt * 32); T.t += dt; G ||= {}; const old = M.many ? G[M.many] || {} : {};
+      if (!T || now - at > (direct() ? 900 : 4000)) want(); if (!T) return; cv.classList.add('on');
+      const M = MIRROR[T.type], near = direct(), k0 = 1 - Math.exp(-dt * (near ? 32 : 11)); T.t += dt; G ||= {}; const old = M.many ? G[M.many] || {} : {};
+      const still = T.count > 0 || T.hold || T.over, age = still ? 0 : Math.min(near ? .25 : .7, (now - eat) / 1000 + (near ? .02 : .12)), v = pad();
       const ease = (o, e) => { if (!o || Math.hypot(o.x - e.x, o.y - e.y) > 160) return { ...e }; const d = { ...e, x: o.x + (e.x - o.x) * k0, y: o.y + (e.y - o.y) * k0 }; for (const f of ['a', 'h']) if (e[f] !== undefined) d[f] = o[f] + angDiff(e[f], o[f]) * k0; return d; };
-      const balls = T.balls?.map((b, i) => T.balls.length === G.balls?.length ? { ...ease(G.balls[i], b) } : { ...b }); G = { ...T, count: 0, bannerT: 0, pad: T.pad, balls };
-      if (M.many) { G[M.many] = {}; for (const id in T.ents) { const e = G[M.many][id] = ease(old[id], T.ents[id]); if (T.type === 'trails') e.path = T.path[id] || []; } }
-      const r = cv.getBoundingClientRect(); if (!r.width) return; const dpr = Math.min(2, devicePixelRatio || 1), pw = Math.round(r.width * dpr), ph = Math.round(r.height * dpr); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+      const balls = T.balls?.map((b, i) => { const to = still || b.wait > 0 ? b : { ...b, x: b.x + b.vx * age, y: b.y + b.vy * age }; return T.balls.length === G.balls?.length ? ease(G.balls[i], to) : { ...to }; });
+      let pads = T.pad; if (T.pad) { pads = {}; for (const id in T.pad) { const o = G.pad?.[id] ?? T.pad[id]; pads[id] = o + (T.pad[id] - o) * k0; }
+        if (T.lives?.[me] > 0 && !still) { // my paddle follows my stick straight away
+          P ||= { u: T.pad[me] ?? .5, n: v[3], cd: 0, dash: 0 }; const g = { ...T, pad: { [me]: P.u } }, c = guardPaddle(g, T.ids.indexOf(me), me).c, d = (-Math.sin(c) * v[0] + Math.cos(c) * v[1]) * (Math.sin(c) > .2 ? -1 : 1);
+          P.cd -= dt; P.dash -= dt; if (v[3] > P.n && P.cd <= 0) { P.dash = .22; P.cd = 1.2; } P.n = v[3]; P.u += d * (P.dash > 0 ? 3.6 : 1.5) * dt; P.u += ((T.pad[me] ?? .5) - P.u) * (1 - Math.exp(-dt * 5)); pads[me] = P.u = Math.max(0, Math.min(1, P.u)); } else P = null; }
+      G = { ...T, count: 0, bannerT: 0, pad: pads, balls };
+      if (M.many) { G[M.many] = {}; for (const id in T.ents) { const e = T.ents[id], go = !still && e.alive !== 0 && !e.done, to = go ? onward(e, age) : e; if (id === me && !go) P = null;
+        const d = G[M.many][id] = id === me && go ? mineNow(e, to, dt, v) : ease(old[id], to); if (T.type === 'trails') d.path = T.path[id] || []; else if (T.type === 'bumper') d.a = old[id]?.a; } }
+      const r = cv.getBoundingClientRect(); if (!r.width) return; const dpr = Math.min(2, devicePixelRatio || 1) * Q.k(r.width * Math.min(2, devicePixelRatio || 1)), pw = Math.round(r.width * dpr), ph = Math.round(r.height * dpr); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
       const c = cv.getContext('2d'), mine = M.many && G[M.many][me], on = mine && mine.alive !== 0;
       const w = T.type === 'guard' ? Math.max(M.cam, M.cam * pw / ph) : on ? M.cam : Math.max(W, H * pw / ph), h = w * ph / pw, clamp = (v, s, L) => s > L + 120 ? L / 2 : Math.max(s / 2 - 60, Math.min(L - s / 2 + 60, v));
       const to = [on ? clamp(mine.x, w, W) : CX, on ? clamp(mine.y, h, H) : CY, w]; cam = cam ? cam.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-dt * (i === 2 ? 4 : 14)))) : to;
@@ -111,7 +196,7 @@ export function createLive(ctx) {
       else if (T.banner) { c.font = '800 17px Schibsted Grotesk,system-ui'; const bw = Math.min(r.width - 16, c.measureText(T.banner).width + 28); c.fillStyle = '#0b0b0fd9'; c.fillRect(cx - bw / 2, 8, bw, 34); c.fillStyle = '#d9b25f'; c.fillText(T.banner, cx, 31, r.width - 24); }
     };
     requestAnimationFrame(frame); want();
-    return { feed, stop: () => { stopAt = 1; } };
+    return { feed, want, stop: () => { stopAt = 1; }, get on() { return !!T; }, get _() { return { T, G, P }; } };
   }
   let PV = false, LS = 1; // drawing for a phone, and how much bigger names are there
   // the stick, the same for every game: which way it points on the TV and how far it's pushed (0 to 1)
@@ -130,14 +215,15 @@ export function createLive(ctx) {
       return { team, score: { A: 0, B: 0 }, goals: {}, ...kickoff(ids, team), pause: 0, lastTouch: null };
     },
     trails(ids) { return { pts: Object.fromEntries(ids.map(id => [id, 0])), wins: {}, round: 1, ...trailRound(ids), pause: 0 }; },
-    race(ids) { trackInit(); return { cars: gridCars(ids), order: [], laps: RACE_LAPS, firstDone: 0 }; },
+    race(ids, opts) { trackInit(); return { cars: gridCars(ids), order: [], laps: opts.laps || RACE_LAPS, firstDone: 0 }; },
     rope(ids) { return { side: ropeSides(ids), pos: 0, vel: 0, wins: {}, round: 1, pause: 0, pulls: {}, rt: 0 }; },
-    // a knockout. Pairs (or singles) meet, the losers are out, the winners go to the back of the line until two are left
+    // a knockout, drawn as a ladder (ladder.js). Pairs (or singles) meet, the losers are out, the winners move on to the next round
     pong(ids, opts) {
-      const q = pongSides(ids, opts.one || ids.length < 4 || S().mode !== 'teams' ? 1 : 2); // pairs only make sense in teams if (q.length < 2) q.push(['cpu']);
+      const q = pongSides(ids, opts.one || ids.length < 4 || S().mode !== 'teams' ? 1 : 2); // pairs only make sense in teams
+      if (q.length < 2) q.push(['cpu']);
       const mixed = q.some(u => !sameTeam(q[0][0], u[0]));
-      const g = { q, matches: q.length - 1, match: 0, rank: [], won: {}, scored: {}, pad: {}, pause: 0, hits: 0, serve: 0, two: q.some(u => u.length > 1), mixed };
-      pongMatch(g); return g;
+      const g = { count: 7, lad: { rounds: [], champ: null }, by: {}, q, matches: q.length - 1, match: 0, rank: [], won: {}, scored: {}, pad: {}, pause: 0, hits: 0, serve: 0, two: q.some(u => u.length > 1), mixed };
+      pongDraw(g); pongMatch(g); return g;
     }
   };
   // pairs come from one team. An odd player makes a trio, so everyone plays and nobody plays twice
@@ -148,15 +234,29 @@ export function createLive(ctx) {
     while (groups.some(g => g.length)) groups.sort((a, b) => b.length - a.length).forEach(g => { if (g.length) line.push(g.shift()); });
     return line;
   }
-  // next two sides: the front of the line against the first side from another team
+  // once a round is over, the winners are drawn against each other. The line g.q keeps who is still in, the next to play first
+  // g.left: players who were taken out of the night. Whoever waits for a side that left moves on without a match
+  const sideLeft = (g, u) => !!g.left?.length && u.every(id => g.left.includes(id));
+  function pongNext(g) {
+    g.lad.left = g.left;
+    if (g.lad.champ) return null;
+    for (const e of g.left?.length ? g.lad.rounds.at(-1) || [] : []) if (e.b && e !== g.m && winnerOf(e) === null && (sideLeft(g, e.a) || sideLeft(g, e.b))) { e.w = sideLeft(g, e.a) ? 1 : 0; e.walk = true; }
+    return g.lad.rounds.at(-1)?.find(e => e.b && winnerOf(e) === null);
+  }
+  function pongDraw(g) {
+    if (pongNext(g)) return; const last = g.lad.rounds.at(-1), list = (last ? last.map(winnerOf) : g.q).filter(u => !sideLeft(g, u));
+    if (last && list.length < 2) { if (!g.champ) { g.champ = list[0] || winnerOf(last[0]); g.rank = [g.champ, ...g.rank.filter(u => u !== g.champ)]; } g.lad.champ = g.champ; g.q = []; return; }
+    const round = drawRound(list, (a, b) => sameTeam(a[0], b[0]), !last); g.lad.rounds.push(round);
+    g.q = [...round.filter(e => e.b).flatMap(e => [e.a, e.b]), ...round.filter(e => !e.b).map(e => e.a)];
+  }
   function pongMatch(g) {
-    const a = g.q.shift(), k = Math.max(0, g.q.findIndex(u => !sameTeam(a[0], u[0]))), b = g.q.splice(k, 1)[0], left = g.q.length + 2;
+    const m = g.m = pongNext(g), { a, b } = m, left = g.lad.rounds.at(-1).reduce((n, e) => n + (e.b ? 2 : 1), 0); g.q = g.q.filter(u => u !== a && u !== b);
     g.cur = [a, b]; for (const id of [...a, ...b]) delete inputs[id]; g.pts = [0, 0]; g.ball = null; g.match++; g.serve = Math.random() < .5 ? 0 : 1;
     g.goal = left === 2 ? 3 : left <= 4 ? 2 : g.matches > 9 ? 1 : 2;
-    g.stage = left === 2 ? 'The final' : left <= 4 ? 'Semifinal' : left <= 8 ? 'Quarterfinal' : 'Knockout';
+    g.stage = roundName(left);
     // everyone on a side covers their own part, with a little overlap to argue about
     g.zone = {}; for (const u of g.cur) u.forEach((id, i) => { const w = 1 / u.length, o = u.length > 1 ? .07 : 0; g.zone[id] = [Math.max(0, i * w - o), Math.min(1, (i + 1) * w + o)]; g.pad[id] = (i + .5) * w; });
-    delete inputs.cpu;
+    delete inputs.cpu; g.quit = false;
   }
   // the players' phones get the same table: right after every hit, and 25 times a second over a direct link
   function pongFeed(g, dt) {
@@ -166,6 +266,7 @@ export function createLive(ctx) {
   }
   // in a long rally the paddles shrink, down to a bit over half, so every point ends
   const pongPad = g => Math.max(.5, 1 - Math.max(0, g.hits - 2) * .055);
+  const beatBy = (g, id) => g.by[id] ? `${sideNames(g.by[id])} knocked you out. ` : '';
   const PONG_OUT = () => S().mode === 'teams' ? "You're out. Cheer for your team!" : "You're out. Pick someone to cheer for!";
   const sideNames = u => u.map(nameOf).join(u.length > 2 ? ', ' : ' and ');
   function guardPaddle(g, k, id) {
@@ -226,7 +327,7 @@ export function createLive(ctx) {
 
   // ---------- Grand Prix (racing) ----------
   // steer with the stick just like Bumper Blast: push where you want to go, Boost for a burst. The grass beside the road is slow, and a soft rail keeps everyone on the course
-  const RACE_LAPS = 4, TRK = { pts: null, len: 0 };
+  const RACE_LAPS = 2, TRK = { pts: null, len: 0 };
   // a proper circuit: long start straight, a fast sweeper, a tight hairpin, a little chicane and a long run home
   const TRACK_CP = [[320, 150], [1250, 150], [1430, 220], [1450, 360], [1180, 410], [1080, 500], [1180, 590], [1450, 640], [1430, 780], [1250, 805], [1000, 800], [900, 745], [800, 800], [330, 805], [170, 720], [140, 450], [180, 240]];
   const TRACK_W = 136;
@@ -268,7 +369,8 @@ export function createLive(ctx) {
     return side;
   }
 
-  const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  // taps a second over the whole game, and everyone from the fastest to the slowest
+  const perSec = (g, id) => (g.pulls[id] || 0) / Math.max(1, g.secs || 0), tapRank = g => [...g.ids].sort((a, b) => (g.pulls[b] || 0) - (g.pulls[a] || 0));
   const carSize = n => n > 16 ? .84 : n > 9 ? .92 : 1;
   const STEP = {
     race(g, dt) {
@@ -308,20 +410,20 @@ export function createLive(ctx) {
         if (sp > 160 && c.off > 0 && Math.random() < dt * 14) (g.puffs ||= []).push({ x: c.x, y: c.y, r: rnd(6, 12), t: 0, life: rnd(.4, .8), grass: 1 });
         if (c.boost > .3 && !c.lit) { c.lit = 1; for (let q = 0; q < 5; q++) (g.puffs ||= []).push({ x: c.x - Math.cos(c.a) * 26 + rnd(-8, 8), y: c.y - Math.sin(c.a) * 26 + rnd(-8, 8), r: rnd(8, 14), t: 0, life: rnd(.4, .7) }); } else if (c.boost <= 0) c.lit = 0;
         if (c.done) continue;
-        const lap = Math.floor(Math.max(0, c.s) / L); if (lap > c.lap) { c.lap = lap; if (lap >= g.laps) { c.done = g.t; g.order.push(id); if (!g.firstDone) g.firstDone = g.t; say(g.order.length === 1 ? `${nameOf(id)} wins the race!` : `${nameOf(id)} finishes ${ord(g.order.length)}`, 2.2); } else if (g.order.length === 0 && lap === g.laps - 1 && !g.lastLap) { g.lastLap = 1; say('Last lap!', 1.4); } ctx.changed(); }
+        const lap = Math.floor(Math.max(0, c.s) / L); if (lap > c.lap) { c.lap = lap; if (lap >= g.laps) { c.done = g.t; g.order.push(id); if (!g.firstDone) g.firstDone = g.t; say(g.order.length === 1 ? `${nameOf(id)} wins the race!` : `${nameOf(id)} finishes ${ordinal(g.order.length)}`, 2.2); } else if (g.order.length === 0 && lap === g.laps - 1 && !g.lastLap) { g.lastLap = 1; say('Last lap!', 1.4); } ctx.changed(); }
       }
       const left = list.filter(([, c]) => !c.done).length;
       if (!left || (g.firstDone && g.t - g.firstDone > 20) || g.t > 180) endGame();
     },
     rope(g, dt) {
-      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds || Object.values(g.wins).some(w => w > g.rounds / 2)) return endGame(); g.round++; g.pos = 0; g.vel = 0; g.rt = 0; } g.taps = {}; return; }
-      g.rt += dt;
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds || Object.values(g.wins).some(w => w > g.rounds / 2)) return endGame(); g.round++; g.pos = 0; g.vel = 0; g.rt = 0; g.rate = {}; } g.taps = {}; return; }
+      g.rt += dt; g.secs = (g.secs || 0) + dt; g.rate ||= {};
       const force = { L: 0, R: 0 }, size = { L: 0, R: 0 };
       for (const [id, sd] of Object.entries(g.side)) {
         size[sd]++;
         let n = g.taps?.[id] || 0;
         if (isBot(id) || id === 'cpu') { const B = (g.bot ||= {})[id] ||= { rate: rnd(5.5, 7.5), acc: 0 }; B.acc += B.rate * dt; n = Math.floor(B.acc); B.acc -= n; }
-        force[sd] += n; g.pulls[id] = (g.pulls[id] || 0) + n;
+        force[sd] += n; g.pulls[id] = (g.pulls[id] || 0) + n; g.rate[id] = (g.rate[id] || 0) * Math.exp(-dt / 1.6) + n / 1.6;
       }
       g.taps = {};
       g.heat ||= { L: 0, R: 0 }; for (const sd of ['L', 'R']) g.heat[sd] = g.heat[sd] * Math.max(0, 1 - 4 * dt) + force[sd] / Math.max(1, size[sd]) * 1.2;
@@ -333,7 +435,12 @@ export function createLive(ctx) {
     },
     pong(g, dt) {
       const TW = 320, TY0 = 70, TY1 = 830, PW = pongPad(g) * 116;
-      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.champ || g.match >= g.matches) return endGame(); pongMatch(g); ctx.changed(); say(g.stage === 'The final' ? 'The final!' : `${sideNames(g.cur[0])} against ${sideNames(g.cur[1])}`, 1.6); g.hold = 1.4; } return; }
+      if (!g.opened) { g.opened = true; ctx.ladder?.(null); }
+      if (g.champ && !g.lad.champ) { pongNext(g); g.lad.champ = g.champ; } // everyone else left
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) {
+        // first who won, then the ladder with the winner moving up and the next match, then play
+        if (!g.shown) { g.shown = true; if (!g.champ) pongDraw(g); ctx.ladder?.({ L: g.lad, hot: g.m, next: pongNext(g) }); g.pause = g.champ ? 4.6 : g.matches > 9 ? 3.2 : 4; ctx.changed(); return; }
+        if (!g.champ) pongDraw(g); if (g.champ || g.match >= g.matches) return endGame(); ctx.ladder?.(null); g.shown = false; pongMatch(g); ctx.changed(); say(g.stage === 'The final' ? 'The final!' : `${sideNames(g.cur[0])} against ${sideNames(g.cur[1])}`, 1.6); g.hold = 1.4; } return; }
       const [a, b] = g.cur, bx = g.ball && !(g.ball.wait > 0) ? (g.ball.x - (CX - TW - 30)) / (TW * 2 + 60) : null;
       for (const id of [...a, ...b]) {
         const [lo, hi] = g.zone[id]; let u = g.pad[id];
@@ -356,10 +463,12 @@ export function createLive(ctx) {
       if (bl.y < TY0 - 40 || bl.y > TY1 + 40) {
         const k = bl.y < TY0 ? 0 : 1, w = g.cur[k], l = g.cur[1 - k]; g.pts[k]++; if (w.includes(bl.by)) g.scored[bl.by] = (g.scored[bl.by] || 0) + 1; g.ball = null; g.serve++;
         if (g.pts[k] >= g.goal) {
+          g.m.w = k; g.m.pts = [...g.pts]; l.forEach(id => g.by[id] = w);
           w.forEach(id => g.won[id] = (g.won[id] || 0) + 1); g.rank.unshift(l); if (g.match >= g.matches) { g.rank.unshift(w); g.champ = w; } else { g.q.push(w);
             // only one team still standing: they win together, nobody has to play a teammate
             if (g.mixed && g.q.every(u => sameTeam(u[0], w[0]))) { g.champ = g.q.flat(); g.q = []; g.rank.unshift(g.champ); } }
-          const many = w.length > 1; const tn = g.champ && g.champ !== w && S().teams.find(t => t.id === teamOf(w[0]))?.name; say(tn ? `${tn} win the table!` : g.champ ? `${sideNames(w)} ${many ? 'are' : 'is'} the champion${many ? 's' : ''}!` : `${sideNames(l)}: out!`, g.champ ? 3.4 : 1.8); g.pause = g.champ ? 3.2 : 1.9; ctx.changed();
+          g.lad.champ = g.champ || null;
+          const many = w.length > 1; const tn = g.champ && g.champ !== w && S().teams.find(t => t.id === teamOf(w[0]))?.name; say(tn ? `${tn} win the table!` : g.champ ? `${sideNames(w)} ${many ? 'are' : 'is'} the champion${many ? 's' : ''}!` : `${sideNames(l)}: out!`, g.champ ? 3.4 : 1.8); g.pause = g.champ ? 1.9 : 1.3; ctx.changed();
         } else { say(`${g.pts[0]} to ${g.pts[1]}`, 1); ctx.changed(); }
       }
     },
@@ -424,7 +533,7 @@ export function createLive(ctx) {
       }
       for (const [id, c] of cars) if (c.alive && offIsland(c.x, c.y, g.R)) {
         c.alive = false; const by = c.hit && g.t - c.hit.t < 3 && !sameTeam(c.hit.by, id) ? c.hit.by : null;
-        if (by) { g.kos[by] = (g.kos[by] || 0) + 1; say(`${nameOf(by)} knocks off ${nameOf(id)}`, 1.6); } else say(`${nameOf(id)} falls off`, 1.6);
+        if (by) { (g.kolog ||= []).push([by, id]); g.kos[by] = (g.kos[by] || 0) + 1; say(`${nameOf(by)} knocks off ${nameOf(id)}`, 1.6); } else say(`${nameOf(id)} falls off`, 1.6);
         ctx.changed();
       }
       const alive = cars.filter(([, c]) => c.alive);
@@ -465,7 +574,7 @@ export function createLive(ctx) {
       }
     },
     trails(g, dt) {
-      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); Object.assign(g, trailRound(g.ids)); g.round++; } return; }
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.round >= g.rounds) return endGame(); if (g.left) g.ids = g.ids.filter(id => !g.left.includes(id)); Object.assign(g, trailRound(g.ids)); g.round++; } return; }
       g.rt += dt; const base = Math.min(250, 165 + g.rt * 3), SAFE = 1.2;
       const alive = () => Object.entries(g.heads).filter(([, h]) => h.alive);
       // pickups: a lightning bolt (faster for a while) and a ghost (slip through lines for a while)
@@ -504,7 +613,7 @@ export function createLive(ctx) {
   function draw() {
     const cv = document.getElementById('livecv'); if (!cv) return;
     const r = cv.getBoundingClientRect(); if (!r.width) return;
-    const dpr = Math.min(2, devicePixelRatio || 1), pw = Math.round(r.width * dpr), ph = Math.round(r.height * dpr);
+    const dpr = Math.min(2, devicePixelRatio || 1, 2560 / r.width) * tvQ.k(r.width), pw = Math.round(r.width * dpr), ph = Math.round(r.height * dpr);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     const c = cv.getContext('2d'), k = Math.min(pw / W, ph / H);
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pw, ph);
@@ -512,7 +621,8 @@ export function createLive(ctx) {
     BX = (pw / k - W) / 2; BY = (ph / k - H) / 2; // how much of the screen lies outside the 16:9 field, so the ground can reach the edges
     DRAW[G.type](c, G);
     c.textAlign = 'center';
-    if (G.count > 0) { ground(c, '#0b0b0fb0'); c.fillStyle = '#d9b25f'; c.font = '800 220px Schibsted Grotesk,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160); }
+    if (G.count > 0) { ground(c, '#0b0b0fb0'); c.fillStyle = '#d9b25f'; c.font = '800 220px Schibsted Grotesk,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160);
+      if (G.turn) { c.font = '800 54px Schibsted Grotesk,system-ui'; c.fillStyle = '#d9b25f'; c.fillText(G.turn, CX, CY - 250); const cols = Math.min(4, G.ids.length); c.font = '800 40px Schibsted Grotesk,system-ui'; G.ids.forEach((id, i) => { const row = Math.floor(i / cols), n = Math.min(cols, G.ids.length - row * cols); c.fillStyle = G.color[id]; c.fillText(nameOf(id).slice(0, 12), CX + (i % cols - (n - 1) / 2) * 330, CY + 236 + row * 54); }); } }
     else if (G.bannerT > 0) { c.globalAlpha = Math.min(1, G.bannerT * 2); if (G.type === 'guard') { c.font = '800 30px Schibsted Grotesk,system-ui'; const bw = Math.min(560, c.measureText(G.banner).width + 48); c.fillStyle = '#0b0b0fcc'; c.beginPath(); if (c.roundRect) c.roundRect(24, 24, bw, 64, 18); else c.rect(24, 24, bw, 64); c.fill(); c.fillStyle = '#d9b25f'; c.textAlign = 'left'; c.fillText(G.banner, 48, 67); c.textAlign = 'center'; } // top-left corner, clear of the field and every name
     else { c.fillStyle = '#0b0b0fcc'; c.fillRect(CX - 470, 30, 940, 76); c.fillStyle = '#d9b25f'; c.font = '800 42px Schibsted Grotesk,system-ui'; c.fillText(G.banner, CX, 82); } c.globalAlpha = 1; }
   }
@@ -572,11 +682,17 @@ export function createLive(ctx) {
     return imgs[k].complete && imgs[k].naturalWidth ? imgs[k] : null;
   }
   const label = (c, text, x, y, col, size = 24) => { size *= LS; c.font = `700 ${size}px Schibsted Grotesk,system-ui`; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#0b0b0f'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); };
-  const DRAW = {
-    race(c, g) {
+  // the race course never changes, so it's painted once and then copied, which is far less work for a phone
+  let course = null;
+  function raceCourse(c) {
+    const k = Math.min(1.6, Math.max(.5, c.getTransform().a)); ground(c, '#4c9140');
+    if (!course || Math.abs(course.k - k) > .05) { const cv = document.createElement('canvas'); cv.width = Math.round((W + 1000) * k); cv.height = Math.round((H + 200) * k); const q = cv.getContext('2d'); q.setTransform(k, 0, 0, k, 500 * k, 100 * k); paintCourse(q); course = { k, cv }; }
+    c.drawImage(course.cv, -500, -100, W + 1000, H + 200);
+  }
+  function paintCourse(c) {
       const P = TRK.pts, N = P.length - 1, K = '#16130d';
       // grass with mowing stripes
-      ground(c, '#4c9140'); c.fillStyle = '#468838'; for (let x = -H - 600; x < W + 600; x += 120) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 60, 0); c.lineTo(x + 60 + H, H); c.lineTo(x + H, H); c.fill(); }
+      c.fillStyle = '#4c9140'; c.fillRect(-500, -100, W + 1000, H + 200); c.fillStyle = '#468838'; for (let x = -H - 600; x < W + 600; x += 120) { c.beginPath(); c.moveTo(x - 100, -100); c.lineTo(x - 40, -100); c.lineTo(x + 60 + H + 100, H + 100); c.lineTo(x + H + 100, H + 100); c.fill(); }
       const path = () => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath(); };
       c.lineJoin = c.lineCap = 'round';
       c.strokeStyle = '#0003'; c.lineWidth = TRACK_W + 30; c.save(); c.translate(8, 12); path(); c.stroke(); c.restore();
@@ -589,9 +705,12 @@ export function createLive(ctx) {
       // tyre stacks on the outside of the tight corners, and a grandstand in the infield
       for (const ty0 of TRK.tyres) { for (let q = -1; q <= 1; q++) { const tx = ty0.x + ty0.ax * q * 22, ty = ty0.y + ty0.ay * q * 22; c.fillStyle = K; c.beginPath(); c.arc(tx, ty, 11, 0, TAU); c.fill(); c.fillStyle = '#4b4c54'; c.beginPath(); c.arc(tx, ty, 4.5, 0, TAU); c.fill(); } }
       c.fillStyle = '#0003'; c.fillRect(372, 312, 520, 74); c.fillStyle = '#2d3a4f'; c.strokeStyle = K; c.lineWidth = 6; c.fillRect(362, 300, 520, 74); c.strokeRect(362, 300, 520, 74);
-      for (let k = 0; k < 64; k++) { c.fillStyle = PAL[k % PAL.length]; c.beginPath(); c.arc(384 + (k % 32) * 15.5, 322 + Math.floor(k / 32) * 26 + Math.sin(g.t * 6 + k) * 2, 6, 0, TAU); c.fill(); }
-      // start and finish line
       const s0 = trackAt(TRK.len * .06); c.save(); c.translate(s0.x, s0.y); c.rotate(Math.atan2(s0.ny, s0.nx)); for (let k = 0; k < 12; k++) for (let q = 0; q < 2; q++) { c.fillStyle = (k + q) % 2 ? K : '#fff'; c.fillRect(-TRACK_W / 2 + k * TRACK_W / 12, -10 + q * 10, TRACK_W / 12, 10); } c.restore();
+  }
+  const DRAW = {
+    race(c, g) {
+      const K = '#16130d'; raceCourse(c);
+      for (let k = 0; k < 64; k++) { c.fillStyle = PAL[k % PAL.length]; c.beginPath(); c.arc(384 + (k % 32) * 15.5, 322 + Math.floor(k / 32) * 26 + Math.sin(g.t * 6 + k) * 2, 6, 0, TAU); c.fill(); }
       for (const f of g.puffs || []) { f.t += 1 / 60; const a = Math.max(0, 1 - f.t / f.life); c.fillStyle = f.grass ? `rgba(196,178,120,${a * .7})` : `rgba(230,226,215,${a * .7})`; c.beginPath(); c.arc(f.x, f.y - f.t * 20, f.r * (1 + f.t * 1.5), 0, TAU); c.fill(); }
       if (g.puffs) g.puffs = g.puffs.filter(f => f.t < f.life);
       // the cars, drawn like little racing cars seen from above; names sit on top of every car
@@ -619,6 +738,7 @@ export function createLive(ctx) {
       // the marker: drag it across your line to win
       c.fillStyle = '#0003'; c.beginPath(); c.moveTo(CX + off + 6, Y - 32); c.lineTo(CX + off + 36, Y + 8); c.lineTo(CX + off + 6, Y + 48); c.lineTo(CX + off - 24, Y + 8); c.fill();
       c.fillStyle = '#e8c63c'; c.strokeStyle = K; c.lineWidth = 6; c.beginPath(); c.moveTo(CX + off, Y - 40); c.lineTo(CX + off + 30, Y); c.lineTo(CX + off, Y + 40); c.lineTo(CX + off - 30, Y); c.closePath(); c.fill(); c.stroke();
+      const quickest = Object.keys(g.rate || {}).sort((a, b) => g.rate[b] - g.rate[a])[0], fast = g.rate?.[quickest] > 1 ? quickest : null;
       for (const sd of ['L', 'R']) {
         const ids = Object.keys(g.side).filter(id => g.side[id] === sd), dir = sd === 'L' ? -1 : 1, heat = Math.min(1.5, (g.heat?.[sd] || 0) / 4), n = Math.ceil(g.ids.length / 2) || 1; // both sides are drawn the same size, odd numbers included
         // small teams stand in one line on the rope; a big team packs in on both sides of it, so everybody is on the screen
@@ -628,10 +748,13 @@ export function createLive(ctx) {
         if (rows > 1) for (const yy of new Set(at.map(a => a.y))) { if (yy === Y) continue; const far = CX + dir * (740 + far2) + off, near = CX + dir * 165 + off; for (const [w, k] of [[14, K], [8, '#c47f3b']]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(CX + dir * 60 + off, Y); c.lineTo(near, yy); c.lineTo(far, yy); c.stroke(); } }
         for (const a of at) { const col = a.id === 'cpu' ? '#d9b25f' : g.color[a.id], shake = Math.sin(g.t * 30 + a.i * 2) * 3 * heat; drawPuller(c, a.x + shake, a.y, dir, col, .18 + heat * .14, g.t + a.i, heat, size); }
         for (const a of at) label(c, cols > 4 ? nameOf(a.id).slice(0, 8) : nameOf(a.id), a.x + dir * 20 * size, a.y + (rows === 1 ? 92 : 58) * size + 12, a.id === 'cpu' ? '#d9b25f' : g.color[a.id], cols > 4 ? 16 : rows > 1 ? 20 : 24);
+        // how fast everyone is tapping right now, so they can see that their taps arrive
+        for (const a of at) { const r = g.rate?.[a.id] || 0, big = cols > 4 ? 17 : rows > 1 ? 21 : 26; label(c, `${a.id === fast ? '★ ' : ''}${r.toFixed(1)}/s`, a.x + dir * 20 * size, a.y + (rows === 1 ? 92 : 58) * size + 14 + big, a.id === fast ? '#ffd166' : '#f3ead7', big); }
       }
       c.textAlign = 'center';
-      for (const sd of ['L', 'R']) { const x = sd === 'L' ? 270 : W - 270; c.fillStyle = '#0b0b0fb3'; c.beginPath(); if (c.roundRect) c.roundRect(x - 190, 28, 380, 64, 18); else c.rect(x - 190, 28, 380, 64); c.fill(); label(c, `${sideName(g, sd)}  ${g.wins[sd] || 0}`, x, 72, '#f3ead7', 30); }
+      for (const sd of ['L', 'R']) { const x = sd === 'L' ? 270 : W - 270; c.fillStyle = '#0b0b0fb3'; c.beginPath(); if (c.roundRect) c.roundRect(x - 190, 28, 380, 98, 18); else c.rect(x - 190, 28, 380, 98); c.fill(); label(c, `${sideName(g, sd)}  ${g.wins[sd] || 0}`, x, 70, '#f3ead7', 30); const ids = Object.keys(g.side).filter(id => g.side[id] === sd); label(c, `${(ids.reduce((s, id) => s + (g.rate?.[id] || 0), 0) / Math.max(1, ids.length)).toFixed(1)} taps a second each`, x, 110, '#ffd166', 22); }
       label(c, `Round ${g.round} of ${g.rounds}`, CX, H - 34, '#f3ead7', 26);
+      const top = g.secs > 3 && tapRank(g)[0]; if (top && g.pulls[top]) label(c, `Fastest hands: ${nameOf(top)}, ${perSec(g, top).toFixed(1)} taps a second`, CX, H - 76, '#ffd166', 28);
     },
     pong(c, g) {
       const TW = 320, TY0 = 70, TY1 = 830, K = '#16130d';
@@ -654,10 +777,10 @@ export function createLive(ctx) {
         c.textAlign = 'center'; c.font = '800 84px Schibsted Grotesk,system-ui'; c.fillStyle = col; c.fillText(score, 358, y + 30);
       };
       card(b, 200, g.pts[1]); card(a, 700, g.pts[0]);
-      c.textAlign = 'center'; c.font = '800 40px Schibsted Grotesk,system-ui'; c.fillStyle = '#16130d'; c.fillText(g.stage, 235, 440); c.font = '700 24px Schibsted Grotesk,system-ui'; c.fillText(g.goal > 1 ? `First to ${g.goal}` : 'One point. Lose and you\'re out', 235, 478);
+      c.textAlign = 'center'; c.font = '800 40px Schibsted Grotesk,system-ui'; c.fillStyle = '#16130d'; c.fillText(g.stage, 235, 440); c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillText(`Match ${g.match} of up to ${g.matches}`, 235, 512); c.font = '700 24px Schibsted Grotesk,system-ui'; c.fillText(g.goal > 1 ? `First to ${g.goal}` : 'One point. Lose and you\'re out', 235, 478);
       const rows = [...g.q.map(u => [u, 0]), ...g.rank.filter(u => !g.cur.includes(u) && !g.q.includes(u)).map(u => [u, 1])].slice(0, 13);
       if (rows.length) { box(1190, 70, 360, 66 + rows.length * 46); c.textAlign = 'left'; c.font = '800 24px Schibsted Grotesk,system-ui'; c.fillStyle = '#d9b25f'; c.fillText(`${g.q.length + (g.champ ? 0 : 2)} ${g.two ? 'pairs' : 'players'} left`, 1216, 112);
-        rows.forEach(([u, out], i) => { const y = 154 + i * 46; c.globalAlpha = out ? .42 : 1; c.fillStyle = colOf(u[0]); c.beginPath(); c.arc(1226, y - 7, 9, 0, TAU); c.fill(); c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; let t = u.map(nameOf).join(u.length > 2 ? ', ' : ' and '); while (c.measureText(t).width > 290) t = t.slice(0, -2).trimEnd() + '…'; c.fillText(t, 1246, y); if (out) { c.strokeStyle = '#f3ead7'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(1246, y - 7); c.lineTo(1246 + c.measureText(t).width, y - 7); c.stroke(); } c.globalAlpha = 1; }); }
+        rows.forEach(([u, out], i) => { const y = 154 + i * 46; c.globalAlpha = out ? .42 : 1; c.fillStyle = colOf(u[0]); c.beginPath(); c.arc(1226, y - 7, 9, 0, TAU); c.fill(); c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; let t = u.map(nameOf).join(u.length > 2 ? ', ' : ' and '); while (c.measureText(t).width > 290) t = t.slice(0, -2).trimEnd() + '…'; c.fillText(t, 1246, y); const tw = c.measureText(t).width; if (out) { c.strokeStyle = '#f3ead7'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(1246, y - 7); c.lineTo(1246 + tw, y - 7); c.stroke(); const by = g.by[u[0]]; let bt = by ? `by ${by.map(nameOf).join(' and ')}` : ''; c.font = '600 18px Schibsted Grotesk,system-ui'; while (bt.length > 4 && c.measureText(bt).width > 284 - tw) bt = bt.slice(0, -2).trimEnd() + '…'; if (bt.length > 6) c.fillText(bt, 1256 + tw, y); } c.globalAlpha = 1; }); }
     },
     guard(c, g) {
       const K = '#16130d', n = g.ids.length;
@@ -721,8 +844,10 @@ export function createLive(ctx) {
         c.fill(); c.restore();
       }
       for (const [id, h] of Object.entries(g.heads)) {
-        const col = g.color[id]; c.strokeStyle = h.alive ? col : col + '77'; c.lineWidth = 7; c.lineJoin = c.lineCap = 'round'; c.shadowColor = col; c.shadowBlur = h.alive ? 14 : 0;
-        c.beginPath(); let pen = false; for (const p of h.path) { if (!p) { pen = false; continue; } pen ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); pen = true; } c.stroke(); c.shadowBlur = 0;
+        const col = g.color[id]; c.strokeStyle = h.alive ? col : col + '77'; c.lineWidth = 7; c.lineJoin = c.lineCap = 'round'; 
+        c.beginPath(); let pen = false; for (const p of h.path) { if (!p) { pen = false; continue; } pen ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); pen = true; }
+        if (PV && pen && h.alive && h.path.length) { const e = h.path[h.path.length - 1]; if (Math.hypot(e[0] - h.x, e[1] - h.y) < 150) c.lineTo(h.x, h.y); }
+        if (h.alive) { c.globalAlpha = .28; c.lineWidth = 17; c.stroke(); c.globalAlpha = 1; c.lineWidth = 7; } c.stroke(); // a soft glow without a blur, which phones and older TVs are slow at
         if (!h.alive) continue;
         if (h.ghost > 0) { c.strokeStyle = '#b388ff'; c.lineWidth = 3; c.beginPath(); c.arc(h.x, h.y, 16, 0, TAU); c.stroke(); }
         c.fillStyle = h.fast > 0 ? '#d9b25f' : '#fff'; c.beginPath(); c.arc(h.x, h.y, 8, 0, TAU); c.fill();
@@ -738,36 +863,36 @@ export function createLive(ctx) {
 
   function results() {
     const g = G; if (!g) return {};
-    const out = {};
+    const out = {}, soft = !!S().soft; // Tough: losing pays nothing. Friendly (soft) pays everyone who plays
     if (g.type === 'guard') {
       // most lives left wins; a tie goes to whoever blocked more
       const sv = id => g.saves[id] || 0, alive = g.ids.filter(id => g.lives[id] > 0).sort((a, b) => g.lives[b] - g.lives[a] || sv(b) - sv(a)), order = [...alive, ...[...g.outOrder].reverse()];
-      const pts = placePts(order, order.length), solo = g.ids.length === 1;
+      const pts = placePts(order, soft), solo = g.ids.length === 1;
       order.forEach((id, i) => { const lv = g.lives[id], tail = `blocked ${sv(id)} · let in ${g.lost[id] || 0}`;
         out[id] = solo ? { pts: 100 + sv(id) * 25 + lv * 50, ok: false, txt: tail }
-          : { pts: pts[id] + sv(id) * 10, ok: i === 0 && lv > 0, txt: `${lv > 0 ? `${lv} ${lv === 1 ? 'life' : 'lives'} left` : `out in place ${i + 1}`} · ${tail}` }; });
+          : { pts: soft || pts[id] ? pts[id] + sv(id) * 10 : 0, ok: i === 0 && lv > 0, txt: `${lv > 0 ? `${lv} ${lv === 1 ? 'life' : 'lives'} left` : `out in place ${i + 1}`} · ${tail}` }; });
     }
-    if (g.type === 'bumper') g.ids.forEach(id => { const w = g.wins[id] || 0, k = g.kos[id] || 0; out[id] = { pts: 50 + w * 200 + k * 60, ok: w > 0, txt: `${w} round win${w === 1 ? '' : 's'} · ${k} knockout${k === 1 ? '' : 's'}` }; });
-    if (g.type === 'soccer') { const win = g.score.A === g.score.B ? null : g.score.A > g.score.B ? 'A' : 'B'; g.ids.forEach(id => { const gl = g.goals[id] || 0, T = g.team[id]; out[id] = { pts: (win === null ? 250 : win === T ? 400 : 150) + gl * 80, ok: win === T, txt: `${T === 'A' ? 'Red' : 'Blue'} team${win === null ? ' · draw' : win === T ? ' · won' : ''}${gl ? ` · ${gl} goal${gl > 1 ? 's' : ''}` : ''}` }; }); }
-    if (g.type === 'race') { const order = [...g.order, ...g.ids.filter(id => !g.cars[id].done).sort((a, b) => g.cars[b].s - g.cars[a].s)], pts = placePts(order, order.length); order.forEach((id, i) => out[id] = { pts: pts[id] + (g.cars[id].done ? 100 : 0), ok: i === 0, txt: g.cars[id].done ? `finished ${i + 1}${i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'}` : `lap ${Math.min(g.laps, g.cars[id].lap + 1)} of ${g.laps}` }); }
-    if (g.type === 'rope') { const win = (g.wins.L || 0) === (g.wins.R || 0) ? null : (g.wins.L || 0) > (g.wins.R || 0) ? 'L' : 'R'; g.ids.forEach(id => { const sd = g.side[id], p = g.pulls[id] || 0; out[id] = { pts: (win === null ? 250 : win === sd ? 400 : 150) + Math.min(150, p), ok: win === sd, txt: `${win === sd ? 'won' : win ? 'lost' : 'tied'} ${g.wins[sd] || 0} to ${g.wins[sd === 'L' ? 'R' : 'L'] || 0} · ${p} pulls` }; }); }
+    if (g.type === 'bumper') g.ids.forEach(id => { const w = g.wins[id] || 0, k = g.kos[id] || 0; out[id] = { pts: (soft ? 50 : 0) + w * 200 + k * 60, ok: w > 0, txt: `${w} round win${w === 1 ? '' : 's'} · ${k} knockout${k === 1 ? '' : 's'}` }; });
+    if (g.type === 'soccer') { const win = g.score.A === g.score.B ? null : g.score.A > g.score.B ? 'A' : 'B'; g.ids.forEach(id => { const gl = g.goals[id] || 0, T = g.team[id]; out[id] = { pts: (win === null ? 250 : win === T ? 400 : soft ? 150 : 0) + gl * 80, ok: win === T, txt: `${T === 'A' ? 'Red' : 'Blue'} team${win === null ? ' · draw' : win === T ? ' · won' : ''}${gl ? ` · ${gl} goal${gl > 1 ? 's' : ''}` : ''}` }; }); }
+    if (g.type === 'race') { const order = [...g.order, ...g.ids.filter(id => !g.cars[id].done).sort((a, b) => g.cars[b].s - g.cars[a].s)], pts = placePts(order, soft); order.forEach((id, i) => out[id] = { pts: pts[id] + (soft && g.cars[id].done ? 100 : 0), ok: i === 0, txt: g.cars[id].done ? `finished ${i + 1}${i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'}` : `lap ${Math.min(g.laps, g.cars[id].lap + 1)} of ${g.laps}` }); }
+    if (g.type === 'rope') { const win = (g.wins.L || 0) === (g.wins.R || 0) ? null : (g.wins.L || 0) > (g.wins.R || 0) ? 'L' : 'R'; g.ids.forEach(id => { const sd = g.side[id], p = g.pulls[id] || 0; out[id] = { pts: !soft && win && win !== sd ? 0 : (win === null ? 250 : win === sd ? 400 : 150) + Math.min(150, p), ok: win === sd, txt: `${win === sd ? 'won' : win ? 'lost' : 'tied'} ${g.wins[sd] || 0} to ${g.wins[sd === 'L' ? 'R' : 'L'] || 0} · ${p} taps · ${perSec(g, id).toFixed(1)} a second${g.ids.length > 2 && p && tapRank(g)[0] === id ? ' · fastest hands' : ''}` }; }); }
     if (g.type === 'pong') { // sides place by how long they lasted, so partners always score the same
-      const left = [...g.rank, ...(g.champ ? [] : [...g.cur, ...g.q].filter(u => !g.rank.includes(u)))], pts = placePts(left.map((_, i) => i), left.length);
-      left.forEach((u, i) => u.forEach(id => { if (id !== 'cpu') { const w = g.won[id] || 0; out[id] = { pts: pts[i] + w * 60, ok: u === g.champ, txt: `${u === g.champ ? 'champion' : `out in place ${i + 1}`} · ${w} win${w === 1 ? '' : 's'}` }; } }));
-      g.ids.forEach(id => out[id] ||= { pts: 60, ok: false, txt: '' }); }
-    if (g.type === 'trails') { const order = [...g.ids].sort((a, b) => (g.pts[b] || 0) - (g.pts[a] || 0)), pts = placePts(order, order.length); order.forEach((id, i) => out[id] = { pts: pts[id], ok: i === 0, txt: `${g.wins[id] || 0} round win${(g.wins[id] || 0) === 1 ? '' : 's'} · ${g.pts[id] || 0} point${(g.pts[id] || 0) === 1 ? "" : "s"}` }); }
+      const left = [...g.rank, ...(g.champ ? [] : [...g.cur, ...g.q].filter(u => !g.rank.includes(u)))], pts = placePts(left.map((_, i) => i), soft);
+      left.forEach((u, i) => u.forEach(id => { if (id !== 'cpu') { const w = g.won[id] || 0; out[id] = { pts: soft || w ? pts[i] + w * 60 : 0, ok: u === g.champ, txt: `${u === g.champ ? 'champion' : `out in place ${i + 1}`} · ${w} win${w === 1 ? '' : 's'}` }; } }));
+      g.ids.forEach(id => out[id] ||= { pts: soft ? 60 : 0, ok: false, txt: '' }); }
+    if (g.type === 'trails') { const order = [...g.ids].sort((a, b) => (g.pts[b] || 0) - (g.pts[a] || 0)), pts = placePts(order, soft); order.forEach((id, i) => out[id] = { pts: pts[id], ok: i === 0, txt: `${g.wins[id] || 0} round win${(g.wins[id] || 0) === 1 ? '' : 's'} · ${g.pts[id] || 0} point${(g.pts[id] || 0) === 1 ? "" : "s"}` }); }
     return out;
   }
   function pub() {
     const g = G; if (!g) return null;
     let info = null;
     if (g.type === 'pong') { info = {};
-      g.cur.forEach((u, k) => u.forEach((id, i) => info[id] = g.rank.includes(u) ? PONG_OUT() : `You're at the ${k ? 'top' : 'bottom'} on the TV${u.length === 2 ? `, ${i ? 'right' : 'left'} side, with ${nameOf(u[1 - i])}` : u.length > 2 ? `, ${['left', 'middle', 'right'][i]}` : ''} · ${g.pts[k]} to ${g.pts[1 - k]}`));
+      g.cur.forEach((u, k) => u.forEach((id, i) => info[id] = g.rank.includes(u) ? beatBy(g, id) + PONG_OUT() : `You're at the ${k ? 'top' : 'bottom'} on the TV${u.length === 2 ? `, ${i ? 'right' : 'left'} side, with ${nameOf(u[1 - i])}` : u.length > 2 ? `, ${['left', 'middle', 'right'][i]}` : ''} · ${g.pts[k]} to ${g.pts[1 - k]}`));
       g.q.forEach((u, i) => u.forEach(id => info[id] = i < 2 ? "Get ready, you're up soon" : 'Still in. Watch the TV'));
-      g.rank.forEach(u => { if (u !== g.champ) u.forEach(id => info[id] = PONG_OUT()); else u.forEach(id => info[id] = u.length > 1 ? 'Champions!' : 'Champion!'); }); }
+      g.rank.forEach(u => { if (u !== g.champ) u.forEach(id => info[id] = beatBy(g, id) + PONG_OUT()); else u.forEach(id => info[id] = u.length > 1 ? 'Champions!' : 'Champion!'); }); }
     if (g.type === 'race') { info = {}; for (const [id, c] of Object.entries(g.cars)) info[id] = c.done ? 'Finished!' : `You are car ${c.no} · lap ${Math.min(g.laps, c.lap + 1)} of ${g.laps}`; }
-    if (g.type === 'rope') { info = {}; for (const id of g.ids) info[id] = `You're on ${g.side[id] === 'L' ? 'the left' : 'the right'} · tap as fast as you can`; }
-    return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over, info, playing: g.type === 'pong' ? g.cur.flat() : null };
+    if (g.type === 'rope') { info = {}; for (const id of g.ids) { const k = tapRank(g).indexOf(id); info[id] = g.pause > 0 || g.over ? `${perSec(g, id).toFixed(1)} taps a second · ${k ? `${ordinal(k + 1)} fastest` : 'the fastest'} of ${g.ids.length}` : `You're on ${g.side[id] === 'L' ? 'the left' : 'the right'} · tap as fast as you can`; } }
+    return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over, info, playing: g.type === 'pong' ? g.cur.flat() : g.turn ? g.ids : null, slow: slowN, go: g.type === 'rope' ? Math.round(1000 * Math.max(0, g.count > 0 ? g.count : g.pause > 0 ? g.pause : 0)) : undefined };
   }
-  return { start, stop, input, results, pub, need, mirror, get _g() { return G; }, get active() { return !!G && !G.over; } };
+  return { start, stop, drop, input, results, pub, need, mirror, get _g() { return G; }, get active() { return !!G && !G.over; } };
 }
