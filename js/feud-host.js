@@ -9,7 +9,7 @@ import { ic } from './icons.js';
 import { buddy } from './juice.js';
 import { speak, hush, hasRecording } from './narrator.js';
 import { abuOn } from './abu.js';
-import { FEUD, FEUD_FAST, FEUD_SAY, feudMatch } from './content-feud.js';
+import { FEUD, FEUD_FAST, FEUD_SAY, feudMatch, dupText } from './content-feud.js';
 
 const USED = 'mr-used-feud', GOAL = 200, LIVE_MS = 45000;
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -111,7 +111,7 @@ export function createFeud({ S, R, P, setT, left, finish, toLobby, ctx }) {
   function answer(pid, i, text) {
     const r = R(); if (pid !== r.ans) return;
     text = clip(text, 40);
-    if (r.phase === 'play' && i >= 0 && r.open.includes(i)) { r.dup = { pid, text, n: (r.dup?.n || 0) + 1 }; say('dup'); return; } // already up there: no strike, try again
+    if (['play', 'face'].includes(r.phase) && i >= 0 && r.open.includes(i)) { r.dup = { pid, text, as: ansOf()[i][0], n: (r.dup?.n || 0) + 1 }; say('dup'); setT(Math.max(left() / 1000, 12)); return; } // already up there: no strike, try again
     snap(); r.dup = null;
     const good = i >= 0 && !r.open.includes(i), p = good ? ansOf()[i][1] : 0;
     if (good) flip(i, pid); else r.wrong.push({ pid, text: text || (r.host ? '' : '(no answer)') });
@@ -134,7 +134,7 @@ export function createFeud({ S, R, P, setT, left, finish, toLobby, ctx }) {
     const r = R(), f = r.faced, done = f.length > 1 || f[0].i === 0;
     if (!done) {
       const other = r.bz[1] || shuffle(r.facers.filter(x => x !== f[0].pid))[0];
-      if (other) { r.ans = other; if (!r.bz.includes(other)) r.bz.push(other); r.phase = 'face'; clock(15); return; }
+      if (other) { r.ans = other; if (!r.bz.includes(other)) r.bz.push(other); r.phase = 'face'; r.dup = null; clock(15); return; }
     }
     const best = [...f].sort((a, b) => b.p - a.p)[0];
     if (!best.p && ++r.tries < 2) { // neither is on the board: the next two come up
@@ -324,9 +324,9 @@ export function createFeud({ S, R, P, setT, left, finish, toLobby, ctx }) {
     const r = R(), b = r.beat, h = r.host, vs = ids => ids.map(x => P1(x)).join('<i class="fdvs">vs</i>');
     if (r.phase === 'read') return `${vs(r.facers)}<p>${h ? `${esc(nm(h))} is reading. Get ready to buzz!` : 'Get ready to buzz!'}</p>`;
     if (r.phase === 'buzz') return `${vs(r.facers)}<p class="go">${ic('bell')} Buzz now!</p>`;
-    if (r.phase === 'face') return `${P1(r.ans)}<p>${r.faced.length ? 'Can you beat that?' : 'buzzed first!'} ${h ? 'Say your answer.' : 'Type your answer.'}</p>`;
+    if (r.phase === 'face') return `${P1(r.ans)}<p>${r.dup ? dupText(r.dup, 'is already up there.') : `${r.faced.length ? 'Can you beat that?' : 'buzzed first!'} ${h ? 'Say your answer.' : 'Type your answer.'}`}</p>`;
     if (r.phase === 'choose') return `${P1(r.ans, 'happy')}<p>Play it, or pass it to ${esc(team(r.rival)?.name || 'the others')}?</p>`;
-    if (r.phase === 'play') return `${P1(r.ans)}<p>${r.dup ? `<b>${esc(r.dup.text || 'That')}</b> is already up there. Try again!` : h ? 'Say one answer. No helping!' : 'Type one answer. No helping!'}</p>`;
+    if (r.phase === 'play') return `${P1(r.ans)}<p>${r.dup ? dupText(r.dup, 'is already up there.') : h ? 'Say one answer. No helping!' : 'Type one answer. No helping!'}</p>`;
     if (r.phase === 'steal') return h ? `${P1(r.ans)}<p>${tname(team(teamOf(r.ans)))} Say one answer to steal ${r.bank * r.mult} points.</p>` : `<p class="go">${ic('zap')} Steal it! One secret answer per team.</p><div class="fdsteals">${r.sq.map(s => `<span class="${r.st[s.t] ? 'ok' : ''}" style="--tc:${team(s.t)?.color}">${esc(nm(s.pid))} ${ic(r.st[s.t] ? 'check' : 'pencil')}</span>`).join('')}</div>`;
     if (r.phase === 'beat' && b?.kind === 'steal') return `<div class="fdsteals big">${b.rows.map(x => `<span class="${x.i >= 0 ? 'ok' : 'no'} ${x.t === b.t ? 'best' : ''}" style="--tc:${team(x.t)?.color}"><small>${esc(nm(x.pid))}</small><b>${esc(x.text || (x.i >= 0 ? ansOf()[x.i][0] : 'Wrong'))}</b>${ic(x.i >= 0 ? 'check' : 'x')}</span>`).join('')}</div><p class="go">${b.t ? `${esc(team(b.t)?.name)} ${b.t ? 'steals it!' : ''}` : `No steal! ${esc(team(r.side)?.name)} keeps the points.`}</p>`;
     if (r.phase === 'beat' && b) return `${P1(b.pid, b.kind === 'hit' ? 'happy' : 'sad')}<p class="said ${b.kind}">${b.text ? `<b>${esc(b.text)}</b>` : b.kind === 'hit' ? `<b>${esc(ansOf()[b.i][0])}</b>` : h ? '<b>Not on the board</b>' : '<b>Too slow!</b>'}<em>${b.kind === 'hit' ? `+${b.pts}` : ic('x')}</em></p>`;

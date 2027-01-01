@@ -2,6 +2,7 @@
 import { $, $$, esc } from './shared.js';
 import { ic } from './icons.js';
 import { fx } from './fx.js';
+import { dupText } from './content-feud.js';
 import { fieldHTML, padHTML, wireKeys } from './keys.js';
 
 // what is being typed survives screen updates
@@ -29,12 +30,12 @@ export function vFeud({ S, me, pp, G, head, clock, pill, need }) {
     return `${head('You are up!')}${q}<button class="fdbuzz" id="fdbuzz" ${G.phase === 'buzz' ? '' : 'disabled'}>${G.phase === 'buzz' ? 'BUZZ!' : 'Wait…'}</button><p class="center muted">${G.phase === 'buzz' ? 'Tap it first!' : 'It lights up when the question has been read.'}</p>`;
   }
   if (G.phase === 'face') {
-    if (up) return G.host ? watch('Say your answer!', 'Out loud, right now.') : type('Your answer, quick!', '', 'f' + G.qn);
+    if (up) return G.host ? watch('Say your answer!', 'Out loud, right now.') : type('Your answer, quick!', G.dup ? dupText(G.dup, 'is already on the board.') : '', 'f' + G.qn);
     return G.facers.includes(me.pid) ? watch('Get ready', 'If it is not the number one answer, you can beat it.') : watch(`${pill(G.ans)}`, 'is answering. No helping!');
   }
   if (G.phase === 'choose') return up ? `${head()}${clock}${q}<h1 class="ptitle center">You won the board!</h1><button class="btn big full" data-fdplay="0">${ic('play')}Play it</button><button class="btn big full ghost" data-fdplay="1">${ic('skip-forward')}Pass it to the others</button><p class="center muted small">Play: your team finds the answers. Pass: they have to.</p>` : watch('Play or pass?', `${pill(G.ans)} is deciding. Shout at them!`);
   if (G.phase === 'play') {
-    if (up) { const dup = G.dup ? `<b>${esc(G.dup.text || 'That one')}</b> is already on the board. Try again!` : G.strikes === 2 ? 'Two strikes. Careful!' : ''; return G.host ? watch('Your turn! Say it out loud', dup) : type('Your turn!', dup, 'p' + G.qn + G.strikes + G.n); }
+    if (up) { const dup = G.dup ? dupText(G.dup, 'is already on the board.') : G.strikes === 2 ? 'Two strikes. Careful!' : ''; return G.host ? watch('Your turn! Say it out loud', dup) : type('Your turn!', dup, 'p' + G.qn + G.strikes + G.n); }
     return mine?.id === G.side ? watch(`${pill(G.ans)}`, 'is answering. Think of yours, and no helping!') : watch(`${pill(G.ans)}`, `Strike ${Math.min(3, G.strikes + 1)} ${G.strikes === 2 ? 'and you can steal! Agree on your answer, quietly.' : 'is coming. Get your steal ready, quietly.'}`);
   }
   if (G.phase === 'steal') {
