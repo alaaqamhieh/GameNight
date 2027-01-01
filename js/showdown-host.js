@@ -310,8 +310,8 @@ export function createShowdown(ctx) {
     const out = here().filter(p => p.out === S().ri + 1).map(p => p.id); if (!out.length) return false;
     const r = ranked().map(score), lead = r[0] ? (r[0] - r.at(-1)) / r[0] : 0, seen = S().sdpaths ||= [], off = offerFor();
     const fall = fallen().length >= 3 && can('rise') && roundsLeft() >= 2, want = cfg().path;
-    // one team far ahead: shake the night up. A close race: one player can tip it. Otherwise, or the first time nothing special fits, fight back
-    let path = fall && (seen.length || lead > .35) ? 'fallen' : off && (seen.length ? seen.at(-1) !== 'offer' : lead < .15) ? 'offer' : 'fight';
+    // the first time it's a smaller path: an offer when the race is close, because one player can tip it, otherwise fight back. The Fallen come later, when everyone knows what being out means (or now, if the night is short)
+    let path = fall && (seen.length || roundsLeft() <= 3) ? 'fallen' : off && seen.at(-1) !== 'offer' && (seen.length || lead < .5) ? 'offer' : 'fight';
     if (want === 'fight' || want === 'fallen' && fall || want === 'offer' && off) path = want;
     seen.push(path); start('path', 'pwhich', 6, { path, out, ...(path === 'offer' ? { rival: off.t, cand: off.c.slice(0, 8) } : {}) }); show.riser(.4); return true;
   }
