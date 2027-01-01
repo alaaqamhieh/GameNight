@@ -422,7 +422,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:800;margin-bottom:8px}
 .pphoto{border:0;padding:0;background:none;border-radius:14px;overflow:hidden;max-height:160px;transition:max-height 260ms var(--ease)}
 .pphoto img{width:100%;display:block}
 .pphoto.big{max-height:80vh}
-.remote .rcard{background:var(--cream);color:var(--ink);border-radius:22px;padding:18px;text-align:center}
+.remote .rcard{display:block;background:var(--cream);color:var(--ink);border-radius:22px;padding:18px;text-align:center}
 .rsecret{font-family:var(--disp);font-size:30px;line-height:1.15;margin:8px 0}
 .rbtns{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .remote .kicker{color:var(--coral)}
@@ -497,16 +497,20 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:800;margin-bottom:8px}
 .mafp.mnight{background:radial-gradient(ellipse at 50% 0%,#1f1c2e 0%,#0b0b0f 70%)}
 .mafp.mday{background:linear-gradient(180deg,#ff9a62,#6b35c9 70%)}
 .mafp-body{display:flex;flex-direction:column;gap:14px}
-.rcard{position:relative;height:300px;perspective:900px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
-.rcard .rback,.rcard .rfront{position:absolute;inset:0;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;backface-visibility:hidden;transition:transform 380ms var(--ease)}
+.rcard{position:relative;display:grid;min-height:300px;flex:none;perspective:900px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.rcard .rback,.rcard .rfront{position:relative;grid-area:1/1;min-width:0;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;backface-visibility:hidden;transition:transform 380ms var(--ease)}
+/* closed cards are all one height, so a long role (many partners) can't be guessed from the outside; only the open one grows */
+.rcard:not(.open) .rfront{position:absolute;inset:0;overflow:hidden}
 .rcard .rback{background:linear-gradient(135deg,#3b2f9e,#1b1457);border:3px solid #ffffff33;font-size:48px}
 .rcard .rback b{font-size:20px}.rcard .rback small{font-size:14px;opacity:.7}
 .rcard .rfront{background:var(--rc);color:var(--ink);transform:rotateY(180deg)}
 .rcard.open .rback{transform:rotateY(180deg)}.rcard.open .rfront{transform:rotateY(0)}
 .rfront .ricon{font-size:64px}.rfront h2{font-family:'Dela Gothic One',sans-serif;font-size:36px;margin:0}
 .rfront p{margin:0;font-weight:600}.rfront .mates{background:#ffffff88;border-radius:12px;padding:8px 10px}
-.peekbtn{margin-top:8px;border:2px dashed #ffffff55;background:transparent;color:#fff;border-radius:14px;padding:12px;font:700 15px Schibsted Grotesk,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
-.peekcard .rcard{height:240px}
+.peekbtn{margin-top:8px;border:2px dashed #ffffff55;background:transparent;color:#fff;border-radius:14px;padding:12px;font:700 15px Schibsted Grotesk,sans-serif;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+/* the peeked role sits over the middle of the screen, wherever the button is, so there is nothing to scroll to */
+.peekcard:not([hidden]){position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:center;padding:16px;background:#000b;pointer-events:none}
+.peekcard .rcard{width:100%;max-width:420px;min-height:240px;margin:0 auto}
 .mlist{display:flex;flex-direction:column;gap:8px}
 .mpick{display:flex;align-items:center;gap:12px;border:0;border-radius:16px;background:#ffffffe6;color:var(--ink);padding:10px 14px;font:800 18px Schibsted Grotesk,sans-serif;text-align:left;cursor:pointer}
 .mpick .av{width:38px;height:38px;border-radius:50%;background:#f1eefc;display:grid;place-items:center;font-size:22px}
