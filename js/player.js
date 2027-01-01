@@ -97,8 +97,6 @@ function onMsg(m) {
   if (S && s.v < S.v && s.code === S.code) return;
   if (S?.teams && s.teams) for (const t of s.teams) { const o = S.teams.find(x => x.id === t.id); if (o && o.name !== t.name) swapText(app, o.name, t.name); }
   S = s; setPro(!!s.pro);
-  // teammates get different questions: take this phone's own one (and its answer) and go on as usual
-  if (S.q?.alts) { const k = S.q.seat?.[me.pid] || 0; if (k) Object.assign(S.q, S.q.alts[k - 1]); if (S.reveal?.v?.[k]) S.reveal.text = S.reveal.v[k].text; }
   const mine = S.players.find(p => p.id === me.pid);
   if (!mine) { sendJoin(); return; }
   joined = true;
@@ -133,15 +131,15 @@ function crowdNow() {
 }
 function render() {
   const answered = S.answered.includes(me.pid);
-  const key = S.phase === 'final' && S.aw ? 'aw' + S.aw.join() : S.phase === 'sd' ? sdKey(S, me) : S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + (S.drafting || '') + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
-  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
+  const key = S.phase === 'final' && S.aw ? 'aw' + S.aw.join() : S.phase === 'sd' ? sdKey(S, me) : S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, hud() ? 'hud' : answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + (S.drafting || '') + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
+  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (hud()) hudShow(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null; pDemoStop?.(); pDemoStop = null; closeBrowse();
   cancelAnimationFrame(barRAF);
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'sd') return vShowdown({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'party') return vParty({ S, me, pp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
   if (S.phase === 'mafia') return vMafia({ S, me, mp, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
-  const v = { lobby: vLobby, pick: vPick, intro: vIntro, q: S.q && answered && !['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
+  const v = { lobby: vLobby, pick: vPick, intro: vIntro, q: S.q && answered && !hud() && !['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(S.q.type) && !isArcade(S.q.type) && !isLive(S.q.type) ? vLocked : vQ, reveal: vReveal, board: vBoard, final: vFinal }[S.phase];
   v && v();
 }
 // Full screen on phones. Android and most browsers allow it after a tap; iPhone Safari does not,
@@ -217,9 +215,35 @@ function vIntro() {
     ${like ? `<p class="i2-like sm">${esc(like)}</p>` : `<p>${esc(r.blurb)}</p>`}
     ${practice ? `<div class="practice"><p class="kicker">Practice run, it doesn't count</p><canvas id="parc" class="arc" aria-label="Practice ${esc(r.name)}"></canvas></div>` : like ? `<div class="i2-demo sm" id="pdemo"></div>` : ''}
     ${HOWTO[r.type] ? howHTML(r.type, true) : r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}
-    ${S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(r.type))}</span></p>` : ''}</section>`, 'tint-' + r.type);
+    ${S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(r.type, S.lockBy))}</span></p>` : ''}</section>`, 'tint-' + r.type);
   if (practice) { const pal = S.pal || ['#d9b25f'], idx = S.players.findIndex(p => p.id === me.pid); arcGame = mountArcade(r.type, $('#parc'), { seed: 99, color: pal[Math.max(0, idx) % pal.length] }); }
   else if (like) pDemoStop = mountDemo(r.type, $('#pdemo'), { small: true });
+}
+// ---------- team picks: teammates' choices show up live, anyone can switch. The captain locks it, or it locks by itself once most agree ----------
+const hud = () => S.phase === 'q' && !!S.q?.hud;
+function hudPick(a) {
+  const t = myState().team; if (S.tl?.[t] || local.pick === a || myState().out) return;
+  local.pick = a; local.pickAt = Date.now(); send('ans', { a }); navigator.vibrate?.(30); hudShow();
+}
+function hudShow() {
+  const bar = $('#hudbar'); if (!bar) return;
+  const t = myState().team, L = S.tl?.[t], picks = { ...S.picks };
+  if (!L && local.pick != null && picks[me.pid] !== local.pick) { if (Date.now() - local.pickAt < 4000) picks[me.pid] = local.pick; else if (picks[me.pid] == null) { local.pickAt = Date.now(); send('ans', { a: local.pick }); picks[me.pid] = local.pick; } else local.pick = picks[me.pid]; } // my own tap shows at once, and is sent again if it got lost
+  const mates = S.players.filter(p => p.team === t && !p.out), n = {};
+  mates.forEach(p => { if (picks[p.id] != null) n[picks[p.id]] = (n[picks[p.id]] || 0) + 1; });
+  $$('[data-a]').forEach(b => { const v = b.dataset.a, on = mates.filter(p => String(picks[p.id]) === v);
+    b.classList.toggle('mine', String(picks[me.pid]) === v); b.classList.toggle('won', !!L && String(L.a) === v); b.classList.toggle('lost', !!L && String(L.a) !== v); b.disabled = !!L;
+    let c = b.querySelector('.hudc'); if (!c) { c = document.createElement('span'); c.className = 'hudc'; b.append(c); }
+    const h = on.map(p => `<i class="${p.id === me.pid ? 'me' : ''}">${buddy(p)}<em>${p.id === me.pid ? 'You' : esc(p.name)}</em></i>`).join(''); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; } });
+  const top = Math.max(0, ...Object.values(n)), need = S.need?.[t] || 1, cap = S.caps?.[t], iCap = cap === me.pid, cd = !L && S.cd?.[t], label = v => (document.querySelector(`[data-a="${CSS.escape(String(v))}"] > span:not(.hudc):not(.shape):not(.av)`)?.textContent || document.querySelector(`[data-a="${CSS.escape(String(v))}"]`)?.dataset.shown || 'this');
+  if (cd) { if (local.cdA !== cd.a || !local.cdEnd) { local.cdA = cd.a; local.cdEnd = Date.now() + cd.left; } } else { local.cdA = null; local.cdEnd = 0; }
+  clearTimeout(local.cdT); if (cd) local.cdT = setTimeout(hudShow, 250);
+  const capName = esc(S.players.find(p => p.id === cap)?.name || 'your captain');
+  const txt = L ? `${ic('lock')}<b>Locked in!</b> ${L.n} of ${L.of} picked it`
+    : S.lockBy === 'auto' ? (cd ? `<b>Locking in ${Math.max(1, Math.ceil((local.cdEnd - Date.now()) / 1000))}</b> Switch now to stop it` : top ? `<b>${Math.max(1, need - top)} more</b> must agree. You can still switch` : `<b>${need} of you</b> must agree. Faster scores more`)
+    : iCap ? (local.pick == null ? "<b>You're the captain.</b> Pick, then lock it in for your team" : "<b>You decide.</b> Watch your team's picks, then lock") : local.pick == null ? `<b>${capName}</b> locks the answer. Show them your pick` : `Waiting for <b>${capName}</b> to lock. You can still switch`;
+  if (bar.dataset.h !== txt) { bar.dataset.h = txt; bar.innerHTML = txt; bar.classList.toggle('in', !!L); bar.classList.toggle('cd', !!cd); if (L && !local.lockBuzz) { local.lockBuzz = 1; navigator.vibrate?.([40, 40, 80]); } }
+  const btn = $('#hudlock'); if (btn) { const on = iCap && !L && S.lockBy !== 'auto' && !!S.caps; btn.hidden = !on; btn.disabled = local.pick == null || S.picks?.[me.pid] !== local.pick; btn.querySelector('span').textContent = local.pick == null ? 'Pick an answer first' : `Lock in ${label(local.pick)}`; }
 }
 function vLocked() {
   app.innerHTML = frame(`<section class="pbody center"><div class="lockedin"><div class="check"></div><h2>Locked in</h2>${local.shown ? `<p class="muted">${esc(local.shown)}</p>` : ''}<p class="muted small">Eyes on the TV.</p><button class="btn ghost" id="unlock">Change my answer</button></div></section>`, 'tint-' + S.q.type);
@@ -238,7 +262,8 @@ function vQ() {
     ${t === 'gibberish' ? gibKeysUI() : '<form id="tf" class="numform"><input id="txt" autocomplete="off" autocapitalize="off" placeholder="Your answer" maxlength="60" aria-label="Your answer"><button class="btn big full">Lock in</button></form>'}`;
   if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p>${mapWrap()}`;
   if (t === 'whos') {
-    if (q.author === me.pid) body = `<div class="center"><h2>This one's about you!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
+    if (q.hud && q.author !== me.pid && S.players.find(p => p.id === q.author)?.team === myState().team) body = `<div class="center"><h2>It's about someone on your team!</h2><p>Act natural. Your team gets 100 points for everyone you fool.</p></div>`;
+    else if (q.author === me.pid) body = `<div class="center"><h2>This one's about you!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
     else if (q.kind === 'tt') body = `<p class="kicker center">${esc(q.name)}: two truths and a lie</p><p class="pq">Which one is the lie?</p><div class="plist">${q.opts.map((o, i) => `<button class="pname tt" data-a="${i}" data-shown="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     else body = `${q.kind === 'profile' ? `<p class="kicker center">Who is this?</p><ul class="whos-lines ph">${q.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p class="pq">“${esc(q.fact)}”</p>`}<div class="plist">${S.players.filter(p => p.id !== me.pid).map(p => `<button class="pname" data-a="${esc(p.id)}" data-shown="${esc(p.name)}"><span class="av">${avi(p.av)}</span>${esc(p.name)}</button>`).join('')}</div>`;
   }
@@ -273,9 +298,11 @@ function vQ() {
   if (isArcade(t)) body = `<div class="arcwrap"><div class="arctop"><b>${esc(ARCADE[t].name)}</b><span id="arcclock" class="arcclock"></span><span id="arcbest">${local.arc?.best != null ? `Best: ${fmt(local.arc.best)} ${ARCADE[t].unit}` : 'Best run counts'}</span></div><canvas id="arc" class="arc" aria-label="${esc(ARCADE[t].name)}"></canvas></div>`;
   if (t === 'target') body = targetUI(q);
   try { pWalk?.destroy(); } catch {} pWalk = null;
-  app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv');
+  if (q.hud && body.includes('data-a=')) body = `<p class="hudbar" id="hudbar" aria-live="polite"></p>${body}<button class="btn big full" id="hudlock" hidden>${ic('lock')}<span></span></button>`;
+  app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv' + (q.hud ? ' hud' : ''));
   runBar();
-  $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' && S.q.kind !== 'tt' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
+  if (q.hud) { $$('[data-a]').forEach(b => b.onclick = () => hudPick(t === 'whos' && q.kind !== 'tt' ? b.dataset.a : +b.dataset.a)); $('#hudlock') && ($('#hudlock').onclick = () => { send('tlock'); navigator.vibrate?.(40); }); hudShow(); }
+  else $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' && S.q.kind !== 'tt' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
   $('#nf') && ($('#nf').onsubmit = e => { e.preventDefault(); const v = parseFloat($('#num').value.replace(/[, ]/g, '')); if (!isFinite(v)) return; answer(v, fmt(v) + ' ' + q.unit); });
   $('#tf') && ($('#tf').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v) return; answer(v, v); });
   if ($('#gibkeys')) gibKeysWire(v => answer(v, v));

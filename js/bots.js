@@ -14,14 +14,16 @@ function bot(code, i) {
     if (m?.t === 'mpriv' && m.to === pid) { try { mp = unhide(m.d); } catch {} return; }
     if (m?.t === 'ppriv' && m.to === pid) { try { pp = unhide(m.d); } catch {} if (S?.phase === 'party') party(S.pg); return; }
     if (m?.t !== 'state') return; S = m.s;
-    if (S.q?.alts && S.q.seat?.[pid]) S = { ...S, q: { ...S.q, ...S.q.alts[S.q.seat[pid] - 1] } };
     if (!S.players.some(p => p.id === pid)) return join();
     if (S.phase === 'sd' && S.sd) { showdown(S.sd); return; }
     if (S.phase === 'party' && S.pg) { party(S.pg); return; }
     if (S.phase === 'mafia' && S.maf) { const M = S.maf, key = 'm' + M.phase + M.day; if (done === key || !mp) return; done = key; setTimeout(() => mafia(M), 2000 + Math.random() * 4000); return; }
     if (S.phase === 'conquest' && S.cq) { const C = S.cq, f = C.factions.find(x => !x.out && x.members.includes(pid)); if (!f) return; if (C.phase === 'turn' && C.cfg?.truces !== false) { const o = (C.offers || []).find(x => x.to === f.id); if (o && !answered.has(o.from + o.t)) { answered.add(o.from + o.t); setTimeout(() => send('ctruceok', { from: o.from, yes: Math.random() < .6 }), 1500 + Math.random() * 2000); } else if (Math.random() < .04 && !(C.offers || []).some(x => x.from === f.id)) { const others = C.factions.filter(x => !x.out && x.id !== f.id && x.id !== 'wild' && !(C.truces || []).some(t => t.a === x.id || t.b === x.id)); const to = others[Math.floor(Math.random() * others.length)]; if (to) send('ctruce', { to: to.id }); } } if (C.phase === 'turn' && C.cries?.[f.id] == null && !answered.has('cry')) { answered.add('cry'); send('ccry', { i: Math.floor(Math.random() * 8) }); } if (C.phase === 'turn' && C.order[C.cur] === f.id && C.step === 'attack' && (C.cards[f.id] || []).length && (C.missionsOn || C.cfg?.fog) && !(C.spy?.by === f.id && C.spy.round === C.round) && !answered.has('spy' + C.round) && Math.random() < .3) { answered.add('spy' + C.round); send('cspy', { on: (C.factions.find(x => !x.out && x.id !== f.id && x.id !== 'wild') || {}).id }); } const mv = botMove(C, f.id), key = 'c' + JSON.stringify(mv) + C.pool + (C.last?.k || 0) + C.step + C.cur + (C.busy ? 'b' : ''); if (!mv || done === key || (C.busy && mv.t === 'cattack')) return; done = key; setTimeout(() => send(mv.t, mv), 700 + Math.random() * 900); return; }
     const q = S.q; if (S.phase !== 'q' || !q) return;
-    const key = S.round.n + ':' + q.i; if (done === key) return; done = key;
+    const key = S.round.n + ':' + q.i;
+    if (q.hud && done === key && S.picks?.[pid] != null && Math.random() < .12) { const t = S.players.find(p => p.id === pid).team, n = {}; if (!S.tl?.[t]) { S.players.filter(p => p.team === t && S.picks[p.id] != null).forEach(p => n[S.picks[p.id]] = (n[S.picks[p.id]] || 0) + 1); const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0][0]; if (top !== String(S.picks[pid])) send('ans', { a: typeof S.picks[pid] === 'number' ? +top : top }); } }
+    if (q.hud && done === key && S.caps?.[S.players.find(p => p.id === pid).team] === pid && S.picks?.[pid] != null && !answered.has('L' + key)) { answered.add('L' + key); setTimeout(() => send('tlock'), 2500 + Math.random() * 5000); }
+    if (done === key) return; done = key;
     setTimeout(() => act(q), 1500 + Math.random() * 4000);
   }, ok => ok && join(), { fresh: true });
   const send = (t, x) => net.send({ t, pid, qi: S?.q?.i, ...x });

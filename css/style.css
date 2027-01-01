@@ -2613,16 +2613,23 @@ body::before{opacity:.28;animation:none}
 .bsc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:190px;padding:12px 16px;border-radius:18px;background:#ffffff0d}.bsc>b{font-size:clamp(34px,4.4vw,76px);line-height:1.05}.bsc.lead>b{color:var(--gold)}.bsc small{opacity:.8}
 @media (max-width:900px){.scorebar{overflow:auto}.sbt{flex:none}}
 
-/* teammates had different questions: one answer card for each */
-.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;text-align:left}
-.spcard{background:#ffffff0d;border:1px solid #d9b25f40;border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.spq{margin:0;font-size:clamp(14px,1.05vw,20px);line-height:1.25;opacity:.9;text-wrap:pretty}
-.spa{margin:0;font-weight:800;color:var(--gold);font-size:clamp(18px,1.5vw,30px);line-height:1.15;overflow-wrap:anywhere}
-.spa small{display:block;font-size:clamp(13px,.9vw,17px);font-weight:600;color:var(--cream);opacity:.8}
-.spg{list-style:none;margin:0;padding:0;font-size:clamp(13px,.9vw,17px);line-height:1.35}.spg b{color:var(--gold)}
-.spwho{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:auto}
-.spwho span{display:flex;align-items:center;gap:5px;font-size:clamp(13px,.95vw,18px);min-width:0}
-.spwho svg{width:30px;height:32px;flex:none}.spwho span.no b{opacity:.75}.spwho small{opacity:.8}
-.staged .spa,.staged .spwho{animation:rise 360ms var(--ease) both;animation-delay:var(--rv)}
-@media(max-width:900px){.split{grid-template-columns:1fr}}
-@media(max-height:900px){.split{gap:7px}.spcard{padding:6px 10px;gap:3px}.spwho{gap:1px 10px}.spwho svg{width:20px;height:22px}.spwho span{font-size:12px}.spq,.spg{font-size:13px;line-height:1.2}.spa{font-size:17px}.spa small{font-size:12px}.spcard:has(.spg) .spwho small{display:none}}
+/* a full room also sees whose answer scored for the team */
+.tres:has(.tres-crew) .tres-by{display:block;margin-top:-10px;font-size:13px;line-height:1.1}
+/* team picks: teammates' choices live on the phone, and which teams have locked on the TV */
+.hudbar{margin:0 0 8px;padding:9px 14px;border-radius:14px;background:#ffffff14;text-align:center;font-size:16px;line-height:1.25}
+.hudbar b{color:var(--gold)}.hudbar.in{background:var(--gold);color:#16130d}.hudbar.in b{color:inherit}.hudbar .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+.hud [data-a]{position:relative}
+.hud .hudc{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
+.hud .hudc i{display:flex;align-items:center;gap:3px;font-style:normal;background:#16130dcc;color:#f3ead7;border-radius:99px;padding:1px 9px 1px 3px;font-size:13px;font-weight:700;animation:rise 200ms var(--ease) both}
+.hud .hudc i.me{background:#f3ead7;color:#16130d}.hud .hudc em{font-style:normal;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud .hudc svg{width:20px;height:22px}
+.hud .pchoices .pch{flex-wrap:wrap;align-content:center}.hud .pchoices .hudc{flex-basis:100%}
+.hud .pvs .hudc{position:absolute;left:8px;right:8px;top:8px;justify-content:center}
+.hud [data-a].mine{outline:4px solid #f3ead7;outline-offset:-4px}.hud [data-a].won{outline:5px solid #fff;outline-offset:-5px}.hud [data-a].lost{opacity:.35}
+.hudrow{display:flex;flex-wrap:wrap;gap:10px}
+.hudt{display:grid;gap:2px;border-radius:14px;padding:8px 16px;background:#ffffff12;box-shadow:inset 5px 0 0 var(--tc);font-size:clamp(15px,1.2vw,24px)}
+.hudt small{font-size:.8em;opacity:.85;display:flex;align-items:center;gap:5px}.hudt small .ic{width:1em;height:1em}
+.hudt.in{background:var(--tc);color:#16130d}.hudt.in small{opacity:1;font-weight:800}
+.hud .pch.pic>.hudc{position:absolute;background:none;padding:0}
+.hudbar.cd{background:#c8452f;color:#fff}.hudbar.cd b{color:#fff}#hudlock{margin-top:10px;flex:none}#hudlock[hidden]{display:none}#hudlock span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hudlock{position:sticky;bottom:8px;z-index:3;box-shadow:0 -6px 24px #000a}.qv.hud .hudbar{position:sticky;top:0;z-index:3;background:#2a2620}.qv.hud .hudbar.in{background:var(--gold)}.qv.hud .hudbar.cd{background:#c8452f}
