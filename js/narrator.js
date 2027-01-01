@@ -9,7 +9,7 @@ export const HOW = {
   bumper: "Bumper cars! Drag to drive, tap Boost to ram. Push everyone off the island.",
   race: "Just like Mario Kart. Drag to drive, tap Boost to speed up. Stay off the grass. Four laps.",
   rope: "Tug of war. Tap Pull as fast as you can. Best of three.",
-  pong: "Just like Pong, with a partner. Cover your side, tap Smash to hit harder. Lose, and you're out.",
+  pong: "Just like Pong, with a partner. Slide your finger to cover your side. Lose, and you're out.",
   trails: "Just like Snake. Drag to turn. Do not hit any line or the wall. The last one moving wins.",
   tiles: "Just like Piano Tiles. Tap the lowest tile first. Miss one, and your run ends.",
   flap: "Just like Flappy Bird. Tap to fly through the gaps.",

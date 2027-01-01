@@ -172,7 +172,7 @@ export function mountDemo(type, el, { small = false } = {}) {
     const btns = type !== 'rope' ? `<div class="dm-stick"><b class="dm-knob" data-a="right"></b></div>`
       : type === 'rope' ? `<div class="dm-lr"><b data-a="tap" style="grid-column:1/-1">${ic('hand')}</b></div>`
       : `<div class="dm-lr"><b data-a="-1">${ic('arrow-left')}</b><b data-a="1">${ic('arrow-right')}</b></div>`;
-    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Drag to move your paddle' : ['bumper', 'race'].includes(type) ? 'Drag the knob to drive. Push further to go faster' : type === 'rope' ? 'Tap Pull as fast as you can' : type === 'pong' ? 'Drag left or right to move your paddle' : 'Drag to steer your line'}</p>${btns}`;
+    scr.innerHTML = `<p class="dm-q small">${type === 'guard' ? 'Drag to move your paddle' : ['bumper', 'race'].includes(type) ? 'Drag the knob to drive. Push further to go faster' : type === 'rope' ? 'Tap Pull as fast as you can' : type === 'pong' ? 'Slide your finger to move your paddle' : 'Drag to steer your line'}</p>${btns}`;
     let t = 0, last = performance.now(), cur = null;
     const tick = async now => {
       if (!alive) return; t += (now - last) / 1000; last = now;

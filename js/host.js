@@ -1,4 +1,5 @@
 // Host screen: runs the game, owns the state, shows the big screen.
+import { directHost } from './direct.js';
 import { connect, LOCAL, hostLanes, pushGap, setPro, PLAN } from './net.js';
 const isPro = () => PLAN === 'pro';
 import { SONG_KINDS, songCat } from './song-cats.js';
@@ -129,7 +130,7 @@ function begin(state) {
   });
   document.addEventListener('click', e => { if (e.target.closest('#hostmenu')) hostMenu(); });
   render(); tickMidnight();
-  if (LOCAL) window.__host = { get S() { return S; }, get CQ() { return CQ; }, get PG() { return PG; }, get LV() { return LV; }, get SD() { return SD; }, changed, render };
+  if (LOCAL) window.__g = () => LV._g; window.__host = { get S() { return S; }, get CQ() { return CQ; }, get PG() { return PG; }, get LV() { return LV; }, get SD() { return SD; }, changed, render };
 }
 
 // ---------- networking ----------
@@ -155,7 +156,8 @@ const SD = createShowdown({ S: () => S, net: () => net, changed: () => changed()
 const drafting = () => S.phase === 'lobby' && S.game === 'night' && S.mode === 'teams' && SD.cfg().caps !== 'off';
 wearTeams(p => S?.mode === 'teams' && p.team && !drafting() ? S.teams.find(t => t.id === p.team)?.color : null);
 function changed() { save(); push(); pushSecret(); }
-const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true) });
+const DL = directHost(m => onMsg(m));
+const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true), direct: pid => DL.has(pid), to: (pid, m) => { m = { ...m, to: pid }; if (!DL.send(pid, m)) net.send(m); } });
 const ghosts = {}, lastIn = {}; let ghostT = 0, lanes = null;
 function relayGhosts() {
   if (S?.phase !== 'q' || !isArcade(S.q?.type)) return;
@@ -194,6 +196,7 @@ function onMsg(m) {
   if (m.t === 'hi') return;
   if (m.t === 'crowd') { if (S.quiet) return; const k = crowdTV(p, m, { type: !(S.phase === 'q' && !isLive(S.q?.type) && !isArcade(S.q?.type)) }); if (k) count(S, pid, 'cheer', k); return; }
   if (m.t === 'look') { p.av = freeCast(pid, m.av, p.av); changed(); if (S.phase === 'lobby') { const el = $$('.pchip').find(x => x.dataset.pid === pid)?.querySelector('.bdy'); if (el) el.innerHTML = buddy(p); } return; }
+  if (m.t === 'rtc') { DL.offer(pid, m, a => net.send(a)); return; }
   if (m.t === 'in') { lastIn[pid] = Date.now(); LV.input(pid, m.v); return; }
   if (m.t === 'gp' && Array.isArray(m.v)) { ghosts[pid] = { v: m.v.slice(0, 3).map(Number), at: Date.now() }; if (Date.now() - ghostT > 1000) { ghostT = Date.now(); relayGhosts(); } return; }
   if (m.t === 'fact') { p.fact = String(m.fact || '').trim().slice(0, 140); changed(); if (S.phase === 'lobby') renderPlayers(); return; }

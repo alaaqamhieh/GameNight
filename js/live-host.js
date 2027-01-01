@@ -11,7 +11,7 @@ export const LIVE = {
   trails: { name: 'Light Trails', ctl: 'stick', rounds: true },
   race: { name: 'Grand Prix', ctl: 'stick', action: 'Boost' },
   rope: { name: 'Pull the Rope', ctl: 'tap', tap: 'Pull', rounds: true },
-  pong: { name: 'Table Tennis', ctl: 'stick', action: 'Smash' }
+  pong: { name: 'Table Tennis', ctl: 'table' }
 };
 export const isLive = t => !!LIVE[t];
 export const PAL = ['#d9b25f', '#7fc8a9', '#ff6b6b', '#9fd3ff', '#b388ff', '#f08a4b', '#f78fb3', '#c3e88d', '#4fd1c5', '#ffd166', '#80cbc4', '#e7a3ff'];
@@ -73,7 +73,8 @@ export function createLive(ctx) {
     // a knockout. Pairs (or singles) meet, the losers are out, the winners go to the back of the line until two are left
     pong(ids, opts) {
       const q = pongSides(ids, opts.one || ids.length < 4 ? 1 : 2); if (q.length < 2) q.push(['cpu']);
-      const g = { q, matches: q.length - 1, match: 0, rank: [], won: {}, scored: {}, pad: {}, pause: 0, hits: 0, serve: 0, two: q.some(u => u.length > 1) };
+      const mixed = q.some(u => !sameTeam(q[0][0], u[0]));
+      const g = { q, matches: q.length - 1, match: 0, rank: [], won: {}, scored: {}, pad: {}, pause: 0, hits: 0, serve: 0, two: q.some(u => u.length > 1), mixed };
       pongMatch(g); return g;
     }
   };
@@ -88,12 +89,18 @@ export function createLive(ctx) {
   // next two sides: the front of the line against the first side from another team
   function pongMatch(g) {
     const a = g.q.shift(), k = Math.max(0, g.q.findIndex(u => !sameTeam(a[0], u[0]))), b = g.q.splice(k, 1)[0], left = g.q.length + 2;
-    g.cur = [a, b]; g.pts = [0, 0]; g.ball = null; g.match++; g.serve = Math.random() < .5 ? 0 : 1;
+    g.cur = [a, b]; for (const id of [...a, ...b]) delete inputs[id]; g.pts = [0, 0]; g.ball = null; g.match++; g.serve = Math.random() < .5 ? 0 : 1;
     g.goal = left === 2 ? 3 : left <= 4 ? 2 : g.matches > 9 ? 1 : 2;
     g.stage = left === 2 ? 'The final' : left <= 4 ? 'Semifinal' : left <= 8 ? 'Quarterfinal' : 'Knockout';
     // everyone on a side covers their own part, with a little overlap to argue about
     g.zone = {}; for (const u of g.cur) u.forEach((id, i) => { const w = 1 / u.length, o = u.length > 1 ? .07 : 0; g.zone[id] = [Math.max(0, i * w - o), Math.min(1, (i + 1) * w + o)]; g.pad[id] = (i + .5) * w; });
-    delete inputs.cpu; g.press = {}; g.smash = {};
+    delete inputs.cpu;
+  }
+  // the players' phones get the same table: right after every hit, and 25 times a second over a direct link
+  function pongFeed(g, dt) {
+    g.fq = (g.fq || 0) + dt; g.fs = (g.fs || 0) + dt; const quick = g.fq > .04, slow = g.tell || g.fs > .6; if (!quick && !slow) return; if (quick) g.fq = 0; if (slow) { g.fs = 0; g.tell = false; }
+    const b = g.ball, r = x => Math.round(x), p = g.cur.flatMap((u, s) => u.map(id => [id, Math.round(g.pad[id] * 500) / 500, s]));
+    for (const [id, , s] of p) if (id !== 'cpu' && !isBot(id) && (ctx.direct(id) ? quick || slow : slow)) ctx.to(id, { t: 'pg', m: g.match, s, z: g.zone[id], w: pongPad(g), pts: g.pts, p, b: b ? [r(b.x), r(b.y), r(b.vx), r(b.vy), Math.max(0, (b.wait || 0) + (g.hold > 0 ? g.hold : 0))] : null });
   }
   // in a long rally the paddles shrink, down to a bit over half, so every point ends
   const pongPad = g => Math.max(.5, 1 - Math.max(0, g.hits - 2) * .055);
@@ -263,16 +270,16 @@ export function createLive(ctx) {
     },
     pong(g, dt) {
       const TW = 320, TY0 = 70, TY1 = 830, PW = pongPad(g) * 116;
-      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.match >= g.matches) return endGame(); pongMatch(g); ctx.changed(); say(g.stage === 'The final' ? 'The final!' : `${sideNames(g.cur[0])} against ${sideNames(g.cur[1])}`, 1.6); g.hold = 1.4; } return; }
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.champ || g.match >= g.matches) return endGame(); pongMatch(g); ctx.changed(); say(g.stage === 'The final' ? 'The final!' : `${sideNames(g.cur[0])} against ${sideNames(g.cur[1])}`, 1.6); g.hold = 1.4; } return; }
       const [a, b] = g.cur, bx = g.ball && !(g.ball.wait > 0) ? (g.ball.x - (CX - TW - 30)) / (TW * 2 + 60) : null;
       for (const id of [...a, ...b]) {
         const [lo, hi] = g.zone[id]; let u = g.pad[id];
         if (isBot(id) || id === 'cpu') { const B = (g.bot ||= {})[id] ||= { skill: id === 'cpu' ? .82 : rnd(.78, .93), aim: u }; const mid = (lo + hi) / 2, edge = hi - lo < .9 ? .07 : 0, to = bx == null || bx < (lo ? lo + edge : -1) || bx >= (hi < 1 ? hi - edge : 2) ? mid : bx; B.aim += (to + (Math.random() - .5) * (1 - B.skill) * .6 - B.aim) * Math.min(1, dt * 7 * B.skill); u += (B.aim - u) * Math.min(1, dt * 14); }
-        // right on the stick is right on the TV, for both sides. Push further to move faster
-        else { g.pv ||= {}; g.pv[id] = (g.pv[id] || 0) + (stick(id)[0] * 1.8 - (g.pv[id] || 0)) * Math.min(1, dt * 16); u += g.pv[id] * dt; if (g.press?.[id]) g.smash[id] = .45; }
+        // the paddle glides to where the finger is on the phone's table
+        else { const to = inputs[id]?.[0]; if (to >= 0) u += (to - u) * Math.min(1, dt * (ctx.direct(id) ? 26 : 11)); }
         g.pad[id] = Math.max(lo, Math.min(hi, u));
       }
-      g.press = {}; for (const id in g.smash) g.smash[id] -= dt;
+      pongFeed(g, dt);
       if (g.hold > 0) { g.hold -= dt; return; }
       const px = id => CX - TW - 30 + g.pad[id] * (TW * 2 + 60);
       if (!g.ball) { const dir = g.serve % 2 ? -1 : 1; g.ball = { x: CX + rnd(-160, 160), y: CY, vx: rnd(-150, 150), vy: 400 * dir, wait: .8 }; g.hits = 0; }
@@ -280,14 +287,16 @@ export function createLive(ctx) {
       const py = bl.y; bl.x += bl.vx * dt; bl.y += bl.vy * dt; (bl.trail ||= []).push([bl.x, bl.y]); if (bl.trail.length > 9) bl.trail.shift();
       if ((bl.x < CX - TW - 40 && bl.vx < 0) || (bl.x > CX + TW + 40 && bl.vx > 0)) bl.vx = -bl.vx;
       // whoever on that side is closest hits it. Long rallies get faster, so nobody can hold the table forever
-      const hit = (side, y, dir) => { const id = side.reduce((m, x) => Math.abs(px(x) - bl.x) < Math.abs(px(m) - bl.x) ? x : m), off = (bl.x - px(id)) / (PW / 2); if (Math.abs(off) > 1.15) return; bl.y = y; const hard = g.smash[id] > 0; if (hard) g.smash[id] = 0; const sp = Math.min(1150, (hard ? 1.32 : 1.1) * Math.hypot(bl.vx, bl.vy) + 16); bl.vy = dir * sp * .92; bl.vx = off * sp * .55 + bl.vx * .2; g.hits++; g.flash = { id, t: .25, x: bl.x, y: bl.y }; bl.by = id; };
+      const hit = (side, y, dir) => { const id = side.reduce((m, x) => Math.abs(px(x) - bl.x) < Math.abs(px(m) - bl.x) ? x : m), off = (bl.x - px(id)) / (PW / 2); if (Math.abs(off) > (ctx.direct(id) || isBot(id) || id === 'cpu' ? 1.2 : 1.45)) return; bl.y = y; const sp = Math.min(1150, 1.13 * Math.hypot(bl.vx, bl.vy) + 16); g.tell = true; bl.vy = dir * sp * .92; bl.vx = off * sp * .55 + bl.vx * .2; g.hits++; g.flash = { id, t: .25, x: bl.x, y: bl.y }; bl.by = id; };
       if (bl.vy < 0 && py > TY0 && bl.y <= TY0) hit(b, TY0, 1);
       if (bl.vy > 0 && py < TY1 && bl.y >= TY1) hit(a, TY1, -1);
       if (bl.y < TY0 - 40 || bl.y > TY1 + 40) {
         const k = bl.y < TY0 ? 0 : 1, w = g.cur[k], l = g.cur[1 - k]; g.pts[k]++; if (w.includes(bl.by)) g.scored[bl.by] = (g.scored[bl.by] || 0) + 1; g.ball = null; g.serve++;
         if (g.pts[k] >= g.goal) {
-          w.forEach(id => g.won[id] = (g.won[id] || 0) + 1); g.rank.unshift(l); if (g.match >= g.matches) { g.rank.unshift(w); g.champ = w; } else g.q.push(w);
-          const many = w.length > 1; say(g.champ ? `${sideNames(w)} ${many ? 'are' : 'is'} the champion${many ? 's' : ''}!` : `${sideNames(l)}: out!`, g.champ ? 3.4 : 1.8); g.pause = g.champ ? 3.2 : 1.9; ctx.changed();
+          w.forEach(id => g.won[id] = (g.won[id] || 0) + 1); g.rank.unshift(l); if (g.match >= g.matches) { g.rank.unshift(w); g.champ = w; } else { g.q.push(w);
+            // only one team still standing: they win together, nobody has to play a teammate
+            if (g.mixed && g.q.every(u => sameTeam(u[0], w[0]))) { g.champ = g.q.flat(); g.q = []; g.rank.unshift(g.champ); } }
+          const many = w.length > 1; const tn = g.champ && g.champ !== w && S().teams.find(t => t.id === teamOf(w[0]))?.name; say(tn ? `${tn} win the table!` : g.champ ? `${sideNames(w)} ${many ? 'are' : 'is'} the champion${many ? 's' : ''}!` : `${sideNames(l)}: out!`, g.champ ? 3.4 : 1.8); g.pause = g.champ ? 3.2 : 1.9; ctx.changed();
         } else { say(`${g.pts[0]} to ${g.pts[1]}`, 1); ctx.changed(); }
       }
     },
@@ -711,7 +720,7 @@ export function createLive(ctx) {
     const g = G; if (!g) return null;
     let info = null;
     if (g.type === 'pong') { info = {};
-      g.cur.forEach((u, k) => u.forEach((id, i) => info[id] = g.rank.includes(u) ? "You're out. Cheer for your team!" : `You're at the ${k ? 'top' : 'bottom'}${u.length === 2 ? `, ${i ? 'right' : 'left'} side, with ${nameOf(u[1 - i])}` : u.length > 2 ? `, ${['left', 'middle', 'right'][i]}` : ''} · ${g.pts[k]} to ${g.pts[1 - k]}`));
+      g.cur.forEach((u, k) => u.forEach((id, i) => info[id] = g.rank.includes(u) ? "You're out. Cheer for your team!" : `You're at the ${k ? 'top' : 'bottom'} on the TV${u.length === 2 ? `, ${i ? 'right' : 'left'} side, with ${nameOf(u[1 - i])}` : u.length > 2 ? `, ${['left', 'middle', 'right'][i]}` : ''} · ${g.pts[k]} to ${g.pts[1 - k]}`));
       g.q.forEach((u, i) => u.forEach(id => info[id] = i < 2 ? "Get ready, you're up soon" : 'Still in. Watch the TV'));
       g.rank.forEach(u => { if (u !== g.champ) u.forEach(id => info[id] = "You're out. Cheer for your team!"); else u.forEach(id => info[id] = 'Champions!'); }); }
     if (g.type === 'race') { info = {}; for (const [id, c] of Object.entries(g.cars)) info[id] = c.done ? 'Finished!' : `You are car ${c.no} · lap ${Math.min(g.laps, c.lap + 1)} of ${g.laps}`; }

@@ -1,5 +1,6 @@
 // Showdown, the TV side: the captain ceremony that opens a team night, and the twists that hit between rounds.
 // Everything runs in one phase, 'sd'. S.sd holds the running piece: pub is what every phone may see, sec stays on the TV.
+const POWER_ON = false;
 import { $, $$, esc, shuffle, pick, fmt } from './shared.js';
 import { fx } from './fx.js';
 import { sound as show } from './show.js';
@@ -296,6 +297,7 @@ export function createShowdown(ctx) {
 
   // ---------- power cards: the winner of a twist changes the next game ----------
   function powerStart() {
+    if (!POWER_ON) return false;
     const d = D(); if (!teams() || !TWISTS[d.kind] || d.kind === 'rise' || sides().length < 2) return false;
     const g = {}; (P().gains || []).forEach(([id, x]) => g[id] = (g[id] || 0) + x);
     const top = sides().filter(id => g[id] > 0).sort((a, b) => g[b] - g[a])[0], w = top || ranked().at(-1);
