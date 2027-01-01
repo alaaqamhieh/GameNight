@@ -208,7 +208,7 @@ function covered(x, y) {
   if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
   for (const n of document.elementsFromPoint(x, y)) {
     if (el.contains(n) || n === document.body || n === document.documentElement) continue;
-    if (SOLID.test(n.tagName)) return true;
+    if (SOLID.test(n.tagName) || n.matches('.ldb:not(.open),.ldpts>span')) return true; // ladder.js: a player's box counts as a whole
     if (n.tagName === 'CANVAS' || n.tagName.toLowerCase() === 'svg') { const r = n.getBoundingClientRect(); if (r.width * r.height < innerWidth * innerHeight * .6) return true; continue; }
     for (const c of n.childNodes) if (c.nodeType === 3 && c.textContent.trim()) return true;
   }

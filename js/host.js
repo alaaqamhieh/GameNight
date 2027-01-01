@@ -1418,8 +1418,8 @@ function renderReveal() {
   if (CHOICE.includes(t) && !q.alts) body = choiceReveal(q, R);
   const rows = ps.map(p => ({ p, r: R.res[p.id] })).filter(x => x.r).sort((a, b) => b.r.pts - a.r.pts).slice(0, 24);
   const manual = ['emoji', 'gibberish'].includes(t), onMap = ['pin', 'street', 'culture'].includes(t) || S.mode === 'teams' && CHOICE.includes(t); // a map, or a choice question with every team's picks, needs the room, so the worst guess goes at the bottom
-  const list = S.mode === 'teams' && R.tg ? teamResults(R, manual) : rows.length ? `<div class="results ${crowdedRoom(R) ? 'two' : ''} ${rows.length > 14 ? 'many' : ''}">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av bdy">${buddy(p, r.ok ? 'happy' : 'sad')}${stamp(r)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span>${ptsTag(r.pts)}${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${ic(r.ok ? 'x' : 'check')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
-  app.innerHTML = shell(`<main class="qstage reveal ${['trivia', 'hilo'].includes(t) ? 'staged' : ''}" style="--rv:${(['trivia', 'hilo'].includes(t) ? REV_MS : 0) - revAgo()}ms"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid ${crowdedRoom(R) && !CHOICE.includes(t) && !q.alts ? 'wide' : ''} ${t === 'pong' && LV._g?.lad ? 'withladder' : ''}"><div class="qbody">${body}${onMap ? '' : deadHTML(R)}</div>${list}</div>
+  const lad = t === 'pong' && !!LV._g?.lad, list = lad ? ladderPoints(R) : S.mode === 'teams' && R.tg ? teamResults(R, manual) : rows.length ? `<div class="results ${crowdedRoom(R) ? 'two' : ''} ${rows.length > 14 ? 'many' : ''}">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av bdy">${buddy(p, r.ok ? 'happy' : 'sad')}${stamp(r)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span>${ptsTag(r.pts)}${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${ic(r.ok ? 'x' : 'check')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
+  app.innerHTML = shell(`<main class="qstage reveal ${['trivia', 'hilo'].includes(t) ? 'staged' : ''}" style="--rv:${(['trivia', 'hilo'].includes(t) ? REV_MS : 0) - revAgo()}ms"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid ${lad ? 'withladder' : crowdedRoom(R) && !CHOICE.includes(t) && !q.alts ? 'wide' : ''}"><div class="qbody">${body}${onMap ? '' : deadHTML(R)}</div>${list}</div>
     <footer class="qfoot"><div>${onMap && deadHTML(R) || calloutHTML(tvCall, S.players, (['trivia', 'hilo'].includes(t) ? REV_MS + 350 : 500) - revAgo())}</div><div class="ctrls"><button class="btn big" data-next id="next">${S.qi + 1 >= S.qs.length ? 'See the scores' : 'Next'}</button></div></footer></main>`, 'tint-' + t);
   $('#next').onclick = nextQ;
   if (t === 'hilo') hiloCount();
@@ -1456,6 +1456,12 @@ const deadHTML = R => { const d = deadWrong(R); return d ? `<div class="deadw">$
 // a real 0 should be seen: a red stamp on the character, and the word instead of +0
 const stamp = r => !S.soft && !r.pts && !r.ko ? '<em class="zstamp">0</em>' : '';
 const ptsTag = n => !S.soft && !n ? '<span class="pts zero">ZERO</span>' : `<span class="pts">+${fmt(n)}</span>`;
+// under the tournament ladder, which needs the whole width: what everyone earned, on one strip
+function ladderPoints(R) {
+  const teams = S.mode === 'teams' && R.tg, top = (a, b) => b[1] - a[1];
+  const list = teams ? S.teams.filter(x => R.tg[x.id]).map(x => [x, R.tg[x.id].pts]).sort(top) : activePlayers().filter(p => R.res[p.id]).map(p => [p, R.res[p.id].pts]).sort(top);
+  return `<div class="ldpts ${teams ? 'teams' : ''} ${list.length > 12 ? 'many' : ''}">${list.map(([x, n], i) => `<span style="--d:${i * 45}ms;${teams ? `--tc:${x.color}` : ''}">${teams ? '' : buddy(x, n ? 'happy' : 'sad')}<b>${esc(x.name)}</b>${ptsTag(n)}</span>`).join('')}</div>`;
+}
 function teamResults(R, manual) {
   const cards = S.teams.filter(t => R.tg[t.id]).sort((a, b) => R.tg[b.id].pts - R.tg[a.id].pts);
   // a full room gets two answers to a line, so every team and every answer fits on the TV; choice questions already show who picked what
