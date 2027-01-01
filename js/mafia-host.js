@@ -183,6 +183,17 @@ export function createMafia(ctx) {
       if (alive().every(id => mm.votes[id])) setTimeout(() => M().phase === 'vote' && resolveVote(), 1000);
     }
   }
+  // someone went home: they are out of the story, and nobody waits for them. Their role counts as gone
+  function leave(pid) {
+    const mm = M(); if (!mm.roles[pid] || mm.phase === 'end') return; const was = mm.alive[pid];
+    mm.ready[pid] = true; mm.alive[pid] = false; delete mm.acts[pid]; delete mm.votes[pid]; delete mm.acc[pid];
+    for (const o of [mm.acts, mm.votes, mm.acc]) for (const k in o) if (o[k] === pid) delete o[k]; // whoever had picked them picks again
+    if (!was) return ctx.render(); (mm.story ||= []).push(`${name(pid)} left town`);
+    if (mm.phase === 'last' && mm.last?.out === pid) return verdict();
+    if (checkWin()) return; ctx.render();
+    if (mm.phase === 'night' && alive().every(id => mm.acts[id])) setTimeout(() => M().phase === 'night' && resolveNight(), 1200);
+    if (mm.phase === 'vote' && alive().every(id => mm.votes[id])) setTimeout(() => M().phase === 'vote' && resolveVote(), 1000);
+  }
   function flashAccuse(by, target) {
     const d = document.createElement('div'); d.className = 'maccflash';
     d.innerHTML = `<b>${esc(name(by))}</b><span>points at</span><b class="t">${esc(name(target))}</b>`;
@@ -299,5 +310,5 @@ export function createMafia(ctx) {
     if (mm.phase === 'deal' || mm.phase === 'vote') ctx.render();
   }
   function toLobby() { clearInterval(tick); music(null, false); hush(); const mm = M(); mm.phase = 'setup'; mm.deadline = 0; mm.paused = 0; ctx.S().phase = 'lobby'; ctx.changed(); ctx.render(); }
-  return { setupHTML, wireSetup, start, onMsg, pub: () => ({ ...pub(), leftMs: leftMs() }), pushPrivate, render, toLobby, speak: t => speak(t) };
+  return { leave, setupHTML, wireSetup, start, onMsg, pub: () => ({ ...pub(), leftMs: leftMs() }), pushPrivate, render, toLobby, speak: t => speak(t) };
 }

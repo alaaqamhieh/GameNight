@@ -36,7 +36,7 @@ export function createParty(ctx) {
   const R = () => P().run;
   const ps = () => S().players;
   const name = id => ps()[id]?.name || 'Someone';
-  const ids = () => Object.keys(ps());
+  const ids = () => Object.keys(ps()).filter(id => !ps()[id].left);
   let tickT = 0, lastPriv = {}, anim = '';
 
   // ---------- lobby setup ----------
@@ -161,6 +161,26 @@ export function createParty(ctx) {
     r.phase = 'result'; setT(0); fx.sound?.(r.won === 'crew' ? 'right' : 'wrong');
   }
 
+  // someone went home in the middle of a game
+  function leave(pid) {
+    const r = R(); if (!r) return;
+    if (r.kind === 'sketch' && r.phase === 'step' && r.order.every(id => r.done[id] || ps()[id]?.left) && left() > 4000) { r.was = r.deadline; setT(4); } // the same short pause as when the last person is done
+    if (r.kind === 'imposter' && ['deal', 'clue', 'talk', 'vote', 'guess'].includes(r.phase) && r.order.includes(pid)) {
+      if (r.imps.includes(pid) && r.imps.length === 1) { ctx.toast(`${name(pid)} was the imposter. New word!`); r.round--; impRound(); }
+      else {
+        if (r.phase === 'clue' && r.order[r.turn] === pid) { impClue(pid, ''); r.clues.pop(); }
+        if (r.phase === 'guess' && r.out === pid) impGuess(pid, '');
+        const i = r.order.indexOf(pid); r.order.splice(i, 1); if (i < r.turn) r.turn--; r.imps = r.imps.filter(x => x !== pid); delete r.votes[pid]; for (const k in r.votes) if (r.votes[k] === pid) delete r.votes[k];
+      }
+    }
+    if (r.turns && ['ready', 'play', 'between'].includes(r.phase)) { // Charades and Hum It: a teammate takes over their turns; without one the turns go
+      const mate = t => { const m = ids().filter(id => t.team && ps()[id].team === t.team); return m.length ? m[Math.floor(Math.random() * m.length)] : null; };
+      if (r.phase === 'play' && cur().actor === pid) actEndTurn();
+      const from = r.t + (r.phase === 'ready' ? 0 : 1); r.turns = r.turns.filter((t, i) => i < from || t.actor !== pid || (t.actor = mate(t)));
+      if (r.phase === 'ready' && r.t >= r.turns.length) finish();
+    }
+    ctx.changed(); ctx.render();
+  }
   // ---------- Sketch Relay ----------
   function skStart() {
     const r = R(), c = P().sketch, order = shuffle(ids()), n = order.length;
@@ -198,7 +218,7 @@ export function createParty(ctx) {
     b.entries[step + 1] = { by: pid, kind, v };
     r.done[pid] = 1;
     // everyone done: a short pause before moving on, so the last person can still take it back
-    if (r.order.every(id => r.done[id]) && left() > 4000) { r.was = r.deadline; setT(4); }
+    if (r.order.every(id => r.done[id] || ps()[id]?.left) && left() > 4000) { r.was = r.deadline; setT(4); }
   }
   // "I'm done" pressed by mistake: the page comes back to that phone, and the clock too if it was about to move on
   function skRedo(pid, step) {
@@ -466,7 +486,7 @@ export function createParty(ctx) {
     return head(`Time! ${team ? esc(team.name) + ' scored ' : ''}${((n) => `${n} point${n === 1 ? '' : 's'}`)(r.got.reduce((s, g) => s + g.pts, 0))}`, sub) + `<section class="pgstage pgsplit"><div>${list}</div>${board()}</section>` + ctrls(r.t + 1 >= r.turns.length ? 'Final scores' : `Next: ${esc(name(r.turns[r.t + 1].actor))}`);
   }
 
-  return { setupHTML, wireSetup, start, onMsg, pub, pushPrivate, render, next, toLobby, end: () => { if (R()) { finish(); ctx.changed(); ctx.render(); } } };
+  return { leave, setupHTML, wireSetup, start, onMsg, pub, pushPrivate, render, next, toLobby, end: () => { if (R()) { finish(); ctx.changed(); ctx.render(); } } };
 }
 
 // draw a stroke list on a canvas (800 by 600 space); ms > 0 replays it over that time

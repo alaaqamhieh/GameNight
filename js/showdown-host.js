@@ -126,8 +126,8 @@ export function createShowdown(ctx) {
   }
   function hangEnd() { show.stopRiser(); const p = P(), at = D().sec.pos; D().end = 0; crown(p.fin.concat(p.noms.filter(id => !p.fin.includes(id)).sort((a, b) => (at[b] || 0) - (at[a] || 0))).slice(0, nT())); }
   function hangTick() { if (now() - D().sec.t0 > 4000 && !D().sec.go) { D().sec.go = 1; show.hit(1); show.riser(.5); refresh(); } }
-  function crown(ids) { S().teams.forEach((t, i) => { if (ids[i]) { t.cap = ids[i]; pl(ids[i]).team = t.id; } }); P().caps = S().teams.map(t => [t.id, t.cap]); win(); go('ccaps'); }
-  const pool = () => Object.values(S().players).filter(p => !p.team).map(p => p.id);
+  function crown(ids) { ids = ids.filter(id => !pl(id)?.left); S().teams.forEach((t, i) => { if (ids[i]) { t.cap = ids[i]; pl(ids[i]).team = t.id; } }); P().caps = S().teams.map(t => [t.id, t.cap]); win(); go('ccaps'); }
+  const pool = () => Object.values(S().players).filter(p => !p.team && !p.left).map(p => p.id);
   const roster = () => { P().rosters = S().teams.map(t => [t.id, members(t.id).map(p => p.id)]); };
   function draftNext() {
     const left = pool(), T = S().teams, c = D().sec; roster();
@@ -527,5 +527,13 @@ export function createShowdown(ctx) {
     $('#sdnext') && ($('#sdnext').onclick = next); $('#sdskip') && ($('#sdskip').onclick = skip);
     if (st === 'run' || st === 'hang') refresh();
   }
-  return { render, mood, onMsg, pub, between, blitz, wantsBlitz, ceremony, wantsCeremony, onBoard, play, can, stop: () => { if (S().sd) stop(); show.stopRiser(); }, skip, cfg };
+  // someone was taken out mid-twist. Their phone no longer counts (see here()); steps that wait for a hold or a run let them go
+  function leave(pid) {
+    const p = P(), st = D().step; if (st === 'run' && p.all.includes(pid) && !p.out.includes(pid) && !p.safe.includes(pid)) p.out.push(pid);
+    if (st === 'fuse' && !p.blown) p.champs = p.champs.filter(id => id !== pid || p.drops.includes(id));
+    if (st === 'free' && p.chooser === pid) return draftNext(); if (st === 'draft') { p.pool = pool(); if (!p.pool.length) return draftNext(); ctx.render(); }
+    if (st === 'offer' && p.who === pid) { ctx.changed(); return skip(); }
+    const ids = here().map(x => x.id); if (D().end && (st === 'bq' ? ids.length && ids.every(id => D().sec.got[id]) : ['cvote', 'fvote'].includes(st) && allIn(ids))) soon(); refresh();
+  }
+  return { render, leave, mood, onMsg, pub, between, blitz, wantsBlitz, ceremony, wantsCeremony, onBoard, play, can, stop: () => { if (S().sd) stop(); show.stopRiser(); }, skip, cfg };
 }
