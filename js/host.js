@@ -6,7 +6,7 @@ import { SONG_KINDS, songCat } from './song-cats.js';
 import { HARD_GIBBERISH, EXPERT_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
 import { songArtistWords, bestTrack } from './song-match.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule, koWay, koBack } from './shared.js';
 import { TRIVIA, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
@@ -138,7 +138,7 @@ function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q, quiet: S.quiet ? 1 : undefined, ice: S.phase === 'q' && fxOn()?.k === 'ice' ? S.fx.to : undefined, drafting: drafting() ? 1 : undefined,
-    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
+    answered: Object.keys(S.ans), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
 let pushedAt = 0, pushT = 0;
@@ -411,7 +411,7 @@ async function startGame() {
   abuBoard = { leader: null, order: [], ri: -2 }; resetAbu();
   Object.values(S.players).forEach(p => { p.score = 0; delete p.out; });
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
-  Object.assign(S, { fx: null, bets: null, sdbag: null, sdsnap: null, sdri: null, sdback: null, sdcut: false, sdfake: false, sdfell: [], sdfellAt: null, sd: null, aw: {}, awl: null, awi: null });
+  Object.assign(S, { fx: null, bets: null, sdbag: null, sdri: null, sdcut: false, sdfake: false, sdfellAt: null, sdcut2: false, sdpaths: [], sd: null, aw: {}, awl: null, awi: null });
   S.ri = -1; narrated = '';
   S.tp = null; evenTeams();
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
@@ -583,10 +583,22 @@ function doReveal(force) {
 }
 function applyPoints(res) {
   for (const [pid, r] of Object.entries(res)) if (S.players[pid]) S.players[pid].score += r.pts;
+  koCheck(res);
   if (S.mode !== 'teams') return null;
   const tg = teamGain(res);
   for (const [id, g] of Object.entries(tg)) S.teamPts[id] = (S.teamPts[id] || 0) + g.pts;
   return tg;
+}
+// a knocked-out player earns nothing for this answer (ko), but a good one brings them back in for the next (back)
+function koCheck(res) {
+  for (const p of Object.values(S.players)) { const r = res[p.id]; if (!r || !(p.out || r.ko)) continue; r.ko = 1; if (koBack(S.round.type, res, p.id)) { r.back = 1; delete p.out; } else if (r.back) { delete r.back; p.out = S.ri + 1; } }
+}
+// one line on the TV for as long as somebody is out
+function koLine() {
+  if (S.mode !== 'teams' || S.game !== 'night' || !['intro', 'q', 'reveal', 'board'].includes(S.phase)) return '';
+  const nm = l => l.slice(0, 4).map(p => `<b>${esc(p.name)}</b>`).join(', ') + (l.length > 4 ? ` and ${l.length - 4} more` : ''), all = Object.values(S.players), out = all.filter(p => p.out), back = S.phase === 'reveal' ? all.filter(p => S.reveal?.res?.[p.id]?.back) : [];
+  if (!out.length && !back.length) return ''; const more = S.ri + 1 < S.plan.length || S.tp && S.tp.i < S.tp.total; if (S.phase === 'board' && !more) return '';
+  return `<p class="koline ${back.length ? 'yes' : ''}" style="--d:${S.phase === 'reveal' ? Math.max(0, REV_MS - revAgo()) : 0}ms">${back.length ? `${ic('undo-2')}<span>${nm(back)} ${back.length > 1 ? 'are' : 'is'} back in!</span>` : `${ic('scissors')}<span>Knocked out: ${nm(out)}. ${esc(koWay(S.phase === 'board' ? '' : S.round?.type).replace("you're", "they're").replace('your', 'their').replace(/^Win/, 'They can win'))}</span>`}</p>`;
 }
 // What each team earns for a question. The way of counting depends on the round, see TEAM_BY in shared.js.
 const fxOn = () => S.fx && S.fx.ri === S.ri && S.mode === 'teams' ? S.fx : null;
@@ -601,7 +613,7 @@ function teamGain(res) {
   // someone who left or has no phone doesn't pull a team's average down
   const here = new Set(activePlayers().filter(p => !p.manual).map(p => p.id));
   for (const t of S.teams) {
-    const all = Object.values(S.players).filter(p => p.team === t.id), mem = all.filter(p => res[p.id] && p.id !== author && !p.out); // a knocked-out player scores nothing for the team, but still counts in its size
+    const all = Object.values(S.players).filter(p => p.team === t.id), mem = all.filter(p => res[p.id] && p.id !== author && !p.out && !res[p.id].ko); // a knocked-out player scores nothing for the team, but still counts in its size
     const top = list => list.reduce((b, p) => !b || res[p.id].pts > res[b.id].pts ? p : b, null);
     let pts = 0, by = '';
     if (how === 'best' || how === 'buzz') {
@@ -687,7 +699,7 @@ function scoreBar() {
 function shell(inner, cls = '') {
   return `<div class="host ${cls}"><header class="topbar"><div class="brand"><span class="mark"></span>${esc(S.title)}</div>
     ${S.round && S.phase !== 'lobby' && S.phase !== 'final' ? `<div class="roundchip">${badge(S.round.type, 26)} Round ${S.round.n} of ${S.round.of} · ${esc(S.round.name)}</div>` : '<div></div>'}
-    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}${S.phase !== 'lobby' ? `<button class="btn small ghost tolobby" id="tolobby" aria-label="Back to lobby" title="Leave this game and go back to the lobby">${ic('house')}<span>Lobby</span></button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(siteName)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${scoreBar()}${inner}<div id="toast" class="toast"></div></div>`;
+    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}${S.phase !== 'lobby' ? `<button class="btn small ghost tolobby" id="tolobby" aria-label="Back to lobby" title="Leave this game and go back to the lobby">${ic('house')}<span>Lobby</span></button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(siteName)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${scoreBar()}${koLine()}${inner}<div id="toast" class="toast"></div></div>`;
 }
 function askLobby() {
   const dlg = openDialog('Back to the lobby?', `<p>This ends the current game. Everyone stays joined, and you can pick another game or start again.</p><div class="row gap lobbyask"><button class="btn" id="lobbyyes">${ic('house')}Go to the lobby</button><button class="btn ghost" id="lobbyno">Keep playing</button></div>`);
@@ -813,7 +825,7 @@ function bigNote() {
 }
 function sdBox() {
   const c = SD.cfg(), sel = (k, list) => `<select data-sd="${k}">${list.map(([v, l]) => `<option value="${v}" ${c[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  return `<div class="turnsbox">${S.mode === 'teams' ? `<label>Captains ${sel('caps', [['both', 'Room votes, then they fight for it'], ['vote', 'Room votes'], ['hang', 'Everyone fights for it'], ['off', 'No captains, keep these teams']])}</label>` : ''}<label class="sw"><input type="checkbox" data-sd="blitz" ${c.blitz !== false ? 'checked' : ''}><span>Open with Quick Fire, a run of tiny games</span></label><label>Twists between rounds ${sel('twists', [['some', 'Every other round'], ['every', 'After every round'], ['off', 'Off']])}</label><label class="sw"><input type="checkbox" data-sd="allin" ${c.allin ? 'checked' : ''}><span>All-in bet before the last round</span></label>${S.mode === 'teams' ? '<small class="muted">With captains on, the draft replaces the teams below when you press Start.</small>' : ''}</div>`;
+  return `<div class="turnsbox">${S.mode === 'teams' ? `<label>Captains ${sel('caps', [['both', 'Room votes, then they fight for it'], ['vote', 'Room votes'], ['hang', 'Everyone fights for it'], ['off', 'No captains, keep these teams']])}</label>` : ''}<label class="sw"><input type="checkbox" data-sd="blitz" ${c.blitz !== false ? 'checked' : ''}><span>Open with Quick Fire, a run of tiny games</span></label><label>Twists between rounds ${sel('twists', [['some', 'Every other round'], ['every', 'After every round'], ['off', 'Off']])}</label><label class="sw"><input type="checkbox" data-sd="allin" ${c.allin ? 'checked' : ''}><span>All-in bet before the last round</span></label>${S.mode === 'teams' ? `<label>Knocked-out players come back by ${sel('path', [['auto', 'The game decides'], ['fight', 'Fighting back'], ['offer', 'The Offer'], ['fallen', 'The Fallen']])}</label>` : ''}${S.mode === 'teams' ? '<small class="muted">With captains on, the draft replaces the teams below when you press Start.</small>' : ''}</div>`;
 }
 function twistMenu() {
   const dlg = openDialog('Play a twist now', `<div class="hmenu">${Object.entries(TWISTS).map(([k, t]) => `<button class="btn ghost sdmenu" data-tw="${k}" ${SD.can(k) ? '' : 'disabled'}>${ic(t.icon)}<span><b>${t.name}</b><small>${t.blurb}</small></span></button>`).join('')}</div>`);
@@ -1274,7 +1286,7 @@ function teamResults(R, manual) {
 function flip(pid) {
   const R = S.reveal, r = R.res[pid], a = S.ans[pid], p = S.players[pid]; if (!r || !p) return;
   const val = r.ok ? 0 : 500 + speedPts(a?.ms ?? S.q.dur * 1000, S.q.dur);
-  const delta = val - r.pts; p.score += delta; r.pts = val; r.ok = !r.ok;
+  const delta = val - r.pts; p.score += delta; r.pts = val; r.ok = !r.ok; koCheck(R.res);
   const g = S.mode === 'teams' && R.tg?.[p.team];
   if (g) for (const [id, x] of Object.entries(teamGain(R.res))) { const o = R.tg[id]; if (!o) continue; S.teamPts[id] = (S.teamPts[id] || 0) + x.pts - o.pts; Object.assign(o, x); } // every team, because a power card can move points between two of them
   changed(); renderReveal();
@@ -1286,8 +1298,9 @@ function standings() {
 }
 let lastOrder = [], lastScore = {};
 function renderBoard() {
-  const st = standings(), max = Math.max(1, ...st.map(x => x.score)), more = S.ri + 1 < S.plan.length || !!(S.tp && S.tp.i < S.tp.total), back = SD.onBoard();
-  app.innerHTML = shell(`<main class="board"><p class="kicker">${more ? `After round ${S.ri + 1}` : 'Final round done'}</p><h1 class="mega">Leaderboard</h1>${back ? `<p class="sdback">${ic('undo-2')}<b>${esc(S.players[back]?.name || '')}</b> fought their way back in</p>` : ''}
+  const st = standings(), max = Math.max(1, ...st.map(x => x.score)), more = S.ri + 1 < S.plan.length || !!(S.tp && S.tp.i < S.tp.total);
+  SD.onBoard();
+  app.innerHTML = shell(`<main class="board"><p class="kicker">${more ? `After round ${S.ri + 1}` : 'Final round done'}</p><h1 class="mega">Leaderboard</h1>
     <div class="bars" style="--rows:${Math.min(st.length, 10)}">${st.slice(0, 10).map((x, i) => `<div class="bar" data-id="${esc(x.id)}" style="--i:${i};--w:${Math.max(6, x.score / max * 100)}%;--c:${x.color || TEAM_COLORS[i % 6]}">
       <span class="rank">${i + 1}</span>${x.sub ? '<span></span>' : `<span class="av bdy">${buddy(S.players[x.id], i ? '' : 'happy')}</span>`}<span class="nm">${esc(x.name)}${x.sub ? `<small class="crew">${x.sub.map(p => named(p, i ? '' : 'happy')).join('')}</small>` : ''}<span class="track"><span class="fill"></span></span></span><span class="pts">${fmt(x.score)}</span></div>`).join('')}</div>
     <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="mid">Midnight countdown</button><button class="btn ghost" id="adj">Adjust points</button><button class="btn ghost" id="twist">Play a twist</button></div><div class="ctrls"><button class="btn big" data-next id="next">${more ? 'Next round' : 'Crown the winner'}</button></div></footer></main>`);

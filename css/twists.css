@@ -67,3 +67,16 @@
 .s-choose.k-circle .sdring{width:clamp(110px,15vw,250px)}
 /* the small characters and the team's note share the card with three other teams, so the note sits next to the team's name */
 .tres:has(.tres-crew) .tres-h{flex-wrap:nowrap;gap:10px;line-height:1.2}.tres:has(.tres-crew) .tres-h b{flex:0 1 auto;max-width:55%}.tres:has(.tres-crew) .tres-by{order:0;flex:1;min-width:0;margin:0;font-size:12px;line-height:1.15}.tres:has(.tres-crew) .tres-h .pts{order:1;margin-left:auto}
+/* knocked out: one plain line, on the TV and on the phone, for as long as it lasts */
+.koline{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;flex:none;color:var(--cream);animation:sdup 400ms var(--ease) var(--d,0ms) both}.koline svg{width:1.1em;height:1.1em;flex:none}
+.host>.koline{align-self:center;background:#7d2530;border-radius:99px;padding:3px 18px;margin:2px auto;font-size:clamp(14px,1.25vw,26px)}.host>.koline.yes{background:#1f6b54}
+.phone>.koline{display:block;text-align:center;background:#7d2530;padding:7px 12px;font-size:15px;line-height:1.25;animation:none}
+.host:has(>.koline):has(.scorebar) .livecv{height:min(calc(100vh - 326px),calc((100vw - 32px)*9/16))}
+/* the three ways back: a light runs over the cards and stops on tonight's one */
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.6vw,28px);width:min(1100px,92%)}.ways div{display:grid;justify-items:center;gap:6px;padding:clamp(12px,2.4vh,28px) 14px;border-radius:20px;background:#ffffff12;border:3px solid #ffffff22;text-align:center;animation:wayrun .6s calc(var(--i)*.2s) 4 linear}
+.ways svg{width:clamp(34px,7vh,80px);height:auto;color:var(--sun)}.ways b{font-size:clamp(20px,2.2vw,42px)}.ways span{font-size:clamp(15px,1.4vw,26px);opacity:.85}
+.ways.w0 div:nth-child(1),.ways.w1 div:nth-child(2),.ways.w2 div:nth-child(3){animation:wayrun .6s calc(var(--i)*.2s) 4 linear,waywin .5s 2.9s var(--ease) both}
+.ways.w0 div:not(:nth-child(1)),.ways.w1 div:not(:nth-child(2)),.ways.w2 div:not(:nth-child(3)){animation:wayrun .6s calc(var(--i)*.2s) 4 linear,wayout .5s 2.9s both}
+@keyframes wayrun{0%,34%{border-color:var(--sun);background:#e6b84c33}35%,100%{border-color:#ffffff22;background:#ffffff12}}@keyframes waywin{to{border-color:var(--sun);background:#e6b84c40;transform:scale(1.06)}}@keyframes wayout{to{opacity:.35}}
+.host:has(>.koline) .board .bar{padding-block:3px}.host:has(>.koline) .board .bars{gap:5px;margin-block:4px}.host:has(>.koline) .board h1.mega{font-size:clamp(30px,4vw,70px);margin:0}
+.phone:has(.lview.on)>.koline,.phone:has(.lzone)>.koline{padding:1px 8px;font-size:12px;line-height:1.2}
