@@ -15,7 +15,7 @@ import { makeRun, publicPart, score as judge, tvArt, tvAnswer } from './blitz.js
 export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true, blitz: true });
 export const TWISTS = {
   cut: { name: 'The Cut', icon: 'scissors', blurb: 'Every captain must knock out one teammate', rules: ['Every captain knocks out one teammate.', 'The best knocked-out player each round gets back in.'] },
-  floor: { name: 'Crowded Floor', icon: 'users-round', blurb: 'The busiest floor falls', rules: ['Pick a floor. The most crowded one falls.', 'You can switch until the last second.'] },
+  floor: { name: 'Crowded Floor', icon: 'users-round', blurb: 'The busiest floor falls', rules: ['Pick a floor. Only the most crowded one falls.', 'A tie? Nobody falls and everyone picks again.'] },
   freeze: { name: 'The Clock Is Watching', icon: 'eye', blurb: 'Run while it sleeps, freeze when it looks', rules: ['Just like Red Light, Green Light.', 'Hold to run. Let go before the clock wakes up, or you\'re out.'] },
   split: { name: 'Share or Snatch', icon: 'handshake', blurb: 'Two sides, one pot, one secret choice', rules: ['Both share: split the points. One snatches: they take it all.', 'Both snatch: nobody gets anything.'] },
   offer: { name: 'The Briefcase', icon: 'coins', blurb: 'How much to betray your people?', rules: ['One player gets a bribe that keeps growing.', 'Take it and betray your team, or stay loyal.'] },
@@ -239,18 +239,18 @@ export function createShowdown(ctx) {
   }
 
   // ---------- Crowded Floor ----------
-  function floorRound() { const p = P(), n = p.alive.length; p.rd++; p.k = Math.max(2, Math.min(5, Math.ceil(n / 3) + 1)); p.dark = false; p.at = {}; p.broke = null; D().sec.at = {}; D().sec.haunt = {}; go('stand', p.rd === 1 ? 20 : 15); }
+  function floorRound() { const p = P(), n = p.alive.length; p.rd++; p.k = Math.max(2, Math.min(5, Math.ceil(n / 3) + 1)); p.dark = false; p.at = {}; p.broke = null; D().sec.at = {}; go('stand', p.rd === 1 ? 20 : 15); }
   function floorDrop() {
     const p = P(), s = D().sec, cnt = Array(p.k).fill(0); p.at = { ...s.at };
-    const idle = p.alive.filter(id => s.at[id] == null); p.alive.forEach(id => s.at[id] != null && cnt[s.at[id]]++);
-    const max = Math.max(...cnt), busy = cnt.map((c, i) => c === max && c > 0 ? i : -1).filter(i => i >= 0), used = cnt.filter(Boolean).length;
-    let broke = used > 1 && busy.length === used ? [] : busy; // a perfect balance holds
-    const h = {}; Object.values(s.haunt).forEach(i => h[i] = (h[i] || 0) + 1); const top = Object.entries(h).sort((a, b) => b[1] - a[1])[0]; p.haunted = top && !broke.includes(+top[0]) ? +top[0] : null;
-    if (p.haunted != null) broke = [...broke, p.haunted];
-    p.broke = broke; p.fell = p.alive.filter(id => idle.includes(id) || broke.includes(s.at[id])); p.alive = p.alive.filter(id => !p.fell.includes(id)); p.fallen = [...p.fallen, ...p.fell];
+    // whoever didn't pick is put on a random floor, so only the floor decides who falls
+    p.alive.forEach(id => { s.at[id] ??= Math.floor(Math.random() * p.k); cnt[s.at[id]]++; }); p.at = { ...s.at };
+    // only one floor ever falls. A tie means everyone picks again; after three ties in a row one of the tied floors goes
+    const max = Math.max(...cnt), busy = cnt.map((c, i) => c === max ? i : -1).filter(i => i >= 0); p.tie = busy.length > 1 && (p.ties = (p.ties || 0) + 1) <= 3; if (!p.tie) p.ties = 0;
+    p.broke = p.tie ? [] : [pick(busy)]; p.fell = p.alive.filter(id => p.broke.includes(s.at[id])); p.alive = p.alive.filter(id => !p.fell.includes(id)); p.fallen = [...p.fallen, ...p.fell];
+    if (p.tie) { fx.sound('tick'); return go('drop', 4); }
     show.hit(1.2); fx.sound('boom'); go('drop', 6);
   }
-  function floorNext() { const p = P(); if (p.alive.length <= Math.max(1, Math.floor(p.all.length / 6)) || p.rd >= 5) { payout(p.alive, p.all); if (p.alive.length) win(); return go('result'); } floorRound(); }
+  function floorNext() { const p = P(); if (p.tie) { p.rd--; return floorRound(); } if (p.alive.length <= Math.max(1, Math.floor(p.all.length / 6)) || p.rd >= 5) { payout(p.alive, p.all); if (p.alive.length) win(); return go('result'); } floorRound(); }
 
   // ---------- The Clock Is Watching ----------
   function freezeTick() {
@@ -386,7 +386,7 @@ export function createShowdown(ctx) {
     else if (st === 'fvote' && isP(v) && v !== pid) { s.v[pid] = v; act(pid); if (allIn(here().map(x => x.id))) soon(); refresh(); }
     else if (k === 'circle' && st === 'choose' && (v === 0 || v === 1)) { s.in[pid] = v; act(pid); refresh(); }
     else if (k === 'fuse' && st === 'champ') { const t = pl(pid).team; if (acts(pid, t) && isP(v) && pl(v).team === t && !pl(v).out) { s.pick[t] = v; act(pid); p.ready = Object.keys(s.pick); if (sides().every(x => s.pick[x])) soon(); refresh(); } }
-    else if (k === 'floor' && st === 'stand' && Number.isInteger(v) && v >= 0 && v < p.k) { if (p.alive.includes(pid)) { s.at[pid] = v; if (!p.dark) { p.at = { ...s.at }; ctx.push(); } } else if (p.all.includes(pid)) s.haunt[pid] = v; act(pid); refresh(); }
+    else if (k === 'floor' && st === 'stand' && Number.isInteger(v) && v >= 0 && v < p.k) { if (p.alive.includes(pid)) { s.at[pid] = v; if (!p.dark) { p.at = { ...s.at }; ctx.push(); } } act(pid); refresh(); }
     else if (k === 'split' && st === 'choose') { if ([p.a, p.b].includes(mySide(pid))) { if (acts(pid, mySide(pid)) && ['share', 'snatch'].includes(v)) { s.c[mySide(pid)] = v; act(pid); p.ready = Object.keys(s.c); refresh(); } } else if ([0, 1, 2].includes(v)) { s.bet[pid] = v; act(pid); refresh(); } }
     else if (k === 'offer' && st === 'offer' && pid === p.who && v === 'take') { p.took = true; count(S(), pid, 'traitor'); const a = p.amts[p.i]; show.stopRiser(); if (teams()) { pl(pid).team = p.rival; give(p.rival, a); } else { const o = here().filter(x => x.id !== pid); give(pid, a); o.forEach(x => give(x.id, -a / o.length)); } fx.sound('broken'); show.crowd(3, .2); return go('result'); }
     else if (k === 'offer' && st === 'offer' && pid !== p.who && ['go', 'stay'].includes(v)) { (s.crowd ||= {})[pid] = v; refresh(); }
@@ -461,7 +461,7 @@ export function createShowdown(ctx) {
       <div class="sdrost">${p.rosters.map(([t, ids]) => `<div class="${st === 'draft' && p.turn === t ? 'on' : ''}" style="--tc:${color(t)}"><b>${esc(label(t))}</b>${ids.map(id => `<span class="${teamOf(t).cap === id ? 'cap' : ''} ${p.last?.[0] === id ? 'new' : ''}"><i class="av">${avi(pl(id)?.av || '')}</i>${esc(nm(id))}${teamOf(t).cap === id ? ic('crown') : ''}</span>`).join('')}</div>`).join('')}</div>${st === 'cdone' ? '' : `<div class="sdps small">${p.pool.map(id => chip(id)).join('')}</div>`}`;
     if (k === 'cut') return st === 'choose' ? `<p class="kicker">${led() ? 'Captains' : 'Teams'}, choose</p><h1 class="mega">Who gets cut?</h1>${clock()}<div class="sdps" id="sdlive">${cutLive()}</div><p class="lede">Teammates: make your case. Loudly.</p>`
       : `<p class="kicker">The Cut</p><h1 class="mega">${busyDone() ? 'Out, for now' : 'And the player going out is…'}</h1><div class="sdcuts">${p.cuts.map(([t, id, self], i) => `<div class="${i < p.beat ? 'shown' : ''}" style="--tc:${color(t)}"><b>${esc(label(t))}</b>${i < p.beat ? `<span class="av huge">${avi(pl(id)?.av || '')}</span><strong>${esc(nm(id))}</strong><small>${self ? 'No choice was made' : 'Cut'}</small>` : '<span class="q">?</span>'}</div>`).join('')}</div>${busyDone() ? '<p class="lede">Keep answering. The best knocked-out player each round gets back in. Until then their points don\'t count.</p>' : ''}`;
-    if (k === 'floor' && st !== 'result') return `<p class="kicker">Round ${p.rd} · ${st === 'drop' ? `${p.fell.length} fell` : `${p.alive.length} still standing`}</p><h1 class="mega" id="sdh">${floorHead()}</h1>${st === 'drop' ? '' : clock()}<div class="sdfloors" id="sdlive" style="--k:${p.k}">${floorHTML()}</div>`;
+    if (k === 'floor' && st !== 'result') return `<p class="kicker">Round ${p.rd} · ${st === 'drop' ? p.tie ? 'Tie' : `${p.fell.length} fell` : `${p.alive.length} still standing`}</p><h1 class="mega" id="sdh">${floorHead()}</h1>${st === 'drop' ? '' : clock()}<div class="sdfloors" id="sdlive" style="--k:${p.k}">${floorHTML()}</div>`;
     if (k === 'freeze' && st !== 'result') return `<div class="sdrun ${p.light}" id="sdrun"><div class="sdwatch">${CLOCK}<h1 class="mega" id="sdh">${lightTxt()}</h1>${clock()}</div><div class="sdlanes ${p.all.length > 12 ? 'two' : ''}" id="sdlanes">${p.all.map(id => `<div class="lane" data-l="${esc(id)}"><i class="run" style="left:0">${chip(id)}</i></div>`).join('')}</div></div>`;
     if ((k === 'floor' || k === 'freeze') && st === 'result') { const w = k === 'floor' ? p.alive : p.safe; return `<p class="kicker">${T.name}</p><h1 class="mega">${w.length ? `${w.length} survived` : 'Nobody survived'}</h1><div class="sdps">${w.slice(0, 24).map(id => chip(id, 'big')).join('')}</div>${w.length ? `<p class="lede">${p.all.length - w.length} fell, so the survivors share ${fmt(p.stash)} more.</p>` : '<p class="lede">The prize goes to no one.</p>'}${gains()}`; }
     if (k === 'split') { const r = st === 'result', c = (id, v, b) => `<div class="sdcard ${r && p.beat >= b ? v : ''}">${side(id)}<strong>${r ? p.beat >= b ? v === 'share' ? 'Share' : 'Snatch' : '?' : `<span data-r="${esc(id)}">${p.ready?.includes(id) ? 'Decided' : 'Thinking…'}</span>`}</strong></div>`;
@@ -502,9 +502,9 @@ export function createShowdown(ctx) {
   const cutLive = () => sides().map(t => side(t, P().ready?.includes(t) ? 'rdy' : 'wait')).join('');
   const betLive = () => [...sides()].sort((a, b) => score(b) - score(a)).slice(0, 24).map((t, i) => `<div class="bsc ${i ? '' : 'lead'}">${side(t, P().ready?.includes(t) ? 'rdy' : 'wait')}<b>${fmt(score(t))}</b><small>${i ? `${fmt(score(sides().reduce((m, x) => score(x) > score(m) ? x : m)) - score(t))} behind` : 'In the lead'}</small></div>`).join('');
   const pitHead = () => { const p = P(), n = nT() - p.fin.length; return now() - D().sec.t0 < 4000 ? 'Get ready' : n > 0 ? p.fin.length ? `${n} place${n > 1 ? 's' : ''} left!` : 'Go!' : 'We have our captains'; };
-  const floorHead = () => { const p = P(); return D().step === 'drop' ? p.broke.length ? `Floor ${p.broke.map(i => LETTERS[i]).join(', ').replace(/, (\w)$/, ' and $1')} fell` : 'Perfect balance. All floors hold' : p.dark ? 'Lights out. Last chance to move' : 'Pick a floor'; };
+  const floorHead = () => { const p = P(); return D().step === 'drop' ? p.broke.length ? `Floor ${p.broke.map(i => LETTERS[i]).join(', ').replace(/, (\w)$/, ' and $1')} fell` : "It's a tie! Nobody falls. Pick again" : p.dark ? 'Lights out. Last chance to move' : 'Pick a floor'; };
   function floorHTML() { const p = P(), drop = D().step === 'drop', fell = new Set(p.fell || []);
-    return Array.from({ length: p.k }, (_, i) => { const on = (drop ? [...p.alive, ...p.fell] : p.alive).filter(id => p.at[id] === i); return `<div class="sdfloor ${drop && p.broke.includes(i) ? 'broke' : ''} ${drop && p.haunted === i ? 'haunt' : ''} ${p.dark && !drop ? 'dark' : ''}"><div class="who">${on.map(id => chip(id, drop && fell.has(id) ? 'gone' : '')).join('')}</div><b>${LETTERS[i]}</b><small>${drop && p.haunted === i ? 'Broken by the fallen' : p.dark && !drop ? '?' : on.length}</small></div>`; }).join(''); }
+    return Array.from({ length: p.k }, (_, i) => { const on = (drop ? [...p.alive, ...p.fell] : p.alive).filter(id => p.at[id] === i); return `<div class="sdfloor ${drop && p.broke.includes(i) ? 'broke' : ''} ${p.dark && !drop ? 'dark' : ''}"><div class="who">${on.map(id => chip(id, drop && fell.has(id) ? 'gone' : '')).join('')}</div><b>${LETTERS[i]}</b><small>${p.dark && !drop ? '?' : on.length}</small></div>`; }).join(''); }
   const moveRun = () => { const r = $('#sdrun'), s = D()?.sec, p = P(); if (!r || !s) return; p.all.forEach(id => { const l = r.querySelector(`[data-l="${CSS.escape(id)}"]`); if (!l) return; l.classList.toggle('going', !!s.mv?.[id]?.on && !p.out.includes(id) && !p.safe.includes(id)); l.firstElementChild.style.left = `${(p.safe.includes(id) ? 1 : s.pos[id] || 0) * 78}%`; }); };
   const lightTxt = () => ({ ready: 'Get ready to run', go: 'RUN!', turn: 'LET GO!', red: 'FREEZE!' })[P().light];
   // small live updates, so a tap never redraws the whole TV
