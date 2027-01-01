@@ -6,7 +6,7 @@ import { SONG_KINDS, songCat } from './song-cats.js';
 import { HARD_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
 import { songArtistWords, bestTrack } from './song-match.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, copied, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule, koWay, koBack } from './shared.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, copied, km, speedPts, pinPts, culturePts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule, koWay, koBack } from './shared.js';
 import { TRIVIA, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
@@ -18,6 +18,7 @@ import { EXAMPLES, mountExample } from './examples.js';
 import { MINIS } from './content-mini.js';
 import { QUIZ, STATEMENTS } from './content-whos.js';
 import { ARCADE, isArcade, arcadeRanks } from './arcade.js';
+import { LAND } from './culture-land.js';
 import { TRAILS } from './content-trail.js';
 import { HOWTO, howHTML } from './howto.js';
 import { mountDemo, LIKE } from './demo.js';
@@ -141,7 +142,7 @@ function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, left: p.left, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q, quiet: S.quiet ? 1 : undefined, ice: S.phase === 'q' && fxOn()?.k === 'ice' ? S.fx.to : undefined, drafting: drafting() ? 1 : undefined,
-    ...(S.phase === 'q' && S.q?.tb ? { tb: S.tb, tbn: Object.fromEntries(Object.keys(S.tb).map(t => [t, crew(t).length])) } : {}), lockBy: S.lockBy === 'auto' ? 'auto' : undefined, answered: Object.keys(S.ans), ...(S.phase === 'q' && S.q?.hud ? { picks: Object.fromEntries(Object.entries(S.ans).map(([id, a]) => [id, a.a])), tl: S.tl, ...(S.lockBy === 'auto' ? { need: Object.fromEntries(S.teams.map(t => [t.id, Math.floor(pickers(t.id).length / 2) + 1])), cd: Object.fromEntries(Object.entries(S.cd).map(([t, c]) => [t, { a: c.a, left: Math.max(0, c.at + AGREE_MS - Date.now()) }])) } : { caps: Object.fromEntries(S.teams.map(t => [t.id, capOf(t.id)])) }) } : {}), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
+    ...(S.phase === 'q' && S.q?.tb ? { tb: S.tb, tbn: Object.fromEntries(Object.keys(S.tb).map(t => [t, crew(t).length])) } : {}), lockBy: S.lockBy === 'auto' ? 'auto' : undefined, soft: S.soft ? 1 : undefined, answered: Object.keys(S.ans), ...(S.phase === 'q' && S.q?.hud ? { picks: Object.fromEntries(Object.entries(S.ans).map(([id, a]) => [id, a.a])), tl: S.tl, ...(S.lockBy === 'auto' ? { need: Object.fromEntries(S.teams.map(t => [t.id, Math.floor(pickers(t.id).length / 2) + 1])), cd: Object.fromEntries(Object.entries(S.cd).map(([t, c]) => [t, { a: c.a, left: Math.max(0, c.at + AGREE_MS - Date.now()) }])) } : { caps: Object.fromEntries(S.teams.map(t => [t.id, capOf(t.id)])) }) } : {}), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
 let pushedAt = 0, pushT = 0;
@@ -655,35 +656,37 @@ function doReveal(force) {
   const Q = S.qs[S.qi], type = S.round.type, dur = S.q.dur, res = {};
   const mult = type === 'trivia' ? ({ easy: 1, medium: 1.5, hard: 2 }[Q.level] || 1) : 1;
   const all = Object.values(S.players);
+  const soft = !!S.soft; // Friendly scoring. Tough is the default: doing badly earns a real 0
+  const half = (n, of) => soft || n * 2 >= of; // a puzzle less than half done earns nothing
   let text = '', extra = {};
   const timed = (ok, a) => ok ? Math.round((500 + speedPts(a.ms, dur)) * mult) : 0;
   for (const p of all) {
     const a = S.ans[p.id]; let pts = 0, ok = false, txt = '';
     if (type === 'trivia' || type === 'hilo') { ok = a && a.a === Q.correct; pts = a ? timed(ok, a) : 0; txt = a ? (type === 'trivia' ? Q.choices[a.a] : [Q.a.label, Q.b.label][a.a]) : ''; }
     if (type === 'ballpark' && a) { const g = Number(a.a); txt = fmt(g); }
-    if (type === 'pin' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = pinPts(d); ok = d < 500; txt = fmt(Math.round(d)) + ' km away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
+    if (type === 'pin' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = pinPts(d, soft); ok = d < 500; txt = fmt(Math.round(d)) + ' km away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if ((type === 'emoji' || type === 'gibberish') && a) { ok = matches(a.a, Q.answers) && !(Q.gib && copied(a.a, Q.gib, Q.answers)); pts = timed(ok, a); txt = String(a.a).slice(0, 60); }
     if ((type === 'clues' || type === 'song') && a) { ok = true; pts = STAGE_PTS[a.stage] || 150; txt = `${type === 'song' ? 'clip' : 'clue'} ${a.stage + 1}`; }
-    if (type === 'street' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = streetPts(d); ok = d < 25; txt = distTxt(d) + ' away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d), dk: d }); }
-    if (type === 'culture' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = Math.round(pinPts(d) * (type === 'culture' ? EARLY[a.stage] : 1)); ok = d < 800; txt = fmt(Math.round(d)) + ' km away' + (type === 'culture' ? ` · hint ${a.stage + 1}` : ''); extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
+    if (type === 'street' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = streetPts(d, soft); ok = d < 25; txt = distTxt(d) + ' away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d), dk: d }); }
+    if (type === 'culture' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); const inside = !soft && inCountry(Q.name, a.a.lat, a.a.lon); pts = Math.round((soft ? pinPts(d, true) : culturePts(inside, d)) * EARLY[a.stage]); ok = soft ? d < 800 : inside; txt = (inside ? 'right country' : fmt(Math.round(d)) + ' km away') + ` · hint ${a.stage + 1}`; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if (type === 'whos' && a) { if (Q.kind === 'tt') { ok = +a.a === Q.lie; txt = Q.opts[+a.a] || ''; } else { ok = a.a === Q.author; txt = S.players[a.a]?.name || ''; } pts = timed(ok, a); }
     if (type === 'lock') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; pts = ok ? 300 + (7 - g.tries) * 100 + Math.round(200 * Math.max(0, 1 - (a?.ms ?? dur * 1000) / (dur * 1000))) : 0; txt = ok ? `solved in ${g.tries}` : `${g.tries || 0} ${g.tries === 1 ? 'try' : 'tries'}`; } }
     if (type === 'spell' && (a || S.prog[p.id])) { const g = a?.a || S.prog[p.id]; (extra.tries ||= {})[p.id] = (g.seen || [g.w]).filter(Boolean).slice(0, 12); }
     if (type === 'spell' && !a && S.prog[p.id]) { const g = S.prog[p.id]; txt = `${g.tries || 0} ${g.tries === 1 ? 'try' : 'tries'}, not solved`; }
     if (type === 'spell' && a) { ok = spellNorm(a.a.w) === spellNorm(Q.word); const hint = 1 - .2 * (a.a.hints || 0), miss = Math.max(.4, 1 - .15 * ((a.a.tries || 1) - 1)); pts = ok ? Math.round((300 + 100 * Q.tier + speedPts(a.ms, dur) * .6) * hint * miss) : 0; txt = ok ? `${a.a.tries > 1 ? `in ${a.a.tries} tries` : 'first try'}${a.a.hints ? ` · ${a.a.hints} hint${a.a.hints > 1 ? 's' : ''}` : ''}` : `${a.a.tries || 0} tries`; }
-    if (type === 'trail') { const g = a?.a || S.prog[p.id]; if (g) { const of = Q.words.length, done = (g.found || 0) >= of; ok = done; pts = Math.max(0, (g.found || 0) * 80 + (g.span ? 150 : 0) + (done ? 200 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .4) : 0) - 50 * (g.hints || 0)); txt = `${g.found || 0} of ${of} words${g.span ? ' · theme word' : ''}${g.hints ? ` · ${g.hints} hint${g.hints > 1 ? 's' : ''}` : ''}`; } }
-    if (type === 'mini') { const g = a?.a || S.prog[p.id]; if (g) { const of = Q.g.join('').replace(/#/g, '').length; ok = !!g.solved; pts = ok ? Math.max(250, 500 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .5) - 50 * (g.checks || 0)) : Math.round(300 * (g.right || 0) / of); txt = ok ? `solved${g.checks ? ` · checked ${g.checks} time${g.checks > 1 ? 's' : ''}` : ', no checks'}` : `${g.right || 0} of ${of} squares right`; } }
-    if (type === 'sudoku') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; const of = [...Q.puz].filter(c => c === '0').length; pts = ok ? Math.max(250, 500 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .5) - 25 * (g.mistakes || 0)) : Math.round(300 * (g.filled || 0) / of); txt = ok ? `solved${g.mistakes ? ` · ${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ', no slips'}` : `${g.filled || 0} of ${of} squares`; } }
+    if (type === 'trail') { const g = a?.a || S.prog[p.id]; if (g) { const of = Q.words.length, done = (g.found || 0) >= of; ok = done; pts = Math.max(0, (g.found || 0) * 80 + (g.span ? 150 : 0) + (done ? 200 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .4) : 0) - 50 * (g.hints || 0)); if (!half(g.found || 0, of)) pts = 0; txt = `${g.found || 0} of ${of} words${g.span ? ' · theme word' : ''}${g.hints ? ` · ${g.hints} hint${g.hints > 1 ? 's' : ''}` : ''}`; } }
+    if (type === 'mini') { const g = a?.a || S.prog[p.id]; if (g) { const of = Q.g.join('').replace(/#/g, '').length; ok = !!g.solved; pts = ok ? Math.max(250, 500 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .5) - 50 * (g.checks || 0)) : half(g.right || 0, of) ? Math.round(300 * (g.right || 0) / of) : 0; txt = ok ? `solved${g.checks ? ` · checked ${g.checks} time${g.checks > 1 ? 's' : ''}` : ', no checks'}` : `${g.right || 0} of ${of} squares right`; } }
+    if (type === 'sudoku') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; const of = [...Q.puz].filter(c => c === '0').length; pts = ok ? Math.max(250, 500 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .5) - 25 * (g.mistakes || 0)) : half(g.filled || 0, of) ? Math.round(300 * (g.filled || 0) / of) : 0; txt = ok ? `solved${g.mistakes ? ` · ${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ', no slips'}` : `${g.filled || 0} of ${of} squares`; } }
     if (type === 'target' && a) { const v = +a.a.v, d = Math.abs(v - Q.target); ok = d === 0; pts = targetPts(v, Q.target, a.ms, dur); txt = `${v}${d ? ` · ${d} away` : ' · exact'}`; }
-    if (type === 'groups') { const g = a?.a || S.prog[p.id]; if (g) { ok = g.found === 4; pts = g.found * 150 + (ok ? 200 + (4 - g.mistakes) * 50 : 0); txt = `${g.found} of 4 groups`; } }
-    if (type === 'wheel') { const g = a?.a || S.prog[p.id]; if (g) { const words = (g.words || []).filter(w => Q.w.includes(w)); pts = words.reduce((s, w) => s + wheelPts(w), 0) * 25; ok = pts > 0; txt = `${words.length} word${words.length === 1 ? '' : 's'}`; } }
+    if (type === 'groups') { const g = a?.a || S.prog[p.id]; if (g) { ok = g.found === 4; pts = half(g.found, 4) ? g.found * 150 + (ok ? 200 + (4 - g.mistakes) * 50 : 0) : 0; txt = `${g.found} of 4 groups`; } }
+    if (type === 'wheel') { const g = a?.a || S.prog[p.id]; if (g) { const words = (g.words || []).filter(w => Q.w.includes(w)); pts = soft || words.length >= 5 ? words.reduce((s, w) => s + wheelPts(w), 0) * 25 : 0; ok = pts > 0; txt = `${words.length} word${words.length === 1 ? '' : 's'}`; } }
     if (a || pts || S.prog[p.id]) res[p.id] = { pts, ok, txt };
   }
   const sum = {}; if (S.q.tb) for (const [id, r] of Object.entries(res)) { const t = S.players[id].team; sum[t] ||= r.txt; r.txt = didTxt(S.tb[t], type, id); r.ok = S.tb[t].done === 1 || (S.tb[t].did[id]?.[0] || 0) > 0; }
   if (type === 'ballpark') Object.assign(res, ballparkRank(Q.ans));
   if (type === 'street') extra.rank = streetRank(res, extra.pins || []);
   if (isLive(type)) Object.assign(res, LV.results());
-  if (isArcade(type)) { const sc = {}; for (const p of all) { const g = S.prog[p.id]; if (g && g.best != null) sc[p.id] = g.best; } const pts = arcadeRanks(sc, ARCADE[type].lower); for (const id of Object.keys(sc)) res[id] = { pts: pts[id] || 0, ok: true, txt: `best ${fmt(sc[id])} ${ARCADE[type].unit}${S.prog[id]?.runs > 1 ? ` · ${S.prog[id].runs} runs` : ''}` }; }
+  if (isArcade(type)) { const sc = {}; for (const p of all) { const g = S.prog[p.id]; if (g && g.best != null) sc[p.id] = g.best; } const pts = arcadeRanks(sc, ARCADE[type].lower, soft); for (const id of Object.keys(sc)) res[id] = { pts: pts[id] || 0, ok: soft || pts[id] > 0, txt: `best ${fmt(sc[id])} ${ARCADE[type].unit}${S.prog[id]?.runs > 1 ? ` · ${S.prog[id].runs} runs` : ''}` }; }
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
   text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => `${hiloNum(v, Q.unit)} ${Q.unit === 'year' ? '' : Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
     pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', mini: () => '', trail: () => Q.words.find(w => w[2])?.[0] || '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => Q.kind === 'tt' ? Q.opts[Q.lie] : S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]?.() || '';
@@ -697,6 +700,7 @@ function doReveal(force) {
   else if (type === 'lock') { extra.grids = {}; for (const p of all) { const g = S.ans[p.id]?.a || S.prog[p.id]; if (g?.rows) extra.grids[p.id] = g.rows; } }
   if (S.q.hud) { teamScores(Q, type, dur, mult); const say = v => type === 'trivia' ? Q.choices[v] : type === 'hilo' ? [Q.a.label, Q.b.label][v] : Q.kind === 'tt' ? Q.opts[+v] : S.players[v]?.name; for (const [id, a] of Object.entries(S.ans)) if (a.was != null && a.was !== a.a && res[id]) res[id].txt += ` (first said ${say(a.was)})`; }
   S.tbSum = S.q.tb ? sum : null; const tg = applyPoints(res);
+  if (!soft) for (const [id, r] of Object.entries(res)) if (!r.pts && !r.ko) count(S, id, 'zero'); // knocked out: that answer was about getting back in
   S.streak ||= {}; if (!isArcade(type) && !isLive(type)) for (const p of all) S.streak[p.id] = res[p.id]?.ok ? (S.streak[p.id] || 0) + 1 : 0;
   if (!isArcade(type) && !isLive(type) && type !== 'whos') countAnswers(S, res);
   S.reveal = { text, res, tg, ...extra };
@@ -758,6 +762,13 @@ function teamGain(res) {
     }
     if (all.length) out[t.id] = { pts, by };
   }
+  // Tough: in an action game the last team goes home with nothing, unless every team did equally well. Pull the Rope already gives its losing side 0
+  if (!S.soft && how === 'average' && type !== 'rope' && (isArcade(type) || isLive(type))) {
+    // in turns, a team with fewer players up is judged on those players only, and a team with nobody up isn't last
+    const up = id => Object.values(S.players).filter(p => p.team === id && res[p.id] && !res[p.id].ko), had = Object.keys(out).filter(id => !S.q?.turns || up(id).length);
+    const val = id => S.q?.turns ? up(id).reduce((s, p) => s + res[p.id].pts, 0) / up(id).length : out[id].pts, g = had.map(id => [out[id], val(id)]), low = Math.min(...g.map(x => x[1]));
+    if (g.some(x => x[1] > low)) g.forEach(([x, v]) => { if (v === low) { x.pts = 0; x.by = 'Last team: no points'; } });
+  }
   // a power card from the last twist
   const f = fxOn(), a = f && out[f.by], b = f && out[f.to];
   if (f?.k === 'double' && a) { a.pts *= 2; a.by = `${a.by ? a.by + ' · ' : ''}Double Up x2`; }
@@ -771,7 +782,7 @@ function streetRank(res, pins) {
   let place = 0;
   list.forEach((p, i) => {
     if (i && p.dk > list[i - 1].dk + .001) place = i;
-    const bonus = list.length > 1 ? (STREET_BONUS[place] || 0) : 0, r = res[p.pid];
+    const r = res[p.pid], bonus = list.length > 1 && (S.soft || r.pts > 0) ? (STREET_BONUS[place] || 0) : 0;
     r.pts += bonus; if (bonus) r.txt += ` · #${place + 1} closest +${bonus}`; if (place === 0 && list.length > 1) r.best = true;
     out.push({ pid: p.pid, place: place + 1, d: distTxt(p.dk), close: r.pts - bonus, bonus, pts: r.pts });
   });
@@ -781,15 +792,38 @@ function streetRank(res, pins) {
 function streetBoard(rank) {
   return `<div class="sboard"><p class="sbhead">Closest guesses <small>closer = more points · top 3 get a bonus</small></p>${rank.slice(0, 8).map(r => { const pl = S.players[r.pid]; return `<div class="sbrow ${r.place === 1 ? 'first' : ''}"><b class="sbplace">${r.place}</b><span class="av">${avi(pl?.av || '')}</span><span class="sbname">${esc(pl?.name || '')}</span><span class="sbdist">${esc(r.d)}</span><span class="sbpts">${fmt(r.close)}${r.bonus ? `<em>+${r.bonus}</em>` : ''}</span></div>`; }).join('')}</div>`;
 }
+// is this spot in the country? Within 40 km of its border counts, so small countries can be hit with a thumb
+function inCountry(name, lat, lon) {
+  for (const ring of LAND[name] || []) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+      const [x1, y1, x2, y2] = [ring[j], ring[j + 1], ring[i], ring[i + 1]];
+      if (y1 > lat !== y2 > lat && lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) inside = !inside;
+      const c = Math.cos(lat * Math.PI / 180), dx = (x2 - x1) * c, dy = y2 - y1, px = (lon - x1) * c, py = lat - y1, t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(px - t * dx, py - t * dy) * 111 < 40) return true;
+    }
+    if (inside) return true;
+  }
+  return false;
+}
 function ballparkRank(ans) {
   const out = {}, list = Object.entries(S.ans).map(([pid, a]) => ({ pid, g: Number(a.a) })).filter(x => S.players[x.pid] && isFinite(x.g)).map(x => ({ ...x, off: Math.abs(x.g - ans) })).sort((a, b) => a.off - b.off);
-  const ladder = [1000, 750, 600, 500, 400, 300, 250, 200, 150];
+  // Tough pays the three closest only, and never everyone. In teams a place is counted in teams, by each team's closest guess
+  const soft = !!S.soft, ladder = soft ? [1000, 750, 600, 500, 400, 300, 250, 200, 150] : [1000, 600, 300], best = {};
+  const side = x => String(S.mode === 'teams' && S.players[x.pid].team || x.pid);
+  for (const x of list) if (!S.players[x.pid].out) best[side(x)] ??= x.off; // a knocked-out player's guess takes no team's place
+  const n = Object.keys(best).length, paid = Math.min(3, Math.max(1, n - 1));
+  const points = (x, place) => {
+    if (soft) return x.off === 0 ? 1200 : ladder[place] ?? 100;
+    if (x.off === 0) return 1200;
+    const ahead = Object.entries(best).filter(([id, off]) => id !== side(x) && off < x.off).length; return ahead < paid ? ladder[ahead] : 0;
+  };
   let place = 0;
   list.forEach((x, i) => {
     if (i && x.off > list[i - 1].off) place = i;
-    const pts = x.off === 0 ? 1200 : (ladder[place] ?? 100);
+    const pts = points(x, place);
     const off = x.off === 0 ? 'spot on!' : `off by ${fmt(+x.off.toPrecision(3))}`;
-    out[x.pid] = { pts, ok: place === 0, best: place === 0, txt: `${fmt(x.g)} · ${off} · #${place + 1}` };
+    out[x.pid] = { pts, ok: place === 0, best: place === 0, rk: place, txt: `${fmt(x.g)} · ${off} · #${place + 1}` };
   });
   return out;
 }
@@ -920,7 +954,7 @@ function renderLobby() {
         <div class="seg" role="radiogroup" aria-label="Play mode"><button data-mode="solo" class="${S.mode === 'solo' ? 'on' : ''}">Solo</button><button data-mode="teams" class="${S.mode === 'teams' ? 'on' : ''}">Teams</button></div></div>
       <div id="teamctl" class="teamctl"></div>
       <div id="players" class="players"></div>
-      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `${sdBox()}${S.mode === 'teams' ? `<div class="turnsbox"><label class="sw"><input type="checkbox" id="turns" ${S.turns ? 'checked' : ''}><span>Teams take turns picking the next game</span></label>${S.turns ? `<label>Picks per team <select id="turnsPer">${[1, 2, 3, 4, 5].map(n => `<option ${n === (S.turnsPer || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="muted">The lineup below is skipped. Everyone can look through the games on their phone while they wait.</small>` : ''}</div><div class="turnsbox"><label>Team answers <select id="lockBy"><option value="cap">The captain locks the answer</option><option value="auto" ${S.lockBy === 'auto' ? 'selected' : ''}>Locks by itself, 3 seconds after most agree</option></select></label><small class="muted">For Trivia, Higher or Lower and Who's That. Teammates see each other's picks live. When time runs out, the most picked answer counts.</small></div>` : ''}<div id="bignote"></div><div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
+      ${isParty(S.game) ? `<div id="pgsetup">${PG.setupHTML(S.game)}</div>` : S.game === 'mafia' ? `<div id="mafsetup">${MF.setupHTML()}</div>` : S.game === 'conquest' ? `<div id="cqsetup">${CQ.setupHTML()}</div>` : `${sdBox()}<div class="turnsbox"><label>Scoring <select id="tough"><option value="tough">Tough: do badly and you get 0</option><option value="soft" ${S.soft ? 'selected' : ''}>Friendly: everyone who plays scores</option></select></label></div>${S.mode === 'teams' ? `<div class="turnsbox"><label class="sw"><input type="checkbox" id="turns" ${S.turns ? 'checked' : ''}><span>Teams take turns picking the next game</span></label>${S.turns ? `<label>Picks per team <select id="turnsPer">${[1, 2, 3, 4, 5].map(n => `<option ${n === (S.turnsPer || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="muted">The lineup below is skipped. Everyone can look through the games on their phone while they wait.</small>` : ''}</div><div class="turnsbox"><label>Team answers <select id="lockBy"><option value="cap">The captain locks the answer</option><option value="auto" ${S.lockBy === 'auto' ? 'selected' : ''}>Locks by itself, 3 seconds after most agree</option></select></label><small class="muted">For Trivia, Higher or Lower and Who's That. Teammates see each other's picks live. When time runs out, the most picked answer counts.</small></div>` : ''}<div id="bignote"></div><div class="lineup-head"><h3>Rounds</h3><div class="row gap"><button class="btn small ghost" id="editLineup">${ic('pencil')}Edit</button><button class="btn small ghost" id="editOwn">${ic('plus')}My questions</button></div></div>
       <div id="lineup" class="lineup"></div>`}
     </section></main>`);
   drawQR();
@@ -942,6 +976,7 @@ function renderLobby() {
   $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); renderPlayers(); });
   $('#music') && ($('#music').onclick = () => { music.toggle(); renderLobby(); });
   $('#turns') && ($('#turns').onchange = e => { S.turns = e.target.checked; changed(); renderLobby(); });
+  $('#tough') && ($('#tough').onchange = e => { S.soft = e.target.value === 'soft'; changed(); });
   $('#lockBy') && ($('#lockBy').onchange = e => { S.lockBy = e.target.value; changed(); });
   $('#turnsPer') && ($('#turnsPer').onchange = e => { S.turnsPer = +e.target.value; changed(); });
   $('#editLineup').onclick = lineupEditor;
@@ -1196,18 +1231,18 @@ function narrateRound(force) {
 // the demo keeps playing while the intro screen redraws, so it is moved into each new screen, not restarted
 let demoNode = null, demoKey = '', stopDemo = null;
 function endDemo() { stopDemo?.(); stopDemo = null; demoNode = null; demoKey = ''; }
-const teamNote = type => S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(type, S.lockBy))}</span></p>` : '';
+const teamNote = type => S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(type, S.lockBy, S.soft))}</span></p>` : '';
 function renderIntro() {
   const r = S.round, like = LIKE[r.type], hasDemo = !!like; roadStart(S, standings());
   if (!hasDemo) endDemo();
   app.innerHTML = shell(hasDemo ? `<main class="intro intro2"><div class="i2-demo" id="demo"></div><div class="i2-text">
     <div class="i2-head">${badge(r.type, 56)}<div><p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1></div></div>
     <p class="i2-like">${esc(like)}</p>
-    ${HOWTO[r.type] ? howHTML(r.type, true) : ''}${teamNote(r.type)}
+    ${HOWTO[r.type] ? howHTML(r.type, true, S.soft) : ''}${teamNote(r.type)}
     <div class="row gap"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div>
   </div></main>` : `<main class="intro"><div class="intro-badge">${badge(r.type, 160)}</div>
     <p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1><p class="lede">${esc(r.blurb)}</p>
-    ${HOWTO[r.type] ? howHTML(r.type) : r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}${teamNote(r.type)}
+    ${HOWTO[r.type] ? howHTML(r.type, false, S.soft) : r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}${teamNote(r.type)}
     <div class="row gap center"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div></main>`, 'tint-' + r.type);
   if (hasDemo) {
     const key = S.code + ':' + S.ri + ':' + r.type, slot = $('#demo');
@@ -1383,7 +1418,7 @@ function renderReveal() {
   if (CHOICE.includes(t) && !q.alts) body = choiceReveal(q, R);
   const rows = ps.map(p => ({ p, r: R.res[p.id] })).filter(x => x.r).sort((a, b) => b.r.pts - a.r.pts).slice(0, 24);
   const manual = ['emoji', 'gibberish'].includes(t), onMap = ['pin', 'street', 'culture'].includes(t) || S.mode === 'teams' && CHOICE.includes(t); // a map, or a choice question with every team's picks, needs the room, so the worst guess goes at the bottom
-  const list = S.mode === 'teams' && R.tg ? teamResults(R, manual) : rows.length ? `<div class="results ${crowdedRoom(R) ? 'two' : ''} ${rows.length > 14 ? 'many' : ''}">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av bdy">${buddy(p, r.ok ? 'happy' : 'sad')}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><span class="pts">+${fmt(r.pts)}</span>${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${ic(r.ok ? 'x' : 'check')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
+  const list = S.mode === 'teams' && R.tg ? teamResults(R, manual) : rows.length ? `<div class="results ${crowdedRoom(R) ? 'two' : ''} ${rows.length > 14 ? 'many' : ''}">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av bdy">${buddy(p, r.ok ? 'happy' : 'sad')}${stamp(r)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span>${ptsTag(r.pts)}${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${ic(r.ok ? 'x' : 'check')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
   app.innerHTML = shell(`<main class="qstage reveal ${['trivia', 'hilo'].includes(t) ? 'staged' : ''}" style="--rv:${(['trivia', 'hilo'].includes(t) ? REV_MS : 0) - revAgo()}ms"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid ${crowdedRoom(R) && !CHOICE.includes(t) && !q.alts ? 'wide' : ''} ${t === 'pong' && LV._g?.lad ? 'withladder' : ''}"><div class="qbody">${body}${onMap ? '' : deadHTML(R)}</div>${list}</div>
     <footer class="qfoot"><div>${onMap && deadHTML(R) || calloutHTML(tvCall, S.players, (['trivia', 'hilo'].includes(t) ? REV_MS + 350 : 500) - revAgo())}</div><div class="ctrls"><button class="btn big" data-next id="next">${S.qi + 1 >= S.qs.length ? 'See the scores' : 'Next'}</button></div></footer></main>`, 'tint-' + t);
   $('#next').onclick = nextQ;
@@ -1399,7 +1434,7 @@ const pickersHTML = (i, good) => { const ids = Object.keys(S.ans).filter(id => S
 // a choice question everyone shared: the options, with the names of the people who picked each one
 const choiceReveal = (q, R) => q.type === 'hilo' ? `<h1 class="qtext small hl-q">${esc(q.prompt)}</h1>${hiloCards(q, R)}<div class="hlpk">${[0, 1].map(i => `<div class="${R.correct === i ? 'yes' : ''}">${pickersHTML(i, R.correct === i)}</div>`).join('<i></i>')}</div>`
   : `<h1 class="qtext small">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i} ${i === R.correct ? 'right' : 'dim'}" style="--k:${(i > R.correct ? i - 1 : i) * 260 + 250 - revAgo()}ms"><span class="shape s${i}"></span>${esc(c)}<span class="cnt">${Object.values(S.ans).filter(a => a.a === i).length || ''}</span>${pickersHTML(i, i === R.correct)}</div>`).join('')}</div>`;
-const ansLine = (p, r, manual) => `<div class="tans ${r.ok ? 'ok' : 'no'}">${buddy(p, r.ok ? 'happy' : 'sad')}<b>${esc(p.name)}</b><span title="${esc(r.txt || '')}">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span>${manual ? `<button class="flip" data-flip="${esc(p.id)}" aria-label="Mark ${esc(p.name)} ${r.ok ? 'wrong' : 'right'}" title="Mark ${r.ok ? 'wrong' : 'right'}">${ic(r.ok ? 'check' : 'x')}</button>` : `<i class="mk">${ic(r.ok ? 'check' : 'x')}</i>`}</div>`;
+const ansLine = (p, r, manual) => `<div class="tans ${r.ok ? 'ok' : 'no'}">${buddy(p, r.ok ? 'happy' : 'sad')}<b>${esc(p.name)}</b><span title="${esc(r.txt || '')}">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span>${manual ? `<button class="flip" data-flip="${esc(p.id)}" aria-label="Mark ${esc(p.name)} ${r.ok ? 'wrong' : 'right'}" title="Mark ${r.ok ? 'wrong' : 'right'}">${ic(r.ok ? 'check' : 'x')}</button>` : `<i class="mk ${stamp(r) && 'z0'}">${stamp(r) ? '0' : ic(r.ok ? 'check' : 'x')}</i>`}</div>`;
 // The answer everyone wants to see: the one that was furthest from right.
 function deadWrong(R) {
   if (S.q.alts) return null; // teammates had different questions
@@ -1418,14 +1453,17 @@ function deadWrong(R) {
 }
 const deadHTML = R => { const d = deadWrong(R); return d ? `<div class="deadw">${buddy(S.players[d.id], 'sad')}<div><small>${d.nice || (S.q.type === 'trivia' ? 'All alone' : 'Dead wrong')} · ${esc(S.players[d.id].name)}</small><b>${esc(d.say)}</b>${d.why ? `<em>${esc(d.why)}</em>` : ''}</div></div>` : ''; };
 // team play: one card per team with the points the team earned, and what each player answered under it
+// a real 0 should be seen: a red stamp on the character, and the word instead of +0
+const stamp = r => !S.soft && !r.pts && !r.ko ? '<em class="zstamp">0</em>' : '';
+const ptsTag = n => !S.soft && !n ? '<span class="pts zero">ZERO</span>' : `<span class="pts">+${fmt(n)}</span>`;
 function teamResults(R, manual) {
   const cards = S.teams.filter(t => R.tg[t.id]).sort((a, b) => R.tg[b.id].pts - R.tg[a.id].pts);
   // a full room gets two answers to a line, so every team and every answer fits on the TV; choice questions already show who picked what
   const full = crowdedRoom(R), wall = full && !R.sum && !CHOICE.includes(S.q.type), tight = (full && !wall) || !!R.sum && Object.keys(R.res).length + cards.length * 2 - 3 > 10;
   return `<div class="results">${cards.map((t, i) => {
     const mem = Object.values(S.players).filter(p => p.team === t.id && R.res[p.id]).sort((a, b) => R.res[b.id].pts - R.res[a.id].pts);
-    return `<div class="tres" style="--tc:${t.color};--d:${i * 70}ms"><div class="tres-h"><b>${esc(t.name)}</b><span class="pts">+${fmt(R.tg[t.id].pts)}</span>${R.tg[t.id].by ? `<span class="tres-by">${esc(R.tg[t.id].by)}</span>` : ''}</div>${tight && mem.length ? `<div class="tres-crew">${mem.map(p => `<span class="${R.res[p.id].ok ? 'ok' : 'no'}">${buddy(p, R.res[p.id].ok ? 'happy' : 'sad')}<small>${esc(p.name)}</small></span>`).join('')}</div>` : wall && mem.length ? `<div class="tres-a">${mem.map(p => ansLine(p, R.res[p.id], manual)).join('')}</div>` : mem.map(p => { const r = R.res[p.id];
-      return `<div class="tres-m ${r.ok ? 'ok' : 'no'}"><span class="av bdy">${buddy(p, r.ok ? 'happy' : 'sad')}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><i class="mk">${ic(r.ok ? 'check' : 'x')}</i>${manual ? `<button class="btn small flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${r.ok ? 'Mark wrong' : 'Mark right'}</button>` : ''}</div>`; }).join('') || '<div class="tres-m none">No answer this time</div>'}</div>`; }).join('')}</div>`;
+    return `<div class="tres" style="--tc:${t.color};--d:${i * 70}ms"><div class="tres-h"><b>${esc(t.name)}</b>${S.q.turns && !mem.length && !R.tg[t.id].pts ? '<span class="pts">+0</span>' : ptsTag(R.tg[t.id].pts)}${R.tg[t.id].by ? `<span class="tres-by">${esc(R.tg[t.id].by)}</span>` : ''}</div>${tight && mem.length ? `<div class="tres-crew">${mem.map(p => `<span class="${R.res[p.id].ok ? 'ok' : 'no'}">${buddy(p, R.res[p.id].ok ? 'happy' : 'sad')}${stamp(R.res[p.id])}<small>${esc(p.name)}</small></span>`).join('')}</div>` : wall && mem.length ? `<div class="tres-a">${mem.map(p => ansLine(p, R.res[p.id], manual)).join('')}</div>` : mem.map(p => { const r = R.res[p.id];
+      return `<div class="tres-m ${r.ok ? 'ok' : 'no'}"><span class="av bdy">${buddy(p, r.ok ? 'happy' : 'sad')}${stamp(r)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><i class="mk">${ic(r.ok ? 'check' : 'x')}</i>${manual ? `<button class="btn small flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${r.ok ? 'Mark wrong' : 'Mark right'}</button>` : ''}</div>`; }).join('') || '<div class="tres-m none">No answer this time</div>'}</div>`; }).join('')}</div>`;
 }
 function flip(pid) {
   const R = S.reveal, r = R.res[pid], a = S.ans[pid], p = S.players[pid]; if (!r || !p) return;

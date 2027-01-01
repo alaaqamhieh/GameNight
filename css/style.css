@@ -2653,3 +2653,11 @@ body::before{opacity:.28;animation:none}
 .tbrow i.m-c{background:#4f9d69;color:#fff}.tbrow i.m-p{background:#d9b25f;color:#16130d}.tbrow small{margin-left:6px;opacity:.85}
 .qv.tb .pbody{gap:8px}.qv.tb.tint-mini .pbody>.kicker,.qv.tb.tint-sudoku .pbody>.kicker{margin:0}
 .qv.tb.tint-mini .pbody>.kicker{display:none}
+
+/* Tough scoring: a real 0 gets a red stamp on the character and the word ZERO instead of +0 */
+.av.bdy,.tres-crew span{position:relative}
+.zstamp{position:absolute;right:-5px;bottom:-4px;width:1.5em;height:1.5em;display:grid;place-items:center;border:2px solid #fffaf0;border-radius:50%;background:#d3262e;color:#fffaf0;font:900 12px/1 var(--disp);rotate:-14deg;animation:zstamp 420ms calc(var(--rv,0ms) + var(--d,0ms) + 900ms) var(--ease) both}
+.tres-crew .no{opacity:1}.tres-crew .no svg,.tres-crew .no small{opacity:.6}
+.tres-crew .zstamp{right:4px;bottom:auto;top:19px;font-size:14px}
+.pts.zero,.rpts.zero{color:#d3262e}.rpts.zero{display:inline-block;color:#ff5a5f;border:6px solid;border-radius:16px;padding:8px 20px;rotate:-6deg}
+@keyframes zstamp{from{opacity:0;transform:scale(3)}to{opacity:1;transform:none}}

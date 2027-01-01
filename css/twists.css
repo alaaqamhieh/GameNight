@@ -80,3 +80,4 @@
 @keyframes wayrun{0%,34%{border-color:var(--sun);background:#e6b84c33}35%,100%{border-color:#ffffff22;background:#ffffff12}}@keyframes waywin{to{border-color:var(--sun);background:#e6b84c40;transform:scale(1.06)}}@keyframes wayout{to{opacity:.35}}
 .host:has(>.koline) .board .bar{padding-block:3px}.host:has(>.koline) .board .bars{gap:5px;margin-block:4px}.host:has(>.koline) .board h1.mega{font-size:clamp(30px,4vw,70px);margin:0}
 .phone:has(.lview.on)>.koline,.phone:has(.lzone)>.koline{padding:1px 8px;font-size:12px;line-height:1.2}
+.tans .mk.z0{border-radius:50%;background:#d3262e;color:#fffaf0;font:900 13px/1 var(--disp)}
