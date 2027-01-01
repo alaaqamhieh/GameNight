@@ -1918,6 +1918,13 @@ main.qstage .qbody:has(.livecv){width:100%;max-width:none}
 .lbig small{font:500 15px system-ui,sans-serif;opacity:.7}
 .lbig.on,.lbig.pop{background:color-mix(in srgb,var(--pc,#d9b25f) 45%,transparent);transform:scale(.98)}
 .lbig.pop{transition:transform .06s}
+/* every tapping game: a ring where the finger lands, the count, and a bar for the speed (js/taps.js) */
+.lbig.tap{position:relative;overflow:hidden;height:min(54dvh,420px)}.lbig.tap b{font-size:84px;line-height:1;font-variant-numeric:tabular-nums}.lbig.tap{color:#fff}.lbig.wait{opacity:.5}
+.tapring{position:absolute!important;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:6px solid #fff;background:#ffffff40;pointer-events:none;animation:tapring .42s ease-out both}@keyframes tapring{from{transform:scale(.25);opacity:1}to{transform:scale(1.5);opacity:0}}
+.sdtug,.bzpad,.cgbox{position:relative;overflow:hidden}
+.tapm{width:100%;margin-top:12px;flex:none}.tapm i{display:block;position:relative;height:22px;border-radius:11px;background:#0006;overflow:hidden}.tapm u{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;transition:transform .12s linear;background:linear-gradient(90deg,#1c9a6a,#ffd166 60%,#ff5a3c)}.tapm s{position:absolute;top:0;bottom:0;width:4px;margin-left:-4px;background:#fff}.tapm span{display:block;margin-top:6px;text-align:center;font:800 19px Schibsted Grotesk,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.llink{margin:0 0 6px;padding:4px 8px;border-radius:9px;background:#ffd16626;font-size:13px;line-height:1.3;text-align:center}.phone:has(.llink:not([hidden])) .lview{height:38dvh}.llink[hidden]{display:none}
+.sdfast{display:flex;gap:12px;align-items:center;justify-content:center;margin:16px 0 0;font-size:clamp(18px,3vh,34px)}.sdfast svg{width:1.3em;height:1.3em;flex:none}
 .lfloat{display:grid;grid-template-columns:auto 1fr;align-items:stretch}
 .lfloat.solo{grid-template-columns:1fr}
 /* the tap area is the whole left side: out to the screen edge and right up to the steering pad */

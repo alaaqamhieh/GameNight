@@ -14,7 +14,7 @@ import { funnelHTML, standHTML, roadTwist } from './ladder.js';
 import { pickFakes, tag, CROSS } from './faker.js';
 import { makeRun, publicPart, score as judge, tvArt, tvAnswer } from './blitz.js';
 
-export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true, blitz: true });
+export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true, blitz: true, turns: 8 });
 export const TWISTS = {
   cut: { name: 'The Cut', icon: 'scissors', blurb: 'Every captain must knock out one teammate' },
   floor: { name: 'Crowded Floor', icon: 'users-round', blurb: 'The busiest floor falls' },
@@ -230,7 +230,8 @@ export function createShowdown(ctx) {
 
   // taps per person, so four people can beat twenty
   const riseAvg = () => { const n = D().sec.n, c = P().crew, avg = l => l.length ? l.reduce((s, id) => s + (n[id] || 0), 0) / l.length : 0; return [avg(c), avg(here().map(x => x.id).filter(id => !c.includes(id)))]; };
-  const riseHTML = () => { const [a, b] = D().step === 'result' ? [P().a, P().b] : riseAvg(), g = a + b ? a / (a + b) : .5; return `<div class="sdrise" style="--g:${Math.max(.06, Math.min(.94, .5 + (g - .5) * 2.4))}"><i></i><b>The Fallen<small>${Math.round(a)} taps each</small></b><b>Everyone else<small>${Math.round(b)} taps each</small></b></div>`; };
+  const riseHTML = () => { const [a, b] = D().step === 'result' ? [P().a, P().b] : riseAvg(), g = a + b ? a / (a + b) : .5; return `<div class="sdrise" style="--g:${Math.max(.06, Math.min(.94, .5 + (g - .5) * 2.4))}"><i></i><b>The Fallen<small>${Math.round(a)} taps each</small></b><b>Everyone else<small>${Math.round(b)} taps each</small></b></div>${riseTop()}`; };
+  const riseTop = () => { const n = D().sec?.n; if (!n) return ''; const t = Object.entries(n).filter(([id, v]) => v > 0 && pl(id)).sort((a, b) => b[1] - a[1]).slice(0, 3); return t.length ? `<p class="sdfast">${ic('hand')}<span>Fastest hands: ${t.map(([id, v]) => `<b>${esc(nm(id))}</b> ${v}`).join(', ')}</span></p>` : ''; };
 
   // ---------- The Faker ----------
   function fakeRound() { const p = P(), [how, q] = D().sec.qs[p.rd]; p.rd++; Object.assign(p, { how, q }); go('fq', 11); }

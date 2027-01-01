@@ -4,6 +4,7 @@ import { CAPGAMES, capHTML, capPlay } from './capgames.js';
 import { $, $$, esc, fmt } from './shared.js';
 import { ic, avi } from './icons.js';
 import { fx } from './fx.js';
+import { tapMeter, meterHTML } from './taps.js';
 import { tag, CROSS } from './faker.js';
 import { stepsList } from './twist-steps.js';
 import { view as bzView, play as bzPlay, mine as bzMine } from './blitz.js';
@@ -67,7 +68,7 @@ export function vShowdown({ S, me, send, frame, app }) {
   else if (k === 'rise' && st !== 'result') { const f = d.crew.includes(me.pid);
     if (st === 'rcrew') b = f ? wait('You are The Fallen', 'You\'re back, on a new team. Time for revenge.') : wait('They\'re back', 'The knocked-out players are now one team.');
     else if (st === 'rget') b = wait('Thumbs ready', 'Tap as fast as you can when it starts.');
-    else { c = 'sdhangv'; b = '<div class="sdtug" id="sdtap"><b id="sdtapn">Tap!</b><small>As fast as you can</small></div>'; } }
+    else { c = 'sdhangv'; b = '<div class="sdtug" id="sdtap"><b id="sdtapn">Tap!</b><small>As fast as you can</small></div>' + meterHTML; } }
   else if (k === 'faker' && st !== 'result') { const f = d.fk === tag(me.pid + d.salt);
     if (st === 'fq') b = `<p class="kicker">Keep this hidden</p><h1 class="ptitle">${f ? 'You are the Faker' : esc(d.q)}</h1><p class="muted">${f ? 'Everyone else has a question. Bluff!' : 'Think of your answer now.'} When the TV says so: ${esc(d.how.toLowerCase())}.</p>`;
     else if (st === 'fgo') b = wait('Look up!', `${esc(d.how)}.`);
@@ -105,10 +106,11 @@ export function vShowdown({ S, me, send, frame, app }) {
 
 // Counts taps on the phone and reports the total now and then, plus once just before time runs out
 function tapper(left, tell) {
-  const box = $('#sdtap'), big = $('#sdtapn'); let n = 0, last = 0, sent = 0;
-  box.onpointerdown = e => { e.preventDefault(); const t = Date.now(); if (t - last < 70 || left() <= 0) return; last = t; n++; big.textContent = n; box.classList.add('hit'); setTimeout(() => box.classList.remove('hit'), 60); };
+  const box = $('#sdtap'), big = $('#sdtapn'); let n = 0, sent = 0, told = 0; const M = tapMeter(box, () => left() > 0);
+  box.onpointerdown = e => { e.preventDefault(); if (!M.hit(e)) return; n++; big.textContent = n; box.classList.add('hit'); setTimeout(() => box.classList.remove('hit'), 60); };
   box.oncontextmenu = e => e.preventDefault();
-  const iv = setInterval(() => { if (!box.isConnected) return clearInterval(iv); if (n !== sent && (left() > 1.6 || left() < .8)) { sent = n; tell(n); } }, 700);
+  // over a direct link the TV hears it five times a second; otherwise now and then, and once more just before the end
+  let final = false; const iv = setInterval(() => { if (!box.isConnected) return clearInterval(iv); const near = window.__direct?.(), l = left(), t = Date.now(); if (n === sent || l < -.5) return; if (near ? t - told > 190 : l > 1.6 ? t - told > 700 : l < .45 && !final && (final = true)) { sent = n; told = t; tell(n); } }, 50);
 }
 
 // Hold to run, let go to freeze. The phone judges itself: when the clock starts to wake it counts the 0.8 s locally,
