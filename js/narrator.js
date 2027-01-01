@@ -77,7 +77,7 @@ export const GAME_HOW = {
   night: 'Welcome to game night! Everything is on your phone. I will explain every game. Good luck. You will need it.',
   mafia: 'Welcome to Mafia. Your secret role is on your phone. At night, the Mafia takes someone out. By day, everyone talks and votes. Find all the Mafia to win.',
   conquest: 'Welcome to Midnight Conquest. Just like Risk. On your turn, place your armies, attack your neighbours, then move your troops. Hold a whole region for extra armies. The most stars at the end wins.',
-  feud: 'Welcome to Khalto Says! Just like Family Feud. We asked one hundred khaltos, and you guess what they said. Buzz first, find the popular answers, and never trust the other team.'
+  feud: 'Welcome to Khalto Says! Just like Family Feud. I ask a question, and you guess the most popular answers. Buzz first, and never trust the other team.'
 };
 
 // ---------- voices ----------
@@ -187,7 +187,7 @@ let audioWatch = () => {};
 export function onSpeakAudio(fn) { audioWatch = fn || (() => {}); }
 export async function speak(parts, { onend, late } = {}) {
   const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
-  const my = ++token; hush(true);
+  const my = ++token; active = my; hush(true);
   await Promise.race([recReady, new Promise(r => setTimeout(r, 1500))]);
   if (my !== token) return;
   const useReal = !ttsFailed && list.some(t => !recFile(t));
@@ -206,7 +206,10 @@ export async function speak(parts, { onend, late } = {}) {
       else browserSay(text, done);
     });
   }
-  if (my === token) onend?.();
+  if (my === token) { active = 0; onend?.(); }
 }
+let active = 0;
+// true from the first word to the last, gaps between parts included
+export const talkingNow = () => !!active && active === token;
 export const speaking = () => !!(player && !player.paused && !player.ended);
 export function hush(keepToken) { if (!keepToken) token++; try { player?.pause(); } catch {} player = null; try { window.speechSynthesis?.cancel(); } catch {} }
