@@ -2642,8 +2642,8 @@ body::before{opacity:.28;animation:none}
 .hudt small{font-size:.8em;opacity:.85;display:flex;align-items:center;gap:5px}.hudt small .ic{width:1em;height:1em}
 .hudt.in{background:var(--tc);color:#16130d}.hudt.in small{opacity:1;font-weight:800}
 .hud .pch.pic>.hudc{position:absolute;background:none;padding:0}
-.hudbar.cd{background:#c8452f;color:#fff}.hudbar.cd b{color:#fff}#hudlock{margin-top:10px;flex:none}#hudlock[hidden]{display:none}#hudlock span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#hudlock{position:sticky;bottom:8px;z-index:3;box-shadow:0 -6px 24px #000a}.qv.hud .hudbar{position:sticky;top:0;z-index:3;background:#2a2620}.qv.hud .hudbar.in{background:var(--gold)}.qv.hud .hudbar.cd{background:#c8452f}
+.hud .hudc i.lk{box-shadow:0 0 0 2px var(--gold)}.hud .hudc i .ic{width:13px;height:13px;color:var(--gold)}.hud .hudc i.me .ic{color:inherit}#hudlock.done{opacity:.75}#hudlock{margin-top:10px;flex:none}#hudlock[hidden]{display:none}#hudlock span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hudlock{position:sticky;bottom:8px;z-index:3;box-shadow:0 -6px 24px #000a}.qv.hud .hudbar{position:sticky;top:0;z-index:3;background:#2a2620}.qv.hud .hudbar.in{background:var(--gold)}
 
 /* one puzzle per team: the latest teammate move on the phone, team boards on the TV */
 .tbbar{margin:0 0 6px;padding:7px 14px;border-radius:12px;background:#ffffff14;font-size:15px;line-height:1.25;text-align:center;flex:none}

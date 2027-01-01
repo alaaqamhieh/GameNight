@@ -165,7 +165,7 @@ const TEAM_BY = { ...Object.fromEntries(BEST.map(k => [k, 'best'])), ...Object.f
 export const teamBy = type => TEAM_BY[type] || 'average';
 export const teamRule = (type, lockBy, soft) => ({
   best: "Best answer counts: your team gets its top player's points.",
-  team: `One answer per team. You see your teammates' picks live. ${lockBy === 'auto' ? 'It locks 3 seconds after more than half agree' : 'Your captain locks the final answer'}, and faster scores more.`,
+  team: `One answer per team. You see your teammates' picks live. Everyone can lock in. It counts once more than half lock the same answer${lockBy === 'auto' ? '' : ', or when your captain locks'}, and faster scores more.`,
   board: `One puzzle for the whole team. Every move shows up on all your phones.${type === 'lock' ? ' Take turns: after your try, a teammate goes next.' : ''}`,
   buzz: 'A right answer gives your team the full points.',
   average: `Everyone counts: your team's total is divided by its number of players.${soft ? '' : ' The last team gets 0.'}`
