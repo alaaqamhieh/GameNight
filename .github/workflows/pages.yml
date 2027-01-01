@@ -1,0 +1,40 @@
+name: Publish the GitHub Pages backup
+# Publishes main to https://alaaqamhieh.github.io/GameNight/ with the Google Maps key added to the published copy only,
+# so Street Scout works there like on Vercel. The key is the repository secret GOOGLE_MAPS_KEY; it is never committed.
+# Needs Settings > Pages > Source set to "GitHub Actions". After changing the secret, run this once by hand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Copy the site and add the Maps key
+        env:
+          GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          tar -c --exclude=./.git --exclude=./.github --exclude=./api . | tar -x -C "$RUNNER_TEMP/site"
+          node tools/pages-key.mjs "$RUNNER_TEMP/site/js/gmaps.js"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deployment
+        uses: actions/deploy-pages@v4

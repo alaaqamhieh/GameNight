@@ -1,16 +1,18 @@
 // Google Street View for Street Scout.
 // Needs a Google Maps JavaScript API key. On Vercel it comes from the GOOGLE_MAPS_KEY environment variable
-// (served to this site's pages by /api/maps-key). An older key saved on a device is used only when Vercel has none.
+// (served to this site's pages by /api/maps-key). On the GitHub Pages backup the publishing step fills in GMAPS_KEY
+// below, in the published copy only (.github/workflows/pages.yml). Never commit a key here.
+// An older key saved on a device is used only when the site has none.
 // Without a key, Street Scout falls back to open Panoramax street photos.
 export const GMAPS_KEY = '';
 const LS = 'mr-gkey';
-let envKey = '';
+let envKey = GMAPS_KEY;
 // ask once per page load; local test servers have no /api, which just means no key
 export const keyReady = /^(localhost|127\.|192\.168\.)/.test(location.hostname) && !new URLSearchParams(location.search).has('envkey') ? Promise.resolve()
-  : fetch('/api/maps-key', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { envKey = typeof j?.key === 'string' ? j.key.trim() : ''; }).catch(() => {});
+  : fetch('/api/maps-key', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { if (typeof j?.key === 'string' && j.key.trim()) envKey = j.key.trim(); }).catch(() => {});
 export const localKey = () => { try { return localStorage.getItem(LS) || ''; } catch { return ''; } };
 export const hasEnvKey = () => !!envKey;
-export function gKey() { return envKey || localKey() || GMAPS_KEY; } // the key saved in Vercel comes first
+export function gKey() { return envKey || localKey(); } // the site's own key comes first
 export function setGKey(k) { try { k ? localStorage.setItem(LS, k.trim()) : localStorage.removeItem(LS); } catch {} gLoad = null; }
 
 let gLoad = null;
