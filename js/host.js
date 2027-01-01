@@ -671,10 +671,22 @@ function finish() { S.awl = pickAwards(S); S.awi = null; S.phase = 'final'; S.q 
 
 // ---------- rendering ----------
 const joinURL = () => location.origin + location.pathname + '?r=' + S.code + (LOCAL ? '&local=1' : '');
+// the scores stay on the TV during games and twists. New points land a moment after the answer, so the bar never gives it away
+let barSeen = {}, barT = 0;
+const barOn = () => S.game === 'night' && (['intro', 'q', 'reveal'].includes(S.phase) || (S.phase === 'sd' && !['caps', 'capname'].includes(S.sd?.kind))) && standings().some(x => x.score);
+function barHTML(now) {
+  const rows = standings().map(x => ({ ...x, was: barSeen[x.id] ?? x.score })), show = r => now ? r.score : r.was; rows.sort((a, b) => show(b) - show(a));
+  return rows.slice(0, S.mode === 'teams' ? 6 : 5).map((r, i) => `<div class="sbt ${i ? '' : 'lead'} ${now && r.score !== r.was ? 'up' : ''}" style="--c:${r.color || '#d9b25f'}"><i>${i ? i + 1 : ic('crown')}</i><span>${esc(r.name)}</span><b>${fmt(show(r))}</b>${now && r.score !== r.was ? `<em>${r.score > r.was ? '+' : '−'}${fmt(Math.abs(r.score - r.was))}</em>` : ''}</div>`).join('');
+}
+function scoreBar() {
+  clearTimeout(barT); if (S.phase === 'lobby') barSeen = {}; if (!barOn()) return '';
+  barT = setTimeout(() => { const el = $('#scorebar'); if (el) el.innerHTML = barHTML(true); for (const x of standings()) barSeen[x.id] = x.score; }, S.phase === 'reveal' ? 3000 : 700);
+  return `<div class="scorebar" id="scorebar" aria-label="Scores">${barHTML(false)}</div>`;
+}
 function shell(inner, cls = '') {
   return `<div class="host ${cls}"><header class="topbar"><div class="brand"><span class="mark"></span>${esc(S.title)}</div>
     ${S.round && S.phase !== 'lobby' && S.phase !== 'final' ? `<div class="roundchip">${badge(S.round.type, 26)} Round ${S.round.n} of ${S.round.of} · ${esc(S.round.name)}</div>` : '<div></div>'}
-    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}${S.phase !== 'lobby' ? `<button class="btn small ghost tolobby" id="tolobby" aria-label="Back to lobby" title="Leave this game and go back to the lobby">${ic('house')}<span>Lobby</span></button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(location.host)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${inner}<div id="toast" class="toast"></div></div>`;
+    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}${S.phase !== 'lobby' ? `<button class="btn small ghost tolobby" id="tolobby" aria-label="Back to lobby" title="Leave this game and go back to the lobby">${ic('house')}<span>Lobby</span></button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(location.host)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${scoreBar()}${inner}<div id="toast" class="toast"></div></div>`;
 }
 function askLobby() {
   const dlg = openDialog('Back to the lobby?', `<p>This ends the current game. Everyone stays joined, and you can pick another game or start again.</p><div class="row gap lobbyask"><button class="btn" id="lobbyyes">${ic('house')}Go to the lobby</button><button class="btn ghost" id="lobbyno">Keep playing</button></div>`);
