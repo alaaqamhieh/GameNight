@@ -87,7 +87,8 @@ export function createParty(ctx) {
       if (S().phase !== 'party' || !R()) return clearInterval(tickT);
       const r = R(), el = $('#pgclock');
       if (el) { const s = Math.ceil(left() / 1000); el.textContent = r.deadline ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : ''; el.classList.toggle('hurry', r.deadline && s <= 10); }
-      if (r.deadline && !r.paused && Date.now() >= r.deadline) { r.deadline = 0; timeUp(); ctx.changed(); ctx.render(); }
+      if (r.deadline && !r.paused && Date.now() >= r.deadline + (r.kind === 'sketch' && r.phase === 'step' ? 1800 : 0)) { // pages still on phones get a moment to arrive
+        r.deadline = 0; timeUp(); ctx.changed(); ctx.render(); }
     }, 250);
   }
   function timeUp() {
@@ -99,7 +100,7 @@ export function createParty(ctx) {
   function next() {
     const r = R(); if (!r) return;
     if (r.kind === 'imposter') { if (r.phase === 'deal') impClues(); else if (r.phase === 'clue') impClue(r.order[r.turn], r.cfg.typed ? '(skipped)' : ''); else if (r.phase === 'talk') impVote(); else if (r.phase === 'vote') impTally(); else if (r.phase === 'guess') impGuess(r.imps[0], ''); else if (r.phase === 'result') r.round >= r.of ? finish() : impRound(); else if (r.phase === 'end') toLobby(); }
-    else if (r.kind === 'sketch') { if (r.phase === 'pick') skPickAll(); else if (r.phase === 'step') skNext(); else if (r.phase === 'reveal') skReveal(); else if (r.phase === 'fav') skFavDone(); else if (r.phase === 'end') toLobby(); }
+    else if (r.kind === 'sketch') { if (r.phase === 'pick') skPickAll(); else if (r.phase === 'step') { if (left() > 3000 && !r.paused) { r.was = 0; setT(3); } else skNext(); } else if (r.phase === 'reveal') skReveal(); else if (r.phase === 'fav') skFavDone(); else if (r.phase === 'end') toLobby(); }
     else { if (r.phase === 'ready') actGo(); else if (r.phase === 'play') actEndTurn(); else if (r.phase === 'between') actNextTurn(); else if (r.phase === 'end') toLobby(); }
     ctx.changed(); ctx.render();
   }
@@ -194,12 +195,20 @@ export function createParty(ctx) {
     else v = v || '(no guess)';
     b.entries[step + 1] = { by: pid, kind, v };
     r.done[pid] = 1;
-    if (r.order.every(id => r.done[id])) skNext();
+    // everyone done: a short pause before moving on, so the last person can still take it back
+    if (r.order.every(id => r.done[id]) && left() > 4000) { r.was = r.deadline; setT(4); }
+  }
+  // "I'm done" pressed by mistake: the page comes back to that phone, and the clock too if it was about to move on
+  function skRedo(pid, step) {
+    const r = R(); if (r.phase !== 'step' || step !== r.step || !r.done[pid]) return;
+    const b = r.books[skBookOf(pid, step)], e = b?.entries[step + 1]; if (!e) return;
+    b.entries.length = step + 1; r.wip[pid] = e.v === '(no guess)' ? '' : e.v; delete r.done[pid];
+    if (r.was) { r.deadline = Math.max(r.was, Date.now() + 15000); r.was = 0; }
   }
   function skNext() {
     const r = R();
     r.order.forEach(pid => { const b = r.books[skBookOf(pid, r.step)]; if (b && !b.entries[r.step + 1]) { const w = r.wip?.[pid]; b.entries[r.step + 1] = { by: pid, kind: skKind(r.step), v: skKind(r.step) === 'draw' ? (w || []) : (w || '(no guess)') }; } });
-    if (r.step + 1 < r.T) { r.step++; r.done = {}; r.wip = {}; setT(skKind(r.step) === 'draw' ? r.cfg.draw : r.cfg.guess); return; }
+    if (r.step + 1 < r.T) { r.step++; r.done = {}; r.wip = {}; r.was = 0; setT(skKind(r.step) === 'draw' ? r.cfg.draw : r.cfg.guess); return; }
     // chains that came back right: everyone in them gets a point
     r.books.forEach(b => { const last = b.entries[b.entries.length - 1]; b.survived = last.kind === 'guess' && norm(last.v) === norm(b.entries[0].v); if (b.survived) new Set(b.entries.map(e => e.by)).forEach(id => add(id, 1)); });
     r.phase = 'reveal'; r.rb = 0; r.re = 0; setT(0); anim = '';
@@ -291,6 +300,7 @@ export function createParty(ctx) {
     } else if (r.kind === 'sketch') {
       if (m.t === 'ppick') skPick(pid, m.w);
       else if (m.t === 'psub') skSub(pid, m.step, m.d);
+      else if (m.t === 'predo') skRedo(pid, m.step);
       else if (m.t === 'psave') { skSave(pid, m.step, m.d); return; }
       else if (m.t === 'pfav') skFav(pid, m.target);
       else return;
