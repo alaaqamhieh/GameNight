@@ -207,7 +207,7 @@ function onMsg(m) {
   if (m.t === 'sd') { SD.onMsg(pid, m); return; }
   if (m.t === 'team' && S.phase === 'lobby' && !drafting() && S.mode === 'teams' && S.teams.some(t => t.id === m.team)) { p.team = m.team; changed(); if (S.phase === 'lobby') renderPlayers(); return; }
   if (/^m(ready|act|vote|accuse)$/.test(m.t)) { MF.onMsg(pid, m); return; }
-  if (/^p(need|ready|clue|vote|guess|pick|sub|fav|start|lvl|got|skip|done|foul|save|redo)$/.test(m.t)) { PG.onMsg(pid, m); return; }
+  if (/^p(need|ready|clue|vote|guess|pick|sub|fav|start|lvl|got|skip|done|foul|save|redo|fd)$/.test(m.t)) { PG.onMsg(pid, m); return; }
   if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel|truce|truceok|cry|spy|ready|cheer|defroll)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
   if (!S.q || S.phase !== 'q' || m.qi !== S.qi) return;
   const ms = Date.now() - S.qStart;
@@ -740,7 +740,7 @@ function render() {
   cancelAnimationFrame(timerRAF);
   beams(['lobby', 'pick', 'intro', 'reveal', 'board', 'final', 'sd'].includes(S.phase)); if (S.phase !== 'lobby') clearEntrances();
   fx.sky(['lobby', 'intro', 'board', 'final'].includes(S.phase));
-  abuFigureStage(S.phase === 'sd' ? 'q' : S.phase === 'q' && isLive(S.q?.type) ? 'live' : S.phase);
+  abuFigureStage(S.phase === 'party' && S.pg.run?.host ? 'live' : S.phase === 'sd' ? 'q' : S.phase === 'q' && isLive(S.q?.type) ? 'live' : S.phase);
   if (S.phase !== 'intro') endDemo(); fxSign();
   const f = { lobby: renderLobby, pick: renderPick, intro: renderIntro, q: renderQ, reveal: renderReveal, board: renderBoard, final: renderFinal, mafia: MF.render, conquest: CQ.render, party: PG.render, sd: SD.render }[S.phase];
   f && f(); showTime(); tickMidnight(); setMood();
@@ -792,9 +792,9 @@ function renderLobby() {
   $('#abuTest') && ($('#abuTest').onclick = () => speak(abuAny()));
   $('#addbots').onclick = () => { $('#addbots').disabled = true; import('./bots.js').then(b => b.startBots(S.code, 4)); };
   $$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
-  $$('[data-game]').forEach(b => b.onclick = () => { S.game = b.dataset.game; if ((S.game === 'mafia' || (isParty(S.game) && !PARTY[S.game].teams)) && S.mode === 'teams') setMode('solo'); changed(); renderLobby(); });
+  $$('[data-game]').forEach(b => b.onclick = () => { S.game = b.dataset.game; if ((S.game === 'mafia' || (isParty(S.game) && !PARTY[S.game].teams)) && S.mode === 'teams') setMode('solo'); if (PARTY[S.game]?.only === 'teams' && S.mode !== 'teams') setMode('teams'); changed(); renderLobby(); });
   if (S.game === 'conquest') { CQ.wireSetup(); renderPlayers(); tickMidnight(); return; }
-  if (isParty(S.game)) { if (!PARTY[S.game].teams) { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; } const re = () => { $('#pgsetup').innerHTML = PG.setupHTML(S.game); PG.wireSetup(S.game, re); }; PG.wireSetup(S.game, re); renderPlayers(); tickMidnight(); return; }
+  if (isParty(S.game)) { if (!PARTY[S.game].teams || PARTY[S.game].only) { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; } const re = () => { $('#pgsetup').innerHTML = PG.setupHTML(S.game); PG.wireSetup(S.game, re); }; PG.wireSetup(S.game, re); renderPlayers(); tickMidnight(); return; }
   if (S.game === 'mafia') { const box = $('.seg[aria-label="Play mode"]'); if (box) box.style.display = 'none'; const re = () => { $('#mafsetup').innerHTML = MF.setupHTML(); MF.wireSetup(re); }; MF.wireSetup(re); renderPlayers(); tickMidnight(); return; }
   $$('[data-sd]').forEach(x => x.onchange = () => { SD.cfg()[x.dataset.sd] = x.type === 'checkbox' ? x.checked : x.value; changed(); renderPlayers(); });
   $('#music') && ($('#music').onclick = () => { music.toggle(); renderLobby(); });

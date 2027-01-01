@@ -87,7 +87,14 @@ function bot(code, i) {
     const later = (k, f, ms = 1200 + Math.random() * 2500) => { if (pdone === k) return; pdone = k; setTimeout(f, ms); };
     const one = a => a[Math.floor(Math.random() * a.length)];
     const others = S.players.map(p => p.id).filter(id => id !== pid);
-    if (G.kind === 'imposter') {
+    if (G.kind === 'feud') { // test players know some of the questions, and guess badly at the rest
+      const say = () => import('./content-feud.js').then(c => { const A = c.FEUD.find(q => q[0] === G.text)?.[1] || [['Food']]; send('pfd', { k: 'a', v: Math.random() < .68 ? one(A)[0] : one(['Camel', 'My cousin', 'Blue', 'Bread', 'Nothing', 'Karate']) }); });
+      if (G.phase === 'buzz' && G.facers.includes(pid)) later('b' + G.qn + G.facers, () => send('pfd', { k: 'buzz' }));
+      if (G.phase === 'choose' && G.ans === pid) later('c' + G.qn, () => send('pfd', { k: 'play', pass: Math.random() < .2 }));
+      if (!G.host && ['face', 'play'].includes(G.phase) && G.ans === pid) later(['a', G.qn, G.phase, G.strikes, G.n, G.dup?.n].join(), say);
+      if (!G.host && G.phase === 'steal' && G.sq.some(x => x.pid === pid)) later('s' + G.qn, say);
+      if (G.phase === 'fplay' && pp?.fq) { const n = pp.done.findIndex((d, i) => !d); if (n >= 0) later('f' + n + (pp.dup?.c || 0), () => import('./content-feud.js').then(c => { const A = c.FEUD_FAST.find(q => q[0] === pp.fq[n])[1]; send('pfd', { k: 'fa', n, v: Math.random() < .8 ? one(A)[0] : 'Camel' }); })); }
+    } else if (G.kind === 'imposter') {
       if (!pp || pp.round !== G.round) return;
       if (G.phase === 'deal' && !G.ready.includes(pid)) later('d' + G.round, () => send('pready'));
       if (G.phase === 'clue' && G.order[G.turn] === pid) later('c' + G.round + G.lap + G.turn, () => send('pclue', { text: one(['Big', 'Yummy', 'Loud', 'Round', 'Fast', 'Warm', 'Home', 'Fun', 'Old', 'Shiny']) }));

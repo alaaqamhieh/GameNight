@@ -75,7 +75,8 @@ export const STAGE = {
 export const GAME_HOW = {
   night: 'Welcome to game night! Everything is on your phone. I will explain every game. Good luck. You will need it.',
   mafia: 'Welcome to Mafia. Your secret role is on your phone. At night, the Mafia takes someone out. By day, everyone talks and votes. Find all the Mafia to win.',
-  conquest: 'Welcome to Midnight Conquest. Just like Risk. On your turn, place your armies, attack your neighbours, then move your troops. Hold a whole region for extra armies. The most stars at the end wins.'
+  conquest: 'Welcome to Midnight Conquest. Just like Risk. On your turn, place your armies, attack your neighbours, then move your troops. Hold a whole region for extra armies. The most stars at the end wins.',
+  feud: 'Welcome to Khalto Says! Just like Family Feud. We asked one hundred khaltos, and you guess what they said. Buzz first, find the popular answers, and never trust the other team.'
 };
 
 // ---------- voices ----------

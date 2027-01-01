@@ -1,6 +1,7 @@
 // Imposter, Sketch Relay, Charades and Hum It: the phone side.
 import { $, $$, esc } from './shared.js';
 import { ic, avi } from './icons.js';
+import { feudKey, feudTick, vFeud, wireFeud } from './feud-phone.js';
 import { PARTY, PALETTE, drawStrokes } from './party-host.js';
 
 let endAt = 0, paused = false, clockT = 0, needT = 0, saveT = 0, lastCall = null, near = false;
@@ -11,6 +12,7 @@ const SIZES = [5, 12, 26];
 export function partyClock(G) { endAt = Date.now() + (G?.leftMs || 0); paused = !!G?.paused; }
 export function partyKey(S, me, pp) {
   const G = S.pg || {};
+  if (G.kind === 'feud') return ['pg', 'feud', G.phase, G.paused, feudKey(S, me, pp)].join('|');
   const base = ['pg', G.kind, G.phase, G.paused, JSON.stringify(pp || null)];
   if (G.kind === 'imposter') base.push(G.round, G.turn, G.lap, (G.clues || []).length, (G.ready || []).includes(me.pid), (G.voted || []).includes(me.pid), G.out);
   if (G.kind === 'sketch') base.push(G.step, (G.done || []).includes(me.pid), G.rb, (G.faved || []).includes(me.pid));
@@ -26,10 +28,12 @@ export function vParty({ S, me, pp, send, frame, app }) {
   const clock = G.leftMs ? `<div class="pclock" id="ppclock"></div>` : '';
   const gain = G.gain?.[me.pid] && G.solo !== false ? `<p class="ppgain">+${G.gain[me.pid]} this ${G.kind === 'sketch' ? 'game' : 'round'}</p>` : '';
   const need = () => { clearTimeout(needT); needT = setTimeout(() => send('pneed'), 600); };
-  let body = '', cls = 'ppg pp-' + G.kind;
+  let body = '', cls = 'ppg pp-' + G.kind + (G.host === me.pid ? ' fdhost' : '');
   const head = t => `<p class="kicker center">${ic(g.icon)} ${esc(g.name)}${t ? ' · ' + t : ''}</p>`;
 
   if (G.phase === 'end') body = `${head()}<div class="center"><span class="pgbadge">${ic('trophy')}</span><h1 class="ptitle">Game over</h1><p class="muted">Final scores are on the TV.</p></div>`;
+
+  else if (G.kind === 'feud') body = vFeud({ S, me, pp, G, head, clock, pill, need });
 
   // ---------- Imposter ----------
   else if (G.kind === 'imposter') {
@@ -114,7 +118,8 @@ export function vParty({ S, me, pp, send, frame, app }) {
 
   app.innerHTML = frame(`<section class="pbody">${body}</section>`, cls);
   wire({ G, send, pp });
-  if (G.leftMs) { const tickC = () => { const el = $('#ppclock'); if (!el) return clearInterval(clockT); const s = Math.ceil(Math.max(0, endAt - Date.now()) / 1000); el.textContent = paused ? 'Paused' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; el.classList.toggle('hurry', s <= 10); if (!paused && lastCall) {
+  if (G.kind === 'feud') wireFeud({ G, pp, send, me });
+  if (G.leftMs) { const tickC = () => { const el = $('#ppclock'); if (!el) return clearInterval(clockT); const s = Math.ceil(Math.max(0, endAt - Date.now()) / 1000); el.textContent = paused ? 'Paused' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; el.classList.toggle('hurry', s <= 10); if (!paused && G.kind === 'feud') feudTick(endAt - Date.now()); if (!paused && lastCall) {
     // time is nearly up: the TV gets the page as it is, then once more at zero, and the page closes
     if (s > 2) near = false; else if (!near) { near = true; lastCall(); }
     if (endAt - Date.now() <= 50) { const f = lastCall; lastCall = null; clearTimeout(saveT); f(); const b = $('#ppdone') || $('#ppsendg'); if (b) { b.disabled = true; b.textContent = "Time's up! Sent as it is"; } const c = $('#ppcv'), g = $('#ppguess'); if (c) c.style.pointerEvents = 'none'; if (g) g.readOnly = true; }

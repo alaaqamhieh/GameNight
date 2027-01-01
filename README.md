@@ -9,6 +9,7 @@ A live party game night: the host screen runs on a TV or laptop, everyone plays 
 - Street Scout uses Google Street View when there is a Google Maps JavaScript API key: put it in `js/gmaps.js` (`GMAPS_KEY`) or paste it into the Street Scout options in the lineup editor (saved on the host device; phones get it from the host). Restrict the key to this site's address. Without a key it uses open Panoramax street photos.
 - The host screen has a **Host** button during the game: skip or reveal a question, add more questions, end the round, add a round, adjust points, or end the game.
 - Other game modes (pick in the lobby): Mafia, and Midnight Conquest, a territory-conquest strategy game on an original hex map (`js/conquest-*.js`). Solo or teams, 2 to 6 sides, turn timer and round limit so it fits a party.
+- Khalto Says (`js/feud-host.js`, `js/feud-phone.js`, questions in `js/content-feud.js`): guess the most popular answers, in teams. Hosted by Abu Shanab (players type, the game judges) or by a person (answers on their phone, players say theirs out loud).
 - Showdown (`js/showdown-host.js`, `js/showdown-phone.js`): captain vote, tap-to-survive pit battle, team draft, twists between rounds (cut, floors, freeze run, share or snatch, briefcase, last nerve, vaults, secret pacts) and the All In bet before the last round. Options are in the lobby. Add `&bots=24` to the host link to fill the room with test players.
 - Built-in questions live in `js/content.js`. Hosts can add their own from the lobby (saved on that device).
 
