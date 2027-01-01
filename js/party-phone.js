@@ -3,8 +3,9 @@ import { $, $$, esc } from './shared.js';
 import { ic, avi } from './icons.js';
 import { feudKey, feudTick, vFeud, wireFeud } from './feud-phone.js';
 import { PARTY, PALETTE, drawStrokes } from './party-host.js';
+import { fieldHTML, padHTML, wireKeys } from './keys.js';
 
-let endAt = 0, paused = false, clockT = 0, needT = 0, saveT = 0, lastCall = null, near = false;
+let endAt = 0, paused = false, clockT = 0, needT = 0, saveT = 0, lastCall = null, near = false, shut = false;
 // the drawing in progress survives screen refreshes
 let draft = { key: '', strokes: [], color: 0, size: 1, sent: false }, typed = { key: '', v: '' };
 const SIZES = [5, 12, 26];
@@ -22,7 +23,7 @@ export function partyKey(S, me, pp) {
 
 export function vParty({ S, me, pp, send, frame, app }) {
   const G = S.pg, P = id => S.players.find(p => p.id === id) || { name: '?', av: '' };
-  clearInterval(clockT); lastCall = null; near = false;
+  clearInterval(clockT); lastCall = null; near = false; shut = false;
   if (!G) { app.innerHTML = frame(`<section class="pbody center"><p class="muted">Getting the game ready…</p></section>`); return; }
   const g = PARTY[G.kind], pill = id => `<span class="pgp">${avi(P(id).av)}${esc(P(id).name)}</span>`;
   const clock = G.leftMs ? `<div class="pclock" id="ppclock"></div>` : '';
@@ -33,7 +34,7 @@ export function vParty({ S, me, pp, send, frame, app }) {
 
   if (G.phase === 'end') body = `${head()}<div class="center"><span class="pgbadge">${ic('trophy')}</span><h1 class="ptitle">Game over</h1><p class="muted">Final scores are on the TV.</p></div>`;
 
-  else if (G.kind === 'feud') body = vFeud({ S, me, pp, G, head, clock, pill, need });
+  else if (G.kind === 'feud') { body = vFeud({ S, me, pp, G, head, clock, pill, need }); if (body.includes('id="kpad"')) cls += ' kphone'; }
 
   // ---------- Imposter ----------
   else if (G.kind === 'imposter') {
@@ -46,7 +47,7 @@ export function vParty({ S, me, pp, send, frame, app }) {
       if (G.phase === 'deal') { const ready = G.ready.includes(me.pid); body = `${head(`Round ${G.round} of ${G.of}`)}${peek}<button class="btn big full" id="ppready" ${ready ? 'disabled' : ''}>${ready ? 'Waiting for everyone…' : 'Got it, ready'}</button>`; }
       else if (G.phase === 'clue') {
         const mine = G.order[G.turn] === me.pid;
-        if (mine && G.typed) body = `${head('Your turn')}${clock}<h1 class="ptitle center">Give a one-word clue</h1>${peek}<input class="ppin" id="ppclue" maxlength="24" placeholder="Your clue" autocomplete="off" autocapitalize="sentences"><button class="btn big full" id="ppsend">${ic('send')} Send clue</button>`;
+        if (mine && G.typed) { cls += ' kphone'; body = `<div class="kq" id="ppclue">${head('Your turn')}${clock}<h1 class="ptitle center">Give a one-word clue</h1>${peek}</div>${fieldHTML('Your clue')}${padHTML({ enter: 'Send', ar: true })}`; }
         else if (mine) body = `${head('Your turn')}${clock}<h1 class="ptitle center">Say one word out loud</h1>${peek}<button class="btn big full" id="ppsaid">${ic('check')} Done, I said it</button>`;
         else body = `${head(`Lap ${G.lap} of ${G.laps}`)}${clock}<p class="center"><b>${esc(P(G.order[G.turn]).name)}</b> is giving a clue</p>${peek}${clues}`;
       } else if (G.phase === 'talk') body = `${head('Talk it over')}${clock}<p class="center">Who's faking it? Talk, then vote.</p>${peek}${clues}`;
@@ -85,7 +86,7 @@ export function vParty({ S, me, pp, send, frame, app }) {
           <div class="ppsizes">${SIZES.map((s, i) => `<button class="ppsize" data-size="${i}" aria-label="Brush size"><i style="--s:${4 + i * 7}px"></i></button>`).join('')}</div></div>
           <button class="btn big full" id="ppdone">${ic('send')} I'm done</button><p class="muted small center">No rush: when time runs out, your drawing is sent as it is.</p>`;
       } else {
-        body = `${head(`Step ${G.step + 1} of ${G.T}`)}${clock}<p class="ppwhat">What is this?${pp.from ? `<small>drawn by ${esc(pp.from)}</small>` : ''}</p><div class="ppcanvas"><canvas id="ppview" width="800" height="600"></canvas></div><input class="ppin" id="ppguess" maxlength="40" placeholder="Your guess" autocomplete="off"><button class="btn big full" id="ppsendg">${ic('send')} Send guess</button><p class="muted small center">When time runs out, whatever you typed is sent.</p>`;
+        cls += ' kphone'; body = `<div class="kq" id="ppguess">${head(`Step ${G.step + 1} of ${G.T}`)}${clock}<p class="ppwhat">What is this?${pp.from ? `<small>drawn by ${esc(pp.from)}</small>` : ''}</p><div class="ppcanvas"><canvas id="ppview" width="800" height="600"></canvas></div></div><p class="muted small center ksm" id="ppnote">When time runs out, whatever you typed is sent.</p>${fieldHTML('Your guess')}${padHTML({ enter: 'Send', ar: true })}`;
       }
     } else if (G.phase === 'fav') {
       const voted = G.faved.includes(me.pid), opts = (G.drawers || []).filter(id => id !== me.pid);
@@ -122,7 +123,7 @@ export function vParty({ S, me, pp, send, frame, app }) {
   if (G.leftMs) { const tickC = () => { const el = $('#ppclock'); if (!el) return clearInterval(clockT); const s = Math.ceil(Math.max(0, endAt - Date.now()) / 1000); el.textContent = paused ? 'Paused' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; el.classList.toggle('hurry', s <= 10); if (!paused && G.kind === 'feud') feudTick(endAt - Date.now()); if (!paused && lastCall) {
     // time is nearly up: the TV gets the page as it is, then once more at zero, and the page closes
     if (s > 2) near = false; else if (!near) { near = true; lastCall(); }
-    if (endAt - Date.now() <= 50) { const f = lastCall; lastCall = null; clearTimeout(saveT); f(); const b = $('#ppdone') || $('#ppsendg'); if (b) { b.disabled = true; b.textContent = "Time's up! Sent as it is"; } const c = $('#ppcv'), g = $('#ppguess'); if (c) c.style.pointerEvents = 'none'; if (g) g.readOnly = true; }
+    if (endAt - Date.now() <= 50) { const f = lastCall; lastCall = null; clearTimeout(saveT); f(); const b = $('#ppdone'); if (b) { b.disabled = true; b.textContent = "Time's up! Sent as it is"; } const c = $('#ppcv'); if (c) c.style.pointerEvents = 'none'; if ($('#ppguess')) { shut = true; const n = $('#ppnote'); n.classList.remove('ksm'); n.textContent = "Time's up! Sent as it is"; $('#kpad').style.opacity = .35; } }
   } }; tickC(); clockT = setInterval(tickC, 250); }
 }
 
@@ -131,8 +132,9 @@ function wire({ G, send, pp }) {
   const flip = $('#ppflip');
   if (flip) { const show = v => e => { e.preventDefault?.(); flip.classList.toggle('open', v); }; flip.onpointerdown = show(true); flip.onpointerup = flip.onpointerleave = flip.onpointercancel = show(false); flip.oncontextmenu = e => e.preventDefault(); }
   on('#ppready', () => send('pready'));
-  const clue = $('#ppclue');
-  if (clue) { const key = 'c' + G.round + G.turn + G.lap; if (typed.key === key) clue.value = typed.v; clue.oninput = () => typed = { key, v: clue.value }; const go = () => { const v = clue.value.trim(); if (!v) return clue.focus(); send('pclue', { text: v }); typed = { key: '', v: '' }; }; on('#ppsend', go); clue.onkeydown = e => { if (e.key === 'Enter') go(); }; }
+  // typed: survives screen refreshes, and starts empty for each new turn or page
+  const forKey = key => typed.key === key ? typed : (typed = { key, v: '' });
+  if ($('#ppclue')) wireKeys(forKey('c' + G.round + G.turn + G.lap), { max: 24, onEnter: v => { if (v) { send('pclue', { text: v }); typed = { key: '', v: '' }; } } });
   on('#ppsaid', () => send('pclue', { text: '' }));
   $$('[data-vote]').forEach(b => b.onclick = () => { $$('[data-vote]').forEach(x => x.disabled = true); b.classList.add('on'); send('pvote', { target: b.dataset.vote }); });
   $$('[data-guess]').forEach(b => b.onclick = () => { $$('[data-guess]').forEach(x => x.disabled = true); b.classList.add('on'); send('pguess', { w: b.dataset.guess }); });
@@ -148,8 +150,10 @@ function wire({ G, send, pp }) {
   on('#ppdoneturn', () => send('pdone'));
   $$('[data-who]').forEach(b => b.onclick = () => send('pgot', { guesser: b.dataset.who }));
   const view = $('#ppview'); if (view && pp) drawStrokes(view, pp.input);
-  const gs = $('#ppguess');
-  if (gs) { const key = 'g' + G.step, save = () => { if (typed.key === key) keep(send, G.step, typed.v.trim()); }; lastCall = save; if (typed.key === key) gs.value = typed.v; gs.oninput = () => { typed = { key, v: gs.value }; clearTimeout(saveT); saveT = setTimeout(save, 900); }; const go = () => { const v = gs.value.trim(); if (!v) return gs.focus(); send('psub', { step: G.step, d: v }); typed = { key, v }; }; on('#ppsendg', go); gs.onkeydown = e => { if (e.key === 'Enter') go(); }; }
+  if ($('#ppguess')) {
+    const key = 'g' + G.step, mine = forKey(key), save = () => { if (typed === mine) keep(send, G.step, mine.v.trim()); }; lastCall = save;
+    wireKeys(mine, { max: 40, allow: () => !shut, onInput: () => { clearTimeout(saveT); saveT = setTimeout(save, 900); }, onEnter: v => { if (v && !shut) send('psub', { step: G.step, d: v }); } });
+  }
   const cv = $('#ppcv'); if (cv) { sketchPad(cv, G, send); lastCall = () => draft.key === 'd' + G.step && draft.strokes.length && keep(send, G.step, draft.strokes); }
 }
 

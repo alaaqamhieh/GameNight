@@ -2,6 +2,7 @@
 import { $, $$, esc } from './shared.js';
 import { ic } from './icons.js';
 import { fx } from './fx.js';
+import { fieldHTML, padHTML, wireKeys } from './keys.js';
 
 // what is being typed survives screen updates
 let draft = { key: '', v: '' }, livePP = null, lastTick = null;
@@ -20,7 +21,7 @@ export function vFeud({ S, me, pp, G, head, clock, pill, need }) {
   lastTick = null;
   const mine = teamOf(S, me.pid), team = id => S.teams.find(t => t.id === id), isHost = G.host === me.pid, up = G.ans === me.pid;
   const q = G.text ? `<p class="fdq">${esc(G.text)}</p>` : '', watch = (t, s = '') => `${head(`Question ${G.qn} of ${G.of}`)}${q}<div class="center"><h1 class="ptitle">${t}</h1>${s ? `<p class="muted">${s}</p>` : ''}</div>`;
-  const type = (t, sub, k) => `${head()}${clock}${q}<h1 class="ptitle center">${t}</h1>${sub ? `<p class="center fdsub">${sub}</p>` : ''}<form class="fdform" id="fdform" data-k="${k}"><input class="ppin" id="fdin" maxlength="40" placeholder="Your answer" autocomplete="off" autocorrect="on" enterkeyhint="send" aria-label="Your answer"><button class="btn big">${ic('send')}Send</button></form>`;
+  const type = (t, sub, k) => `<div class="kq" id="fdform" data-k="${k}">${head()}${clock}${q}<h1 class="ptitle center">${t}</h1>${sub ? `<p class="center fdsub">${sub}</p>` : ''}</div>${fieldHTML('Your answer')}${padHTML({ enter: 'Send' })}`;
   if (isHost) return hostView({ G, pp, head, clock, q, pill, need, team });
   if (G.phase === 'intro') return `${head()}<div class="center"><span class="pgbadge">${ic('megaphone')}</span><h1 class="ptitle">We asked 100 khaltos</h1><p class="muted">Guess what most of them said. ${G.host ? 'Say your answers out loud.' : 'You type your answers here.'}</p></div>`;
   if (G.phase === 'read' || G.phase === 'buzz') {
@@ -53,7 +54,7 @@ export function vFeud({ S, me, pp, G, head, clock, pill, need }) {
   if (G.phase === 'fplay') {
     if (!G.fp.includes(me.pid)) return `${head('The Last Five')}${clock}<div class="center"><h1 class="ptitle">Shh!</h1><p class="muted">They are typing. No helping!</p></div>`;
     if (!pp?.fq) { need(); return `${head()}<p class="muted center">Getting your questions…</p>`; }
-    return `${head('The Last Five')}${clock}<div class="fddots" id="fddots"></div><p class="fdq" id="fdfq"></p><p class="center fdsub" id="fdnote"></p><form class="fdform" id="fdfast"><input class="ppin" id="fdin" maxlength="40" placeholder="First thing you think of" autocomplete="off" enterkeyhint="send" aria-label="Your answer"><button class="btn big">${ic('send')}Send</button></form><button class="btn ghost full" id="fdskip">Skip, come back later</button>`;
+    return `<div class="kq" id="fdfast">${head('The Last Five')}${clock}<div class="fddots" id="fddots"></div><p class="fdq" id="fdfq"></p><p class="center fdsub" id="fdnote"></p><button class="btn small ghost fdskip" id="fdskip">Skip, come back later</button></div>${fieldHTML('Your answer', 'First thing you think of')}${padHTML({ enter: 'Send' })}`;
   }
   return `${head('The Last Five')}<div class="center"><h1 class="ptitle">${G.fr >= G.steps ? `${G.total} points${G.total >= 200 ? '. Legends!' : ''}` : 'Watch the TV'}</h1></div>`;
 }
@@ -83,30 +84,29 @@ export function wireFeud({ G, pp, send, me }) {
   const once = (b, f) => b.onclick = () => { $$('[data-fdh],[data-fdhit]').forEach(x => x.disabled = true); navigator.vibrate?.(20); f(); setTimeout(() => b.isConnected && $$('[data-fdh],[data-fdhit]:not(.on)').forEach(x => x.disabled = false), 2500); };
   $$('[data-fdh]').forEach(b => once(b, () => S(b.dataset.fdh)));
   $$('[data-fdhit]').forEach(b => once(b, () => S('hit', { i: +b.dataset.fdhit })));
-  if ($('#fdform')) typing(S, G); if ($('#fdfast')) fast(S);
+  if ($('#fdform')) typing(S); if ($('#fdfast')) fast(S);
   if (G.ans === me.pid && ['face', 'play'].includes(G.phase)) navigator.vibrate?.([40, 40, 40]);
 }
-function typing(S, G) {
-  const f = $('#fdform'), i = $('#fdin'), key = f.dataset.k;
-  if (draft.key === key && !G.dup) i.value = draft.v;
-  i.oninput = () => draft = { key, v: i.value };
-  const go = () => { const v = i.value.trim(); if (!v) return false; draft = { key: '', v: '' }; S('a', { v }); f.querySelector('button').disabled = true; setTimeout(() => { const b = f.isConnected && f.querySelector('button'); if (b) b.disabled = false; }, 2500); return true; };
-  f.onsubmit = e => { e.preventDefault(); if (!go()) i.focus(); };
-  i.focus({ preventScroll: true });
+function typing(S) {
+  const key = $('#fdform').dataset.k; if (draft.key !== key) draft = { key, v: '' };
+  const mine = draft; let wait = 0;
+  // sent once; the box opens again only if the answer was already on the board
+  const go = () => { const v = mine.v.trim(); if (!v || Date.now() < wait) return; wait = Date.now() + 2500; S('a', { v }); draft = { key: '', v: '' }; };
+  wireKeys(mine, { max: 40, onEnter: go });
   let gone = false; lastTick = ms => { if (ms <= 60 && !gone) { gone = true; go(); } };
 }
-// the Last Five never redraws between questions, so the phone keyboard stays where it is
+// the Last Five never redraws between questions: only the words above the keys change
 function fast(S) {
-  const i = $('#fdin'), done = [...livePP.done], qs = livePP.fq; let n = 0, dupSeen = livePP.dup?.c || 0;
+  const done = [...livePP.done], qs = livePP.fq, store = { v: '' }; let n = 0, dupSeen = livePP.dup?.c || 0;
+  const all = () => done.every(Boolean), hide = on => { $('#fdskip').hidden = $('#kpad').hidden = $('#kfield').hidden = on; };
   const show = () => { $('#fdfq').textContent = qs[n]; $('#fddots').innerHTML = qs.map((_, k) => `<i class="${done[k] ? 'd' : k === n ? 'n' : ''}"></i>`).join(''); };
-  const step = () => { if (done.every(Boolean)) { $('#fdfast').hidden = $('#fdskip').hidden = true; $('#fdfq').textContent = 'All five are in!'; $('#fdnote').textContent = 'Look at the TV.'; $('#fddots').innerHTML = ''; i.blur(); return; } do { n = (n + 1) % 5; } while (done[n]); show(); };
-  const go = () => { const v = i.value.trim(); if (!v || done[n]) return; S('fa', { n, v }); done[n] = 1; i.value = ''; $('#fdnote').textContent = ''; step(); };
+  const step = () => { if (all()) { hide(true); $('#fdfq').textContent = 'All five are in!'; $('#fdnote').textContent = 'Look at the TV.'; $('#fddots').innerHTML = ''; return; } do { n = (n + 1) % 5; } while (done[n]); show(); };
+  const go = () => { const v = store.v.trim(); if (!v || done[n]) return; S('fa', { n, v }); done[n] = 1; $('#fdnote').textContent = ''; keys.clear(); step(); };
+  const keys = wireKeys(store, { max: 40, onEnter: go, allow: () => !all() });
   if (done[0]) step(); else show();
-  $('#fdfast').onsubmit = e => { e.preventDefault(); go(); i.focus(); };
-  $('#fdskip').onclick = () => { i.value = ''; step(); i.focus(); };
-  i.focus({ preventScroll: true });
+  $('#fdskip').onclick = () => { keys.clear(); step(); };
   let gone = false; lastTick = ms => {
-    const d = livePP?.dup; if (d && d.c > dupSeen) { dupSeen = d.c; done[d.n] = 0; n = d.n; $('#fdfast').hidden = $('#fdskip').hidden = false; i.value = ''; show(); $('#fdnote').textContent = 'Your partner already said that. Try another!'; i.focus(); fx.sound('wrong'); }
+    const d = livePP?.dup; if (d && d.c > dupSeen) { dupSeen = d.c; done[d.n] = 0; n = d.n; hide(false); keys.clear(); show(); $('#fdnote').textContent = 'Your partner already said that. Try another!'; fx.sound('wrong'); }
     if (ms <= 60 && !gone) { gone = true; go(); }
   };
 }
