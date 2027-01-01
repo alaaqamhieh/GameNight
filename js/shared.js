@@ -105,6 +105,12 @@ export function matches(guess, answers) {
   });
 }
 
+// Typing the gibberish back letter for letter is not an answer, even when it is spelled close to the real phrase.
+export function copied(guess, gib, answers) {
+  const sq = s => norm(s).replace(/ /g, ''), g = sq(guess);
+  return g === sq(gib) && !answers.some(a => sq(a) === g);
+}
+
 // ---------- geo ----------
 export function km(lat1, lon1, lat2, lon2) {
   const R = 6371, r = Math.PI / 180;
