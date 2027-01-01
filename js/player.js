@@ -2,7 +2,7 @@
 import { connectPhone, LOCAL, CAP, setPro } from './net.js';
 import { directPhone } from './direct.js';
 import { pongPad } from './pong-phone.js';
-import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule, swapText, NAME_MAX } from './shared.js';
+import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule, swapText, NAME_MAX, koWay } from './shared.js';
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
@@ -156,7 +156,7 @@ document.addEventListener('fullscreenchange', () => { const b = document.getElem
 document.addEventListener('pointerup', e => { if (autoFull || !canFull() || !document.body.classList.contains('is-phone') || !S || S.phase === 'lobby' || document.fullscreenElement || e.target.closest('#pfs')) return; autoFull = true; toggleFull(); }, true);
 function frame(inner, cls = '') {
   const p = myState(), team = S.drafting ? null : S.teams.find(t => t.id === p.team);
-  return `<main class="phone ${cls}"><header class="pbar"><span class="av bdy">${buddy({ ...me, id: me.pid, tint: S.mode === 'teams' ? team?.color : null })}</span><span class="nm">${esc(p.name)}</span>${team ? `${team.cap === p.id && S.phase !== 'lobby' && team.id !== 'fallen' ? `<button class="tpill capname" data-tname aria-label="Rename your team" style="--tc:${team.color}">${esc(team.name)}${ic('pencil')}</button>` : `<span class="tpill" style="--tc:${team.color}">${team.cap === p.id ? ic('crown') : ''}${esc(team.name)}</span>`}` : ''}${p.out ? '<span class="tpill cutpill">Cut</span>' : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${inner}</main>`;
+  return `<main class="phone ${cls}"><header class="pbar"><span class="av bdy">${buddy({ ...me, id: me.pid, tint: S.mode === 'teams' ? team?.color : null })}</span><span class="nm">${esc(p.name)}</span>${team ? `${team.cap === p.id && S.phase !== 'lobby' && team.id !== 'fallen' ? `<button class="tpill capname" data-tname aria-label="Rename your team" style="--tc:${team.color}">${esc(team.name)}${ic('pencil')}</button>` : `<span class="tpill" style="--tc:${team.color}">${team.cap === p.id ? ic('crown') : ''}${esc(team.name)}</span>`}` : ''}${p.out ? '<span class="tpill cutpill">Out</span>' : ''}<span class="sc">${fmt((team ? S.teamPts?.[team.id] : p.score) || 0)}</span>${canFull() ? `<button class="pfs" id="pfs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${ic(document.fullscreenElement ? 'minimize-2' : 'maximize-2')}</button>` : ''}</header>${S.q?.dur && S.phase === 'q' ? '<div class="tbar"><i id="tbar"></i></div>' : ''}${p.out && ['intro', 'q', 'board'].includes(S.phase) && S.mode === 'teams' ? `<p class="koline"><b>You're knocked out.</b> ${koWay(S.phase === 'board' ? '' : S.round?.type)}</p>` : ''}${inner}</main>`;
 }
 // the captain can rename the team at any point in the game
 function renameSheet() {
@@ -834,6 +834,10 @@ function wheelWire() {
 function vReveal() {
   const r = S.reveal?.res?.[me.pid], t = S.q?.type, { rank, of } = rankOf();
   const team = S.mode === 'teams' && S.teams.find(x => x.id === myState().team), tg = team && S.reveal?.tg?.[team.id];
+  if (r?.ko || myState().out && team) { // knocked out: this answer was about getting back in, not about points
+    app.innerHTML = frame(`<section class="pbody center result ${r?.back ? 'good' : 'bad'}"><div class="rbig">${r?.back ? "You're back in!" : 'Still knocked out'}</div><p>${r?.back ? 'Your points count again from now on.' : koWay(t)}</p>${S.reveal?.text ? `<p class="ranswer">${esc(S.reveal.text)}</p>` : ''}${r?.txt ? `<p class="muted">${esc(r.txt)}</p>` : ''}</section>`, 'tint-' + t);
+    if (r?.back) { fx.confetti(1500); navigator.vibrate?.([40, 40, 120]); } return;
+  }
   app.innerHTML = frame(`<section class="pbody center result ${r?.ok ? 'good' : r ? 'bad' : ''}">
     <div class="rbig">${tg?.pts > 0 && !r?.ok ? 'Your team scored!' : r ? (r.author ? 'Nice bluff!' : r.ok ? (t === 'ballpark' || t === 'pin' ? 'Close!' : 'Correct!') : (r.pts > 0 ? 'Some points!' : 'Not this time')) : 'No answer'}</div>
     <div class="rpts">+${fmt((tg ? tg.pts : r?.pts) || 0)}</div>
@@ -843,7 +847,7 @@ function vReveal() {
     <p class="rrank">${S.mode === 'teams' ? 'Your team is' : "You're"} <b>#${rank}</b> of ${of}</p></section>`, 'tint-' + t);
   if (r?.ok) { fx.burst(); if (navigator.vibrate) navigator.vibrate([40, 40, 40]); }
 }
-function vBoard() { const { rank, of } = rankOf(); if (S.back === me.pid) { app.innerHTML = frame(`<section class="pbody center"><div class="rbig">You're back in!</div><p>You were the best of the cut players.</p></section>`); fx.burst(); return; } if (myState().out) { app.innerHTML = frame(`<section class="pbody center"><h1 class="ptitle">You're still cut</h1><p class="muted">Be the best of the cut players next round and you're back in.</p></section>`); return; } app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Leaderboard</p><div class="rankbig">#${rank}</div><p>${S.mode === 'teams' ? 'Your team' : 'You'} out of ${of}</p><p class="muted">Check the TV for the full board.</p></section>`); }
+function vBoard() { const { rank, of } = rankOf(); app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Leaderboard</p><div class="rankbig">#${rank}</div><p>${S.mode === 'teams' ? 'Your team' : 'You'} out of ${of}</p><p class="muted">Check the TV for the full board.</p></section>`); }
 function vFinal() { const { rank } = rankOf(); if (S.aw && !(S.fin > 300)) { const [t, id] = S.aw, meWon = id === me.pid; app.innerHTML = frame(`<section class="pbody center"><p class="kicker">${meWon ? 'You won' : 'The award for'}</p><h1 class="ptitle">${esc(t)}</h1><p class="muted">${meWon ? 'Stand up and take a bow!' : id ? esc(S.players.find(p => p.id === id)?.name || '') : 'Is it you?'}</p></section>`); if (meWon) { fx.confetti(4000); try { navigator.vibrate?.([60, 40, 120]); } catch {} } return; } if (S.fin > 300) { app.innerHTML = frame('<section class="pbody center"><h1 class="ptitle">And the winner is…</h1><p class="muted">Eyes on the TV.</p></section>'); setTimeout(() => { if (S.phase === 'final') { S.fin = 0; vFinal(); } }, S.fin); return; } app.innerHTML = frame(`<section class="pbody center"><p class="kicker">Final</p><div class="rankbig">#${rank}</div><h2>${rank === 1 ? 'Champion!' : rank <= 3 ? 'On the podium!' : 'Great game!'}</h2><p class="muted">Happy New Year!</p></section>`); if (rank <= 3) fx.confetti(4000); }
 
 function midnightPhone(at) {

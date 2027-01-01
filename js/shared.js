@@ -155,3 +155,9 @@ export const teamRule = type => ({
   buzz: 'A right answer gives your team the full points.',
   average: "Everyone counts: your team's total is divided by its number of players."
 })[teamBy(type)];
+
+// Knocked out: you keep playing, earn nothing, and win your way back in. In games with right and wrong answers one right answer does it,
+// everywhere else it's a finish in the top half. This is the only rule, so the TV and the phones say the same words.
+const ONE_RIGHT = ['trivia', 'hilo', 'emoji', 'gibberish', 'clues', 'song', 'whos', 'spell', 'buzz', 'lock'];
+export const koWay = type => !type ? 'Win your way back in the next game.' : ONE_RIGHT.includes(type) ? 'One right answer and you\'re back in.' : 'Finish in the top half and you\'re back in.';
+export const koBack = (type, res, id) => { const r = res[id]; if (!r || r.author) return false; if (ONE_RIGHT.includes(type)) return !!r.ok; const all = Object.values(res).filter(x => !x.author); return r.pts > 0 && all.filter(x => x.pts > r.pts).length < all.length / 2; };

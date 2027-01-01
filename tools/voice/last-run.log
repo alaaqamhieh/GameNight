@@ -1,4 +1,6 @@
-865 lines, 1 to record, voice US_Emma
-model ready in 12s (float32, 4 threads)
-ok  67.6s  audio/voice/f3a354364f81.mp3  Table Tennis. Just like Pong. Slide your finger to cover your side. Wi
-recorded 1 of 1 in 1.4 min
+868 lines, 3 to record, voice US_Emma
+model ready in 8s (float32, 4 threads)
+ok  21.5s  audio/voice/a0b4e9a67fe4.mp3  Knocked out, but not finished. How do they get back?
+ok  23.5s  audio/voice/28bc1b503598.mp3  Fight back! Win your way in, and return to your own team.
+ok  20.1s  audio/voice/2d1f938bfe90.mp3  An offer is on the table. Will you switch sides?
+recorded 3 of 3 in 1.3 min

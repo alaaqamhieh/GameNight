@@ -56,6 +56,7 @@ export const SHOWDOWN = {
   fuse: 'Last Nerve. Hold the button, and let go before the bomb blows. The last one to let go wins.',
   vault: 'Three Vaults. One of them has an alarm. Can you tell who is lying?',
   pact: 'Secret Handshake. Pick someone in secret, and hope they pick you too.',
+  path: 'Knocked out, but not finished. How do they get back?', pathfight: 'Fight back! Win your way in, and return to your own team.', pathoffer: 'An offer is on the table. Will you switch sides?',
   rise: 'Plot twist! Everyone who was knocked out is back. As one team. The Fallen!',
   faker: 'The Faker. Everyone gets the same secret question, except one of you. Find the liar.',
   circle: 'The Circle. Step in for points. But if too many step in, everyone inside loses.', circlewin: 'The circle holds!', circlelose: 'Too many!',
