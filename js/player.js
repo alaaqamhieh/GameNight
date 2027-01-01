@@ -557,6 +557,8 @@ function liveInfo() {
   let line = 'Steer here';
   if (L.type === 'guard' && L.lives) line = L.lives[me.pid] > 0 ? `${L.lives[me.pid]} ${L.lives[me.pid] === 1 ? 'life' : 'lives'} left` : "You're out. Cheer the others on!";
   if (L.rounds && LIVE[L.type]?.rounds && L.round) line = `Round ${L.round} of ${L.rounds}`;
+  const turns = S.q?.turns, k = turns ? turns.findIndex(t => t.includes(me.pid)) : -1;
+  if (L.playing && turns && !L.playing.includes(me.pid)) return { col, line: k > S.q.i ? (k === S.q.i + 1 ? "Get ready, you're up next" : `You play in turn ${k + 1}`) : k < 0 ? 'You play in the last turn' : 'You had your turn. Cheer for someone!' };
   if (L.info?.[me.pid]) line = L.info[me.pid];
   if (L.type === 'soccer' && L.team) line = `You're on the ${L.team[me.pid] === 'A' ? 'red' : 'blue'} team · ${L.score?.A ?? 0} to ${L.score?.B ?? 0}`;
   return { col, line };
@@ -577,7 +579,7 @@ function liveUI(t) {
 }
 function liveStatus() {
   const l = $('#lline'); if (l) l.textContent = liveInfo().line;
-  const k = $('#llink'); if (k) { const far = !D?.open && Date.now() - liveAt > 5000, t = !far ? '' : MIRROR[S.q?.type] && !LM?.on ? "Watch the TV for this one. To see the game here too, join the TV's Wi-Fi." : "Slow link. Join the TV's Wi-Fi for quicker controls."; if (k.textContent !== t) k.textContent = t; k.hidden = !t; }
+  const k = $('#llink'); if (k) { const far = !D?.open && !(S.live?.playing && !S.live.playing.includes(me.pid)) && Date.now() - liveAt > 5000, t = !far ? '' : MIRROR[S.q?.type] && !LM?.on ? "Watch the TV for this one. To see the game here too, join the TV's Wi-Fi." : "Slow link. Join the TV's Wi-Fi for quicker controls."; if (k.textContent !== t) k.textContent = t; k.hidden = !t; }
   if (S.live?.go > 0 && goFrom !== S.v) { goFrom = S.v; goAt = Date.now() + S.live.go; } // tapping starts to count then
   // when only some people play at a time, everyone else's controls fade, and a buzz says it's your turn
   const w = $('.lwrap'), idle = !!S.live?.playing && !S.live.playing.includes(me.pid); if (w && w.classList.contains('idle') !== idle) { w.classList.toggle('idle', idle); if (!idle) navigator.vibrate?.([90, 60, 90]); }
@@ -590,8 +592,8 @@ function liveWire(t) {
   // repeated ten times a second in case one got lost. Without one, the phones in that position share the allowance (slowShare)
   const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' || G.ctl === 'hold' || G.ctl === 'tap' ? [0] : G.ctl === 'stick' ? [0, 0, 0, 0] : [0, 0, 0], seq = 0, sentAt = 0, sentKey = '', pending = 0;
   // when only a few people play at a time (table tennis), they share the whole allowance, and nobody else sends
-  const on = () => !S.live?.playing || S.live.playing.includes(me.pid), n = S.live?.playing ? 4 : S.players.length;
-  const gap0 = () => S.live?.playing ? Math.max(90, n * 3400 / CAP) : slowShare(S.live?.slow ?? n).steer;
+  const on = () => !S.live?.playing || S.live.playing.includes(me.pid), n = S.live?.playing && t === 'pong' ? 4 : S.live?.playing?.length || S.players.length;
+  const gap0 = () => t === 'pong' ? Math.max(90, n * 3400 / CAP) : slowShare(S.live?.slow ?? n).steer;
   const out = force => {
     if (!on()) return;
     const key = JSON.stringify(v); if (!force && key === sentKey) return;
@@ -605,7 +607,7 @@ function liveWire(t) {
   LM?.stop(); LM = null;
   if (MIRROR[t] && $('#lview')) { // the same game on your own phone, whenever there is a direct link
     LC ||= createLive({ S: () => ({ mode: S.mode, teams: S.teams, players: Object.fromEntries(S.players.map(p => [p.id, p])) }), direct: () => false });
-    LM = LC.mirror($('#lview'), me.pid, () => { const q = { t: 'lvneed', pid: me.pid }; if (!D?.send(q) && slowShare(S.live?.slow ?? n).pic) net.send(q); }, () => v, () => !!D?.open);
+    LM = LC.mirror($('#lview'), me.pid, () => { const q = { t: 'lvneed', pid: me.pid }; if (!D?.send(q) && on() && slowShare(S.live?.slow ?? n).pic) net.send(q); }, () => v, () => !!D?.open);
     if (LOCAL) window.__lm = LM;
   }
   if (G.ctl === 'table') { v = [-1]; pongP = pongPad($('#ptable'), me.pid, id => S.live?.color?.[id] || '#d9b25f', id => id === 'cpu' ? 'Abu Shanab' : S.players.find(p => p.id === id)?.name || '', x => { v = [x]; out(); }); }
@@ -866,7 +868,7 @@ function vReveal() {
   const r = S.reveal?.res?.[me.pid], t = S.q?.type, { rank, of } = rankOf();
   const team = S.mode === 'teams' && S.teams.find(x => x.id === myState().team), tg = team && S.reveal?.tg?.[team.id];
   app.innerHTML = frame(`<section class="pbody center result ${r?.ok ? 'good' : r ? 'bad' : ''}">
-    <div class="rbig">${tg?.pts > 0 && !r?.ok ? 'Your team scored!' : r ? (r.author ? 'Nice bluff!' : r.ok ? (t === 'ballpark' || t === 'pin' ? 'Close!' : 'Correct!') : (r.pts > 0 ? 'Some points!' : 'Not this time')) : 'No answer'}</div>
+    <div class="rbig">${tg?.pts > 0 && !r?.ok ? 'Your team scored!' : r ? (r.author ? 'Nice bluff!' : r.ok ? (t === 'ballpark' || t === 'pin' ? 'Close!' : isLive(t) ? 'You won!' : 'Correct!') : (r.pts > 0 ? 'Some points!' : 'Not this time')) : S.q?.turns ? (S.q.turns.findIndex(x => x.includes(me.pid)) > S.q.i ? (S.q.turns[S.q.i + 1].includes(me.pid) ? "You're up next!" : 'Your turn is coming') : 'You had your turn') : 'No answer'}</div>
     <div class="rpts">+${fmt((tg ? tg.pts : r?.pts) || 0)}</div>
     ${tg ? `<p class="rteam" style="--tc:${team.color}">for <b>${esc(team.name)}</b></p>${tg.by ? `<p class="muted">${esc(tg.by)}</p>` : ''}` : ''}
     ${S.reveal?.text ? `<p class="ranswer">${esc(S.reveal.text)}</p>` : ''}

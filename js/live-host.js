@@ -41,7 +41,7 @@ export function createLive(ctx) {
     stop(); inputs = {};
     // in team play everyone on a team shares the team's colour; otherwise each player gets their own
     const color = {}; ids.forEach((id, i) => { const t = teamOf(id); color[id] = (t && S().teams?.find(x => x.id === t)?.color) || PAL[i % PAL.length]; });
-    G = { type, ids, color, t: 0, count: 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(+opts.rounds || (type === 'rope' ? 3 : 5), ids.length > 14 && type !== 'rope' ? 3 : 15)), ...SETUP[type](ids, opts) };
+    G = { type, ids, color, t: 0, turn: opts.turn || '', count: opts.turn ? 5 : 3, over: false, banner: '', bannerT: 0, rounds: Math.max(1, Math.min(+opts.rounds || (type === 'rope' ? 3 : 5), ids.length > 14 && type !== 'rope' ? 3 : 15)), ...SETUP[type](ids, opts) };
     for (const k of ['fast', 'slow']) { MO[k] = stream(MO[k].need); for (const id in MO[k].need) MO[k].need[id] = 1; }
     last = performance.now(); raf = requestAnimationFrame(loop);
     ctx.changed();
@@ -50,7 +50,7 @@ export function createLive(ctx) {
   // v is the stick (x, y), the button, and how often the button was pressed. s grows with every message, so one that arrives late is dropped
   const heard = {}, order = {};
   function input(pid, v, s) {
-    if (!G || !Array.isArray(v)) return;
+    if (!G || !Array.isArray(v) || !G.ids.includes(pid)) return;
     if (s > 0) { if (s <= order[pid]) return; order[pid] = s; }
     const prev = inputs[pid] || [], now = performance.now(), quiet = now - (heard[pid] || 0); heard[pid] = now;
     inputs[pid] = v.slice(0, 4).map(Number);
@@ -76,10 +76,11 @@ export function createLive(ctx) {
   // slow: phones without one, a few times a second through the online service, as far as the allowance goes.
   const stream = (need = {}) => ({ n: 0, i: 0, at: 0, all: 0, seen: {}, need, len: {}, path: {}, k: Math.random() * 1e6 | 0 });
   let MO = { fast: stream(), slow: stream() }, slowN = 0, slowAt = 0;
-  const need = pid => { const d = ctx.direct(pid); delete MO[d ? 'slow' : 'fast'].need[pid]; MO[d ? 'fast' : 'slow'].need[pid] = 1; };
+  const need = pid => { const d = ctx.direct(pid); if (!d && G && !G.ids.includes(pid)) return; // someone waiting for their turn without a direct link watches the TV
+     delete MO[d ? 'slow' : 'fast'].need[pid]; MO[d ? 'fast' : 'slow'].need[pid] = 1; };
   const r1 = x => typeof x === 'number' ? (Math.abs(x) < 20 ? Math.round(x * 100) / 100 : Math.round(x * 10) / 10) : Array.isArray(x) ? x.map(r1) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([a, b]) => [a, r1(b)])) : x;
   function mirrorOut(now) {
-    if (now - slowAt > 1000) { slowAt = now; const ids = ctx.slow(), k = ids.length; for (const id in MO.slow.need) if (!ids.includes(id)) delete MO.slow.need[id]; if (k !== slowN) { slowN = k; ctx.changed(); } }
+    if (now - slowAt > 1000) { slowAt = now; const ids = ctx.slow().filter(id => G.ids.includes(id)), k = ids.length; for (const id in MO.slow.need) if (!ids.includes(id)) delete MO.slow.need[id]; if (k !== slowN) { slowN = k; ctx.changed(); } }
     if (!MIRROR[G.type]) return;
     for (const id in MO.fast.need) if (!ctx.direct(id)) delete MO.fast.need[id];
     const nf = Object.keys(MO.fast.need).length, pic = slowShare(slowN).pic;
@@ -186,7 +187,7 @@ export function createLive(ctx) {
       return { team, score: { A: 0, B: 0 }, goals: {}, ...kickoff(ids, team), pause: 0, lastTouch: null };
     },
     trails(ids) { return { pts: Object.fromEntries(ids.map(id => [id, 0])), wins: {}, round: 1, ...trailRound(ids), pause: 0 }; },
-    race(ids) { trackInit(); return { cars: gridCars(ids), order: [], laps: RACE_LAPS, firstDone: 0 }; },
+    race(ids, opts) { trackInit(); return { cars: gridCars(ids), order: [], laps: opts.laps || RACE_LAPS, firstDone: 0 }; },
     rope(ids) { return { side: ropeSides(ids), pos: 0, vel: 0, wins: {}, round: 1, pause: 0, pulls: {}, rt: 0 }; },
     // a knockout. Pairs (or singles) meet, the losers are out, the winners go to the back of the line until two are left
     pong(ids, opts) {
@@ -282,7 +283,7 @@ export function createLive(ctx) {
 
   // ---------- Grand Prix (racing) ----------
   // steer with the stick just like Bumper Blast: push where you want to go, Boost for a burst. The grass beside the road is slow, and a soft rail keeps everyone on the course
-  const RACE_LAPS = 4, TRK = { pts: null, len: 0 };
+  const RACE_LAPS = 2, TRK = { pts: null, len: 0 };
   // a proper circuit: long start straight, a fast sweeper, a tight hairpin, a little chicane and a long run home
   const TRACK_CP = [[320, 150], [1250, 150], [1430, 220], [1450, 360], [1180, 410], [1080, 500], [1180, 590], [1450, 640], [1430, 780], [1250, 805], [1000, 800], [900, 745], [800, 800], [330, 805], [170, 720], [140, 450], [180, 240]];
   const TRACK_W = 136;
@@ -569,7 +570,8 @@ export function createLive(ctx) {
     BX = (pw / k - W) / 2; BY = (ph / k - H) / 2; // how much of the screen lies outside the 16:9 field, so the ground can reach the edges
     DRAW[G.type](c, G);
     c.textAlign = 'center';
-    if (G.count > 0) { ground(c, '#0b0b0fb0'); c.fillStyle = '#d9b25f'; c.font = '800 220px Schibsted Grotesk,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160); }
+    if (G.count > 0) { ground(c, '#0b0b0fb0'); c.fillStyle = '#d9b25f'; c.font = '800 220px Schibsted Grotesk,system-ui'; c.fillText(Math.ceil(G.count), CX, CY + 80); c.font = '600 34px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; c.fillText('Get ready on your phone', CX, CY + 160);
+      if (G.turn) { c.font = '800 54px Schibsted Grotesk,system-ui'; c.fillStyle = '#d9b25f'; c.fillText(G.turn, CX, CY - 250); const cols = Math.min(4, G.ids.length); c.font = '800 40px Schibsted Grotesk,system-ui'; G.ids.forEach((id, i) => { const row = Math.floor(i / cols), n = Math.min(cols, G.ids.length - row * cols); c.fillStyle = G.color[id]; c.fillText(nameOf(id).slice(0, 12), CX + (i % cols - (n - 1) / 2) * 330, CY + 236 + row * 54); }); } }
     else if (G.bannerT > 0) { c.globalAlpha = Math.min(1, G.bannerT * 2); if (G.type === 'guard') { c.font = '800 30px Schibsted Grotesk,system-ui'; const bw = Math.min(560, c.measureText(G.banner).width + 48); c.fillStyle = '#0b0b0fcc'; c.beginPath(); if (c.roundRect) c.roundRect(24, 24, bw, 64, 18); else c.rect(24, 24, bw, 64); c.fill(); c.fillStyle = '#d9b25f'; c.textAlign = 'left'; c.fillText(G.banner, 48, 67); c.textAlign = 'center'; } // top-left corner, clear of the field and every name
     else { c.fillStyle = '#0b0b0fcc'; c.fillRect(CX - 470, 30, 940, 76); c.fillStyle = '#d9b25f'; c.font = '800 42px Schibsted Grotesk,system-ui'; c.fillText(G.banner, CX, 82); } c.globalAlpha = 1; }
   }
@@ -839,7 +841,7 @@ export function createLive(ctx) {
       g.rank.forEach(u => { if (u !== g.champ) u.forEach(id => info[id] = PONG_OUT()); else u.forEach(id => info[id] = u.length > 1 ? 'Champions!' : 'Champion!'); }); }
     if (g.type === 'race') { info = {}; for (const [id, c] of Object.entries(g.cars)) info[id] = c.done ? 'Finished!' : `You are car ${c.no} · lap ${Math.min(g.laps, c.lap + 1)} of ${g.laps}`; }
     if (g.type === 'rope') { info = {}; for (const id of g.ids) { const k = tapRank(g).indexOf(id); info[id] = g.pause > 0 || g.over ? `${perSec(g, id).toFixed(1)} taps a second · ${k ? `${ordinal(k + 1)} fastest` : 'the fastest'} of ${g.ids.length}` : `You're on ${g.side[id] === 'L' ? 'the left' : 'the right'} · tap as fast as you can`; } }
-    return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over, info, playing: g.type === 'pong' ? g.cur.flat() : null, slow: slowN, go: g.type === 'rope' ? Math.round(1000 * Math.max(0, g.count > 0 ? g.count : g.pause > 0 ? g.pause : 0)) : undefined };
+    return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over, info, playing: g.type === 'pong' ? g.cur.flat() : g.turn ? g.ids : null, slow: slowN, go: g.type === 'rope' ? Math.round(1000 * Math.max(0, g.count > 0 ? g.count : g.pause > 0 ? g.pause : 0)) : undefined };
   }
   return { start, stop, input, results, pub, need, mirror, get _g() { return G; }, get active() { return !!G && !G.over; } };
 }

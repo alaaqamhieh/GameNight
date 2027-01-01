@@ -12,7 +12,7 @@ import { count } from './awards.js';
 import { pickFakes, tag, CROSS } from './faker.js';
 import { makeRun, publicPart, score as judge, tvArt, tvAnswer } from './blitz.js';
 
-export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true, blitz: true });
+export const sdDefaults = () => ({ caps: 'both', twists: 'some', allin: true, blitz: true, turns: 8 });
 export const TWISTS = {
   cut: { name: 'The Cut', icon: 'scissors', blurb: 'Every captain must knock out one teammate', rules: ['Every captain knocks out one teammate.', 'The best knocked-out player each round gets back in.'] },
   floor: { name: 'Crowded Floor', icon: 'users-round', blurb: 'The busiest floor falls', rules: ['Pick a floor. Only the most crowded one falls.', 'A tie? Nobody falls and everyone picks again.'] },

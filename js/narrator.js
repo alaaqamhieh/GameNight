@@ -7,7 +7,7 @@ export const HOW = {
   mini: "A tiny crossword. Tap a square and type. The fastest to finish scores the most.",
   guard: "Guard your goal. Drag to move your paddle, tap Dash to jump across. Three lives. The last one left wins.",
   bumper: "Bumper cars! Drag to drive, tap Boost to ram. Push everyone off the island.",
-  race: "Just like Mario Kart. Drag to drive, tap Boost to speed up. Stay off the grass. Four laps.",
+  race: "Just like Mario Kart. Drag to drive, tap Boost to speed up. Stay off the grass.",
   rope: "Tug of war. Tap Pull as fast as you can. Best of three.",
   pong: "Just like Pong. Slide your finger to cover your side. Win, and you move on. Lose, and you're out.",
   trails: "Just like Snake. Drag to turn. Do not hit any line or the wall. The last one moving wins.",
