@@ -156,6 +156,66 @@
   "group": "1night"
  },
  {
+  "text": "Power card! The next game is in your hands. Who do you want to hurt?",
+  "group": "1night"
+ },
+ {
+  "text": "Thief! Half of their points belong to you now.",
+  "group": "1night"
+ },
+ {
+  "text": "Double Up! Every point counts twice.",
+  "group": "1night"
+ },
+ {
+  "text": "Ice Age! Their phones are frozen.",
+  "group": "1night"
+ },
+ {
+  "text": "Player swap! Pack your bags, habibi. You have a new team.",
+  "group": "1night"
+ },
+ {
+  "text": "Benched! Their best player goes out.",
+  "group": "1night"
+ },
+ {
+  "text": "Captain. Who has done the least for your team tonight? Say it to their face.",
+  "group": "1night"
+ },
+ {
+  "text": "Look them in the eyes. Would you trust this face with your wallet?",
+  "group": "1night"
+ },
+ {
+  "text": "How much is your loyalty worth, habibi? Everybody has a price.",
+  "group": "1night"
+ },
+ {
+  "text": "Somebody is lying to you right now. Who is sweating?",
+  "group": "1night"
+ },
+ {
+  "text": "Who in this room has already lied to you tonight?",
+  "group": "1night"
+ },
+ {
+  "text": "Who on your team never gives up? Are you sure? Are you really sure?",
+  "group": "1night"
+ },
+ {
+  "text": "Who went quiet? Why did they go quiet?",
+  "group": "1night"
+ },
+ {
+  "text": "Are you brave, or are you just greedy?",
+  "group": "1night"
+ },
+ {
+  "text": "If you lose it all, what will you tell your team?",
+  "group": "1night"
+ },
+ {
   "text": "One round left. Captains, how much do you dare to bet?",
   "group": "1night"
  },
@@ -256,7 +316,7 @@
   "group": "1night"
  },
  {
-  "text": "Table Tennis. Just like Pong, with a partner. Cover your side, tap Smash to hit harder. Lose, and you're out.",
+  "text": "Table Tennis. Just like Pong, with a partner. Slide your finger to cover your side. Lose, and you're out.",
   "group": "1night"
  },
  {

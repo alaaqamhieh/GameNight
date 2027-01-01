@@ -1,5 +1,7 @@
 // Phone controller
 import { connectPhone, LOCAL, CAP, setPro } from './net.js';
+import { directPhone } from './direct.js';
+import { pongPad } from './pong-phone.js';
 import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule, swapText, NAME_MAX } from './shared.js';
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
@@ -9,7 +11,7 @@ import { applyOp, miniLayout } from './puzzles.js';
 import { ARCADE, isArcade, mountArcade } from './arcade.js';
 import { HOWTO, howHTML } from './howto.js';
 import { mountDemo, LIKE } from './demo.js';
-import { LIVE, isLive } from './live-host.js';
+import { LIVE, isLive , MIRROR, createLive} from './live-host.js';
 import { ic, avi } from './icons.js';
 import { mountWalk } from './walk.js';
 import { mountGSV, mountGPin, gKey, keyReady } from './gmaps.js';
@@ -22,6 +24,7 @@ import { mountLook } from './look.js';
 import { buddy } from './juice.js';
 import { castNo } from './cast.js';
 import { crowdDock } from './crowd.js';
+import { FREEZE_S } from './powers.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
 import { songPick } from './song-pick.js';
 import { browseHTML, wireBrowse, rowsHTML, openGame, closeBrowse } from './browse-phone.js';
@@ -62,11 +65,15 @@ function renderJoin(code, auto) {
 function go(code) {
   app.innerHTML = `<main class="phone wait"><div class="spinner"></div><p>Connecting to <b>${esc(code)}</b>…</p></main>`;
   net?.close?.();
-  net = connectPhone(code, me.pid, onMsg, ok => { if (ok) sendJoin(); });
+  const slow = connectPhone(code, me.pid, onMsg, ok => { if (ok) { sendJoin(); setTimeout(() => D?.dial(), 600 + Math.random() * 2500); } });
+  D?.close(); D = directPhone(m => slow.send({ ...m, pid: me.pid }), onMsg);
+  // steering takes the direct link when there is one; everything else always goes through the service
+  net = { send: m => { if ((m.t === 'in' || m.t === 'gp' || (m.t === 'sd' && m.k === 'mv')) && D.send(m)) return; slow.send(m); }, close: () => { D.close(); slow.close(); } };
   if (!go.hb) go.hb = setInterval(() => net?.send({ t: 'hi', pid: me.pid }), 7000);
   setTimeout(() => { if (!S) app.innerHTML = `<main class="phone wait"><p>Can't find game <b>${esc(code)}</b> yet.</p><p class="muted">Check the code on the TV. The host screen has to be open.</p><button class="btn" id="back">Change code</button></main>`, $('#back') && ($('#back').onclick = () => renderJoin(code, false)); }, 9000);
   history.replaceState(null, '', '?r=' + code + (LOCAL ? '&local=1&p=' + (new URLSearchParams(location.search).get('p') || '') : ''));
 }
+let D = null, pongP = null, LM = null, LC = null; window.__direct = () => !!D?.open;
 function sendJoin(team) { net.send({ t: 'join', pid: me.pid, name: me.name, av: me.av, team: team ?? me.team }); }
 const send = (t, extra = {}) => net.send({ t, pid: me.pid, qi: S?.q?.i, ...extra });
 // steering and live scores go only to the TV, a few times a second, so the game stays under the message limit
@@ -76,6 +83,9 @@ function fastSend(t, extra, slowMs = 250, must = false) { const m = { t, pid: me
 function onMsg(m) {
   if (!m) return;
   if (m.t === 'who' && m.pid === me.pid) return sendJoin();
+  if (m.t === 'rtc') { if (m.to === me.pid) D?.answer(m); return; }
+  if (m.t === 'lv') { LM?.feed(m); return; }
+  if (m.t === 'pg') { if (m.to === me.pid) pongP?.feed({ ...m, lead: D?.open ? .04 : .22 }); return; }
   if (m.t === 'shove') { if (m.to === me.pid) sdShove(); return; }
   if (m.t === 'midnight') return midnightPhone(m.at);
   if (m.t === 'ghosts') { if (m.d && typeof m.d === 'object') { for (const [id, v] of Object.entries(m.d)) { const o = ghostsIn[id]; ghostsIn[id] = { v, prev: o?.v, dt: o ? (Date.now() - o.at) / 1000 : 0, at: Date.now() }; } ghostAt = Date.now(); } return; }
@@ -98,7 +108,7 @@ function onMsg(m) {
   if (S.phase === 'conquest') conquestClock(S.cq);
   if (S.phase === 'party') partyClock(S.pg); else if (pp && S.phase === 'lobby') { pp = null; ppRaw = ''; }
   if (S.phase === 'mafia') mafiaClock(S.maf); else if (mp && S.phase === 'lobby') { mp = null; mpRaw = ''; }
-  if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; } }
+  if (S.q) { const k = S.round?.n + ':' + S.q.i; if (endFor !== k) { endFor = k; localEnd = S.q.dur ? Date.now() + S.q.leftMs : 0; local = {}; if (S.ice && S.ice === mine.team) iced(); } }
   render();
   crowdNow();
 }
@@ -107,6 +117,11 @@ function myState() { return S.players.find(p => p.id === me.pid) || {}; }
 function rankOf() {
   if (S.mode === 'teams') { const t = myState().team; const order = S.teams.map(x => ({ id: x.id, s: S.teamPts[x.id] || 0 })).sort((a, b) => b.s - a.s); return { rank: order.findIndex(x => x.id === t) + 1, of: order.length }; }
   const order = S.players.slice().sort((a, b) => b.score - a.score); return { rank: order.findIndex(p => p.id === me.pid) + 1, of: order.length };
+}
+// Ice Age, a power card: this phone is frozen for the first seconds of the question
+function iced() {
+  document.getElementById('iced')?.remove(); const el = document.createElement('div'); el.id = 'iced'; el.innerHTML = `${ic('snowflake')}<b>${FREEZE_S}</b><p>Your team is frozen!</p>`; document.body.append(el); navigator.vibrate?.([80, 60, 80]); fx.sound('hold');
+  let n = FREEZE_S; const iv = setInterval(() => { n--; if (n <= 0 || S.phase !== 'q') { clearInterval(iv); el.remove(); return; } el.querySelector('b').textContent = n; }, 1000);
 }
 // the reaction bar: whenever this phone has nothing to do. Typing is off while a question or a secret is open
 function crowdNow() {
@@ -538,9 +553,9 @@ function trailWire(q) {
 // ---------- all-at-once games: the phone is a controller ----------
 function liveInfo() {
   const L = S.live || {}, col = L.color?.[me.pid] || '#d9b25f';
-  let line = 'Watch the TV and steer here';
+  let line = 'Steer here';
   if (L.type === 'guard' && L.lives) line = L.lives[me.pid] > 0 ? `${L.lives[me.pid]} ${L.lives[me.pid] === 1 ? 'life' : 'lives'} left` : "You're out. Cheer the others on!";
-  if (L.rounds && LIVE[L.type]?.rounds && L.round) line = `Round ${L.round} of ${L.rounds} · watch the TV`;
+  if (L.rounds && LIVE[L.type]?.rounds && L.round) line = `Round ${L.round} of ${L.rounds}`;
   if (L.info?.[me.pid]) line = L.info[me.pid];
   if (L.type === 'soccer' && L.team) line = `You're on the ${L.team[me.pid] === 'A' ? 'red' : 'blue'} team · ${L.score?.A ?? 0} to ${L.score?.B ?? 0}`;
   return { col, line };
@@ -549,12 +564,13 @@ function liveUI(t) {
   const { col, line } = liveInfo(), G = LIVE[t];
   const pad = G.ctl === 'hold' ? `<button class="lbig hold" id="lhold">${ic('gauge')}<b>${G.hold}</b><small>Let go before the sharp corners</small></button>`
     : G.ctl === 'tap' ? `<button class="lbig tap" id="ltap">${ic('hand')}<b>${G.tap}</b><small>Tap as fast as you can</small></button>`
+    : G.ctl === 'table' ? `<canvas class="ptable" id="ptable"></canvas>`
     : G.ctl === 'slide' ? `<div class="lpad slide" id="lpad"><i class="lknob" id="lknob"></i><span>Slide left and right</span></div>`
     : G.ctl === 'turn' ? `<div class="lturn"><button class="lbtn" data-d="-1" aria-label="${G.left || 'Turn left'}">${ic('arrow-left')}</button><button class="lbtn" data-d="1" aria-label="${G.right || 'Turn right'}">${ic('arrow-right')}</button></div>`
     : G.ctl === 'arrows' ? `<div class="larrows"><div class="ldpad">${[['up', 0, -1, 'arrow-up'], ['left', -1, 0, 'arrow-left'], ['right', 1, 0, 'arrow-right'], ['down', 0, 1, 'arrow-down']].map(([k, x, y, icon]) => `<button class="lbtn ld-${k}" data-ax="${x}" data-ay="${y}" aria-label="Move ${k}">${ic(icon)}</button>`).join('')}</div><button class="lact" id="lact">${G.action}</button></div>`
     // floating stick on the right for the right thumb: it centres wherever that thumb lands; the action button sits on the left for the other thumb,
     // and the whole left side counts as a press, so a thumb that lands next to the circle still works
-    : `<div class="lfloat ${G.action ? '' : 'solo'}">${G.action ? `<button class="lactzone" id="lact"><span class="lact">${G.action}</span></button>` : ''}<div class="lzone" id="lpad"><span class="lzhint">Put your thumb anywhere here and drag</span><i class="lbase" id="lbase"><i class="lknob" id="lknob"></i></i></div></div>`;
+    : `${MIRROR[t] ? '<canvas class="lview" id="lview"></canvas>' : ''}<div class="lfloat ${G.action ? '' : 'solo'}">${G.action ? `<button class="lactzone" id="lact"><span class="lact">${G.action}</span></button>` : ''}<div class="lzone" id="lpad"><span class="lzhint">Put your thumb anywhere here and drag</span><i class="lbase" id="lbase"><i class="lknob" id="lknob"></i></i></div></div>`;
   // the knob and pad wear your colour on the TV, so you can tell which car is yours at a glance
   return `<div class="lhead"><span class="lsw" style="--c:${col}"></span><b>${esc(G.name)}</b></div><p class="lline" id="lline">${esc(line)}</p><div class="lwrap" style="--pc:${col}">${pad}</div>`;
 }
@@ -569,16 +585,22 @@ function liveWire(t) {
   const G = LIVE[t]; let v = G.ctl === 'slide' ? [.5] : G.ctl === 'turn' || G.ctl === 'hold' || G.ctl === 'tap' ? [0] : [0, 0, 0], sentAt = 0, sentKey = '', pending = 0;
   // when only a few people play at a time (table tennis), they share the whole allowance, and nobody else sends
   const on = () => !S.live?.playing || S.live.playing.includes(me.pid), n = S.live?.playing ? 4 : S.players.length;
-  const gapMs = Math.max(n > 10 || S.live?.playing ? n * 3400 / CAP : 0, G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90);
+  const gap0 = Math.max(n > 10 || S.live?.playing ? n * 3400 / CAP : 0, G.ctl === 'slide' ? (G.fast ? 70 : 260) : G.ctl === 'stick' ? 120 : G.ctl === 'tap' ? 110 : 90);
   const out = force => {
     if (!on()) return;
     const key = JSON.stringify(v); if (!force && key === sentKey) return;
-    const wait = gapMs - (Date.now() - sentAt);
+    const wait = (D?.open ? 33 : gap0) - (Date.now() - sentAt);
     if (!force && wait > 0) { clearTimeout(pending); pending = setTimeout(() => out(), wait); return; }
     clearTimeout(pending); sentAt = Date.now(); sentKey = key; fastSend('in', { v }, 0, true);
   };
   const keep = setInterval(() => { if (!$('.lhead')) return clearInterval(keep); if (Date.now() - sentAt > 3000) out(true); liveStatus(); }, 1000);
   const pad = $('#lpad'), knob = $('#lknob');
+  LM?.stop(); LM = null;
+  if (MIRROR[t] && $('#lview')) { // the same game on your own phone, whenever there is a direct link
+    LC ||= createLive({ S: () => ({ mode: S.mode, teams: S.teams, players: Object.fromEntries(S.players.map(p => [p.id, p])) }), direct: () => false });
+    LM = LC.mirror($('#lview'), me.pid, () => D?.open && D.send({ t: 'lvneed', pid: me.pid }));
+  }
+  if (G.ctl === 'table') { v = [-1]; pongP = pongPad($('#ptable'), me.pid, id => S.live?.color?.[id] || '#d9b25f', x => { v = [x]; out(); }); }
   if (G.ctl === 'slide') {
     const set = e => { const r = pad.getBoundingClientRect(); const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); v = [Math.round(u * 20) / 20]; knob.style.left = `${u * 100}%`; out(); };
     pad.onpointerdown = e => { e.preventDefault(); pad.setPointerCapture?.(e.pointerId); set(e); }; pad.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') set(e); };

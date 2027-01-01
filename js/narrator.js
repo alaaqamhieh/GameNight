@@ -1,4 +1,5 @@
 // Narrator: the TV explains each game out loud (browser text-to-speech) when the host turns it on.
+import { ASKS } from './powers.js';
 export const HOW = {
   trail: "Just like Strands. Drag across the letters to find words. They all fit one theme.",
   stack: "Tap to drop the block. Line it up, or it gets cut off. Build the tallest tower.",
@@ -8,7 +9,7 @@ export const HOW = {
   bumper: "Bumper cars! Drag to drive, tap Boost to ram. Push everyone off the island.",
   race: "Just like Mario Kart. Drag to drive, tap Boost to speed up. Stay off the grass. Four laps.",
   rope: "Tug of war. Tap Pull as fast as you can. Best of three.",
-  pong: "Just like Pong, with a partner. Cover your side, tap Smash to hit harder. Lose, and you're out.",
+  pong: "Just like Pong, with a partner. Slide your finger to cover your side. Lose, and you're out.",
   trails: "Just like Snake. Drag to turn. Do not hit any line or the wall. The last one moving wins.",
   tiles: "Just like Piano Tiles. Tap the lowest tile first. Miss one, and your run ends.",
   flap: "Just like Flappy Bird. Tap to fly through the gaps.",
@@ -58,6 +59,9 @@ export const SHOWDOWN = {
   rise: 'Plot twist! Everyone who was knocked out is back. As one team. The Fallen!',
   faker: 'The Faker. Everyone gets the same secret question, except one of you. Find the liar.',
   circle: 'The Circle. Step in for points. But if too many step in, everyone inside loses.', circlewin: 'The circle holds!', circlelose: 'Too many!',
+  power: 'Power card! The next game is in your hands. Who do you want to hurt?', pwthief: 'Thief! Half of their points belong to you now.', pwdouble: 'Double Up! Every point counts twice.',
+  pwice: 'Ice Age! Their phones are frozen.', pwswap: 'Player swap! Pack your bags, habibi. You have a new team.', pwbench: 'Benched! Their best player goes out.',
+  ...Object.fromEntries(Object.entries(ASKS).map(([k, v]) => ['ask:' + k, v])),
   allin: 'One round left. Captains, how much do you dare to bet?', allinn: 'One round left. How much do you dare to bet?', betrayal: 'Betrayal!', loyal: 'Loyal to the end!', winner: 'And the winner is...'
 };
 // Abu Shanab in the lobby and at the opening

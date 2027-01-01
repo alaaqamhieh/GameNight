@@ -572,6 +572,66 @@
   "file": "audio/voice/244afd1f7b5c.mp3"
  },
  {
+  "text": "Power card! The next game is in your hands. Who do you want to hurt?",
+  "file": "audio/voice/e4ccfc6f3447.mp3"
+ },
+ {
+  "text": "Thief! Half of their points belong to you now.",
+  "file": "audio/voice/923d4d4abb09.mp3"
+ },
+ {
+  "text": "Double Up! Every point counts twice.",
+  "file": "audio/voice/8cd1ca4fcb56.mp3"
+ },
+ {
+  "text": "Ice Age! Their phones are frozen.",
+  "file": "audio/voice/70856b36de93.mp3"
+ },
+ {
+  "text": "Player swap! Pack your bags, habibi. You have a new team.",
+  "file": "audio/voice/7aea28b74a57.mp3"
+ },
+ {
+  "text": "Benched! Their best player goes out.",
+  "file": "audio/voice/60c917c09d1e.mp3"
+ },
+ {
+  "text": "Captain. Who has done the least for your team tonight? Say it to their face.",
+  "file": "audio/voice/d992f2342bb4.mp3"
+ },
+ {
+  "text": "Look them in the eyes. Would you trust this face with your wallet?",
+  "file": "audio/voice/3852f76db1df.mp3"
+ },
+ {
+  "text": "How much is your loyalty worth, habibi? Everybody has a price.",
+  "file": "audio/voice/467864a5efe5.mp3"
+ },
+ {
+  "text": "Somebody is lying to you right now. Who is sweating?",
+  "file": "audio/voice/7a1f4b2b8b69.mp3"
+ },
+ {
+  "text": "Who in this room has already lied to you tonight?",
+  "file": "audio/voice/d5b130459b70.mp3"
+ },
+ {
+  "text": "Who on your team never gives up? Are you sure? Are you really sure?",
+  "file": "audio/voice/88a7910ce895.mp3"
+ },
+ {
+  "text": "Who went quiet? Why did they go quiet?",
+  "file": "audio/voice/f7cddf6cc332.mp3"
+ },
+ {
+  "text": "Are you brave, or are you just greedy?",
+  "file": "audio/voice/7af80bbb13eb.mp3"
+ },
+ {
+  "text": "If you lose it all, what will you tell your team?",
+  "file": "audio/voice/125c2ce66ef8.mp3"
+ },
+ {
   "text": "One round left. Captains, how much do you dare to bet?",
   "file": "audio/voice/e0efed09e299.mp3"
  },
@@ -1896,8 +1956,8 @@
   "file": "audio/voice/dd8f37398982.mp3"
  },
  {
-  "text": "Table Tennis. Just like Pong, with a partner. Cover your side, tap Smash to hit harder. Lose, and you're out.",
-  "file": "audio/voice/3df570ed0dab.mp3"
+  "text": "Table Tennis. Just like Pong, with a partner. Slide your finger to cover your side. Lose, and you're out.",
+  "file": "audio/voice/59b4ee733b3e.mp3"
  },
  {
   "text": "Light Trails. Just like Snake. Drag to turn. Do not hit any line or the wall. The last one moving wins.",

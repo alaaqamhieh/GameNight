@@ -1,4 +1,5 @@
 // Showdown, the phone side: votes, the hold-on challenge, the draft and every twist.
+import { POWERS } from './powers.js';
 import { CAPGAMES, capHTML, capPlay } from './capgames.js';
 import { $, $$, esc, fmt } from './shared.js';
 import { ic, avi } from './icons.js';
@@ -36,6 +37,10 @@ export function vShowdown({ S, me, send, frame, app }) {
     return;
   }
   if (st === 'intro' || st === 'cintro' || st === 'bintro') b = wait('Something is coming…', 'Eyes on the TV.');
+  else if (k === 'power') { const c = POWERS[d.card], mineW = mySide === d.w;
+    if (st === 'pw') b = mineW ? lead ? `<h1 class="ptitle">Pick a power card</h1><p class="muted">It changes the next game.</p>${btns(d.cards.map(x => [x, POWERS[x].name, POWERS[x].how]))}` : capWait('Tell them which card to play.') : wait('Uh oh', `${esc(lab(d.w))} is picking a power card.`);
+    else if (st === 'pwt') b = mineW ? lead ? `<h1 class="ptitle">${c.name}: on who?</h1>${btns(d.rivals.map(t => [t, esc(lab(t))]))}` : capWait('Who deserves it?') : wait('Beg for mercy', 'They are choosing who to hit.');
+    else b = d.who.includes(me.pid) ? d.card === 'bench' ? wait('You\'re knocked out!', 'Best of the knocked-out gets back in. Fight for it.') : wait('You\'ve been traded!', `You now play for ${esc(lab(mySide))}.`) : wait(c.name, esc(c.done(lab(d.w), d.to ? lab(d.to) : ''))); }
   else if (st === 'cvote') { c = ''; b = `<p class="pq">${esc(d.q)}</p>${people(S.players.filter(p => p.id !== me.pid).map(p => p.id).sort((x, y) => P(x).name.localeCompare(P(y).name)))}`; }
   else if (st === 'cres') b = d.top?.[0]?.[0] === me.pid ? wait(`They chose you!`, esc(d.title)) : wait('Look at the TV', 'The room has spoken.');
   else if (st === 'cnoms') b = d.noms.includes(me.pid) ? wait(CAPGAMES[d.cg].name, CAPGAMES[d.cg].how) : wait('Pick your favourites', 'You\'ll be able to trip the others.');
@@ -68,7 +73,7 @@ export function vShowdown({ S, me, send, frame, app }) {
     if (st === 'target') b = thief ? lead ? `<h1 class="ptitle">Who do you rob?</h1>${tm ? btns(d.opts.map(t => [t, esc(lab(t)), fmt(S.teamPts?.[t] || 0)])) : people(d.opts)}` : capWait('Help them pick a target.') : wait('Someone is about to be robbed');
     if (st === 'hide') b = tgt ? lead ? `<h1 class="ptitle">Hide the alarm</h1><p class="muted">Keep your phone hidden. Then tell them where it is, or lie.</p>${btns([[0, 'Vault 1'], [1, 'Vault 2'], [2, 'Vault 3']])}` : capWait('They are hiding the alarm.') : wait('The alarm is being hidden');
     if (st === 'crack') b = thief ? lead ? `<h1 class="ptitle">Open a vault</h1><p class="muted">Question them first. One tap opens it.</p>${btns([[0, 'Vault 1'], [1, 'Vault 2'], [2, 'Vault 3']])}` : capWait('Who do you believe? Tap, and your captain sees it on the TV.') + btns([[0, 'Vault 1'], [1, 'Vault 2'], [2, 'Vault 3']]) : tgt ? wait('Now talk', 'Tell them where the alarm is. The truth is optional.') : wait('Do you believe them?'); }
-  else if (k === 'pact' && st === 'choose') { c = ''; b = `<h1 class="ptitle">Shake hands with…</h1><p class="muted">You both score only if they pick you too.</p>${people(S.players.filter(p => p.id !== me.pid && (!tm || p.team !== my.team)).map(p => p.id))}`; }
+  else if (k === 'pact' && st === 'choose') { c = ''; b = `<h1 class="ptitle">Shake hands with…</h1><p class="muted">${tm ? 'Only people from other teams are here. ' : ''}You both score only if they pick you too.</p>${tm ? S.teams.filter(t => t.id !== my.team && S.players.some(p => p.team === t.id)).map(t => `<p class="hsteam" style="--tc:${t.color}">${esc(t.name)}</p>${people(S.players.filter(p => p.team === t.id).map(p => p.id))}`).join('') : people(S.players.filter(p => p.id !== me.pid).map(p => p.id))}`; }
   else if (k === 'allin' && st === 'choose') { const sc = tm ? S.teamPts?.[my.team] || 0 : my.score; b = lead ? `<h1 class="ptitle">Bet on the last round</h1><p class="muted">Top half wins the bet. Bottom half loses it.</p>${btns([0, 10, 25, 50].map(x => [x, x ? x + '%' : 'Nothing', x ? fmt(Math.round(sc * x / 1000) * 10) + ' points' : 'Play it safe', x === 50 ? 'bad' : '']))}` : capWait('Tell them how brave to be.'); }
   else if (st === 'result') { const g = (d.gains || []).filter(x => x[0] === mySide).reduce((s, x) => s + x[1], 0); b = d.gains ? g ? `<div class="rpts">${g > 0 ? '+' : '−'}${fmt(Math.abs(g))}</div><p class="muted">${tm ? `for ${esc(lab(mySide))}` : ''}</p>` : wait('Nothing for you this time') : wait('Look at the TV'); }
   else b = wait('Look at the TV');
