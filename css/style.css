@@ -2612,25 +2612,3 @@ body::before{opacity:.28;animation:none}
 .host:has(.scorebar) .livecv{height:min(calc(100vh - 290px),calc((100vw - 32px)*9/16))}.host:has(.scorebar) .versus.hl .vs-card{max-height:min(48vh,calc(100vh - 490px))}
 .bsc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:190px;padding:12px 16px;border-radius:18px;background:#ffffff0d}.bsc>b{font-size:clamp(34px,4.4vw,76px);line-height:1.05}.bsc.lead>b{color:var(--gold)}.bsc small{opacity:.8}
 @media (max-width:900px){.scorebar{overflow:auto}.sbt{flex:none}}
-
-/* Players and teams: the host's window for taking someone out or changing teams mid-game */
-.rosterdlg .sheet{width:min(1180px,100%)}
-.rhelp{margin:0 0 14px;opacity:.85}
-.rquiet{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--gold);border-radius:14px;padding:10px 14px;margin-bottom:14px}
-.rquiet p{margin:0}.rquiet .btn{flex:none}
-.rteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}
-.rteam{border:1px solid var(--line);border-top:6px solid var(--tc);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:130px}
-.rteam header{display:flex;flex-direction:column;margin-bottom:4px}.rteam header b{font-size:18px}.rteam header span{font-size:14px;opacity:.75}
-.rteam.aim{cursor:pointer;border-color:var(--tc);border-style:dashed;border-top-style:solid}
-.rteam.over{background:#ffffff14;border-color:var(--tc)}
-.rsolo{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
-.rnone{opacity:.6;margin:4px 0}
-.rchip{display:flex;align-items:center;background:#2a251b;color:var(--cream);border:1px solid var(--line);border-radius:12px}
-.rchip.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.rchip.held{opacity:.35}
-.rchip.away .rname{opacity:.55}
-.rname{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;background:none;border:0;color:inherit;font:inherit;font-weight:700;font-size:16px;text-align:left;padding:4px 4px 4px 8px;touch-action:none;cursor:pointer}
-.rname .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rname svg{flex:none;color:var(--gold)}.rname small{margin-left:auto;opacity:.8;font-weight:500}
-.rx{width:44px;height:44px;flex:none;background:none;border:0;color:inherit;font-size:22px;opacity:.7;cursor:pointer;border-radius:10px}.rx:hover{opacity:1;background:#ffffff14}
-.rghost{position:fixed;left:0;top:0;z-index:999;pointer-events:none;box-shadow:0 14px 34px #000a}
-.rfoot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}.rfoot p{margin:0;flex:1;min-width:220px}
-.rout{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.rout p{margin:0 6px 0 0;opacity:.75}
