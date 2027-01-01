@@ -46,6 +46,18 @@ def joke(n):
             if e.code != 429 and e.code < 500: return
         except Exception as e: print('retry', type(e).__name__, flush=True)
         time.sleep(2 * (tr + 1))
+# His jokes (js/abu.js): tools/voice/jokes.json maps each clip to its words; a clip that is missing from audio/abu is recorded.
+def heard(f):  # what a fresh transcription hears in the clip, so the log shows a misread line
+    b = 'x' + hashlib.sha1(f.encode()).hexdigest()
+    body = f'--{b}\r\nContent-Disposition: form-data; name="model_id"\r\n\r\nscribe_v1\r\n--{b}\r\nContent-Disposition: form-data; name="file"; filename="a.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n'.encode() + open(f, 'rb').read() + f'\r\n--{b}--\r\n'.encode()
+    try: return json.load(urllib.request.urlopen(urllib.request.Request('https://api.elevenlabs.io/v1/speech-to-text', body, {'xi-api-key': KEY, 'Content-Type': f'multipart/form-data; boundary={b}'}), timeout=120))['text']
+    except Exception as e: return f'(no transcript: {e})'
+for n, text in json.load(open(os.path.join(ROOT, 'tools/voice/jokes.json'))).items():
+    full = os.path.join(ROOT, 'audio/abu', n + '.mp3')
+    if os.path.exists(full) or stop: continue
+    r = {'text': text, 'note': NOTE + ' ' if NOTE else ''}; rec(r); f = done.pop(text, None)
+    if f: os.replace(os.path.join(ROOT, f), full); print('joke', n, '|', heard(full), flush=True)
+    else: print('joke', n, 'NOT recorded', flush=True)
 if CFG.get('jokes'):
     os.makedirs(os.path.join(ROOT, JD), exist_ok=True); names = sorted(n for n in os.listdir(os.path.join(ROOT, 'audio/abu')) if n.endswith('.mp3'))
     with ThreadPoolExecutor(3) as ex: list(ex.map(joke, names))
