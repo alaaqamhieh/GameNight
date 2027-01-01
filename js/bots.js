@@ -30,6 +30,7 @@ function bot(code, i) {
   function join() { net.send({ t: 'join', pid, name: NAMES[i] }); setTimeout(() => net.send({ t: 'about', pid, about: { qa: Object.fromEntries(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].map(k => [k, Math.floor(Math.random() * 2)])), tt: { t: [i * 3 % 40, (i * 3 + 1) % 40], l: (i * 3 + 2) % 40 } }, fact: `I am test bot number ${i + 1}` }), 500); }
   function act(q) {
     const r = Math.random(), t = q.type;
+    if (q.tb) return board(q);
     if (t === 'trivia' || t === 'hilo') send('ans', { a: Math.floor(r * (t === 'hilo' ? 2 : 4)) });
     if (t === 'ballpark') send('ans', { a: Math.round(100 + r * 2000) });
     if (['pin', 'street', 'culture'].includes(t)) send('ans', { a: { lat: -40 + r * 100, lon: -150 + Math.random() * 300 } });
@@ -47,6 +48,21 @@ function bot(code, i) {
     if (t === 'groups') send('ans', { a: { found: 2, mistakes: 4 } });
     if (t === 'spell') { const w = unhide(q.k); setTimeout(() => send('ans', { a: { w: Math.random() < .75 ? w : w.slice(1), tries: 1 + (Math.random() * 2 | 0), hints: Math.random() < .3 ? 1 : 0 } }), 3000 + Math.random() * 8000); return; }
     if (t === 'wheel') { const w = unhide(q.k).slice(0, 3); send('ans', { a: { words: w } }); }
+  }
+  // a shared team puzzle: now and then one move, mostly right
+  function board(q) {
+    const key = unhide(q.k), t = q.type, rn = S.round.n, one = a => a[Math.floor(Math.random() * a.length)]; let seq = 0;
+    const iv = setInterval(() => {
+      const T = S?.tb?.[S.players.find(p => p.id === pid)?.team]; if (S?.q?.type !== t || S.phase !== 'q' || S.round.n !== rn || S.q.i !== q.i) return clearInterval(iv); if (!T || T.done) return;
+      const ok = Math.random() < .85; let m = null;
+      if (t === 'mini') { const e = [...key].map((c, i) => c !== '#' && T.v[i] !== c ? i : -1).filter(i => i >= 0), i = one(e); m = ['l', i, ok ? key[i] : 'Q']; }
+      if (t === 'sudoku') { const i = one([...T.g].map((c, i) => c === '0' ? i : -1).filter(i => i >= 0)); m = ['d', i, ok ? +key[i] : 1]; }
+      if (t === 'groups') m = ['g', ok ? one(key.filter((_, i) => !T.found.includes(i))) : [...q.words].sort(() => Math.random() - .5).slice(0, 4)];
+      if (t === 'lock') m = ['w', Math.random() < .2 ? key : one(['crane', 'house', 'plant', 'smile', 'bread', 'light']), T.rows.length];
+      if (t === 'trail') m = ['f', one(key.map((_, i) => i).filter(i => !T.found.includes(i)))];
+      if (t === 'wheel') m = ['w', one(key)];
+      seq = Math.max(seq, T.ack[pid] || 0) + 1; send('tb', { rn, mv: [[seq, ...m]] });
+    }, 5000 + Math.random() * 5000);
   }
   // showdown: votes, the hold-on challenge, the draft and the twists, all with random valid moves
   function showdown(d) {

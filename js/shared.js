@@ -144,12 +144,15 @@ export const wheelPts = w => (w.length === 4 ? 1 : w.length) + (new Set(w).size 
 // team: tap-a-choice rounds. One answer per team: teammates see each other's picks live and talk it out (see "team picks" in host.js)
 // average: the team total divided by its players, for action games, where everyone's play counts
 // Everyone gets the same question, so telling a teammate the answer must never pay: with best a copy adds nothing, and with team everyone sees the picks anyway.
-const BEST = ['emoji', 'gibberish', 'clues', 'song', 'spell', 'ballpark', 'pin', 'street', 'culture', 'lock', 'groups', 'wheel', 'trail', 'mini', 'sudoku', 'target'];
-const TEAM_BY = { ...Object.fromEntries(BEST.map(k => [k, 'best'])), trivia: 'team', hilo: 'team', whos: 'team', buzz: 'buzz' };
+const BEST = ['emoji', 'gibberish', 'clues', 'song', 'spell', 'ballpark', 'pin', 'street', 'culture', 'target'];
+// board: one puzzle for the whole team (see team-board.js). Everyone works on it from their own phone
+const BOARD = ['lock', 'groups', 'wheel', 'trail', 'mini', 'sudoku'];
+const TEAM_BY = { ...Object.fromEntries(BEST.map(k => [k, 'best'])), ...Object.fromEntries(BOARD.map(k => [k, 'board'])), trivia: 'team', hilo: 'team', whos: 'team', buzz: 'buzz' };
 export const teamBy = type => TEAM_BY[type] || 'average';
 export const teamRule = (type, lockBy) => ({
   best: "Best answer counts: your team gets its top player's points.",
   team: `One answer per team. You see your teammates' picks live. ${lockBy === 'auto' ? 'It locks 3 seconds after more than half agree' : 'Your captain locks the final answer'}, and faster scores more.`,
+  board: `One puzzle for the whole team. Every move shows up on all your phones.${type === 'lock' ? ' Take turns: after your try, a teammate goes next.' : ''}`,
   buzz: 'A right answer gives your team the full points.',
   average: "Everyone counts: your team's total is divided by its number of players."
 })[teamBy(type)];

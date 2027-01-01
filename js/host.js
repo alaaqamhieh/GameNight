@@ -46,6 +46,7 @@ import { createConquest, conquestDefaults, CQI } from './conquest-host.js';
 import { classicCfg } from './conquest-rules.js';
 import { count, countAnswers, pickAwards } from './awards.js';
 import { createShowdown, sdDefaults, TWISTS } from './showdown-host.js';
+import { newBoard, apply as tbApply, progress as tbProgress, didTxt } from './team-board.js';
 import { createParty, partyDefaults, PARTY, isParty } from './party-host.js';
 
 const app = $('#app');
@@ -138,7 +139,7 @@ function pub() {
   const players = Object.values(S.players).map(p => ({ id: p.id, name: p.name, av: p.av, team: p.team, score: p.score, out: p.out ? 1 : undefined, gone: S.phase === 'lobby' && gone(p) ? 1 : undefined, fact: !!(p.fact || aboutN(p)) }));
   const q = S.q ? { ...S.q, leftMs: S.q.dur ? Math.max(0, S.qStart + S.q.dur * 1000 - Date.now()) : 0 } : null;
   return { v: ++S.v, pro: isPro() ? 1 : undefined, code: S.code, phase: S.phase, mode: S.mode, teams: S.teams, players, round: S.round, q, quiet: S.quiet ? 1 : undefined, ice: S.phase === 'q' && fxOn()?.k === 'ice' ? S.fx.to : undefined, drafting: drafting() ? 1 : undefined,
-    lockBy: S.lockBy === 'auto' ? 'auto' : undefined, answered: Object.keys(S.ans), ...(S.phase === 'q' && S.q?.hud ? { picks: Object.fromEntries(Object.entries(S.ans).map(([id, a]) => [id, a.a])), tl: S.tl, ...(S.lockBy === 'auto' ? { need: Object.fromEntries(S.teams.map(t => [t.id, Math.floor(pickers(t.id).length / 2) + 1])), cd: Object.fromEntries(Object.entries(S.cd).map(([t, c]) => [t, { a: c.a, left: Math.max(0, c.at + AGREE_MS - Date.now()) }])) } : { caps: Object.fromEntries(S.teams.map(t => [t.id, capOf(t.id)])) }) } : {}), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
+    ...(S.phase === 'q' && S.q?.tb ? { tb: S.tb, tbn: Object.fromEntries(Object.keys(S.tb).map(t => [t, pickers(t).length])) } : {}), lockBy: S.lockBy === 'auto' ? 'auto' : undefined, answered: Object.keys(S.ans), ...(S.phase === 'q' && S.q?.hud ? { picks: Object.fromEntries(Object.entries(S.ans).map(([id, a]) => [id, a.a])), tl: S.tl, ...(S.lockBy === 'auto' ? { need: Object.fromEntries(S.teams.map(t => [t.id, Math.floor(pickers(t.id).length / 2) + 1])), cd: Object.fromEntries(Object.entries(S.cd).map(([t, c]) => [t, { a: c.a, left: Math.max(0, c.at + AGREE_MS - Date.now()) }])) } : { caps: Object.fromEntries(S.teams.map(t => [t.id, capOf(t.id)])) }) } : {}), reveal: S.reveal, buzz: S.buzz, teamPts: S.teamPts, pick: S.phase === 'pick' ? S.pick : null, wantFacts: S.game === 'night' && S.plan.some(r => r.type === 'whos'), game: S.game, maf: S.game === 'mafia' ? MF.pub() : null, live: S.phase === 'q' && isLive(S.q?.type) ? LV.pub() : null, pal: PAL, cq: S.game === 'conquest' ? CQ.pub() : null, pg: S.phase === 'party' ? PG.pub() : null, sd: S.phase === 'sd' ? SD.pub() : null, back: S.phase === 'board' ? S.sdback : null, aw: S.phase === 'final' && S.awi != null ? [S.awl[S.awi]?.[1], S.awOn ? S.awl[S.awi]?.[0] : null] : undefined, fin: S.phase === 'final' ? Math.max(0, (S.finAt || 0) - Date.now()) : 0 };
 }
 // Updates are spaced out as the room grows (see pushGap): the first goes at once, the rest of a burst share one.
 let pushedAt = 0, pushT = 0;
@@ -211,6 +212,7 @@ function onMsg(m) {
   if (/^c(place|unplace|done|trade|attack|move|endatk|fort|end|sel|truce|truceok|cry|spy|ready|cheer|defroll)$/.test(m.t)) { CQ.onMsg(pid, m); return; }
   if (!S.q || S.phase !== 'q' || m.qi !== S.qi) return;
   const ms = Date.now() - S.qStart;
+  if (S.q.tb) { if (m.t === 'tb' && m.rn === S.round.n && Array.isArray(m.mv)) boardMoves(p, m.mv, ms); return; }
   if (m.t === 'prog') { S.prog[pid] = { ...m.p, at: Date.now() }; renderStatus(); return; }
   if (m.t === 'buzz' && S.q.type === 'buzz') { onBuzz(pid); return; }
   // A player can take back a locked-in answer and change it until the answer is revealed.
@@ -310,6 +312,26 @@ function teamScores(Q, type, dur, mult) {
     const top = topPick(t.id), L = S.tl[t.id] ||= top && { a: top.a, n: top.n, of: pickers(t.id).length, ms: dur * 1000, late: 1 }; if (!L) { delete S.tl[t.id]; continue; }
     L.ok = type === 'whos' ? (Q.kind === 'tt' ? +L.a === Q.lie : L.a === Q.author) : L.a === Q.correct;
     L.pts = L.ok ? Math.round((500 + speedPts(L.ms, dur)) * mult) : 0; }
+}
+
+// ---------- one puzzle per team ----------
+// moves come in numbered, and a phone repeats them until it sees them confirmed, so each one counts once
+function boardMoves(p, mv, ms) {
+  const late = S.players[p.id] && !S.tb[p.team] && S.teams.some(t => t.id === p.team), key = unhide(S.q.k), T = S.tb[p.team] ||= late ? newBoard(S.q.type, S.q, key) : undefined; if (!T) return;
+  const size = pickers(p.team).length, was = T.n; let ack = T.ack[p.id] || 0;
+  for (const [seq, ...m] of mv.slice(0, 60)) { if (!(seq > ack)) continue; ack = seq; if (!p.out) tbApply(T, S.q.type, S.q, key, p.id, m, ms, size); }
+  if (ack === (T.ack[p.id] || 0)) { push(); return; }
+  T.ack[p.id] = ack; if (T.done && !T.ms) { T.ms = ms; fx.sound('buzz'); } else if (T.n !== was) fx.sound('tick2');
+  renderStatus(); push(); boardsDone();
+}
+function boardsDone() {
+  const on = Object.keys(S.tb).filter(t => pickers(t).length);
+  if (on.length && on.every(t => S.tb[t].done)) { clearTimeout(revealTimer); revealTimer = setTimeout(doReveal, 1500); }
+}
+// for the scoring, everyone who helped holds the team's board
+function boardAnswers() {
+  const key = unhide(S.q.k); S.ans = {}; S.prog = {};
+  for (const [t, T] of Object.entries(S.tb)) { const g = tbProgress(T, S.q.type, S.q, key); for (const id of Object.keys(T.did)) if (S.players[id]?.team === t) { S.prog[id] = g; if (T.done) S.ans[id] = { a: g, ms: T.ms, stage: 0 }; } }
 }
 
 // ---------- question building ----------
@@ -526,7 +548,7 @@ function nextQ() {
     song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev), hard: S.plan[S.ri]?.mode === 'hard' ? 1 : 0, own: (custom().song || []).slice(0, 200).map(x => [String(x[0] || ''), String(x[1] || '')]) }),
     street: () => Q.g ? { g: 1, pano: Q.pano, head: Q.head, gk: Q.gk } : { id: Q.id, col: Q.col, sd: Q.sd, pano: Q.pano, az: Q.az }
   }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1, rounds: Q.rounds || 0 } : {});
-  S.q = { ...base, ...P, ...(S.mode === 'teams' && teamBy(type) === 'team' ? { hud: 1 } : {}) }; S.tl = {}; S.cd = {}; clearTimeout(lockT); S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
+  S.q = { ...base, ...P, ...(S.mode === 'teams' && teamBy(type) === 'team' ? { hud: 1 } : {}), ...(S.mode === 'teams' && teamBy(type) === 'board' ? { tb: 1 } : {}) }; S.tb = S.q.tb ? Object.fromEntries(S.teams.filter(t => pickers(t.id).length).map(t => [t.id, newBoard(type, S.q, unhide(S.q.k))])) : null; S.tl = {}; S.cd = {}; clearTimeout(lockT); S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
   S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
   if (isLive(type)) LV.start(type, activePlayers().map(p => p.id), { rounds: Q.rounds, one: Q.one });
   for (const k of Object.keys(ghosts)) delete ghosts[k];
@@ -571,6 +593,7 @@ function doReveal(force) {
     if (playing.length && Date.now() - S.q.over < 180000) { revealTimer = setTimeout(() => doReveal(), 600); return; }
   }
   if (isLive(S.q.type)) LV.stop();
+  if (S.q.tb) boardAnswers();
   const Q = S.qs[S.qi], type = S.round.type, dur = S.q.dur, res = {};
   const mult = type === 'trivia' ? ({ easy: 1, medium: 1.5, hard: 2 }[Q.level] || 1) : 1;
   const all = Object.values(S.players);
@@ -586,7 +609,7 @@ function doReveal(force) {
     if (type === 'street' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = streetPts(d); ok = d < 25; txt = distTxt(d) + ' away'; extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d), dk: d }); }
     if (type === 'culture' && a) { const d = km(a.a.lat, a.a.lon, Q.lat, Q.lon); pts = Math.round(pinPts(d) * (type === 'culture' ? EARLY[a.stage] : 1)); ok = d < 800; txt = fmt(Math.round(d)) + ' km away' + (type === 'culture' ? ` · hint ${a.stage + 1}` : ''); extra.pins = extra.pins || []; extra.pins.push({ pid: p.id, lat: a.a.lat, lon: a.a.lon, d: Math.round(d) }); }
     if (type === 'whos' && a) { if (Q.kind === 'tt') { ok = +a.a === Q.lie; txt = Q.opts[+a.a] || ''; } else { ok = a.a === Q.author; txt = S.players[a.a]?.name || ''; } pts = timed(ok, a); }
-    if (type === 'lock') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; pts = ok ? 300 + (7 - g.tries) * 100 + Math.round(200 * Math.max(0, 1 - (a?.ms ?? dur * 1000) / (dur * 1000))) : 0; txt = ok ? `solved in ${g.tries}` : `${g.tries || 0} tries`; } }
+    if (type === 'lock') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; pts = ok ? 300 + (7 - g.tries) * 100 + Math.round(200 * Math.max(0, 1 - (a?.ms ?? dur * 1000) / (dur * 1000))) : 0; txt = ok ? `solved in ${g.tries}` : `${g.tries || 0} ${g.tries === 1 ? 'try' : 'tries'}`; } }
     if (type === 'spell' && (a || S.prog[p.id])) { const g = a?.a || S.prog[p.id]; (extra.tries ||= {})[p.id] = (g.seen || [g.w]).filter(Boolean).slice(0, 12); }
     if (type === 'spell' && !a && S.prog[p.id]) { const g = S.prog[p.id]; txt = `${g.tries || 0} ${g.tries === 1 ? 'try' : 'tries'}, not solved`; }
     if (type === 'spell' && a) { ok = spellNorm(a.a.w) === spellNorm(Q.word); const hint = 1 - .2 * (a.a.hints || 0), miss = Math.max(.4, 1 - .15 * ((a.a.tries || 1) - 1)); pts = ok ? Math.round((300 + 100 * Q.tier + speedPts(a.ms, dur) * .6) * hint * miss) : 0; txt = ok ? `${a.a.tries > 1 ? `in ${a.a.tries} tries` : 'first try'}${a.a.hints ? ` · ${a.a.hints} hint${a.a.hints > 1 ? 's' : ''}` : ''}` : `${a.a.tries || 0} tries`; }
@@ -595,9 +618,10 @@ function doReveal(force) {
     if (type === 'sudoku') { const g = a?.a || S.prog[p.id]; if (g) { ok = !!g.solved; const of = [...Q.puz].filter(c => c === '0').length; pts = ok ? Math.max(250, 500 + Math.round(speedPts(a?.ms ?? dur * 1000, dur) * .5) - 25 * (g.mistakes || 0)) : Math.round(300 * (g.filled || 0) / of); txt = ok ? `solved${g.mistakes ? ` · ${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ', no slips'}` : `${g.filled || 0} of ${of} squares`; } }
     if (type === 'target' && a) { const v = +a.a.v, d = Math.abs(v - Q.target); ok = d === 0; pts = targetPts(v, Q.target, a.ms, dur); txt = `${v}${d ? ` · ${d} away` : ' · exact'}`; }
     if (type === 'groups') { const g = a?.a || S.prog[p.id]; if (g) { ok = g.found === 4; pts = g.found * 150 + (ok ? 200 + (4 - g.mistakes) * 50 : 0); txt = `${g.found} of 4 groups`; } }
-    if (type === 'wheel') { const g = a?.a || S.prog[p.id]; if (g) { const words = (g.words || []).filter(w => Q.w.includes(w)); pts = words.reduce((s, w) => s + wheelPts(w), 0) * 25; ok = pts > 0; txt = `${words.length} words`; } }
+    if (type === 'wheel') { const g = a?.a || S.prog[p.id]; if (g) { const words = (g.words || []).filter(w => Q.w.includes(w)); pts = words.reduce((s, w) => s + wheelPts(w), 0) * 25; ok = pts > 0; txt = `${words.length} word${words.length === 1 ? '' : 's'}`; } }
     if (a || pts || S.prog[p.id]) res[p.id] = { pts, ok, txt };
   }
+  const sum = {}; if (S.q.tb) for (const [id, r] of Object.entries(res)) { const t = S.players[id].team; sum[t] ||= r.txt; r.txt = didTxt(S.tb[t], type, id); r.ok = S.tb[t].done === 1 || (S.tb[t].did[id]?.[0] || 0) > 0; }
   if (type === 'ballpark') Object.assign(res, ballparkRank(Q.ans));
   if (type === 'street') extra.rank = streetRank(res, extra.pins || []);
   if (isLive(type)) Object.assign(res, LV.results());
@@ -611,13 +635,14 @@ function doReveal(force) {
   if (type === 'trivia') extra.correct = Q.correct;
   if (type === 'groups') extra.groups = Q.groups;
   if (type === 'wheel') extra.top = Q.w.filter(w => new Set(w).size === 7);
-  if (type === 'lock') { extra.grids = {}; for (const p of all) { const g = S.ans[p.id]?.a || S.prog[p.id]; if (g?.rows) extra.grids[p.id] = g.rows; } }
+  if (S.q.tb) { extra.sum = sum; if (type === 'lock') extra.teamGrids = Object.fromEntries(Object.entries(S.tb).map(([t, T]) => [t, T.rows.map(r => [r[0], r[1], r[3]])])); }
+  else if (type === 'lock') { extra.grids = {}; for (const p of all) { const g = S.ans[p.id]?.a || S.prog[p.id]; if (g?.rows) extra.grids[p.id] = g.rows; } }
   if (S.q.hud) { teamScores(Q, type, dur, mult); const say = v => type === 'trivia' ? Q.choices[v] : type === 'hilo' ? [Q.a.label, Q.b.label][v] : Q.kind === 'tt' ? Q.opts[+v] : S.players[v]?.name; for (const [id, a] of Object.entries(S.ans)) if (a.was != null && a.was !== a.a && res[id]) res[id].txt += ` (first said ${say(a.was)})`; }
-  const tg = applyPoints(res);
+  S.tbSum = S.q.tb ? sum : null; const tg = applyPoints(res);
   S.streak ||= {}; if (!isArcade(type) && !isLive(type)) for (const p of all) S.streak[p.id] = res[p.id]?.ok ? (S.streak[p.id] || 0) + 1 : 0;
   if (!isArcade(type) && !isLive(type) && type !== 'whos') countAnswers(S, res);
   S.reveal = { text, res, tg, ...extra };
-  tvCall = isArcade(type) || isLive(type) ? null : callout({ res, ans: S.ans, players: S.players, streak: S.streak, teams: S.mode === 'teams' ? S.teams : null });
+  tvCall = S.q.tb || isArcade(type) || isLive(type) ? null : callout({ res, ans: S.ans, players: S.players, streak: S.streak, teams: S.mode === 'teams' ? S.teams : null });
   // a choice question gets a drum roll while the wrong answers fall away
   const roll = ['trivia', 'hilo'].includes(type);
   S.phase = 'reveal'; revStart = Date.now(); changed(); render(); roll ? fx.roll(REV_MS / 1000) : fx.sound('reveal');
@@ -638,6 +663,7 @@ function fxSign() {
   if (!f) return el?.remove(); if (!el) { el = document.createElement('div'); el.id = 'fxsign'; document.body.append(el); }
   const h = `${ic(POWERS[f.k].icon)}<b>${POWERS[f.k].name}</b><span>${esc(POWERS[f.k].done(n(f.by), n(f.to)))}</span>`; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
 }
+const clock = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function teamGain(res) {
   const type = S.round?.type, how = teamBy(type), author = type === 'whos' ? S.qs[S.qi]?.author : null, out = {};
   // someone who left or has no phone doesn't pull a team's average down
@@ -649,6 +675,8 @@ function teamGain(res) {
     if (how === 'best' || how === 'buzz') {
       const b = top(mem);
       if (b && res[b.id].pts > 0) { pts = res[b.id].pts; by = `${how === 'buzz' ? 'Buzzed by' : 'Best answer:'} ${b.name}`; }
+    } else if (how === 'board') {
+      const b = top(mem); if (b) pts = res[b.id].pts; by = S.tbSum?.[t.id] ? S.tbSum[t.id][0].toUpperCase() + S.tbSum[t.id].slice(1) + (S.tb?.[t.id]?.done === 1 ? ` · ${clock(S.tb[t.id].ms)}` : '') : '';
     } else if (how === 'team') {
       // a Who's That? clue about someone here: this team bluffs instead of guessing
       if (author && all.some(p => p.id === author)) { const f = Object.values(S.players).filter(p => p.team !== t.id && res[p.id] && !res[p.id].ok).length; pts = f * 100; by = `Their clue: fooled ${f}`; }
@@ -1157,7 +1185,8 @@ function renderStatus() {
   const box = $('#status'); if (!box || S.phase !== 'q') return;
   const t = S.q.type, ps = Object.values(S.players);
   if (['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(t)) {
-    box.innerHTML = `<div class="live-grid">${ps.map(p => { const g = S.ans[p.id]?.a || S.prog[p.id] || {}; const done = !!S.ans[p.id];
+    const key = S.q.tb ? unhide(S.q.k) : null, list = S.q.tb ? S.teams.filter(t => S.tb[t.id]) : ps;
+    box.innerHTML = `<div class="live-grid ${S.q.tb ? 'teams' : ''}">${list.map(p => { const T = key && S.tb[p.id], g = T ? tbProgress(T, t, S.q, key) : S.ans[p.id]?.a || S.prog[p.id] || {}; const done = T ? !!T.done : !!S.ans[p.id];
       let viz = '';
       if (t === 'lock') viz = `<div class="mini-rows">${(g.rows || []).map(r => `<div>${[...r].map(c => `<i class="m-${c}"></i>`).join('')}</div>`).join('')}</div>`;
       if (t === 'groups') viz = `<div class="mini-groups">${[0, 1, 2, 3].map(i => `<i class="${i < (g.found || 0) ? 'on g' + i : ''}"></i>`).join('')}<span>${'✕'.repeat(g.mistakes || 0)}</span></div>`;
@@ -1165,6 +1194,7 @@ function renderStatus() {
       if (t === 'trail') viz = `<div class="mini-count"><b>${g.found || 0}</b> of ${S.q.nw}${g.span ? ` ${ic('star')}` : ''}</div>`;
       if (t === 'mini') { const of = S.q.shape.join('').replace(/#/g, '').length, f = done && g.solved ? of : (g.filled || 0); viz = `<div class="mini-bar"><i style="width:${Math.round(100 * f / of)}%"></i></div><span class="mini-slips">${g.checks ? `${g.checks} check${g.checks > 1 ? 's' : ''}` : ''}</span>`; }
       if (t === 'sudoku') { const of = [...S.q.puz].filter(c => c === '0').length, f = done && g.solved ? of : (g.filled || 0); viz = `<div class="mini-bar"><i style="width:${Math.round(100 * f / of)}%"></i></div><span class="mini-slips">${g.mistakes ? `${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ''}</span>`; }
+      if (T) return `<div class="live tb ${done ? 'done' : ''}" style="--tc:${p.color}"><span class="nm">${esc(p.name)}</span>${viz}<span class="tbhands">${ps.filter(x => x.team === p.id && T.did[x.id]).map(x => buddy(x, done ? 'happy' : '')).join('')}</span></div>`;
       return `<div class="live ${done ? 'done' : ''}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${viz}</div>`; }).join('')}</div>`;
     return;
   }
@@ -1268,7 +1298,7 @@ function renderReveal() {
   else if (t === 'whos') { const a = S.players[q.author];
     body = q.kind === 'tt' ? `<p class="kicker">${esc(q.name)}'s lie was</p><ol class="tt-list">${q.opts.map(o => `<li class="${o === R.text ? 'lie' : 'true'}">${esc(o)}</li>`).join('')}</ol>`
       : `${q.kind === 'profile' ? `<ul class="whos-lines small">${q.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : `<blockquote class="fact small">“${esc(q.fact)}”</blockquote>`}<div class="author"><span class="av huge">${avi(a?.av || '')}</span><p class="answer-big">${esc(R.text)}</p></div>`; }
-  else if (t === 'lock') body = `<p class="kicker">The secret word</p><p class="answer-big">${esc(R.text)}</p><div class="grids">${Object.entries(R.grids || {}).map(([pid, rows]) => `<div class="pgrid"><div class="mini-rows big">${rows.map(r => `<div>${[...r].map(c => `<i class="m-${c}"></i>`).join('')}</div>`).join('')}</div><span>${avi(S.players[pid]?.av || '')} ${esc(S.players[pid]?.name || '')}</span></div>`).join('')}</div>`;
+  else if (t === 'lock') body = `<p class="kicker">The secret word</p><p class="answer-big">${esc(R.text)}</p><div class="grids">${Object.entries(R.teamGrids || {}).filter(([, rows]) => rows.length).map(([t, rows]) => `<div class="pgrid tbg" style="--tc:${S.teams.find(x => x.id === t)?.color}"><b>${esc(S.teams.find(x => x.id === t)?.name || '')}</b>${rows.map(([w, id, pat]) => `<div class="tbrow">${[...w].map((ch, i) => `<i class="m-${pat[i]}">${ch.toUpperCase()}</i>`).join('')}<small>${esc(S.players[id]?.name || '')}</small></div>`).join('')}</div>`).join('')}${Object.entries(R.grids || {}).map(([pid, rows]) => `<div class="pgrid"><div class="mini-rows big">${rows.map(r => `<div>${[...r].map(c => `<i class="m-${c}"></i>`).join('')}</div>`).join('')}</div><span>${avi(S.players[pid]?.av || '')} ${esc(S.players[pid]?.name || '')}</span></div>`).join('')}</div>`;
   else body = `<p class="answer-big">${esc(R.text)}</p>`;
   if (t === 'ballpark') body = `<h1 class="qtext small">${esc(q.text)}</h1><p class="answer-big">${esc(R.text)}</p>`;
   const rows = ps.map(p => ({ p, r: R.res[p.id] })).filter(x => x.r).sort((a, b) => b.r.pts - a.r.pts).slice(0, 12);
@@ -1286,7 +1316,7 @@ function renderReveal() {
 function teamResults(R, manual) {
   const cards = S.teams.filter(t => R.tg[t.id]).sort((a, b) => R.tg[b.id].pts - R.tg[a.id].pts);
   // a full room gets faces instead of a line each, so every team fits on the TV
-  const tight = !manual && Object.keys(R.res).length > 10;
+  const tight = !manual && Object.keys(R.res).length + (R.sum ? cards.length * 2 - 3 : 0) > 10;
   return `<div class="results">${cards.map((t, i) => {
     const mem = Object.values(S.players).filter(p => p.team === t.id && R.res[p.id]).sort((a, b) => R.res[b.id].pts - R.res[a.id].pts);
     return `<div class="tres" style="--tc:${t.color};--d:${i * 70}ms"><div class="tres-h"><b>${esc(t.name)}</b><span class="pts">+${fmt(R.tg[t.id].pts)}</span>${R.tg[t.id].by ? `<span class="tres-by">${esc(R.tg[t.id].by)}</span>` : ''}</div>${tight && mem.length ? `<div class="tres-crew">${mem.map(p => `<span class="${R.res[p.id].ok ? 'ok' : 'no'}">${buddy(p, R.res[p.id].ok ? 'happy' : 'sad')}<small>${esc(p.name)}</small></span>`).join('')}</div>` : mem.map(p => { const r = R.res[p.id];
