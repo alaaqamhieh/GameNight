@@ -1,0 +1,10 @@
+/* Phones turned sideways: a sign over everything until the phone is upright again */
+.upright{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;gap:clamp(20px,5vw,44px);padding:16px max(24px,env(safe-area-inset-right)) 16px max(24px,env(safe-area-inset-left));background:var(--night);color:var(--cream);touch-action:none}
+.upright[hidden]{display:none}
+.upright>div{max-width:340px}
+.upright b{display:block;font:400 clamp(26px,5vw,36px)/1.1 var(--disp);margin-bottom:10px}
+.upright p{margin:0;font-size:17px;opacity:.85}
+.upic{flex:none;color:var(--gold);animation:upturn 2.4s var(--ease-io) infinite}
+.upic svg{display:block;width:clamp(96px,34vh,140px);height:clamp(96px,34vh,140px);stroke-width:1.4}
+@keyframes upturn{0%,20%{transform:rotate(90deg)}55%,100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.upic{animation:none}}
