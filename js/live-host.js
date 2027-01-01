@@ -4,6 +4,7 @@
 import { drawPaddle, pongTable, pongFloor, pongBall } from './pong-art.js';
 import { castArt, CAST_BOX } from './cast.js';
 import { castOf } from './juice.js';
+import { drawRound, winnerOf, roundName } from './ladder.js';
 
 export const LIVE = {
   guard: { name: 'Goal Guard', ctl: 'stick', action: 'Dash' },
@@ -158,12 +159,13 @@ export function createLive(ctx) {
     trails(ids) { return { pts: Object.fromEntries(ids.map(id => [id, 0])), wins: {}, round: 1, ...trailRound(ids), pause: 0 }; },
     race(ids) { trackInit(); return { cars: gridCars(ids), order: [], laps: RACE_LAPS, firstDone: 0 }; },
     rope(ids) { return { side: ropeSides(ids), pos: 0, vel: 0, wins: {}, round: 1, pause: 0, pulls: {}, rt: 0 }; },
-    // a knockout. Pairs (or singles) meet, the losers are out, the winners go to the back of the line until two are left
+    // a knockout, drawn as a ladder (ladder.js). Pairs (or singles) meet, the losers are out, the winners move on to the next round
     pong(ids, opts) {
-      const q = pongSides(ids, opts.one || ids.length < 4 || S().mode !== 'teams' ? 1 : 2); // pairs only make sense in teams if (q.length < 2) q.push(['cpu']);
+      const q = pongSides(ids, opts.one || ids.length < 4 || S().mode !== 'teams' ? 1 : 2); // pairs only make sense in teams
+      if (q.length < 2) q.push(['cpu']);
       const mixed = q.some(u => !sameTeam(q[0][0], u[0]));
-      const g = { q, matches: q.length - 1, match: 0, rank: [], won: {}, scored: {}, pad: {}, pause: 0, hits: 0, serve: 0, two: q.some(u => u.length > 1), mixed };
-      pongMatch(g); return g;
+      const g = { count: 7, lad: { rounds: [], champ: null }, by: {}, q, matches: q.length - 1, match: 0, rank: [], won: {}, scored: {}, pad: {}, pause: 0, hits: 0, serve: 0, two: q.some(u => u.length > 1), mixed };
+      pongDraw(g); pongMatch(g); return g;
     }
   };
   // pairs come from one team. An odd player makes a trio, so everyone plays and nobody plays twice
@@ -174,12 +176,26 @@ export function createLive(ctx) {
     while (groups.some(g => g.length)) groups.sort((a, b) => b.length - a.length).forEach(g => { if (g.length) line.push(g.shift()); });
     return line;
   }
-  // next two sides: the front of the line against the first side from another team
+  // once a round is over, the winners are drawn against each other. The line g.q keeps who is still in, the next to play first
+  // g.left: players who were taken out of the night. Whoever waits for a side that left moves on without a match
+  const sideLeft = (g, u) => !!g.left?.length && u.every(id => g.left.includes(id));
+  function pongNext(g) {
+    g.lad.left = g.left;
+    if (g.lad.champ) return null;
+    for (const e of g.left?.length ? g.lad.rounds.at(-1) || [] : []) if (e.b && e !== g.m && winnerOf(e) === null && (sideLeft(g, e.a) || sideLeft(g, e.b))) { e.w = sideLeft(g, e.a) ? 1 : 0; e.walk = true; }
+    return g.lad.rounds.at(-1)?.find(e => e.b && winnerOf(e) === null);
+  }
+  function pongDraw(g) {
+    if (pongNext(g)) return; const last = g.lad.rounds.at(-1), list = (last ? last.map(winnerOf) : g.q).filter(u => !sideLeft(g, u));
+    if (last && list.length < 2) { if (!g.champ) { g.champ = list[0] || winnerOf(last[0]); g.rank = [g.champ, ...g.rank.filter(u => u !== g.champ)]; } g.lad.champ = g.champ; g.q = []; return; }
+    const round = drawRound(list, (a, b) => sameTeam(a[0], b[0]), !last); g.lad.rounds.push(round);
+    g.q = [...round.filter(e => e.b).flatMap(e => [e.a, e.b]), ...round.filter(e => !e.b).map(e => e.a)];
+  }
   function pongMatch(g) {
-    const a = g.q.shift(), k = Math.max(0, g.q.findIndex(u => !sameTeam(a[0], u[0]))), b = g.q.splice(k, 1)[0], left = g.q.length + 2;
+    const m = g.m = pongNext(g), { a, b } = m, left = g.lad.rounds.at(-1).reduce((n, e) => n + (e.b ? 2 : 1), 0); g.q = g.q.filter(u => u !== a && u !== b);
     g.cur = [a, b]; for (const id of [...a, ...b]) delete inputs[id]; g.pts = [0, 0]; g.ball = null; g.match++; g.serve = Math.random() < .5 ? 0 : 1;
     g.goal = left === 2 ? 3 : left <= 4 ? 2 : g.matches > 9 ? 1 : 2;
-    g.stage = left === 2 ? 'The final' : left <= 4 ? 'Semifinal' : left <= 8 ? 'Quarterfinal' : 'Knockout';
+    g.stage = roundName(left);
     // everyone on a side covers their own part, with a little overlap to argue about
     g.zone = {}; for (const u of g.cur) u.forEach((id, i) => { const w = 1 / u.length, o = u.length > 1 ? .07 : 0; g.zone[id] = [Math.max(0, i * w - o), Math.min(1, (i + 1) * w + o)]; g.pad[id] = (i + .5) * w; });
     delete inputs.cpu; g.quit = false;
@@ -192,6 +208,7 @@ export function createLive(ctx) {
   }
   // in a long rally the paddles shrink, down to a bit over half, so every point ends
   const pongPad = g => Math.max(.5, 1 - Math.max(0, g.hits - 2) * .055);
+  const beatBy = (g, id) => g.by[id] ? `${sideNames(g.by[id])} knocked you out. ` : '';
   const PONG_OUT = () => S().mode === 'teams' ? "You're out. Cheer for your team!" : "You're out. Pick someone to cheer for!";
   const sideNames = u => u.map(nameOf).join(u.length > 2 ? ', ' : ' and ');
   function guardPaddle(g, k, id) {
@@ -359,7 +376,12 @@ export function createLive(ctx) {
     },
     pong(g, dt) {
       const TW = 320, TY0 = 70, TY1 = 830, PW = pongPad(g) * 116;
-      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) { if (g.champ || g.match >= g.matches) return endGame(); pongMatch(g); ctx.changed(); say(g.stage === 'The final' ? 'The final!' : `${sideNames(g.cur[0])} against ${sideNames(g.cur[1])}`, 1.6); g.hold = 1.4; } return; }
+      if (!g.opened) { g.opened = true; ctx.ladder?.(null); }
+      if (g.champ && !g.lad.champ) { pongNext(g); g.lad.champ = g.champ; } // everyone else left
+      if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) {
+        // first who won, then the ladder with the winner moving up and the next match, then play
+        if (!g.shown) { g.shown = true; if (!g.champ) pongDraw(g); ctx.ladder?.({ L: g.lad, hot: g.m, next: pongNext(g) }); g.pause = g.champ ? 4.6 : g.matches > 9 ? 3.2 : 4; ctx.changed(); return; }
+        if (!g.champ) pongDraw(g); if (g.champ || g.match >= g.matches) return endGame(); ctx.ladder?.(null); g.shown = false; pongMatch(g); ctx.changed(); say(g.stage === 'The final' ? 'The final!' : `${sideNames(g.cur[0])} against ${sideNames(g.cur[1])}`, 1.6); g.hold = 1.4; } return; }
       const [a, b] = g.cur, bx = g.ball && !(g.ball.wait > 0) ? (g.ball.x - (CX - TW - 30)) / (TW * 2 + 60) : null;
       for (const id of [...a, ...b]) {
         const [lo, hi] = g.zone[id]; let u = g.pad[id];
@@ -382,10 +404,12 @@ export function createLive(ctx) {
       if (bl.y < TY0 - 40 || bl.y > TY1 + 40) {
         const k = bl.y < TY0 ? 0 : 1, w = g.cur[k], l = g.cur[1 - k]; g.pts[k]++; if (w.includes(bl.by)) g.scored[bl.by] = (g.scored[bl.by] || 0) + 1; g.ball = null; g.serve++;
         if (g.pts[k] >= g.goal) {
+          g.m.w = k; g.m.pts = [...g.pts]; l.forEach(id => g.by[id] = w);
           w.forEach(id => g.won[id] = (g.won[id] || 0) + 1); g.rank.unshift(l); if (g.match >= g.matches) { g.rank.unshift(w); g.champ = w; } else { g.q.push(w);
             // only one team still standing: they win together, nobody has to play a teammate
             if (g.mixed && g.q.every(u => sameTeam(u[0], w[0]))) { g.champ = g.q.flat(); g.q = []; g.rank.unshift(g.champ); } }
-          const many = w.length > 1; const tn = g.champ && g.champ !== w && S().teams.find(t => t.id === teamOf(w[0]))?.name; say(tn ? `${tn} win the table!` : g.champ ? `${sideNames(w)} ${many ? 'are' : 'is'} the champion${many ? 's' : ''}!` : `${sideNames(l)}: out!`, g.champ ? 3.4 : 1.8); g.pause = g.champ ? 3.2 : 1.9; ctx.changed();
+          g.lad.champ = g.champ || null;
+          const many = w.length > 1; const tn = g.champ && g.champ !== w && S().teams.find(t => t.id === teamOf(w[0]))?.name; say(tn ? `${tn} win the table!` : g.champ ? `${sideNames(w)} ${many ? 'are' : 'is'} the champion${many ? 's' : ''}!` : `${sideNames(l)}: out!`, g.champ ? 3.4 : 1.8); g.pause = g.champ ? 1.9 : 1.3; ctx.changed();
         } else { say(`${g.pts[0]} to ${g.pts[1]}`, 1); ctx.changed(); }
       }
     },
@@ -450,7 +474,7 @@ export function createLive(ctx) {
       }
       for (const [id, c] of cars) if (c.alive && offIsland(c.x, c.y, g.R)) {
         c.alive = false; const by = c.hit && g.t - c.hit.t < 3 && !sameTeam(c.hit.by, id) ? c.hit.by : null;
-        if (by) { g.kos[by] = (g.kos[by] || 0) + 1; say(`${nameOf(by)} knocks off ${nameOf(id)}`, 1.6); } else say(`${nameOf(id)} falls off`, 1.6);
+        if (by) { (g.kolog ||= []).push([by, id]); g.kos[by] = (g.kos[by] || 0) + 1; say(`${nameOf(by)} knocks off ${nameOf(id)}`, 1.6); } else say(`${nameOf(id)} falls off`, 1.6);
         ctx.changed();
       }
       const alive = cars.filter(([, c]) => c.alive);
@@ -680,10 +704,10 @@ export function createLive(ctx) {
         c.textAlign = 'center'; c.font = '800 84px Schibsted Grotesk,system-ui'; c.fillStyle = col; c.fillText(score, 358, y + 30);
       };
       card(b, 200, g.pts[1]); card(a, 700, g.pts[0]);
-      c.textAlign = 'center'; c.font = '800 40px Schibsted Grotesk,system-ui'; c.fillStyle = '#16130d'; c.fillText(g.stage, 235, 440); c.font = '700 24px Schibsted Grotesk,system-ui'; c.fillText(g.goal > 1 ? `First to ${g.goal}` : 'One point. Lose and you\'re out', 235, 478);
+      c.textAlign = 'center'; c.font = '800 40px Schibsted Grotesk,system-ui'; c.fillStyle = '#16130d'; c.fillText(g.stage, 235, 440); c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillText(`Match ${g.match} of up to ${g.matches}`, 235, 512); c.font = '700 24px Schibsted Grotesk,system-ui'; c.fillText(g.goal > 1 ? `First to ${g.goal}` : 'One point. Lose and you\'re out', 235, 478);
       const rows = [...g.q.map(u => [u, 0]), ...g.rank.filter(u => !g.cur.includes(u) && !g.q.includes(u)).map(u => [u, 1])].slice(0, 13);
       if (rows.length) { box(1190, 70, 360, 66 + rows.length * 46); c.textAlign = 'left'; c.font = '800 24px Schibsted Grotesk,system-ui'; c.fillStyle = '#d9b25f'; c.fillText(`${g.q.length + (g.champ ? 0 : 2)} ${g.two ? 'pairs' : 'players'} left`, 1216, 112);
-        rows.forEach(([u, out], i) => { const y = 154 + i * 46; c.globalAlpha = out ? .42 : 1; c.fillStyle = colOf(u[0]); c.beginPath(); c.arc(1226, y - 7, 9, 0, TAU); c.fill(); c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; let t = u.map(nameOf).join(u.length > 2 ? ', ' : ' and '); while (c.measureText(t).width > 290) t = t.slice(0, -2).trimEnd() + '…'; c.fillText(t, 1246, y); if (out) { c.strokeStyle = '#f3ead7'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(1246, y - 7); c.lineTo(1246 + c.measureText(t).width, y - 7); c.stroke(); } c.globalAlpha = 1; }); }
+        rows.forEach(([u, out], i) => { const y = 154 + i * 46; c.globalAlpha = out ? .42 : 1; c.fillStyle = colOf(u[0]); c.beginPath(); c.arc(1226, y - 7, 9, 0, TAU); c.fill(); c.font = '700 22px Schibsted Grotesk,system-ui'; c.fillStyle = '#f3ead7'; let t = u.map(nameOf).join(u.length > 2 ? ', ' : ' and '); while (c.measureText(t).width > 290) t = t.slice(0, -2).trimEnd() + '…'; c.fillText(t, 1246, y); const tw = c.measureText(t).width; if (out) { c.strokeStyle = '#f3ead7'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(1246, y - 7); c.lineTo(1246 + tw, y - 7); c.stroke(); const by = g.by[u[0]]; let bt = by ? `by ${by.map(nameOf).join(' and ')}` : ''; c.font = '600 18px Schibsted Grotesk,system-ui'; while (bt.length > 4 && c.measureText(bt).width > 284 - tw) bt = bt.slice(0, -2).trimEnd() + '…'; if (bt.length > 6) c.fillText(bt, 1256 + tw, y); } c.globalAlpha = 1; }); }
     },
     guard(c, g) {
       const K = '#16130d', n = g.ids.length;
@@ -788,9 +812,9 @@ export function createLive(ctx) {
     const g = G; if (!g) return null;
     let info = null;
     if (g.type === 'pong') { info = {};
-      g.cur.forEach((u, k) => u.forEach((id, i) => info[id] = g.rank.includes(u) ? PONG_OUT() : `You're at the ${k ? 'top' : 'bottom'} on the TV${u.length === 2 ? `, ${i ? 'right' : 'left'} side, with ${nameOf(u[1 - i])}` : u.length > 2 ? `, ${['left', 'middle', 'right'][i]}` : ''} · ${g.pts[k]} to ${g.pts[1 - k]}`));
+      g.cur.forEach((u, k) => u.forEach((id, i) => info[id] = g.rank.includes(u) ? beatBy(g, id) + PONG_OUT() : `You're at the ${k ? 'top' : 'bottom'} on the TV${u.length === 2 ? `, ${i ? 'right' : 'left'} side, with ${nameOf(u[1 - i])}` : u.length > 2 ? `, ${['left', 'middle', 'right'][i]}` : ''} · ${g.pts[k]} to ${g.pts[1 - k]}`));
       g.q.forEach((u, i) => u.forEach(id => info[id] = i < 2 ? "Get ready, you're up soon" : 'Still in. Watch the TV'));
-      g.rank.forEach(u => { if (u !== g.champ) u.forEach(id => info[id] = PONG_OUT()); else u.forEach(id => info[id] = u.length > 1 ? 'Champions!' : 'Champion!'); }); }
+      g.rank.forEach(u => { if (u !== g.champ) u.forEach(id => info[id] = beatBy(g, id) + PONG_OUT()); else u.forEach(id => info[id] = u.length > 1 ? 'Champions!' : 'Champion!'); }); }
     if (g.type === 'race') { info = {}; for (const [id, c] of Object.entries(g.cars)) info[id] = c.done ? 'Finished!' : `You are car ${c.no} · lap ${Math.min(g.laps, c.lap + 1)} of ${g.laps}`; }
     if (g.type === 'rope') { info = {}; for (const id of g.ids) info[id] = `You're on ${g.side[id] === 'L' ? 'the left' : 'the right'} · tap as fast as you can`; }
     return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over, info, playing: g.type === 'pong' ? g.cur.flat() : null };

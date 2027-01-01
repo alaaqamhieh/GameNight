@@ -22,6 +22,7 @@ import { TRAILS } from './content-trail.js';
 import { HOWTO, howHTML } from './howto.js';
 import { mountDemo, LIKE } from './demo.js';
 import { LIVE, isLive, createLive, PAL } from './live-host.js';
+import { ladderHTML, ladderStage, roadStart, roadEnd, roadHTML, outStrip } from './ladder.js';
 import { thumb } from './thumbs.js';
 const V5 = new Set(VALID5.split(' '));
 const LOCK_WORDS = [...new Set([...ANSWERS5, ...MORE_ANSWERS5.filter(w => w.length === 5 && V5.has(w))])];
@@ -180,7 +181,17 @@ function allAnswered() {
   if (active.length && active.every(x => S.ans[x.id])) { clearTimeout(revealTimer); revealTimer = setTimeout(doReveal, 700); }
 }
 const DL = directHost(m => onMsg(m));
-const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true), direct: pid => DL.has(pid), raw: (pid, str) => DL.send(pid, str), to: (pid, m) => { m = { ...m, to: pid }; if (!DL.send(pid, m)) net.send(m); } });
+// how the ladder looks up names, faces and colours
+const ladderWho = () => { const g = LV._g, cpu = { id: 'cpu', name: 'Abu Shanab' }, pl = id => S.players[id] || S.left?.[id] || (id === 'cpu' ? cpu : { id, name: 'Player' });
+  return { player: pl, name: id => pl(id).name, color: id => g?.color?.[id] || '#d9b25f', team: id => S.mode === 'teams' ? S.teams.find(t => t.id === S.players[id]?.team)?.name || '' : '' }; };
+// over the game on the TV: after each match, and before the first one
+function showLadder(x) {
+  $('.ldstage')?.remove(); const cv = $('#livecv'); if (!x || !cv) return;
+  cv.insertAdjacentHTML('afterend', ladderStage(x.L, ladderWho(), { hot: x.hot, next: x.next })); const el = $('.ldstage'), h = $('h1', el);
+  for (let s = parseFloat(getComputedStyle(h).fontSize); s > 18 && h.scrollWidth > h.clientWidth + 1; s -= 2) h.style.fontSize = `${s - 2}px`;
+  if (x.L.champ) { showSound.hit(1.2); showSound.crowd(4, .2); fx.confetti(3000); } else if (x.hot) setTimeout(() => el.isConnected && showSound.hit(.6), 1250);
+}
+const LV = createLive({ S: () => S, changed: () => changed(), done: () => doReveal(true), ladder: x => showLadder(x), direct: pid => DL.has(pid), raw: (pid, str) => DL.send(pid, str), to: (pid, m) => { m = { ...m, to: pid }; if (!DL.send(pid, m)) net.send(m); } });
 const ghosts = {}, lastIn = {}; let ghostT = 0, lanes = null;
 function relayGhosts() {
   if (S?.phase !== 'q' || !isArcade(S.q?.type)) return;
@@ -501,7 +512,7 @@ async function startGame() {
   abuBoard = { leader: null, order: [], ri: -2 }; resetAbu();
   Object.values(S.players).forEach(p => { p.score = 0; delete p.out; });
   S.teamPts = {}; S.teams.forEach(t => S.teamPts[t.id] = 0);
-  Object.assign(S, { fx: null, bets: null, sdbag: null, sdri: null, sdcut: false, sdfake: false, sdfellAt: null, sdcut2: false, sdpaths: [], sd: null, aw: {}, awl: null, awi: null });
+  Object.assign(S, { fx: null, bets: null, sdbag: null, sdri: null, sdcut: false, sdfake: false, sdfellAt: null, sdcut2: false, sdpaths: [], sdko: {}, road: [], roadAt: null, sd: null, aw: {}, awl: null, awi: null });
   S.ri = -1; narrated = '';
   S.tp = null; evenTeams();
   if (turnsOn()) { S._savedPlan = S.plan; S.plan = []; S.tp = { i: 0, total: activeTeams().length * (S.turnsPer || 2), played: [] }; }
@@ -689,10 +700,10 @@ function koCheck(res) {
 }
 // one line on the TV for as long as somebody is out
 function koLine() {
-  if (S.mode !== 'teams' || S.game !== 'night' || !['intro', 'q', 'reveal', 'board'].includes(S.phase)) return '';
+  if (S.mode !== 'teams' || S.game !== 'night' || !['intro', 'q', 'reveal'].includes(S.phase)) return ''; // the leaderboard has its own strip (outStrip)
   const nm = l => l.slice(0, 4).map(p => `<b>${esc(p.name)}</b>`).join(', ') + (l.length > 4 ? ` and ${l.length - 4} more` : ''), all = Object.values(S.players).filter(p => !p.left), out = all.filter(p => p.out), back = S.phase === 'reveal' ? all.filter(p => S.reveal?.res?.[p.id]?.back) : [];
-  if (!out.length && !back.length) return ''; const more = S.ri + 1 < S.plan.length || S.tp && S.tp.i < S.tp.total; if (S.phase === 'board' && !more) return '';
-  return `<p class="koline ${back.length ? 'yes' : ''}" style="--d:${S.phase === 'reveal' ? Math.max(0, REV_MS - revAgo()) : 0}ms">${back.length ? `${ic('undo-2')}<span>${nm(back)} ${back.length > 1 ? 'are' : 'is'} back in!</span>` : `${ic('scissors')}<span>Knocked out: ${nm(out)}. ${esc(koWay(S.phase === 'board' ? '' : S.round?.type).replace("you're", "they're").replace('your', 'their').replace(/^Win/, 'They can win'))}</span>`}</p>`;
+  if (!out.length && !back.length) return ''; 
+  return `<p class="koline ${back.length ? 'yes' : ''}" style="--d:${S.phase === 'reveal' ? Math.max(0, REV_MS - revAgo()) : 0}ms">${back.length ? `${ic('undo-2')}<span>${nm(back)} ${back.length > 1 ? 'are' : 'is'} back in!</span>` : `${ic('scissors')}<span>Knocked out: ${nm(out)}. ${esc(koWay(S.round?.type).replace("you're", "they're").replace('your', 'their').replace(/^Win/, 'They can win'))}</span>`}</p>`;
 }
 // What each team earns for a question. The way of counting depends on the round, see TEAM_BY in shared.js.
 const fxOn = () => S.fx && S.fx.ri === S.ri && S.mode === 'teams' ? S.fx : null;
@@ -1166,7 +1177,7 @@ let demoNode = null, demoKey = '', stopDemo = null;
 function endDemo() { stopDemo?.(); stopDemo = null; demoNode = null; demoKey = ''; }
 const teamNote = type => S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(type, S.lockBy))}</span></p>` : '';
 function renderIntro() {
-  const r = S.round, like = LIKE[r.type], hasDemo = !!like;
+  const r = S.round, like = LIKE[r.type], hasDemo = !!like; roadStart(S, standings());
   if (!hasDemo) endDemo();
   app.innerHTML = shell(hasDemo ? `<main class="intro intro2"><div class="i2-demo" id="demo"></div><div class="i2-text">
     <div class="i2-head">${badge(r.type, 56)}<div><p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1></div></div>
@@ -1304,6 +1315,7 @@ function renderQ() {
   if (t === 'song') wireSong();
   if (t === 'street') { if (q.g) { const p = mountGSV($('#tvwalk'), q, { tv: true }); tvWalk = { destroy: () => p.then(x => x?.destroy()) }; } else tvWalk = mountWalk($('#tvwalk'), q, { auto: true }); }
   $('#bNo') && ($('#bNo').onclick = () => judgeBuzz(false));
+  if (t === 'pong' && LV._g?.type === 'pong' && LV._g.count > 1) { const L = LV._g.lad; showLadder({ L, next: L.rounds[0].find(e => e.b) }); }
   renderStatus(); runTimer();
 }
 function hexHTML(l, c) {
@@ -1331,6 +1343,9 @@ function renderReveal() {
   else if (t === 'wheel') body = `<h1 class="qtext small">Letter Wheel</h1>${hexHTML(q.l, q.c)}<p class="answer-line">Words using every letter: ${R.top.map(w => esc(w.toUpperCase())).join(', ')}</p>`;
   else if (t === 'clues' || t === 'song') body = `<p class="kicker">${t === 'song' ? 'The song was' : 'The answer was'}</p><p class="answer-big">${esc(R.text)}</p>${t === 'song' && S.qs[S.qi]?.prev ? `<div class="songreveal">${S.qs[S.qi].art ? `<img src="${esc(S.qs[S.qi].art)}" alt="">` : ''}<a href="${esc(S.qs[S.qi].link)}" target="_blank" rel="noopener">Listen on Apple Music</a></div>` : t === 'song' && S.qs[S.qi]?.yt ? '<p class="muted">Playing the full chorus is up to you!</p>' : ''}`;
   else if (t === 'spell') body = `<p class="kicker">The word was</p><p class="answer-big sb-ans">${[...R.text].map((ch, i) => `<span style="--d:${i * 70}ms">${esc(ch)}</span>`).join('')}</p><p class="lede">${esc(S.qs[S.qi]?.def || '')}</p>${spellTries(R)}`;
+  else if (t === 'pong' && LV._g?.lad) body = ladderHTML(LV._g.lad, ladderWho());
+  else if (t === 'bumper' && LV._g?.kolog?.length) { const by = {}; LV._g.kolog.forEach(([a, b]) => ((by[a] ||= {})[b] = (by[a][b] || 0) + 1)); const who = (id, m, n) => `<span class="${m === 'sad' ? 'gone' : ''}">${buddy(S.players[id], m)}${esc(S.players[id]?.name || '')}${n > 1 ? ` ×${n}` : ''}</span>`;
+    body = `<p class="kicker">${esc(LIVE[t].name)}</p><h1 class="qtext small">Who knocked off whom</h1><div class="koboard">${Object.entries(by).sort((a, b) => Object.keys(b[1]).length - Object.keys(a[1]).length).slice(0, 8).map(([a, l]) => `<div>${who(a, 'happy')}${ic('chevron-right')}${Object.entries(l).slice(0, 4).map(([b, n]) => who(b, 'sad', n)).join('')}</div>`).join('')}</div>`; }
   else if (isArcade(t) || isLive(t)) body = `<p class="kicker">${esc((ARCADE[t] || LIVE[t]).name)}</p><h1 class="qtext">Final scores</h1>`;
   else if (t === 'trail') { const ws = S.qs[S.qi]?.words || []; body = `<p class="kicker">${esc(q.clue)}</p>${trailGrid(q.grid, ws)}<p class="tr-list">${ws.map(w => `<b class="${w[2] ? 'sp' : ''}">${esc(w[0])}</b>`).join('')}</p>`; }
   else if (t === 'mini') body = `<p class="kicker">The solved crossword</p><div class="mx-tv">${miniGrid(q.shape, unhide(q.k))}${miniClues(q)}</div>`;
@@ -1348,7 +1363,7 @@ function renderReveal() {
   const rows = ps.map(p => ({ p, r: R.res[p.id] })).filter(x => x.r).sort((a, b) => b.r.pts - a.r.pts).slice(0, 24);
   const manual = ['emoji', 'gibberish'].includes(t), onMap = ['pin', 'street', 'culture'].includes(t); // the map needs the room, so the worst guess goes at the bottom
   const list = S.mode === 'teams' && R.tg ? teamResults(R, manual) : rows.length ? `<div class="results ${crowdedRoom(R) ? 'two' : ''} ${rows.length > 14 ? 'many' : ''}">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av bdy">${buddy(p, r.ok ? 'happy' : 'sad')}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span><span class="pts">+${fmt(r.pts)}</span>${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${ic(r.ok ? 'x' : 'check')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
-  app.innerHTML = shell(`<main class="qstage reveal ${['trivia', 'hilo'].includes(t) ? 'staged' : ''}" style="--rv:${(['trivia', 'hilo'].includes(t) ? REV_MS : 0) - revAgo()}ms"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid ${crowdedRoom(R) && !CHOICE.includes(t) && !q.alts ? 'wide' : ''}"><div class="qbody">${body}${onMap ? '' : deadHTML(R)}</div>${list}</div>
+  app.innerHTML = shell(`<main class="qstage reveal ${['trivia', 'hilo'].includes(t) ? 'staged' : ''}" style="--rv:${(['trivia', 'hilo'].includes(t) ? REV_MS : 0) - revAgo()}ms"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid ${crowdedRoom(R) && !CHOICE.includes(t) && !q.alts ? 'wide' : ''} ${t === 'pong' && LV._g?.lad ? 'withladder' : ''}"><div class="qbody">${body}${onMap ? '' : deadHTML(R)}</div>${list}</div>
     <footer class="qfoot"><div>${onMap && deadHTML(R) || calloutHTML(tvCall, S.players, (['trivia', 'hilo'].includes(t) ? REV_MS + 350 : 500) - revAgo())}</div><div class="ctrls"><button class="btn big" data-next id="next">${S.qi + 1 >= S.qs.length ? 'See the scores' : 'Next'}</button></div></footer></main>`, 'tint-' + t);
   $('#next').onclick = nextQ;
   if (t === 'hilo') hiloCount();
@@ -1407,10 +1422,10 @@ function standings() {
 let lastOrder = [], lastScore = {};
 function renderBoard() {
   const st = standings(), max = Math.max(1, ...st.map(x => x.score)), more = S.ri + 1 < S.plan.length || !!(S.tp && S.tp.i < S.tp.total);
-  SD.onBoard();
-  app.innerHTML = shell(`<main class="board"><p class="kicker">${more ? `After round ${S.ri + 1}` : 'Final round done'}</p><h1 class="mega">Leaderboard</h1>
-    <div class="bars" style="--rows:${Math.min(st.length, 10)}">${st.slice(0, 10).map((x, i) => `<div class="bar" data-id="${esc(x.id)}" style="--i:${i};--w:${Math.max(6, x.score / max * 100)}%;--c:${x.color || TEAM_COLORS[i % 6]}">
-      <span class="rank">${i + 1}</span>${x.sub ? '<span></span>' : `<span class="av bdy">${buddy(S.players[x.id], i ? '' : 'happy')}</span>`}<span class="nm">${esc(x.name)}${x.sub ? `<small class="crew">${x.sub.map(p => named(p, i ? '' : 'happy')).join('')}</small>` : ''}<span class="track"><span class="fill"></span></span></span><span class="pts">${fmt(x.score)}</span></div>`).join('')}</div>
+  SD.onBoard(); roadEnd(S, st);
+  app.innerHTML = shell(`<main class="board"><p class="kicker">${more ? `After round ${S.ri + 1}` : 'Final round done'}</p><h1 class="mega">Leaderboard</h1>${roadHTML(S, TWISTS)}
+    <div class="bars ${S.mode !== 'teams' && st.length > 6 ? 'packed' : ''}" style="--rows:${Math.min(st.length, 10)}">${st.slice(0, 10).map((x, i) => `<div class="bar" data-id="${esc(x.id)}" style="--i:${i};--w:${Math.max(6, x.score / max * 100)}%;--c:${x.color || TEAM_COLORS[i % 6]}">
+      <span class="rank">${i + 1}</span>${x.sub ? '<span></span>' : `<span class="av bdy">${buddy(S.players[x.id], i ? '' : 'happy')}</span>`}<span class="nm">${esc(x.name)}${x.sub ? `<small class="crew">${x.sub.map(p => named(p, i ? '' : 'happy')).join('')}</small>` : ''}<span class="track"><span class="fill"></span></span></span><span class="pts">${fmt(x.score)}</span></div>`).join('')}</div>${outStrip(S, more)}
     <footer class="qfoot"><div class="row gap"><button class="btn ghost" id="mid">Midnight countdown</button><button class="btn ghost" id="adj">Adjust points</button><button class="btn ghost" id="twist">Play a twist</button></div><div class="ctrls"><button class="btn big" data-next id="next">${more ? 'Next round' : 'Crown the winner'}</button></div></footer></main>`);
   const order = st.map(x => x.id);
   $$('.bar').forEach(el => { const prev = lastOrder.indexOf(el.dataset.id), now = order.indexOf(el.dataset.id); if (prev >= 0 && prev !== now) el.animate([{ transform: `translateY(${(prev - now) * 100}%)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(0.77,0,0.175,1)' }); });
