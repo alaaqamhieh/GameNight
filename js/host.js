@@ -670,11 +670,24 @@ function finish() { S.awl = pickAwards(S); S.awi = null; S.phase = 'final'; S.q 
   if (abuOn()) setTimeout(() => S.phase === 'final' && speak([abuLine('winner'), standings().length > 1 ? abuLine('second') : '']), FIN_MS + 1500); }
 
 // ---------- rendering ----------
+const siteName = (location.host + location.pathname.replace(/\/(index\.html)?$/, '')); // what guests type, also when the game lives in a folder
 const joinURL = () => location.origin + location.pathname + '?r=' + S.code + (LOCAL ? '&local=1' : '');
+// the scores stay on the TV during games and twists. New points land a moment after the answer, so the bar never gives it away
+let barSeen = {}, barT = 0;
+const barOn = () => S.game === 'night' && (['intro', 'q', 'reveal'].includes(S.phase) || (S.phase === 'sd' && !['caps', 'capname'].includes(S.sd?.kind))) && standings().some(x => x.score);
+function barHTML(now) {
+  const rows = standings().map(x => ({ ...x, was: barSeen[x.id] ?? x.score })), show = r => now ? r.score : r.was; rows.sort((a, b) => show(b) - show(a));
+  return rows.slice(0, S.mode === 'teams' ? 6 : 5).map((r, i) => `<div class="sbt ${i ? '' : 'lead'} ${now && r.score !== r.was ? 'up' : ''}" style="--c:${r.color || '#d9b25f'}"><i>${i ? i + 1 : ic('crown')}</i><span>${esc(r.name)}</span><b>${fmt(show(r))}</b>${now && r.score !== r.was ? `<em>${r.score > r.was ? '+' : '−'}${fmt(Math.abs(r.score - r.was))}</em>` : ''}</div>`).join('');
+}
+function scoreBar() {
+  clearTimeout(barT); if (S.phase === 'lobby') barSeen = {}; if (!barOn()) return '';
+  barT = setTimeout(() => { const el = $('#scorebar'); if (el) el.innerHTML = barHTML(true); for (const x of standings()) barSeen[x.id] = x.score; }, S.phase === 'reveal' ? 3000 : 700);
+  return `<div class="scorebar" id="scorebar" aria-label="Scores">${barHTML(false)}</div>`;
+}
 function shell(inner, cls = '') {
   return `<div class="host ${cls}"><header class="topbar"><div class="brand"><span class="mark"></span>${esc(S.title)}</div>
     ${S.round && S.phase !== 'lobby' && S.phase !== 'final' ? `<div class="roundchip">${badge(S.round.type, 26)} Round ${S.round.n} of ${S.round.of} · ${esc(S.round.name)}</div>` : '<div></div>'}
-    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}${S.phase !== 'lobby' ? `<button class="btn small ghost tolobby" id="tolobby" aria-label="Back to lobby" title="Leave this game and go back to the lobby">${ic('house')}<span>Lobby</span></button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(location.host)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${inner}<div id="toast" class="toast"></div></div>`;
+    <div class="row gap">${S.game !== 'mafia' && ['intro', 'q', 'reveal', 'board'].includes(S.phase) ? `<button class="btn small ghost" id="hostmenu" aria-label="Host controls">${ic('menu')}Host</button>` : ''}${S.phase !== 'lobby' ? `<button class="btn small ghost tolobby" id="tolobby" aria-label="Back to lobby" title="Leave this game and go back to the lobby">${ic('house')}<span>Lobby</span></button>` : ''}<span class="mtill" id="mtill"></span><div class="joinpill"><span id="netdot" class="dot on"></span><span class="jat">Join at <b>${esc(siteName)}</b> · </span>code <b class="code">${esc(S.code)}</b></div></div></header>${scoreBar()}${inner}<div id="toast" class="toast"></div></div>`;
 }
 function askLobby() {
   const dlg = openDialog('Back to the lobby?', `<p>This ends the current game. Everyone stays joined, and you can pick another game or start again.</p><div class="row gap lobbyask"><button class="btn" id="lobbyyes">${ic('house')}Go to the lobby</button><button class="btn ghost" id="lobbyno">Keep playing</button></div>`);
@@ -748,7 +761,7 @@ function renderLobby() {
     <section class="joinbox">
       <h1>Join the party<span class="yr">${new Date(Date.now() + 864e5 * 20).getFullYear()}</span></h1>
       <div class="qrwrap"><div id="qr"></div></div>
-      <p class="joinurl"><b>${esc(location.host)}</b></p>
+      <p class="joinurl"><b>${esc(siteName)}</b></p>
       <div class="bigcode" aria-label="Room code">${[...S.code].map(c => `<span>${c}</span>`).join('')}</div>
       <div class="lobby-actions"><button class="btn big" id="start" data-next>${ic('play')}Start</button><button class="btn ghost" id="mid" title="Midnight countdown">${ic('clock-12')}Countdown</button><button class="btn ghost" id="remote" title="Host remote">${ic('smartphone')}Remote</button><button class="btn ghost" id="addbots" title="Add 4 test players">${ic('bot')}Test players</button>${canSpeak() && !abuNarrates() ? `<button class="btn ghost ${S.narr ? 'narr-on' : ''}" id="narr" aria-pressed="${!!S.narr}" title="The TV explains each game out loud">${ic('volume-2')}Narrator: ${S.narr ? 'on' : 'off'}</button>` : ''}<button class="btn ghost ${abuOn() ? 'narr-on' : ''}" id="abu" aria-pressed="${abuOn()}" title="Abu Shanab, the storyteller host, jokes at each game moment">${ic('message-circle')}Abu Shanab: ${abuOn() ? 'on' : 'off'}</button><button class="btn ghost ${music.on() ? 'narr-on' : ''}" id="music" aria-pressed="${music.on()}" title="Background music">${ic('music')}Music: ${music.on() ? 'on' : 'off'}</button></div>
       ${abuOn() ? `<div class="narrbox"><button class="btn small ghost" id="abuTest">${ic('play')}Hear Abu Shanab</button><small class="muted">${abuNarrates() ? 'Explains every game and jokes in between' : 'Jokes between rounds and after answers'}</small></div>` : ''}
