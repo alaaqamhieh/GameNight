@@ -246,7 +246,9 @@ export function createLive(ctx) {
   function pongDraw(g) {
     if (pongNext(g)) return; const last = g.lad.rounds.at(-1), list = (last ? last.map(winnerOf) : g.q).filter(u => !sideLeft(g, u));
     if (last && list.length < 2) { if (!g.champ) { g.champ = list[0] || winnerOf(last[0]); g.rank = [g.champ, ...g.rank.filter(u => u !== g.champ)]; } g.lad.champ = g.champ; g.q = []; return; }
-    const round = drawRound(list, (a, b) => sameTeam(a[0], b[0]), !last); g.lad.rounds.push(round);
+    // the other teams all left: whoever is still in wins together, since teammates never play each other
+    if (last && g.mixed && list.every(u => sameTeam(u[0], list[0][0]))) { g.champ = list.flat(); g.q = []; g.rank.unshift(g.champ); g.lad.champ = g.champ; say(`${sideNames(g.champ)} win the table!`, 3.4); return; }
+    const round = drawRound(list, (a, b) => g.mixed && sameTeam(a[0], b[0]), !last); g.lad.rounds.push(round);
     g.q = [...round.filter(e => e.b).flatMap(e => [e.a, e.b]), ...round.filter(e => !e.b).map(e => e.a)];
   }
   function pongMatch(g) {
