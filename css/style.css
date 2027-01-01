@@ -2612,3 +2612,17 @@ body::before{opacity:.28;animation:none}
 .host:has(.scorebar) .livecv{height:min(calc(100vh - 290px),calc((100vw - 32px)*9/16))}.host:has(.scorebar) .versus.hl .vs-card{max-height:min(48vh,calc(100vh - 490px))}
 .bsc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:190px;padding:12px 16px;border-radius:18px;background:#ffffff0d}.bsc>b{font-size:clamp(34px,4.4vw,76px);line-height:1.05}.bsc.lead>b{color:var(--gold)}.bsc small{opacity:.8}
 @media (max-width:900px){.scorebar{overflow:auto}.sbt{flex:none}}
+
+/* teammates had different questions: one answer card for each */
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;text-align:left}
+.spcard{background:#ffffff0d;border:1px solid #d9b25f40;border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.spq{margin:0;font-size:clamp(14px,1.05vw,20px);line-height:1.25;opacity:.9;text-wrap:pretty}
+.spa{margin:0;font-weight:800;color:var(--gold);font-size:clamp(18px,1.5vw,30px);line-height:1.15;overflow-wrap:anywhere}
+.spa small{display:block;font-size:clamp(13px,.9vw,17px);font-weight:600;color:var(--cream);opacity:.8}
+.spg{list-style:none;margin:0;padding:0;font-size:clamp(13px,.9vw,17px);line-height:1.35}.spg b{color:var(--gold)}
+.spwho{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:auto}
+.spwho span{display:flex;align-items:center;gap:5px;font-size:clamp(13px,.95vw,18px);min-width:0}
+.spwho svg{width:30px;height:32px;flex:none}.spwho span.no b{opacity:.75}.spwho small{opacity:.8}
+.staged .spa,.staged .spwho{animation:rise 360ms var(--ease) both;animation-delay:var(--rv)}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+@media(max-height:900px){.split{gap:7px}.spcard{padding:6px 10px;gap:3px}.spwho{gap:1px 10px}.spwho svg{width:20px;height:22px}.spwho span{font-size:12px}.spq,.spg{font-size:13px;line-height:1.2}.spa{font-size:17px}.spa small{font-size:12px}.spcard:has(.spg) .spwho small{display:none}}

@@ -6,7 +6,7 @@ import { SONG_KINDS, songCat } from './song-cats.js';
 import { HARD_GIBBERISH, EXPERT_GIBBERISH } from './gib-hard.js';
 import { SONG_IDS } from './song-ids.js';
 import { songArtistWords, bestTrack } from './song-match.js';
-import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule } from './shared.js';
+import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, km, speedPts, pinPts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule, SPLIT } from './shared.js';
 import { TRIVIA, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
@@ -271,6 +271,31 @@ function evenTeams() {
 }
 function smallestTeam() { const c = {}; S.teams.forEach(t => c[t.id] = 0); Object.values(S.players).forEach(p => { if (c[p.team] != null) c[p.team]++; }); return S.teams.slice().sort((a, b) => c[a.id] - c[b.id])[0]?.id; }
 
+// ---------- different questions for teammates ----------
+// Team play, rounds in SPLIT: each question comes in several versions (Q.alts holds the others) and teammates get different ones,
+// so telling a teammate your answer doesn't help. Every team gets the same versions, which keeps it fair between teams.
+async function buildSet(r) {
+  const big = S.mode === 'teams' ? Math.max(0, ...S.teams.map(t => Object.values(S.players).filter(p => p.team === t.id).length)) : 0;
+  const n = r.n || ROUNDS[r.type].n, k = Math.min(SPLIT[r.type] || 1, big);
+  if (k < 2) return buildRound(r);
+  const join = list => { const seen = new Set(), key = q => q.text || q.word || q.clue || q.puz || JSON.stringify(q.groups || q.w || q.g || [q.prompt, q.a?.label, q.b?.label].sort()); const own = list.filter(q => q && !seen.has(key(q)) && seen.add(key(q))); return { ...own[0], alts: own.slice(1) }; };
+  if (r.type === 'trivia' && r.src === 'online') { // one request: the service allows 50 questions at once, and only one request every few seconds
+    const v = Math.max(1, Math.min(k, Math.floor(50 / n))), all = await buildRound({ ...r, n: n * v }), m = Math.min(n, Math.ceil(all.length / v));
+    return Array.from({ length: m }, (_, i) => join(all.slice(i * v, i * v + v)));
+  }
+  const sets = []; for (let i = 0; i < k; i++) sets.push(await buildRound({ ...r, n }));
+  return sets[0].map((_, i) => join(sets.map(x => x[i])));
+}
+// who gets which version: dealt again for every question, so it is never the same pair of teammates sharing one in a big team
+function dealSeats(k) {
+  const here = new Set(activePlayers().map(p => p.id)), seat = {};
+  for (const t of S.teams) shuffle(Object.values(S.players).filter(p => p.team === t.id)).sort((a, b) => here.has(b.id) - here.has(a.id)).forEach((p, i) => seat[p.id] = i % k);
+  return seat;
+}
+const seatOf = pid => S.q?.seat?.[pid] || 0;
+const contentOf = pid => { const Q = S.qs[S.qi], k = seatOf(pid); return k ? Q.alts[k - 1] : Q; }; // the question this player has, with its answer
+const shownTo = pid => { const k = seatOf(pid); return k ? S.q.alts[k - 1] : S.q; }; // the same, as sent to the phone
+
 // ---------- question building ----------
 async function buildRound(r) {
   const n = r.n || ROUNDS[r.type].n, C = custom();
@@ -449,7 +474,7 @@ async function nextRound() {
     const r = S.plan[S.ri];
     S.round = { n: S.ri + 1, of: S.plan.length, type: r.type, name: ROUNDS[r.type].name, blurb: ROUNDS[r.type].blurb, how: HOW[r.type] || '' };
     S.phase = 'intro'; S.q = null; S.reveal = null; render(); push();
-    S.qs = await buildRound(r);
+    S.qs = await buildSet(r);
     if (S.qs.length) break;
     toast(r.type === 'whos' ? "Skipped Who's That: nobody has answered the About you questions on their phone yet." : 'Skipped a round with no questions.');
     S.ri++;
@@ -462,7 +487,7 @@ function nextQ() {
   S.qi++;
   if (S.qi >= S.qs.length) { S.phase = 'board'; S.q = null; S.reveal = null; changed(); render(); fx.sound('board'); return; }
   const Q = S.qs[S.qi], type = S.round.type, base = { type, i: S.qi, of: S.qs.length, dur: Q.dur || ROUNDS[type].dur };
-  const P = {
+  const payload = Q => ({
     trivia: () => ({ text: Q.text, choices: Q.choices, cat: Q.cat, level: Q.level }),
     hilo: () => ({ prompt: Q.prompt, a: Q.a.label, b: Q.b.label, ai: Q.a.img, bi: Q.b.img, topic: Q.topic, unit: Q.unit === 'year' ? '' : Q.unit, by: [...new Set([Q.a.by, Q.b.by])].filter(Boolean).join(', ') }),
     ballpark: () => ({ text: Q.text, unit: Q.unit }),
@@ -484,8 +509,8 @@ function nextQ() {
     culture: () => ({ stage: 0, shown: Q.hints.slice(0, 1), stages: 5 }),
     song: () => ({ k: hide(Q.answers), stage: 0, stages: SONG_CLIPS.length, yt: !!(Q.yt || Q.prev), hard: S.plan[S.ri]?.mode === 'hard' ? 1 : 0, own: (custom().song || []).slice(0, 200).map(x => [String(x[0] || ''), String(x[1] || '')]) }),
     street: () => Q.g ? { g: 1, pano: Q.pano, head: Q.head, gk: Q.gk } : { id: Q.id, col: Q.col, sd: Q.sd, pano: Q.pano, az: Q.az }
-  }[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1, rounds: Q.rounds || 0 } : {});
-  S.q = { ...base, ...P }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
+  })[type]?.() || (isArcade(type) ? { seed: Q.seed } : isLive(type) ? { live: 1, rounds: Q.rounds || 0 } : {});
+  S.q = { ...base, ...payload(Q), ...(Q.alts?.length && S.mode === 'teams' ? { alts: Q.alts.map(payload), seat: dealSeats(Q.alts.length + 1) } : {}) }; S.ans = {}; S.prog = {}; S.reveal = null; S.qStart = Date.now();
   S.buzz = type === 'buzz' ? { open: true, winner: null, out: [] } : null;
   if (isLive(type)) LV.start(type, activePlayers().map(p => p.id), { rounds: Q.rounds, one: Q.one });
   for (const k of Object.keys(ghosts)) delete ghosts[k];
@@ -531,11 +556,11 @@ function doReveal(force) {
   }
   if (isLive(S.q.type)) LV.stop();
   const Q = S.qs[S.qi], type = S.round.type, dur = S.q.dur, res = {};
-  const mult = type === 'trivia' ? ({ easy: 1, medium: 1.5, hard: 2 }[Q.level] || 1) : 1;
   const all = Object.values(S.players);
   let text = '', extra = {};
-  const timed = (ok, a) => ok ? Math.round((500 + speedPts(a.ms, dur)) * mult) : 0;
   for (const p of all) {
+    const Q = contentOf(p.id), mult = type === 'trivia' ? ({ easy: 1, medium: 1.5, hard: 2 }[Q.level] || 1) : 1;
+    const timed = (ok, a) => ok ? Math.round((500 + speedPts(a.ms, dur)) * mult) : 0;
     const a = S.ans[p.id]; let pts = 0, ok = false, txt = '';
     if (type === 'trivia' || type === 'hilo') { ok = a && a.a === Q.correct; pts = a ? timed(ok, a) : 0; txt = a ? (type === 'trivia' ? Q.choices[a.a] : [Q.a.label, Q.b.label][a.a]) : ''; }
     if (type === 'ballpark' && a) { const g = Number(a.a); txt = fmt(g); }
@@ -562,8 +587,9 @@ function doReveal(force) {
   if (isLive(type)) Object.assign(res, LV.results());
   if (isArcade(type)) { const sc = {}; for (const p of all) { const g = S.prog[p.id]; if (g && g.best != null) sc[p.id] = g.best; } const pts = arcadeRanks(sc, ARCADE[type].lower); for (const id of Object.keys(sc)) res[id] = { pts: pts[id] || 0, ok: true, txt: `best ${fmt(sc[id])} ${ARCADE[type].unit}${S.prog[id]?.runs > 1 ? ` · ${S.prog[id].runs} runs` : ''}` }; }
   if (type === 'whos') { const fooled = Object.values(res).filter(r => !r.ok).length; if (fooled) res[Q.author] = { pts: fooled * 100, ok: true, txt: `fooled ${fooled}`, author: true }; }
-  text = ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => `${hiloNum(v, Q.unit)} ${Q.unit === 'year' ? '' : Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
+  const answerOf = Q => ({ trivia: () => Q.choices[Q.correct], hilo: () => { const f = v => `${hiloNum(v, Q.unit)} ${Q.unit === 'year' ? '' : Q.unit}`.trim(); return `${Q.a.label}: ${f(Q.a.val)}  ·  ${Q.b.label}: ${f(Q.b.val)}`; }, ballpark: () => `${fmt(Q.ans)} ${Q.unit}`,
     pin: () => Q.name, emoji: () => Q.answers[0], gibberish: () => Q.answers[0], lock: () => Q.word.toUpperCase(), sudoku: () => '', mini: () => '', trail: () => Q.words.find(w => w[2])?.[0] || '', target: () => String(Q.target), spell: () => Q.word, groups: () => '', wheel: () => '', whos: () => Q.kind === 'tt' ? Q.opts[Q.lie] : S.players[Q.author]?.name || 'A mystery guest', buzz: () => '', clues: () => Q.answers[0], culture: () => Q.name, song: () => `${Q.title}${Q.artist ? ' · ' + Q.artist : ''}`, street: () => Q.name })[type]?.() || '';
+  text = answerOf(Q); if (S.q.alts) extra.v = [Q, ...Q.alts].map(x => ({ text: answerOf(x) }));
   if (['pin', 'street', 'culture'].includes(type)) extra.truth = { lat: Q.lat, lon: Q.lon };
   songAuto = false; songHalt(); stopSong();
   if (type === 'hilo') { extra.correct = Q.correct; extra.av = Q.a.val; extra.bv = Q.b.val; }
@@ -607,12 +633,15 @@ function teamGain(res) {
     if (how === 'best' || how === 'buzz') {
       const b = top(mem);
       if (b && res[b.id].pts > 0) { pts = res[b.id].pts; by = `${how === 'buzz' ? 'Buzzed by' : 'Best answer:'} ${b.name}`; }
+    } else if (how === 'first') {
+      const at = p => S.ans[p.id]?.ms ?? Infinity, mine = author && all.some(p => p.id === author); // the clue is about someone here: this team bluffs instead of guessing
+      const b = mine ? null : mem.reduce((b, p) => !b || at(p) < at(b) ? p : b, null);
+      if (b) { pts = res[b.id].pts; by = `First answer: ${b.name}`; }
+      if (mine) { const f = Object.values(S.players).filter(p => p.team !== t.id && res[p.id] && !res[p.id].ok).length; pts = f * 100; by = `Their clue: fooled ${f}`; }
     } else {
       const n = all.filter(p => p.id !== author && (res[p.id] || here.has(p.id))).length;
       if (n) pts = Math.round(mem.reduce((s, p) => s + res[p.id].pts, 0) / n);
       if (n > 1) by = `Team total ÷ ${n} players`;
-      // a Who's That? clue about someone on this team also earns for every other team's player it fooled
-      if (author && all.some(p => p.id === author)) { const f = Object.values(S.players).filter(p => p.team !== t.id && res[p.id] && !res[p.id].ok).length; if (f) { pts += f * 100; by += `${by ? ' · ' : ''}fooled ${f}`; } }
     }
     if (all.length) out[t.id] = { pts, by };
   }
@@ -1044,9 +1073,10 @@ function narrateRound(force) {
   if (!force && ((!S.narr && !abuOn()) || narrated === key)) return;
   const first = narrated === '' && S.ri === 0;
   narrated = key;
+  // the recorded Higher or Lower line says to look at the TV, but in teams the two things are on each phone
   const t = r.type, abu = force ? [] : first ? [abuLine('start'), abuLine('first')]
     : [abuLine(t === 'trivia' ? 'trivia' : t === 'spell' ? 'spell' : ['sudoku', 'mini', 'groups', 'wheel', 'lock', 'trail', 'target'].includes(t) ? 'puzzle' : t === 'rope' ? 'quick' : 'round')]; // his "quick" joke says to tap fast, which is only true for Pull the Rope
-  speak([...abu, first && S.narr ? GAME_HOW.night : '', S.narr || force ? roundLine(t) : '']);
+  speak([...abu, first && S.narr ? GAME_HOW.night : '', (S.narr && !(t === 'hilo' && S.mode === 'teams')) || force ? roundLine(t) : '']);
 }
 // the demo keeps playing while the intro screen redraws, so it is moved into each new screen, not restarted
 let demoNode = null, demoKey = '', stopDemo = null;
@@ -1117,9 +1147,9 @@ function renderStatus() {
       if (t === 'lock') viz = `<div class="mini-rows">${(g.rows || []).map(r => `<div>${[...r].map(c => `<i class="m-${c}"></i>`).join('')}</div>`).join('')}</div>`;
       if (t === 'groups') viz = `<div class="mini-groups">${[0, 1, 2, 3].map(i => `<i class="${i < (g.found || 0) ? 'on g' + i : ''}"></i>`).join('')}<span>${'✕'.repeat(g.mistakes || 0)}</span></div>`;
       if (t === 'wheel') viz = `<div class="mini-count"><b>${(g.words || []).length}</b> words</div>`;
-      if (t === 'trail') viz = `<div class="mini-count"><b>${g.found || 0}</b> of ${S.q.nw}${g.span ? ` ${ic('star')}` : ''}</div>`;
-      if (t === 'mini') { const of = S.q.shape.join('').replace(/#/g, '').length, f = done && g.solved ? of : (g.filled || 0); viz = `<div class="mini-bar"><i style="width:${Math.round(100 * f / of)}%"></i></div><span class="mini-slips">${g.checks ? `${g.checks} check${g.checks > 1 ? 's' : ''}` : ''}</span>`; }
-      if (t === 'sudoku') { const of = [...S.q.puz].filter(c => c === '0').length, f = done && g.solved ? of : (g.filled || 0); viz = `<div class="mini-bar"><i style="width:${Math.round(100 * f / of)}%"></i></div><span class="mini-slips">${g.mistakes ? `${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ''}</span>`; }
+      if (t === 'trail') viz = `<div class="mini-count"><b>${g.found || 0}</b> of ${shownTo(p.id).nw}${g.span ? ` ${ic('star')}` : ''}</div>`;
+      if (t === 'mini') { const of = shownTo(p.id).shape.join('').replace(/#/g, '').length, f = done && g.solved ? of : (g.filled || 0); viz = `<div class="mini-bar"><i style="width:${Math.round(100 * f / of)}%"></i></div><span class="mini-slips">${g.checks ? `${g.checks} check${g.checks > 1 ? 's' : ''}` : ''}</span>`; }
+      if (t === 'sudoku') { const of = [...shownTo(p.id).puz].filter(c => c === '0').length, f = done && g.solved ? of : (g.filled || 0); viz = `<div class="mini-bar"><i style="width:${Math.round(100 * f / of)}%"></i></div><span class="mini-slips">${g.mistakes ? `${g.mistakes} slip${g.mistakes > 1 ? 's' : ''}` : ''}</span>`; }
       return `<div class="live ${done ? 'done' : ''}"><span class="av">${avi(p.av)}</span><span class="nm">${esc(p.name)}</span>${viz}</div>`; }).join('')}</div>`;
     return;
   }
@@ -1138,10 +1168,32 @@ function renderStatus() {
   if (inFor !== S.qStart) { inFor = S.qStart; seenIn.clear(); } let k = 0; for (const id of Object.keys(S.ans)) if (!seenIn.has(id)) { seenIn.add(id); if (k++ < 1) fx.blip(seenIn.size); }
 }
 
+const puzzleType = t => ['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(t);
+// the answers when teammates had different questions: one card each, with who had it and what they said
+function splitReveal(R) {
+  const t = S.q.type, Q0 = S.qs[S.qi];
+  const cards = [Q0, ...Q0.alts].map((Q, k) => {
+    const q = k ? S.q.alts[k - 1] : S.q, line = (a, b) => `${a ? `<p class="spq">${a}</p>` : ''}${b ? `<p class="spa">${b}</p>` : ''}`;
+    const top = ({
+      trivia: () => line(esc(q.text), esc(Q.choices[Q.correct])),
+      hilo: () => line(esc(q.prompt), `${esc([q.a, q.b][Q.correct])} <small>${esc(R.v[k].text)}</small>`),
+      lock: () => line('', esc(Q.word.toUpperCase())),
+      groups: () => `<ul class="spg">${Q.groups.map(g => `<li><b>${esc(g[0])}</b> ${g.slice(1).map(esc).join(', ')}</li>`).join('')}</ul>`,
+      wheel: () => line(`Letters: ${esc([...q.l].join(' ').toUpperCase())}, with <b>${esc(q.c.toUpperCase())}</b>`, Q.w.filter(w => new Set(w).size === 7).slice(0, 2).map(w => esc(w.toUpperCase())).join(', ')),
+      trail: () => line(esc(q.clue), esc(R.v[k].text)),
+      mini: () => line('', `<small>${miniLayout(Q.g).across.map(x => esc(x.word)).join(', ')}</small>`),
+      sudoku: () => line(`Grid ${k + 1}`, '')
+    })[t]();
+    const who = Object.values(S.players).filter(p => R.res[p.id] && seatOf(p.id) === k).sort((a, b) => R.res[b.id].pts - R.res[a.id].pts);
+    return `<div class="spcard">${top}<div class="spwho">${who.map(p => { const r = R.res[p.id], say = puzzleType(t) || !r.ok ? r.txt : ''; return `<span class="${r.ok ? 'ok' : 'no'}">${buddy(p, r.ok ? 'happy' : 'sad')}<b>${esc(p.name)}</b>${say ? `<small>${esc(say)}</small>` : ''}</span>`; }).join('') || '<small>Nobody answered this one</small>'}</div></div>`;
+  });
+  return `<div class="split">${cards.join('')}</div>`;
+}
 function renderQ() {
   const q = S.q, t = q.type;
   let body = '';
-  const head = `<div class="qhead"><span class="qnum">${['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(t) ? 'Puzzle' : t === 'target' ? 'Target' : isArcade(t) || isLive(t) ? 'Game' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
+  const own = !!q.alts; // the topic and level differ from phone to phone
+  const head = `<div class="qhead"><span class="qnum">${['lock', 'groups', 'wheel', 'sudoku', 'trail', 'mini'].includes(t) ? 'Puzzle' : t === 'target' ? 'Target' : isArcade(t) || isLive(t) ? 'Game' : 'Question'} ${q.i + 1} of ${q.of}</span>${q.cat && !own ? `<span class="tag">${esc(q.cat)}</span>` : ''}${q.level && !(own && q.alts.some(x => x.level !== q.level)) ? `<span class="tag lvl-${q.level}">${esc(q.level)}</span>` : ''}</div>`;
   if (t === 'trivia') body = `<h1 class="qtext">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i}"><span class="shape s${i}"></span>${esc(c)}</div>`).join('')}</div>`;
   if (t === 'hilo') body = `<p class="kicker hl-topic">${esc(q.topic)}</p><h1 class="qtext hl-q">${esc(q.prompt)}</h1>${hiloCards(q)}`;
   if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1>${q.unit ? `<p class="lede">${esc(q.unit)}</p>` : ''}`;
@@ -1161,6 +1213,7 @@ function renderQ() {
   if (t === 'whos') body = q.kind === 'tt' ? `<p class="kicker">Two truths and a lie: ${esc(q.name)}</p><h1 class="qtext small">Which one is the lie?</h1><ol class="tt-list">${q.opts.map(o => `<li>${esc(o)}</li>`).join('')}</ol>`
     : q.kind === 'profile' ? `<p class="kicker">Who in this room is this?</p><ul class="whos-lines">${q.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
     : `<p class="kicker">Who wrote this?</p><blockquote class="fact">“${esc(q.fact)}”</blockquote>`;
+  if (q.alts) body = `<p class="kicker">Teammates have different ${puzzleType(t) ? 'puzzles' : 'questions'}</p><h1 class="qtext">Yours is on your phone</h1>${puzzleType(t) ? '' : `<p class="lede">All ${q.alts.length + 1} questions and answers come up here after.</p>`}${t === 'hilo' ? `<p class="pcredit">Photos from Wikimedia Commons: ${esc([...new Set([q, ...q.alts].flatMap(x => (x.by || '').split(', ')))].filter(Boolean).join(', '))}</p>` : ''}`;
   if (t === 'clues') body = `<p class="kicker">What am I?</p><div id="stagebox" class="stagebox">${stageHTML()}</div>`;
   if (t === 'culture') body = `<p class="kicker">Which country is this?</p><div class="twocol"><div id="stagebox" class="stagebox">${stageHTML()}</div><div class="mapbox small">${mapSVG()}</div></div>`;
   if (t === 'street') body = `<figure class="photo walkfig"><div id="tvwalk" class="tvwalk"></div><figcaption><b>Walk around on your phone.</b> Where in the world is this? Closer pins score more, and the closest three get a bonus.</figcaption></figure>`;
@@ -1197,7 +1250,8 @@ const revAgo = () => Math.min(9000, Date.now() - revStart); // a redraw after th
 function renderReveal() {
   const q = S.q, t = q.type, R = S.reveal, ps = Object.values(S.players);
   let body = '';
-  if (t === 'trivia') body = `<h1 class="qtext small">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i} ${i === R.correct ? 'right' : 'dim'}" style="--k:${(i > R.correct ? i - 1 : i) * 260 + 250 - revAgo()}ms"><span class="shape s${i}"></span>${esc(c)}<span class="pickers">${Object.keys(S.ans).filter(id => S.ans[id].a === i && S.players[id]).slice(0, 5).map(id => buddy(S.players[id], i === R.correct ? 'happy' : 'sad')).join('')}</span><span class="cnt">${Object.values(S.ans).filter(a => a.a === i).length || ''}</span></div>`).join('')}</div>`;
+  if (q.alts) body = splitReveal(R);
+  else if (t === 'trivia') body = `<h1 class="qtext small">${esc(q.text)}</h1><div class="choices">${q.choices.map((c, i) => `<div class="choice c${i} ${i === R.correct ? 'right' : 'dim'}" style="--k:${(i > R.correct ? i - 1 : i) * 260 + 250 - revAgo()}ms"><span class="shape s${i}"></span>${esc(c)}<span class="pickers">${Object.keys(S.ans).filter(id => S.ans[id].a === i && S.players[id]).slice(0, 5).map(id => buddy(S.players[id], i === R.correct ? 'happy' : 'sad')).join('')}</span><span class="cnt">${Object.values(S.ans).filter(a => a.a === i).length || ''}</span></div>`).join('')}</div>`;
   else if (t === 'hilo') body = `<h1 class="qtext small hl-q">${esc(q.prompt)}</h1>${hiloCards(q, R)}`;
   else if (t === 'pin' || t === 'street' || t === 'culture') {
     const [tx, ty] = px(R.truth.lat, R.truth.lon);
@@ -1227,7 +1281,7 @@ function renderReveal() {
   app.innerHTML = shell(`<main class="qstage reveal ${['trivia', 'hilo'].includes(t) ? 'staged' : ''}" style="--rv:${(['trivia', 'hilo'].includes(t) ? REV_MS : 0) - revAgo()}ms"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid"><div class="qbody">${body}</div>${list}</div>
     <footer class="qfoot"><div>${calloutHTML(tvCall, S.players, (['trivia', 'hilo'].includes(t) ? REV_MS + 350 : 500) - revAgo())}</div><div class="ctrls"><button class="btn big" data-next id="next">${S.qi + 1 >= S.qs.length ? 'See the scores' : 'Next'}</button></div></footer></main>`, 'tint-' + t);
   $('#next').onclick = nextQ;
-  if (t === 'hilo') hiloCount();
+  if (t === 'hilo' && !q.alts) hiloCount();
   $$('[data-flip]').forEach(b => b.onclick = () => flip(b.dataset.flip));
   if (rows.some(x => x.r.ok) && revAgo() < 400) setTimeout(() => S.phase === 'reveal' && fx.burst(), ['trivia', 'hilo'].includes(t) ? REV_MS : 0);
   if (t === 'song' && S.qs[S.qi]?.prev) playFull();
@@ -1358,7 +1412,7 @@ function addRoundNext(type) {
 }
 async function addExtra(k) {
   const r = S.plan[S.ri]; if (!r) return 0;
-  const more = await buildRound({ ...r, n: k }).catch(() => []);
+  const more = await buildSet({ ...r, n: k }).catch(() => []);
   if (!more?.length) return 0;
   S.qs.push(...more);
   if (S.q) S.q.of = S.qs.length;
@@ -1576,6 +1630,7 @@ function pushSecret() {
   const Q = S.phase === 'q' || S.phase === 'reveal' ? S.qs[S.qi] : null, t = S.q?.type;
   let secret = '';
   if (Q) secret = { song: `${Q.title} · ${Q.artist}`, clues: Q.answers?.[0], culture: Q.name, street: Q.name, trivia: Q.choices?.[Q.correct], emoji: Q.answers?.[0], gibberish: Q.answers?.[0], ballpark: `${fmt(Q.ans)} ${Q.unit}`, pin: Q.name, lock: Q.word, whos: S.players[Q.author]?.name }[t] || '';
+  if (Q && S.q?.alts) secret = { trivia: [Q, ...Q.alts].map(x => x.choices?.[x.correct]).join(' / '), lock: [Q, ...Q.alts].map(x => x.word).join(' / ') }[t] || '';
   net.send({ t: 'secret', to: 'remote', k: S.rkey, phase: S.phase, round: S.round?.name || '', qi: S.qi, of: S.qs?.length || 0, type: t || '', secret, stage: S.q?.stage ?? null, stages: S.q?.stages || 0 });
 }
 export function remoteQR() {

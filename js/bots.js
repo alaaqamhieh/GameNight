@@ -14,6 +14,7 @@ function bot(code, i) {
     if (m?.t === 'mpriv' && m.to === pid) { try { mp = unhide(m.d); } catch {} return; }
     if (m?.t === 'ppriv' && m.to === pid) { try { pp = unhide(m.d); } catch {} if (S?.phase === 'party') party(S.pg); return; }
     if (m?.t !== 'state') return; S = m.s;
+    if (S.q?.alts && S.q.seat?.[pid]) S = { ...S, q: { ...S.q, ...S.q.alts[S.q.seat[pid] - 1] } };
     if (!S.players.some(p => p.id === pid)) return join();
     if (S.phase === 'sd' && S.sd) { showdown(S.sd); return; }
     if (S.phase === 'party' && S.pg) { party(S.pg); return; }

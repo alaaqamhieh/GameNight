@@ -97,6 +97,8 @@ function onMsg(m) {
   if (S && s.v < S.v && s.code === S.code) return;
   if (S?.teams && s.teams) for (const t of s.teams) { const o = S.teams.find(x => x.id === t.id); if (o && o.name !== t.name) swapText(app, o.name, t.name); }
   S = s; setPro(!!s.pro);
+  // teammates get different questions: take this phone's own one (and its answer) and go on as usual
+  if (S.q?.alts) { const k = S.q.seat?.[me.pid] || 0; if (k) Object.assign(S.q, S.q.alts[k - 1]); if (S.reveal?.v?.[k]) S.reveal.text = S.reveal.v[k].text; }
   const mine = S.players.find(p => p.id === me.pid);
   if (!mine) { sendJoin(); return; }
   joined = true;

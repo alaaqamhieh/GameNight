@@ -5,8 +5,8 @@ import { ic } from './icons.js';
 const RANK = ['trophy', '1st place gets 500 points, and each place below gets a bit less. Everyone who plays scores.'];
 const BEST = ["trophy", "Play again and again until time runs out. Your best run counts, and 1st place gets 500 points."];
 export const HOWTO = {
-  trivia: { steps: [["tv", "Read the question on the TV"], ["smartphone", "Tap your answer, fast"]], score: [["zap", "Right: 500 points. Fast: up to 1,000. Hard questions count double"]] },
-  hilo: { steps: [["tv", "Look at the two things on the TV"], ["arrow-up-down", "Tap the one it asks for, fast"]], score: [["zap", "Right: 500 points. Fast: up to 1,000"]] },
+  trivia: { steps: [["circle-help", "Read the question"], ["smartphone", "Tap your answer, fast"]], score: [["zap", "Right: 500 points. Fast: up to 1,000. Hard questions count double"]] },
+  hilo: { steps: [["eye", "Look at the two things"], ["arrow-up-down", "Tap the one it asks for, fast"]], score: [["zap", "Right: 500 points. Fast: up to 1,000"]] },
   ballpark: { steps: [["circle-help", "Read the question"], ["keyboard", "Type your best guess"]], score: [["trophy", "Closest guess: 1,000 points, then 750, 600 and down"]] },
   pin: { steps: [["circle-help", "Read the clue"], ["map-pin", "Tap the map to drop your pin"], ["check", "Lock it in"]], score: [["target", "Closer is better, up to 1,000 points"]] },
   emoji: { steps: [["smile", "Look at the emojis"], ["keyboard", "Type what they mean"]], score: [["zap", "Right: 500 points. Fast: up to 1,000"]] },
