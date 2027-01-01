@@ -600,7 +600,7 @@ function liveWire(t) {
     LC ||= createLive({ S: () => ({ mode: S.mode, teams: S.teams, players: Object.fromEntries(S.players.map(p => [p.id, p])) }), direct: () => false });
     LM = LC.mirror($('#lview'), me.pid, () => D?.open && D.send({ t: 'lvneed', pid: me.pid }));
   }
-  if (G.ctl === 'table') { v = [-1]; pongP = pongPad($('#ptable'), me.pid, id => S.live?.color?.[id] || '#d9b25f', x => { v = [x]; out(); }); }
+  if (G.ctl === 'table') { v = [-1]; pongP = pongPad($('#ptable'), me.pid, id => S.live?.color?.[id] || '#d9b25f', id => id === 'cpu' ? 'Abu Shanab' : S.players.find(p => p.id === id)?.name || '', x => { v = [x]; out(); }); }
   if (G.ctl === 'slide') {
     const set = e => { const r = pad.getBoundingClientRect(); const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); v = [Math.round(u * 20) / 20]; knob.style.left = `${u * 100}%`; out(); };
     pad.onpointerdown = e => { e.preventDefault(); pad.setPointerCapture?.(e.pointerId); set(e); }; pad.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') set(e); };

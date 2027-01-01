@@ -40,7 +40,7 @@ export const ROUNDS = {
   soccer: { name: 'Table Soccer', blurb: 'Two teams, one ball.', dur: 240, n: 1, live: true, off: true }, // retired: Alaa asked to remove it
   race: { name: 'Grand Prix', blurb: 'Drive, boost and stay on the road.', dur: 0, n: 1, live: true },
   rope: { name: 'Pull the Rope', blurb: 'Tap fast to drag them over the line.', dur: 0, n: 1, live: true, rounds: 3 },
-  pong: { name: 'Table Tennis', blurb: 'Two on two. Lose and your pair is out.', dur: 0, n: 1, live: true },
+  pong: { name: 'Table Tennis', blurb: 'A knockout tournament. Lose and you\'re out.', dur: 0, n: 1, live: true },
   trails: { name: 'Light Trails', blurb: "Steer your line. Don't hit any line.", dur: 0, n: 1, live: true, rounds: 5, off: true },
   trail: { name: 'Theme Trail', blurb: 'Trace the hidden theme words.', dur: 180, n: 1 },
   mini: { name: 'Mini Crossword', blurb: 'A small crossword. Fill every square from the clues.', dur: 120, n: 1 },

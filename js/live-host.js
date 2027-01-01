@@ -1,6 +1,7 @@
 // Real-time games: the TV runs the action and draws it, every phone is a controller.
 // Goal Guard, Bumper Blast, Table Soccer and Light Trails. All art is drawn here with shapes.
 
+import { drawPaddle, pongTable, pongFloor, pongBall } from './pong-art.js';
 import { castArt, CAST_BOX } from './cast.js';
 import { castOf } from './juice.js';
 
@@ -133,7 +134,7 @@ export function createLive(ctx) {
     rope(ids) { return { side: ropeSides(ids), pos: 0, vel: 0, wins: {}, round: 1, pause: 0, pulls: {}, rt: 0 }; },
     // a knockout. Pairs (or singles) meet, the losers are out, the winners go to the back of the line until two are left
     pong(ids, opts) {
-      const q = pongSides(ids, opts.one || ids.length < 4 ? 1 : 2); if (q.length < 2) q.push(['cpu']);
+      const q = pongSides(ids, opts.one || ids.length < 4 || S().mode !== 'teams' ? 1 : 2); // pairs only make sense in teams if (q.length < 2) q.push(['cpu']);
       const mixed = q.some(u => !sameTeam(q[0][0], u[0]));
       const g = { q, matches: q.length - 1, match: 0, rank: [], won: {}, scored: {}, pad: {}, pause: 0, hits: 0, serve: 0, two: q.some(u => u.length > 1), mixed };
       pongMatch(g); return g;
@@ -165,6 +166,7 @@ export function createLive(ctx) {
   }
   // in a long rally the paddles shrink, down to a bit over half, so every point ends
   const pongPad = g => Math.max(.5, 1 - Math.max(0, g.hits - 2) * .055);
+  const PONG_OUT = () => S().mode === 'teams' ? "You're out. Cheer for your team!" : "You're out. Pick someone to cheer for!";
   const sideNames = u => u.map(nameOf).join(u.length > 2 ? ', ' : ' and ');
   function guardPaddle(g, k, id) {
     const s0 = -Math.PI / 2 - g.span / 2 + k * g.span, c = s0 + g.span / 2;
@@ -569,15 +571,6 @@ export function createLive(ctx) {
     if (!p) return null; const n = castOf(p), k = n + col; if (!imgs[k]) { const im = imgs[k] = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CAST_BOX}" width="228" height="252">${castArt(n, col)}</svg>`); }
     return imgs[k].complete && imgs[k].naturalWidth ? imgs[k] : null;
   }
-  function drawPaddle(c, x, y, up, col, flash) {
-    const K = '#16130d', hy = up ? -1 : 1;
-    c.fillStyle = '#0003'; c.beginPath(); c.arc(x + 8, y + 10, 36, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = K; c.lineWidth = 6; c.lineJoin = 'round';
-    c.fillStyle = '#8a5a2b'; c.beginPath(); if (c.roundRect) c.roundRect(x - 10, hy > 0 ? y + 26 : y - 74, 20, 48, 6); else c.rect(x - 10, hy > 0 ? y + 26 : y - 74, 20, 48); c.fill(); c.stroke();
-    c.fillStyle = col; c.beginPath(); c.arc(x, y, 36, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.fillStyle = '#ffffff33'; c.beginPath(); c.arc(x - 10, y - 10, 12, 0, Math.PI * 2); c.fill();
-    if (flash) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 44 + (1 - flash / .25) * 10, 0, Math.PI * 2); c.stroke(); }
-  }
   const label = (c, text, x, y, col, size = 24) => { size *= LS; c.font = `700 ${size}px Schibsted Grotesk,system-ui`; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#0b0b0f'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); };
   const DRAW = {
     race(c, g) {
@@ -642,24 +635,11 @@ export function createLive(ctx) {
     },
     pong(c, g) {
       const TW = 320, TY0 = 70, TY1 = 830, K = '#16130d';
-      ground(c, '#c9a46b'); c.fillStyle = '#c29d63'; for (let x = -H - 700; x < W + 700; x += 70) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 35, 0); c.lineTo(x + 35 + H, H); c.lineTo(x + H, H); c.fill(); }
-      // table
-      c.fillStyle = '#0003'; c.fillRect(CX - TW + 16, TY0 + 18, TW * 2, TY1 - TY0);
-      c.fillStyle = '#5fae3f'; c.fillRect(CX - TW, TY0, TW * 2, TY1 - TY0); c.strokeStyle = K; c.lineWidth = 12; c.strokeRect(CX - TW, TY0, TW * 2, TY1 - TY0);
-      c.fillStyle = '#e9efe4'; c.fillRect(CX - 5, TY0 + 6, 10, TY1 - TY0 - 12);
-      // net, with its shadow and posts
-      c.fillStyle = '#0003'; c.fillRect(CX - TW - 24, CY + 8, TW * 2 + 48, 10);
-      c.fillStyle = K; c.fillRect(CX - TW - 26, CY - 8, TW * 2 + 52, 16); c.fillStyle = '#e9efe4'; c.fillRect(CX - TW - 20, CY - 3, TW * 2 + 40, 6);
-      c.fillStyle = K; c.fillRect(CX - TW - 34, CY - 12, 14, 24); c.fillRect(CX + TW + 20, CY - 12, 14, 24);
+      ground(c, '#c9a46b'); pongFloor(c);
+      pongTable(c);
       const [a, b] = g.cur, px = id => CX - TW - 30 + (g.pad[id] ?? .5) * (TW * 2 + 60), colOf = id => id === 'cpu' ? '#d9b25f' : g.color[id];
       const bl = g.ball;
-      // ball: a trail behind it, and a little hop over each half of the table
-      if (bl) {
-        const span = TY1 - TY0, u = Math.max(0, Math.min(1, (bl.y - TY0) / span)), z = bl.wait > 0 ? 0 : Math.abs(Math.sin(u * Math.PI * 2)) * 26;
-        if (bl.trail?.length > 2 && !bl.wait) { const tr = bl.trail; for (let k = 1; k < tr.length; k++) { c.strokeStyle = `rgba(255,255,255,${k / tr.length * .55})`; c.lineWidth = 3 + k * 1.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(tr[k - 1][0], tr[k - 1][1] - z * .6); c.lineTo(tr[k][0], tr[k][1] - z * .6); c.stroke(); } }
-        c.fillStyle = '#00000040'; c.beginPath(); c.ellipse(bl.x + 6 + z * .4, bl.y + 8 + z * .5, 11, 8, 0, 0, TAU); c.fill();
-        const r = 12 + z * .18; c.fillStyle = bl.wait > 0 ? '#ffffffaa' : '#fff'; c.strokeStyle = K; c.lineWidth = 5; c.beginPath(); c.arc(bl.x, bl.y - z, r, 0, TAU); c.fill(); c.stroke();
-      }
+      if (bl) pongBall(c, bl);
       for (const [u, y, up] of [[b, TY0 - 26, true], [a, TY1 + 26, false]]) u.forEach((id, i) => {
         c.save(); c.translate(px(id), y); c.scale(pongPad(g) * 1.12, pongPad(g) * 1.12); drawPaddle(c, 0, 0, up, colOf(id), g.flash?.id === id && g.flash.t > 0 ? g.flash.t : 0); c.restore();
         c.textAlign = 'center'; c.font = '800 21px Schibsted Grotesk,system-ui'; c.lineWidth = 6; c.strokeStyle = K; c.fillStyle = '#fff'; const ty = up ? y + 72 : y - 54; c.strokeText(nameOf(id), px(id), ty); c.fillText(nameOf(id), px(id), ty);
@@ -782,9 +762,9 @@ export function createLive(ctx) {
     const g = G; if (!g) return null;
     let info = null;
     if (g.type === 'pong') { info = {};
-      g.cur.forEach((u, k) => u.forEach((id, i) => info[id] = g.rank.includes(u) ? "You're out. Cheer for your team!" : `You're at the ${k ? 'top' : 'bottom'} on the TV${u.length === 2 ? `, ${i ? 'right' : 'left'} side, with ${nameOf(u[1 - i])}` : u.length > 2 ? `, ${['left', 'middle', 'right'][i]}` : ''} · ${g.pts[k]} to ${g.pts[1 - k]}`));
+      g.cur.forEach((u, k) => u.forEach((id, i) => info[id] = g.rank.includes(u) ? PONG_OUT() : `You're at the ${k ? 'top' : 'bottom'} on the TV${u.length === 2 ? `, ${i ? 'right' : 'left'} side, with ${nameOf(u[1 - i])}` : u.length > 2 ? `, ${['left', 'middle', 'right'][i]}` : ''} · ${g.pts[k]} to ${g.pts[1 - k]}`));
       g.q.forEach((u, i) => u.forEach(id => info[id] = i < 2 ? "Get ready, you're up soon" : 'Still in. Watch the TV'));
-      g.rank.forEach(u => { if (u !== g.champ) u.forEach(id => info[id] = "You're out. Cheer for your team!"); else u.forEach(id => info[id] = 'Champions!'); }); }
+      g.rank.forEach(u => { if (u !== g.champ) u.forEach(id => info[id] = PONG_OUT()); else u.forEach(id => info[id] = u.length > 1 ? 'Champions!' : 'Champion!'); }); }
     if (g.type === 'race') { info = {}; for (const [id, c] of Object.entries(g.cars)) info[id] = c.done ? 'Finished!' : `You are car ${c.no} · lap ${Math.min(g.laps, c.lap + 1)} of ${g.laps}`; }
     if (g.type === 'rope') { info = {}; for (const id of g.ids) info[id] = `You're on ${g.side[id] === 'L' ? 'the left' : 'the right'} · tap as fast as you can`; }
     return { type: g.type, color: g.color, round: g.round || 0, rounds: g.rounds, lives: g.lives || null, out: g.type === 'guard' ? g.outOrder : null, team: g.team || null, score: g.score || null, over: g.over, info, playing: g.type === 'pong' ? g.cur.flat() : null };
