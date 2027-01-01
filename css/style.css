@@ -336,6 +336,8 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:800;margin-bottom:8px}
 .krow{display:flex;gap:5px;justify-content:center}
 .key{flex:1;border:0;border-radius:8px;background:#ffffff2a;color:#fff;font-weight:800;font-size:17px;min-height:52px;max-width:42px;padding:0}
 .key.wide{max-width:70px;flex:1.6;font-size:14px}
+/* Letter Lock: a letter that is ruled out fades away on the keyboard; still tappable, like Wordle */
+.key.m-x{background:#ffffff0a!important;color:#ffffff4d!important}
 .key:active{transform:scale(.94)}
 .ggrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .gtile{border:0;border-radius:12px;background:var(--cream);color:var(--ink);font-weight:800;font-size:clamp(11px,3.2vw,15px);aspect-ratio:1.05;padding:4px;overflow-wrap:anywhere;transition:transform 140ms var(--ease),background-color 140ms ease}
