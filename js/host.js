@@ -3,11 +3,11 @@ import { directHost } from './direct.js';
 import { connect, LOCAL, hostLanes, pushGap, setPro, PLAN } from './net.js';
 const isPro = () => PLAN === 'pro';
 import { SONG_KINDS, songCat } from './song-cats.js';
-import { HARD_GIBBERISH } from './gib-hard.js';
+import { GIBBERISH } from './gibberish.js';
 import { SONG_IDS } from './song-ids.js';
 import { songArtistWords, bestTrack } from './song-match.js';
 import { $, $$, esc, shuffle, pick, uid, fmt, hide, unhide, decodeHTML, ROUNDS, ROUND_CATS, TEAM_COLORS, TEAM_NAMES, NAME_MAX, swapText, badge, matches, copied, km, speedPts, pinPts, culturePts, streetPts, STREET_BONUS, distTxt, wheelPts, STAGE_PTS, SONG_CLIPS, EARLY, teamBy, teamRule, koWay, koBack } from './shared.js';
-import { TRIVIA, BALLPARK, PINS, EMOJI, GIBBERISH, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
+import { TRIVIA, BALLPARK, PINS, EMOJI, GROUPS, BUZZ, OPENTDB_CATS, CLUES, CULTURES, SONGS, SONG_ALT, STREETS } from './content.js';
 import { ANSWERS5, WHEELS, VALID5 } from './words.js';
 import { MORE_ANSWERS5 } from './content-more.js';
 import { SPELL, spellLine } from './content-spell.js';
@@ -81,6 +81,7 @@ let S, net, used = { trivia: new Set(), hilo: new Set(), ballpark: new Set(), pi
 // Questions already shown are remembered on this device for 90 days after the last game,
 // so later games, that night or weeks later, get new ones until a pool runs out.
 const USED_KEY = 'mr-used-v1';
+const LV3 = ['easy', 'medium', 'hard'];
 const qkey = x => { const v = x?.q ?? x?.l ?? x; return typeof v === 'string' || typeof v === 'number' ? String(v) : JSON.stringify(Array.isArray(v) ? v.slice(0, 2) : v); };
 function saveUsed() { try { localStorage.setItem(USED_KEY, JSON.stringify({ t: Date.now(), u: Object.fromEntries(Object.entries(used).map(([k, v]) => [k, [...v]])) })); } catch {} }
 function resetUsed() { Object.values(used).forEach(v => v.clear()); try { localStorage.removeItem(USED_KEY); } catch {} }
@@ -380,6 +381,14 @@ async function buildRound(r) {
     if (got.length < k) { const seen = shuffle(pool.filter(x => used[type].has(qkey(x)))); got = got.concat(seen.slice(0, k - got.length)); seen.forEach(x => used[type].delete(qkey(x))); }
     got.forEach(x => used[type].add(qkey(x))); saveUsed(); return got;
   };
+  // puzzles sorted as {easy, medium, hard}: the ladder goes easy to hard, and the host's own puzzles join at medium
+  const byLevel = (type, sets, own) => {
+    const P = L => [...sets.flatMap(s => s[L]), ...(L === 'medium' || r.level === L ? own : [])], all = [...sets.flatMap(s => LV3.flatMap(L => s[L])), ...own], lv = r.level || 'ladder';
+    const e = Math.ceil(n / 3), m = Math.min(e, n - e);
+    const got = lv === 'ladder' ? LV3.flatMap((L, i) => take(type, P(L), [e, m, n - e - m][i])) : take(type, LV3.includes(lv) ? P(lv) : all);
+    if (got.length < n) got.push(...take(type, all.filter(x => !got.includes(x)), n - got.length)); // a topic with few puzzles at that level
+    return got;
+  };
   if (isLive(r.type)) {
     const Q = { kind: r.type, rounds: +r.rounds || ROUNDS[r.type].rounds || 0, laps: +r.laps || 0, one: r.one ? 1 : undefined }, turns = STEER.includes(r.type) ? splitTurns() : [];
     if (turns.length < 2) return [Q];
@@ -409,8 +418,8 @@ async function buildRound(r) {
       return preload(got.map(({ d, x, y }) => ({ a: side(d, x), b: side(d, y), topic: d.name, prompt: d.q, unit: d.unit, low: !!d.low, correct: (d.low ? x[1] < y[1] : x[1] > y[1]) ? 0 : 1 }))); }
     case 'ballpark': return take('ballpark', BALLPARK).map(b => ({ text: b[0], ans: b[1], unit: b[2] }));
     case 'pin': { const pool = PINS[r.cat] || Object.values(PINS).flat(); return take('pin', pool).map(p => ({ clue: p[0], name: p[1], lat: p[2], lon: p[3], cat: r.cat || 'Anywhere' })); }
-    case 'emoji': { const pool = [...(EMOJI[r.cat] || Object.values(EMOJI).flat()), ...(C.emoji || [])]; return take('emoji', pool).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' })); }
-    case 'gibberish': { const own = C.gibberish || [], lv = r.level || 'hard'; const pool = r.ownOnly && own.length ? own : [...(lv === 'easy' ? GIBBERISH : lv === 'hard' ? HARD_GIBBERISH : [...GIBBERISH, ...HARD_GIBBERISH]), ...own]; return take('gibberish', pool).map(g => ({ gib: g[0], answers: g.slice(1) })); }
+    case 'emoji': return byLevel('emoji', EMOJI[r.cat] ? [EMOJI[r.cat]] : Object.values(EMOJI), C.emoji || []).map(e => ({ emo: e[0], answers: [e[1], ...e.slice(3)], hint: e[2] || '' }));
+    case 'gibberish': { const own = C.gibberish || []; return (r.ownOnly && own.length ? take('gibberish', own) : byLevel('gibberish', [GIBBERISH], own)).map(g => ({ gib: g[0], answers: g.slice(1) })); }
     case 'lock': return take('lock', LOCK_WORDS).map(w => ({ word: w }));
     case 'trail': return take('trail', TRAILS);
     case 'mini': return take('mini', MINIS).map(m => { const L = miniLayout(m.g); return { g: m.g, a: L.across.map(x => [x.n, m.c[x.word]]), d: L.down.map(x => [x.n, m.c[x.word]]) }; });
@@ -1166,7 +1175,8 @@ function roundOpts(r, i) {
     return `<div class="opts">${src}${lv}</div>${cats}`;
   }
   if (r.type === 'pin') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Pin category"><option value="">Anywhere (mix)</option>${Object.keys(PINS).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
-  if (r.type === 'emoji') return `<div class="opts"><select data-opt="${i}:cat" aria-label="Emoji topic"><option value="">All topics (mix)</option>${Object.keys(EMOJI).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
+  const lv3 = ['emoji', 'gibberish'].includes(r.type) ? `<label>Level <select data-opt="${i}:level" aria-label="How hard">${[['ladder', 'Easy to hard'], ['mix', 'Mixed'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(([k, v]) => `<option value="${k}" ${(r.level || 'ladder') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : '';
+  if (r.type === 'emoji') return `<div class="opts">${lv3}<select data-opt="${i}:cat" aria-label="Emoji topic"><option value="">All topics (mix)</option>${Object.keys(EMOJI).map(c => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
   if (r.type === 'street') return `<small class="muted">${hasEnvKey() || localKey() ? 'Uses Google Street View.' : 'Uses open street photos.'} ${esc(ROUNDS.street.blurb)}</small>`;
   if (r.type === 'song') return `<div class="opts"><label>Music <select data-opt="${i}:kind" aria-label="Kind of music">${SONG_KINDS.map(([k, v]) => `<option value="${k}" ${(r.kind || 'mix') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>Mode <select data-opt="${i}:mode" aria-label="Easy or hard"><option value="easy" ${r.mode !== 'hard' ? 'selected' : ''}>Easy: pick from a list</option><option value="hard" ${r.mode === 'hard' ? 'selected' : ''}>Hard: type it, no list</option></select></label><label>Time between clips <select data-opt="${i}:gap">${[5, 10, 15, 20, 30].map(v => `<option value="${v}" ${(+r.gap || 10) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own songs</label></div>`;
   if (r.type === 'sudoku') return `<div class="opts"><select data-opt="${i}:level" aria-label="Sudoku size">${Object.entries(SUDOKU_LEVELS).map(([k, v]) => `<option value="${k}" ${(r.level || 'easy') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>`;
@@ -1175,7 +1185,7 @@ function roundOpts(r, i) {
   if (ROUNDS[r.type].rounds) return `<div class="opts"><label>Play <select data-opt="${i}:rounds" aria-label="How many rounds">${[3, 5, 7, 10].map(v => `<option value="${v}" ${(+r.rounds || ROUNDS[r.type].rounds) === v ? 'selected' : ''}>${v} rounds</option>`).join('')}</select></label><small class="muted">The game ends after the last round, not on a clock.</small></div>`;
   if (r.type === 'race') return `<div class="opts"><label>Laps <select data-opt="${i}:laps" aria-label="How many laps">${[2, 3, 4].map(v => `<option value="${v}" ${(+r.laps || 2) === v ? 'selected' : ''}>${v} laps</option>`).join('')}</select></label></div>`;
   if (r.type === 'spell') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:dashes" ${r.dashes ? 'checked' : ''}>Show letter dashes (players see how many letters)</label></div>`;
-  if (r.type === 'gibberish') return `<div class="opts"><label>Level <select data-opt="${i}:level" aria-label="How hard">${[['hard', 'Hard'], ['mix', 'Mix of easier and hard'], ['easy', 'Easier']].map(([k, v]) => `<option value="${k}" ${(r.level || 'hard') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own phrases</label></div>`;
+  if (r.type === 'gibberish') return `<div class="opts">${lv3}<label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own phrases</label></div>`;
   if (r.type === 'gibberish' || r.type === 'song') return `<div class="opts"><label class="tick"><input type="checkbox" data-opt="${i}:ownOnly" ${r.ownOnly ? 'checked' : ''}>Only use our own ${r.type === 'song' ? 'songs' : 'phrases'}</label></div>`;
   return `<small class="muted">${esc(ROUNDS[r.type].blurb)}</small>`;
 }
@@ -1329,7 +1339,7 @@ function renderQ() {
   if (t === 'hilo') body = `<p class="kicker hl-topic">${esc(q.topic)}</p><h1 class="qtext hl-q">${esc(q.prompt)}</h1>${hiloCards(q)}`;
   if (t === 'ballpark') body = `<h1 class="qtext">${esc(q.text)}</h1>${q.unit ? `<p class="lede">${esc(q.unit)}</p>` : ''}`;
   if (t === 'pin') body = `<h1 class="qtext">${esc(q.clue)}</h1><div class="mapbox">${mapSVG()}</div>`;
-  if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div>${q.hint ? `<p class="lede">${esc(q.hint)}</p>` : ''}`;
+  if (t === 'emoji') body = `<div class="emoji-big">${esc(q.emo)}</div>${q.hint ? `<p class="lede">${esc(q.hint[0].toUpperCase() + q.hint.slice(1))}</p>` : ''}`;
   if (t === 'gibberish') body = `<p class="kicker">Say it out loud</p><h1 class="gib">${esc(q.gib)}</h1>`;
   if (t === 'lock') body = `<h1 class="qtext">Secret 5-letter word</h1>`;
   if (t === 'spell') body = `<p class="kicker">Spelling Bee · word ${q.i + 1} of ${q.of}</p><button class="sb-hear" id="sbHear" aria-label="Hear the word">${ic('volume-2')}</button><h1 class="qtext">Spell the word</h1><p class="lede">Spell it on your phone</p>${q.len ? `<div class="sb-slots" aria-label="${q.len} letters">${'<i></i>'.repeat(q.len)}</div>` : ''}<div class="row gap center"><button class="btn ghost" id="sbDef">${ic('info')}Definition</button><button class="btn ghost" id="sbSent">${ic('message-circle')}Sentence</button></div><p class="sb-hint" id="sbHint"></p>`;

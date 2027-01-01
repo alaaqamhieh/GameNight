@@ -275,7 +275,7 @@ function vQ() {
   if (t === 'trivia') body = `<p class="pq">${esc(q.text)}</p><div class="pchoices">${q.choices.map((c, i) => `<button class="pch c${i}" data-a="${i}"><span class="shape s${i}"></span><span>${esc(c)}</span></button>`).join('')}</div>`;
   if (t === 'hilo') body = `<p class="pq">${esc(q.prompt)}</p><div class="pvs"><button class="pch c0 ${q.ai ? 'pic' : ''}" data-a="0" ${q.ai ? `style="--img:url('${esc(new URL(q.ai, document.baseURI).href)}')"` : ''}><span>${esc(q.a)}</span></button><span class="vs">or</span><button class="pch c1 ${q.bi ? 'pic' : ''}" data-a="1" ${q.bi ? `style="--img:url('${esc(new URL(q.bi, document.baseURI).href)}')"` : ''}><span>${esc(q.b)}</span></button></div>`;
   if (t === 'ballpark') body = `<div class="kq"><p class="pq">${esc(q.text)}</p></div>${q.unit ? `<p class="kunit">${esc(q.unit)}</p>` : ''}${fieldHTML('Your guess', 'Tap the numbers')}${padHTML({ layout: 'number' })}`;
-  if (t === 'emoji') body = `<div class="kq"><div class="pemoji">${esc(q.emo)}</div>${q.hint ? `<p class="muted center">It's a ${esc(q.hint.toLowerCase())}</p>` : ''}</div>${fieldHTML('Your answer')}${padHTML({ ar: true })}`;
+  if (t === 'emoji') body = `<div class="kq"><div class="pemoji">${esc(q.emo)}</div>${q.hint ? `<p class="muted center">It's ${/^[aeiou]/i.test(q.hint) ? 'an' : 'a'} ${esc(q.hint)}</p>` : ''}</div>${fieldHTML('Your answer')}${padHTML({ ar: true })}`;
   if (t === 'gibberish') body = `<div class="kq"><p class="kicker center">Say it out loud</p><p class="pgib">${esc(q.gib)}</p></div>${fieldHTML('Your answer')}${padHTML({ digits: false })}`;
   if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p>${mapWrap()}`;
   if (t === 'whos') {
