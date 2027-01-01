@@ -67,7 +67,14 @@ export function vMafia({ S, me, mp, send, frame, app }) {
   app.innerHTML = frame(`<div class="mpbg">${sceneSVG(M.theme, cls === 'mnight' ? 'night' : 'day')}</div><section class="pbody mafp-body">${body}</section>`, `mafp th-${M.theme} ` + cls);
 
   // hold-to-reveal, so nobody glimpses a role over a shoulder
-  const hold = (btn, show, hide) => { if (!btn) return; btn.addEventListener('pointerdown', e => { e.preventDefault(); show(); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, hide)); btn.oncontextmenu = e => e.preventDefault(); };
+  // a finger's touch events keep coming after the page starts to scroll (pointer events stop), so the role stays up until the finger lifts
+  const hold = (btn, show, hide) => {
+    if (!btn) return; let touch = false;
+    btn.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; e.preventDefault(); show(); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, () => touch || hide()));
+    ['touchend', 'touchcancel'].forEach(ev => btn.addEventListener(ev, hide));
+    btn.oncontextmenu = e => e.preventDefault();
+  };
   const rc = $('.rcard:not(.open)'); hold(rc, () => rc.classList.add('open'), () => rc.classList.remove('open'));
   hold($('#peek'), () => $('#peekcard').hidden = false, () => $('#peekcard').hidden = true);
   $('#munacc') && ($('#munacc').onclick = () => send('maccuse', { target: null }));
