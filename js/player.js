@@ -27,6 +27,7 @@ import { crowdDock } from './crowd.js';
 import { FREEZE_S } from './powers.js';
 import { aboutHTML, wireAbout } from './about-phone.js';
 import { songPick } from './song-pick.js';
+import { fieldHTML, padHTML, wireKeys, wobble, fitSheets } from './keys.js';
 import { browseHTML, wireBrowse, rowsHTML, openGame, closeBrowse } from './browse-phone.js';
 
 const app = $('#app');
@@ -38,7 +39,7 @@ let mp = null, mpRaw = '', pp = null, ppRaw = '', cpRaw = '', pWalk = null, net 
 const valid5 = new Set(VALID5.split(' '));
 
 export function startPlayer(code) {
-  fx.phoneMode();
+  fx.phoneMode(); fitSheets();
   code = (code || me.code || '').toUpperCase();
   renderJoin(code, true);
 }
@@ -225,15 +226,16 @@ function vLocked() {
   runBar();
 }
 
+const KEYED = ['ballpark', 'emoji', 'gibberish', 'clues', 'song', 'spell', 'lock']; // rounds answered on the game's own keyboard
 function vQ() {
   const q = S.q, t = q.type;
   const answer = (a, shown) => { local.shown = shown; send('ans', { a }); viewKey = ''; if (navigator.vibrate) navigator.vibrate(30); };
   let body = '';
   if (t === 'trivia') body = `<p class="pq">${esc(q.text)}</p><div class="pchoices">${q.choices.map((c, i) => `<button class="pch c${i}" data-a="${i}"><span class="shape s${i}"></span><span>${esc(c)}</span></button>`).join('')}</div>`;
   if (t === 'hilo') body = `<p class="pq">${esc(q.prompt)}</p><div class="pvs"><button class="pch c0 ${q.ai ? 'pic' : ''}" data-a="0" ${q.ai ? `style="--img:url('${esc(new URL(q.ai, document.baseURI).href)}')"` : ''}><span>${esc(q.a)}</span></button><span class="vs">or</span><button class="pch c1 ${q.bi ? 'pic' : ''}" data-a="1" ${q.bi ? `style="--img:url('${esc(new URL(q.bi, document.baseURI).href)}')"` : ''}><span>${esc(q.b)}</span></button></div>`;
-  if (t === 'ballpark') body = `<p class="pq">${esc(q.text)}</p><form id="nf" class="numform"><input id="num" inputmode="decimal" autocomplete="off" placeholder="Your guess" aria-label="Your guess"><span class="unit">${esc(q.unit)}</span><button class="btn big full">Lock in</button></form>`;
-  if (t === 'emoji' || t === 'gibberish') body = `${t === 'emoji' ? `<div class="pemoji">${esc(q.emo)}</div>${q.hint ? `<p class="muted center">It's a ${esc(q.hint.toLowerCase())}</p>` : ''}` : `<p class="kicker center">Say it out loud</p><p class="pgib">${esc(q.gib)}</p>`}
-    ${t === 'gibberish' ? gibKeysUI() : '<form id="tf" class="numform"><input id="txt" autocomplete="off" autocapitalize="off" placeholder="Your answer" maxlength="60" aria-label="Your answer"><button class="btn big full">Lock in</button></form>'}`;
+  if (t === 'ballpark') body = `<div class="kq"><p class="pq">${esc(q.text)}</p></div>${q.unit ? `<p class="kunit">${esc(q.unit)}</p>` : ''}${fieldHTML('Your guess', 'Tap the numbers')}${padHTML({ layout: 'number' })}`;
+  if (t === 'emoji') body = `<div class="kq"><div class="pemoji">${esc(q.emo)}</div>${q.hint ? `<p class="muted center">It's a ${esc(q.hint.toLowerCase())}</p>` : ''}</div>${fieldHTML('Your answer')}${padHTML({ ar: true })}`;
+  if (t === 'gibberish') body = `<div class="kq"><p class="kicker center">Say it out loud</p><p class="pgib">${esc(q.gib)}</p></div>${fieldHTML('Your answer')}${padHTML({ digits: false })}`;
   if (t === 'pin') body = `<p class="pq">${esc(q.clue)}</p>${mapWrap()}`;
   if (t === 'whos') {
     if (q.author === me.pid) body = `<div class="center"><h2>This one's about you!</h2><p>Keep a straight face. You get 100 points for everyone you fool.</p></div>`;
@@ -246,8 +248,9 @@ function vQ() {
       : out ? `<div class="center"><h2>You're out for this one</h2><p class="muted">Wait for the next prompt.</p></div>`
       : `<p class="pq center">${esc(q.prompt)}</p><button class="buzzer" id="buzzer" aria-label="Buzz">BUZZ</button>`;
   }
-  if (t === 'clues' || t === 'song') body = `${t === 'song' ? `<p class="kicker center">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div><p class="muted center small">${q.hard ? 'Hard mode: type the title yourself, no list.' : 'Listen to the TV. Guess as many times as you like.'}</p>` : '<p class="kicker">What am I?</p><ol class="phints" id="phints"></ol>'}
-    <form id="gf" class="numform ${t === 'song' ? 'sgform' : ''}"><input id="guess" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t === 'song' ? (q.hard ? 'Type the song title' : 'Type a song or an artist') : 'Your guess'}" maxlength="60" aria-label="Your guess">${t === 'song' && !q.hard ? `<div class="sgbar" id="sgbar" hidden><span>Tap a song to guess it</span><button type="button" class="sghide" id="sghide">${ic('keyboard')}Hide keyboard</button></div><div class="sglist" id="gsug" hidden></div>` : ''}<p class="lmsg" id="gmsg2"></p><button class="btn big full">Guess</button></form>`;
+  if (t === 'clues') body = `<div class="kq"><p class="kicker">What am I?</p><ol class="phints" id="phints"></ol></div><p class="lmsg" id="gmsg2"></p>${fieldHTML('Your guess')}${padHTML({ enter: 'Guess', ar: true })}`;
+  if (t === 'song') body = `<p class="kicker center ksm">Song ${q.i + 1} of ${q.of}</p><div class="pclip" id="pclip"></div>${q.hard ? '<div class="kq"><p class="muted center">Hard mode: type the title yourself, no list.</p></div><p class="lmsg" id="gmsg2"></p>' : ''}${fieldHTML('Your guess', q.hard ? 'Type the song title' : 'Type a song or an artist')}
+    ${q.hard ? '' : `<p class="lmsg" id="gmsg2"></p><div class="sgbar"><span id="sgcount">Search the songs</span><button type="button" class="sghide" id="sghide">${ic('keyboard')}<span>Hide keys</span></button></div><div class="sglist" id="gsug"></div>`}${padHTML({ enter: 'Guess', ar: true })}`;
   if (t === 'culture') body = `<ol class="phints" id="phints"></ol>${mapWrap()}`;
   if (t === 'street') body = `<div class="svfull" id="svfull">
       <div id="pwalk" class="svview"></div>
@@ -271,21 +274,25 @@ function vQ() {
   if (isArcade(t)) body = `<div class="arcwrap"><div class="arctop"><b>${esc(ARCADE[t].name)}</b><span id="arcclock" class="arcclock"></span><span id="arcbest">${local.arc?.best != null ? `Best: ${fmt(local.arc.best)} ${ARCADE[t].unit}` : 'Best run counts'}</span></div><canvas id="arc" class="arc" aria-label="${esc(ARCADE[t].name)}"></canvas></div>`;
   if (t === 'target') body = targetUI(q);
   try { pWalk?.destroy(); } catch {} pWalk = null;
-  app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv');
+  app.innerHTML = frame(`<section class="pbody">${body}</section>`, 'tint-' + t + ' qv' + (KEYED.includes(t) ? ' kphone' : ''));
   runBar();
   $$('[data-a]').forEach(b => b.onclick = () => answer(t === 'whos' && S.q.kind !== 'tt' ? b.dataset.a : +b.dataset.a, b.dataset.shown || b.textContent.trim()));
-  $('#nf') && ($('#nf').onsubmit = e => { e.preventDefault(); const v = parseFloat($('#num').value.replace(/[, ]/g, '')); if (!isFinite(v)) return; answer(v, fmt(v) + ' ' + q.unit); });
-  $('#tf') && ($('#tf').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v) return; answer(v, v); });
-  if ($('#gibkeys')) gibKeysWire(v => answer(v, v));
+  const typed = local.typed ||= { v: '' };
+  if (t === 'ballpark') wireKeys(typed, { max: 15, onEnter: x => { const v = parseFloat(x); if (isFinite(v)) answer(v, fmt(v) + ' ' + q.unit); } });
+  if (t === 'emoji' || t === 'gibberish') wireKeys(typed, { onEnter: v => v && answer(v, v) });
   $('#buzzer') && ($('#buzzer').onpointerdown = () => { send('buzz'); $('#buzzer').classList.add('hit'); if (navigator.vibrate) navigator.vibrate(80); });
   if (t === 'pin' || t === 'culture') pinUI(answer);
   if (t === 'street') streetPin(answer, q);
   if (t === 'clues' || t === 'song') {
     const ans = unhide(q.k);
-    const sp = t === 'song' && $('#gsug') ? songPick($('#guess'), $('#gsug'), q.own, title => { $('#guess').value = title; $('#gf').requestSubmit(); }) : null;
-    $('#gf').onsubmit = e => { e.preventDefault(); const g = $('#guess').value.trim(); if (!g) return;
+    const guess = g => { if (!g) return;
       if (matches(g, ans)) { answer({ ok: true }, `You got it: ${ans[0]}`); fx.burst(); }
-      else { $('#gmsg2').textContent = 'Not it. Keep guessing!'; sp?.clear(); if (t === 'song') { $('#guess').focus(); $('#guess').select(); } else $('#guess').value = ''; $('#guess').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); } };
+      else { $('#gmsg2').textContent = `Not ${g}. Keep guessing!`; kb.clear(); wobble($('#kfield')); } };
+    const sp = $('#gsug') && songPick($('#gsug'), q.own, () => typed.v, guess);
+    const kb = wireKeys(typed, { onEnter: guess, onInput: v => { if (v) $('#gmsg2').textContent = ''; sp?.show(); } });
+    // more room for the list: put the keys away, and bring them back with the same button or by tapping the answer line
+    const keysAway = off => { $('#kpad').hidden = off; $('#sghide span').textContent = off ? 'Show keys' : 'Hide keys'; };
+    if (sp) { $('#sghide').onclick = () => keysAway(!$('#kpad').hidden); $('#kfield').onclick = () => keysAway(false); }
   }
   if (t === 'street' && $('#pwalk')) streetWire(q);
   updateStage();
@@ -299,7 +306,6 @@ function vQ() {
   if (isArcade(t)) arcadeWire(t);
   if (isLive(t)) liveWire(t);
   if (t === 'target') targetWire(q, answer);
-  const inp = $('#num') || $('#txt'); inp && setTimeout(() => inp.focus(), 50);
 }
 
 function mapWrap() {
@@ -308,34 +314,8 @@ function mapWrap() {
 function updateStage() {
   const q = S.q; if (!q) return;
   const h = $('#phints'); if (h && q.shown) h.innerHTML = q.shown.map((x, i) => `<li class="${i === q.shown.length - 1 ? 'new' : ''}">${esc(x)}</li>`).join('');
+  const kq = h?.closest('.kq'); if (kq) kq.scrollTop = kq.scrollHeight; // the newest clue is the one to see
   const c = $('#pclip'); if (c && q.type === 'song') c.innerHTML = SONG_CLIPS.map((s, i) => `<span class="${i < q.stage ? 'past' : i === q.stage ? 'now' : ''}">${s}s</span>`).join('');
-}
-
-// ---------- Gibberish: the game's own keyboard ----------
-// The phone's keyboard has a microphone, and a phone that hears gibberish read out often types the real answer.
-// A web page cannot hide that microphone, so this round never opens the phone's keyboard and uses its own keys instead.
-function gibKeysUI() {
-  const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
-  return `<div class="gibans" id="gibans" aria-live="polite"><span id="gibtxt"></span><i class="gibcaret"></i></div>
-    <div class="gibkeys" id="gibkeys">${rows.map((r, i) => `<div class="gkrow">${i === 2 ? `<button type="button" class="gk wide" data-k="clear" aria-label="Clear">${ic('x')}</button>` : ''}${[...r].map(ch => `<button type="button" class="gk" data-k="${ch}">${ch}</button>`).join('')}${i === 2 ? `<button type="button" class="gk wide" data-k="back" aria-label="Delete">${ic('delete')}</button>` : ''}</div>`).join('')}
-      <div class="gkrow"><button type="button" class="gk" data-k="'">'</button><button type="button" class="gk space" data-k=" ">space</button><button type="button" class="gk enter" data-k="enter">Enter</button></div></div>`;
-}
-function gibKeysWire(submit) {
-  let v = ''; const out = $('#gibtxt'), show = () => { out.textContent = v; $('#gibans').classList.toggle('empty', !v); };
-  show();
-  $('#gibkeys').addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-k]'); if (!b) return; e.preventDefault();
-    const k = b.dataset.k;
-    if (k === 'back') v = v.slice(0, -1); else if (k === 'clear') v = '';
-    else if (k === 'enter') { if (v.trim()) submit(v.trim()); return; }
-    else if (v.length < 60 && !(k === ' ' && (!v || v.endsWith(' ')))) v += k === ' ' || k === "'" ? k : (v && !v.endsWith(' ') ? k.toLowerCase() : k);
-    b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 90);
-    if (navigator.vibrate) navigator.vibrate(8);
-    show();
-  });
-  // a physical keyboard still works, and Enter sends
-  const onKey = e => { if (!$('#gibkeys')) return removeEventListener('keydown', onKey); if (e.key === 'Enter') { if (v.trim()) submit(v.trim()); } else if (e.key === 'Backspace') v = v.slice(0, -1); else if (/^[a-z' ]$/i.test(e.key) && v.length < 60) v += e.key; else return; e.preventDefault(); show(); };
-  addEventListener('keydown', onKey);
 }
 
 // ---------- Street Scout: full-screen street view, GeoGuessr style ----------
@@ -888,15 +868,14 @@ function midnightPhone(at) {
 function spellUI(q) {
   const L = local.sb ||= { tries: 0, hints: [], typed: '', msg: '' };
   const has = f => !!f;
-  return `<p class="kicker center">Word ${q.i + 1} of ${q.of}</p>
+  return `<div class="kq"><p class="kicker center ksm">Word ${q.i + 1} of ${q.of}</p>
     <button class="sb-hear" id="psbHear" ${has(q.wf) ? '' : 'disabled'} aria-label="Hear the word">${ic('volume-2')}</button>
-    <p class="center muted small">${has(q.wf) ? 'Tap to hear it again' : 'Listen to the TV'}</p>
+    <p class="center muted small ksm">${has(q.wf) ? 'Tap to hear it again' : 'Listen to the TV'}</p>
     <div class="row gap center sb-hbtns"><button class="btn ghost ${L.hints.includes('d') ? 'on' : ''}" id="psbDef">${ic('info')}Definition</button><button class="btn ghost ${L.hints.includes('s') ? 'on' : ''}" id="psbSent">${ic('message-circle')}Sentence</button></div>
-    <p class="sb-hint" id="psbHint">${esc(L.hint || '')}</p>
-    <div class="sb-slots p ${q.len ? 'dash' : 'word'}" id="psbSlots" aria-live="polite" aria-label="Your spelling">${spellSlots(L.typed, q.len)}</div>
+    <p class="sb-hint" id="psbHint">${esc(L.hint || '')}</p></div>
     <p class="lmsg center" id="psbMsg">${esc(L.msg)}</p>
-    <div class="keyboard sbkb">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm-'].map(r => `<div class="krow">${[...r].map(k => k === '-' ? `<button class="key wide" data-sk="del" aria-label="Delete a letter">${ic('delete')}</button>` : `<button class="key" data-sk="${k}">${k.toUpperCase()}</button>`).join('')}</div>`).join('')}</div>
-    <button class="btn big full" id="psbCheck">${ic('check')}Check</button>`;
+    <div class="sb-slots p ${q.len ? 'dash' : 'word'}" id="psbSlots" aria-live="polite" aria-label="Your spelling">${spellSlots(L.typed, q.len)}</div>
+    ${padHTML({ enter: 'Check', digits: false })}`;
 }
 function spellSlots(typed, len = 0) {
   const ch = [...typed.toLowerCase()];
@@ -911,19 +890,17 @@ function spellWire(q, answer) {
   const hint = (k, text, f) => { if (!L.hints.includes(k)) L.hints.push(k); L.hint = text; $('#psbHint').textContent = text; hear(f); $('#psb' + (k === 'd' ? 'Def' : 'Sent')).classList.add('on'); };
   $('#psbDef').onclick = () => hint('d', q.db, q.df);
   $('#psbSent').onclick = () => hint('s', q.sb, q.sf);
-  const show = () => { $('#psbSlots').innerHTML = spellSlots(L.typed, q.len); };
-  const press = k => { if (k === 'del') L.typed = L.typed.slice(0, -1); else if (k === 'enter') return check(); else if (/^[a-z]$/.test(k) && L.typed.length < 24) L.typed += k; show(); };
-  $$('[data-sk]').forEach(b => b.onclick = () => { press(b.dataset.sk); navigator.vibrate?.(8); });
-  // a real keyboard still works (laptops, tablets with keyboards)
-  document.onkeydown = e => { if (!$('#psbSlots')) { document.onkeydown = null; return; } if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key === 'Backspace' ? 'del' : e.key === 'Enter' ? 'enter' : e.key.toLowerCase(); if (k === 'del' || k === 'enter' || /^[a-z]$/.test(k)) { e.preventDefault(); press(k); } };
-  $('#psbCheck').onclick = () => check();
+  const say = m => { L.msg = m; $('#psbMsg').textContent = m; };
+  const store = { get v() { return L.typed; }, set v(x) { L.typed = x.toLowerCase(); } };
+  // every word here is one word, so the space bar only says so and never spoils a try
+  wireKeys(store, { max: 24, allow: k => { if (k === ' ') say('No space needed, it is one word.'); return /^[a-z]$/i.test(k); }, show: () => { $('#psbSlots').innerHTML = spellSlots(L.typed, q.len); }, onInput: () => { if (L.msg) say(''); }, onEnter: check });
   function check() {
     const g = L.typed.trim().toLowerCase(); if (!g) return;
     L.seen ||= []; if (!L.seen.includes(g)) { L.seen.push(g); L.tries++; }
     if (g === word) { fx.sound('reveal'); $('#psbSlots').classList.add('win'); setTimeout(() => answer({ w: g, tries: L.tries, hints: L.hints.length, seen: L.seen }, `${g.toUpperCase()} · ${L.tries === 1 ? 'first try' : L.tries + ' tries'}`), 650); return; }
     fx.sound('wrong'); if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
     send('prog', { p: { tries: L.tries, hints: L.hints.length, seen: L.seen } });
-    L.msg = `Not quite. Try again${L.tries > 1 ? ` (${L.tries} tries)` : ''}.`; $('#psbMsg').textContent = L.msg;
+    say(`Not quite. Try again${L.tries > 1 ? ` (${L.tries} tries)` : ''}.`);
     const sl = $('#psbSlots'); sl.classList.remove('shake'); void sl.offsetWidth; sl.classList.add('shake');
   }
 }
