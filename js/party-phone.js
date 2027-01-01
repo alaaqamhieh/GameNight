@@ -34,7 +34,7 @@ export function vParty({ S, me, pp, send, frame, app }) {
 
   if (G.phase === 'end') body = `${head()}<div class="center"><span class="pgbadge">${ic('trophy')}</span><h1 class="ptitle">Game over</h1><p class="muted">Final scores are on the TV.</p></div>`;
 
-  else if (G.kind === 'feud') { body = vFeud({ S, me, pp, G, head, clock, pill, need }); if (body.includes('id="kpad"')) cls += ' kphone'; }
+  else if (G.kind === 'feud') body = vFeud({ S, me, pp, G, head, clock, pill, need });
 
   // ---------- Imposter ----------
   else if (G.kind === 'imposter') {

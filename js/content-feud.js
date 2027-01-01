@@ -42,7 +42,7 @@ export const FEUD = [
   ['Name something people keep for years but never use.', [['Old clothes', 29, 'clothes|dress|jeans|shoes'], ['Exercise machine', 20, 'treadmill|exercise equipment|weights|bike|gym equipment'], ['Fancy dishes', 15, 'dishes|plates|china|good plates|tea set'], ['Old phones', 13, 'phone|phones|cables|chargers|electronics|wires'], ['Books', 9, 'book'], ['Kitchen gadgets', 6, 'kitchen gadget|blender|juicer|bread maker'], ['Toys', 4, 'toy']]],
 
   // work, school, money
-  ['Name a reason people are late for work.', [['Traffic', 34, 'cars|accident on the road|road'], ['Overslept', 31, 'sleeping|slept in|sleep|alarm|missed alarm'], ['Car trouble', 11, 'car|flat tire|car broke down|no gas'], ['Kids', 8, 'children|school drop off|sick kid'], ['Bad weather', 6, 'weather|snow|rain|snowstorm'], ['Missed the bus', 6, 'bus|train|subway|ttc']]],
+  ['Name a reason people are late for work.', [['Traffic', 34, 'traffic jam|accident on the road|road'], ['Overslept', 31, 'sleeping|slept in|sleep|alarm|missed alarm'], ['Car trouble', 11, 'car problem|car problems|flat tire|car broke down|no gas'], ['Kids', 8, 'children|school drop off|sick kid'], ['Bad weather', 6, 'weather|snow|rain|snowstorm'], ['Missed the bus', 6, 'bus|train|subway|ttc']]],
   ['Name an excuse kids give for not doing homework.', [['I forgot', 28, 'forgot|forget|forgot it at home|left it at home'], ['The dog ate it', 24, 'dog|dog ate it'], ['I was sick', 15, 'sick|headache'], ['I lost it', 10, 'lost|lost it'], ['I did not understand', 8, 'did not understand|too hard|hard|dont understand'], ['Computer problems', 7, 'computer|internet|wifi|printer|laptop'], ['I was busy', 5, 'busy|no time|tired|too tired']]],
   ['Name something people hate about their job.', [['The boss', 28, 'boss|manager'], ['The pay', 24, 'pay|salary|money|low pay'], ['The hours', 18, 'hours|waking up early|early mornings|long hours|schedule'], ['Co-workers', 11, 'coworkers|colleagues|people'], ['The commute', 7, 'commute|traffic|driving|drive'], ['Meetings', 5, 'meeting|emails'], ['Customers', 4, 'customer|clients']]],
   ['Name something people borrow and never give back.', [['Pen', 30, 'pens|pencil'], ['Money', 27, 'cash'], ['Books', 13, 'book'], ['Clothes', 11, 'shirt|sweater|hoodie|dress|jacket'], ['Food containers', 7, 'tupperware|containers|container|dishes|pot'], ['Phone charger', 6, 'charger'], ['Tools', 4, 'tool|screwdriver|hammer'], ['Umbrella', 2, '']]],
@@ -135,8 +135,10 @@ export const FEUD_SAY = {
   safe: ['No steal! The points stay at home.'],
   sweep: ['The whole board! Every single answer!'],
   double: ['From now on, points are doubled.'],
-  triple: ['Last question. Everything is worth triple.'],
-  last5: ['The Last Five. Two players, five questions, one clock. Two hundred points makes you legends.'],
+  triple: ['This question is worth triple points.'],
+  sudden: ['Sudden death! Only the number one answer counts. Say it first, and you win the game.'],
+  last5: ['The Last Five! Only the winning team plays. Two players, five questions each. Two hundred points makes you legends.'],
+  second: ['Bring back the second player! Same five questions. And no repeating.'],
   legend: ['Two hundred! You are legends!'],
   nolegend: ['So close to being legends. So close to being nobody.'],
   flop: ['The khaltos are very, very disappointed in you.'],
@@ -144,26 +146,68 @@ export const FEUD_SAY = {
 };
 export const feudLines = () => [...Object.values(FEUD_SAY).flat(), ...FEUD.map(q => q[0])];
 
+// a guess that is already on the board: always says which answer it counted as
+const esc = v => v.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+export const dupText = (d, tail) => { const as = String(d.as || ''), t = String(d.text || ''), same = bare(as) === bare(t); return `${t && !same ? `<b>${esc(t)}</b> counts as <b>${esc(as)}</b>, which` : `<b>${esc(as || 'That')}</b>`} ${tail} Try again!`; };
+
 // ---------- judging a typed answer ----------
+// The same idea said another way counts ("waking up early" is "wake up early", "kids" is "children"); a different thing never does.
 const bare = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\b(a|an|the|my|your|their|his|her|our|some|to|of|is|are|and|or)\b/g, ' ').replace(/\s+/g, ' ').trim();
-const stem = w => w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w;
-const words = s => bare(s).split(' ').filter(Boolean).map(stem);
+const words = s => bare(s).split(' ').filter(Boolean);
+// words that carry no meaning of their own in an answer; only ignored when something else is left
+const SMALL = new Set('i im am we you me it its they he she them this that these those up in on at for with from by out off down into over when while if so very really too more most much many lot lots always just also be being been get gets getting got go goes going do does doing did have has having had make makes making take takes taking people person someone somebody something thing things stuff everyone'.split(' '));
+const SAME = {}; // one meaning, several words
+`wake woke woken awake|eat ate eaten|buy bought purchase|sleep slept asleep|lose lost losing|forget forgot forgotten|break broke broken|drive drove driven|drink drank drunk|sing sang sung|speak spoke|talk talked|steal stole stolen|throw threw thrown|write wrote written|fight fought|tell told|fall fell fallen|wear wore worn|run ran|swim swam|leave left|pay paid|spend spent|send sent|think thought|teach taught|hide hid hidden|bite bit bitten|see saw seen|give gave given|sit sat|build built|dream dreamt|quit quitting|lie lying
+child children kid kids|man men|woman women|foot feet|tooth teeth|mouse mice|person persons|wife wives|knife knives|leaf leaves|goose geese
+mom mother mum mama mommy|dad father baba daddy|grandma grandmother teta|grandpa grandfather|tv television telly|phone cellphone mobile smartphone|photo picture photograph pic|bike bicycle|sofa couch|garbage trash rubbish|movie film|pajama pyjama pj|doctor dr|fridge refrigerator|neighbor neighbour|color colour|favorite favourite|mold mould moldy mouldy|snooze snoozing|exercise exercising`
+  .split(/[|\n]/).forEach(g => { const w = g.trim().split(' '); w.forEach(x => SAME[x] = w[0]); });
+// every base form a word could come from: "waking" -> wak, wake; "shopping" -> shopp, shopp(e), shop
+const formCache = new Map();
+function forms(w) {
+  let f = formCache.get(w); if (f) return f;
+  f = new Set([w]); const add = x => { if (x.length > 1) f.add(x); };
+  if (w.length > 3 && w !== 'news' && /[^su]s$/.test(w)) { add(w.slice(0, -1)); if (/(ch|sh|x|ss|z|o)es$/.test(w)) add(w.slice(0, -2)); if (/ies$/.test(w)) add(w.slice(0, -3) + 'y'); }
+  else if (/sses$/.test(w)) add(w.slice(0, -2)); else if (/^[^aeiouy][^aeiouy]s$/.test(w)) add(w.slice(0, -1)); // tvs, djs
+  const m = w.length > 4 && w !== 'tired' && /^(.*[aeiouy].*)(ing|ed)$/.exec(w);
+  if (m) { add(m[1]); add(m[1] + 'e'); if (/([bcdfgklmnprtv])\1$/.test(m[1])) add(m[1].slice(0, -1)); if (m[2] === 'ed' && /i$/.test(m[1])) add(m[1].slice(0, -1) + 'y'); if (m[2] === 'ing' && /y$/.test(m[1])) add(m[1].slice(0, -1) + 'ie'); }
+  [...f].forEach(x => SAME[x] && f.add('=' + SAME[x]));
+  formCache.set(w, f); return f;
+}
+const kin = (a, b) => { const B = forms(b); for (const x of forms(a)) if (B.has(x)) return true; return false; };
 function dist(a, b) {
-  let p = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; }
+  let pp = null, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i];
+    for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], pp[j - 2] + 1); }
+    pp = p; p = c;
+  }
   return p[b.length];
 }
+// words the game itself uses: one of these is never taken for a typo of another ("money" is not "monkey")
+let vocab = null;
+const known = w => (vocab ||= new Set(['monkey', 'money', 'horse', 'house', 'mouse', 'bread', 'break', ...[...FEUD, ...FEUD_FAST].flatMap(q => q[1].flatMap(a => words(a[0] + ' ' + String(a[2] || '').replaceAll('|', ' '))))])).has(w);
+const bones = w => w.replace(/[aeiouy]/g, ''); // shawerma and shawarma are one word, password and passport are not
 // spelling slips are forgiven in longer words only, so "cat" is never "car"
-const near = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && a[0] === b[0] && dist(a, b) <= (b.length >= 8 ? 2 : 1));
-// index of the answer a guess means, or -1. An exact match beats one found inside a longer sentence.
+const near = (a, b) => Math.min(a.length, b.length) >= 5 && a[0] === b[0] && !(known(a) && (a.length < 7 || bones(a) !== bones(b))) && dist(a, b) <= (b.length >= 8 ? 2 : 1);
+// how well two words agree: 3 the same, 2 another form of it, 1 a typo, 0 no
+const agree = (a, b) => a === b ? 3 : kin(a, b) ? 2 : near(a, b) ? 1 : 0;
+// index of the answer a guess means, or -1. The closer the words, the better; a whole match beats one found inside a longer sentence.
 export function feudMatch(text, answers) {
   const g = words(text); if (!g.length) return -1;
-  const joined = g.join(''); let best = -1, score = 0;
+  const big = l => { const k = l.filter(x => !SMALL.has(x)); return k.length ? k : l; };
+  const plain = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, ''), raw = plain(text), joined = g.join(''), core = big(g); let best = -1, score = 0;
+  // every word of b has a partner in a; the value says how close they are on average
+  const inside = (a, b) => { let t = 0; for (const x of b) { const v = Math.max(...a.map(y => agree(y, x))); if (!v) return 0; t += v; } return t / b.length; };
   answers.forEach(([name, , also], i) => {
     for (const alt of [name, ...String(also || '').split('|')]) {
       const w = words(alt); if (!w.length) continue;
-      const j = w.join('');
-      const s = joined === j ? 1000 : near(joined, j) ? 900 : w.every(x => g.some(y => near(y, x))) ? 100 + j.length : 0;
+      const j = w.join(''), k = big(w); let s = 0, v;
+      if (joined === j || raw === plain(alt)) s = 1000;
+      else if ((v = inside(g, w)) && inside(w, g)) s = 800 + v * 10;
+      else if (near(joined, j)) s = 700 - dist(joined, j);
+      else if ((v = inside(core, k)) && inside(k, core)) s = 600 + v * 10;
+      else if (inside(g, w)) s = 100 + inside(g, w) * 10 + j.length;
+      else if (v && k.length > 1) s = 90 + v; // all its real words are in there, with others around them
       if (s > score) { score = s; best = i; }
     }
   });

@@ -56,7 +56,7 @@
 .fdsteals .ic{width:1.1em;height:1.1em}.fdsteals .ok{background:color-mix(in srgb,var(--tc) 30%,transparent)}
 .fdsteals.big .no b{text-decoration:line-through;color:#ff9a8f}.fdsteals .best{background:var(--tc);color:#16130d}
 .fdintro{justify-content:space-between}
-.fdintro ol{list-style:none;margin:auto 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,36px)}
+.fdintro ol{list-style:none;margin:auto 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,2vw,36px)}
 .fdintro li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:clamp(14px,2vw,34px);border-radius:24px;background:#221e15;border:1px solid var(--line);font-size:clamp(16px,1.5vw,28px)}
 .fdintro li .ic{width:clamp(44px,5vw,92px);height:clamp(44px,5vw,92px);color:var(--gold)}.fdintro li b{font-size:1.35em}
 .fdfive{width:100%;border-collapse:separate;border-spacing:10px clamp(4px,1vh,10px);font-size:clamp(17px,1.7vw,32px)}
@@ -70,12 +70,14 @@
 .fdtotal.won s{background:var(--good)}.fdtotal.won b{color:var(--good)}
 @media (max-width:900px){.fdintro ol{grid-template-columns:1fr}.fdteams{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 
-/* phones: typing uses the game's own keyboard (js/keys.js) */
+/* phones: the phone's own keyboard, so the question and the box sit at the top, above it */
 .pp-feud .pbody{justify-content:flex-start;gap:10px}
 .pp-feud .kicker,.pp-feud .ptitle,.pp-feud p{margin:0}
 .fdq{text-align:center;font:400 clamp(20px,6vw,26px)/1.2 var(--disp);color:var(--gold);text-wrap:balance}
 .fdsub{font-weight:600}
-.pp-feud .kfield[hidden]{display:none}.fdskip{align-self:center}
+.fdform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.fdform .btn{min-height:0;padding:10px 16px;font-size:18px;display:flex;align-items:center;gap:6px}.fdform[hidden]{display:none}
+.fdform .ppin{min-width:0}
+.fdskip{align-self:center}.fdskip[hidden]{display:none}
 .fdbuzz{align-self:center;width:min(74vw,46vh);aspect-ratio:1;border-radius:50%;border:10px solid #7c1f17;background:var(--bad);color:#fff;font:800 clamp(34px,11vw,56px) var(--body);box-shadow:0 12px 0 #5a140e;touch-action:none;margin:12px 0 18px}
 .fdbuzz:active{transform:translateY(8px);box-shadow:0 4px 0 #5a140e}
 .fdbuzz:disabled{background:#4b4136;border-color:#2f281f;box-shadow:0 12px 0 #221c15;color:#ffffffaa}
@@ -99,3 +101,4 @@
   .fdfive{border-spacing:8px 4px}.fdfive td{height:8vh}.fdtotal b{font-size:7vh}.pgstage.fdlast{gap:8px}.fdfive{font-size:min(2.9vh,24px)}.fdfive thead .bdy{width:4.4vh}
   .fdbank{padding:6px}.fdbank b{font-size:7vh}
 }
+.fdwhy{text-align:center}.fdwhy p.go{justify-content:center}.fdwhy p:last-child{font-size:clamp(16px,1.6vw,30px);margin-top:.2em}

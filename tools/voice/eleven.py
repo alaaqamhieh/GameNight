@@ -9,11 +9,15 @@ NOTE = CFG.get('note', '').strip()
 rows = [r for r in json.load(open(os.path.join(ROOT, 'tools/voice/abu-lines.json'))) if r['group'] in CFG['groups']]
 for r in rows: r['note'] = '' if r['group'] == '5spell' or not NOTE else NOTE + ' '  # spelling words stay plain, so they are clear
 done, stop = {}, []
-def name(r): return f"{DIR}/{hashlib.sha1((r['note'] + r['text']).encode()).hexdigest()[:12]}.mp3"
+# "say" in eleven.json: words he should read from another spelling, so he says them right (khalto with a light t)
+def spoken(t):
+    for a, b in CFG.get('say', {}).items(): t = t.replace(a, b)
+    return t
+def name(r): return f"{DIR}/{hashlib.sha1((r['note'] + spoken(r['text'])).encode()).hexdigest()[:12]}.mp3"
 def rec(r):
     f = name(r); full = os.path.join(ROOT, f)
     if os.path.exists(full): done[r['text']] = f; return
-    body = json.dumps({'text': r['note'] + r['text'], 'model_id': CFG['model']}).encode()
+    body = json.dumps({'text': r['note'] + spoken(r['text']), 'model_id': CFG['model']}).encode()
     for tr in range(6):
         if stop: return
         try:
@@ -58,6 +62,8 @@ for n, text in json.load(open(os.path.join(ROOT, 'tools/voice/jokes.json'))).ite
     r = {'text': text, 'note': NOTE + ' ' if NOTE else ''}; rec(r); f = done.pop(text, None)
     if f: os.replace(os.path.join(ROOT, f), full); print('joke', n, '|', heard(full), flush=True)
     else: print('joke', n, 'NOT recorded', flush=True)
+for r in rows:  # the log shows how the respelled words come out
+    if r['text'] in done and spoken(r['text']) != r['text']: print('said', done[r['text']], '|', r['text'], '|', heard(os.path.join(ROOT, done[r['text']])), flush=True)
 if CFG.get('jokes'):
     os.makedirs(os.path.join(ROOT, JD), exist_ok=True); names = sorted(n for n in os.listdir(os.path.join(ROOT, 'audio/abu')) if n.endswith('.mp3'))
     with ThreadPoolExecutor(3) as ex: list(ex.map(joke, names))

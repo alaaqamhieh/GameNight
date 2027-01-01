@@ -376,7 +376,7 @@
   "group": "2party"
  },
  {
-  "text": "Welcome to Khalto Says! Just like Family Feud. We asked one hundred khaltos, and you guess what they said. Buzz first, find the popular answers, and never trust the other team.",
+  "text": "Welcome to Khalto Says! Just like Family Feud. I ask a question, and you guess the most popular answers. Buzz first, and never trust the other team.",
   "group": "2party"
  },
  {
@@ -416,11 +416,11 @@
   "group": "2party"
  },
  {
-  "text": "Nobody said that. Nobody.",
+  "text": "That is not on the board, habibi.",
   "group": "2party"
  },
  {
-  "text": "One hundred khaltos, and not one said that.",
+  "text": "I looked and I looked. It is not there.",
   "group": "2party"
  },
  {
@@ -484,11 +484,19 @@
   "group": "2party"
  },
  {
-  "text": "Last question. Everything is worth triple.",
+  "text": "This question is worth triple points.",
   "group": "2party"
  },
  {
-  "text": "The Last Five. Two players, five questions, one clock. Two hundred points makes you legends.",
+  "text": "Sudden death! Only the number one answer counts. Say it first, and you win the game.",
+  "group": "2party"
+ },
+ {
+  "text": "The Last Five! Only the winning team plays. Two players, five questions each. Two hundred points makes you legends.",
+  "group": "2party"
+ },
+ {
+  "text": "Bring back the second player! Same five questions. And no repeating.",
   "group": "2party"
  },
  {
@@ -508,67 +516,63 @@
   "group": "2party"
  },
  {
-  "text": "Name something people always forget when they travel.",
+  "text": "Name a job where you have to be awake at night.",
   "group": "2party"
  },
  {
-  "text": "Name something you find in every Arab living room.",
+  "text": "Name something you need to make a pizza.",
   "group": "2party"
  },
  {
-  "text": "Name a reason someone shows up late to a party.",
+  "text": "Name a reason someone would pull over while driving.",
   "group": "2party"
  },
  {
-  "text": "Name something you do on a snow day in Canada.",
+  "text": "Name a reason someone would change their flight home.",
   "group": "2party"
  },
  {
-  "text": "Name something your mother says when you leave the house.",
+  "text": "Name something that could make you lose weight.",
   "group": "2party"
  },
  {
-  "text": "Name something people fight about at a family dinner.",
+  "text": "Name something people do before they leave the house for work.",
   "group": "2party"
  },
  {
-  "text": "Name a food people eat with their hands.",
+  "text": "Name something that gets caught in your hair.",
   "group": "2party"
  },
  {
-  "text": "Name something that is always in a khalto's purse.",
+  "text": "Name a popular dish made with cheese.",
   "group": "2party"
  },
  {
-  "text": "Name something you hide when guests are coming.",
+  "text": "Name a sport that requires a lot of equipment.",
   "group": "2party"
  },
  {
-  "text": "Name something people do at a red light.",
+  "text": "Name something people forget to pack for a trip.",
   "group": "2party"
  },
  {
-  "text": "Name a Middle Eastern food everyone in Canada loves.",
+  "text": "Name something you take to the beach.",
   "group": "2party"
  },
  {
-  "text": "Name something you do before you take a selfie.",
+  "text": "Name something people do to pass the time on a plane.",
   "group": "2party"
  },
  {
-  "text": "Name something that wakes you up at night.",
+  "text": "Name something annoying a person on a plane might do.",
   "group": "2party"
  },
  {
-  "text": "Name something people lie about.",
+  "text": "Name something that can go wrong at the airport.",
   "group": "2party"
  },
  {
-  "text": "Name something you never share.",
-  "group": "2party"
- },
- {
-  "text": "Name something at every Arab wedding.",
+  "text": "Name something that goes bad in the fridge.",
   "group": "2party"
  },
  {
@@ -576,115 +580,27 @@
   "group": "2party"
  },
  {
-  "text": "Name a job where you need a loud voice.",
+  "text": "Name something people lose around the house.",
   "group": "2party"
  },
  {
-  "text": "Name something people do when nobody is looking.",
+  "text": "Name a room or place people clean before guests arrive.",
   "group": "2party"
  },
  {
-  "text": "Name something you find at the back of the fridge.",
+  "text": "Name a house chore people hate.",
   "group": "2party"
  },
  {
-  "text": "Name a place where you must be quiet.",
+  "text": "Besides people, name something you would save from a house fire.",
   "group": "2party"
  },
  {
-  "text": "Name something people blame on the evil eye.",
+  "text": "Name something you do when the power goes out.",
   "group": "2party"
  },
  {
-  "text": "Name something you do when the WiFi stops working.",
-  "group": "2party"
- },
- {
-  "text": "Name something that gets passed around at a gathering.",
-  "group": "2party"
- },
- {
-  "text": "Name an animal that is scary at night.",
-  "group": "2party"
- },
- {
-  "text": "Name something people do on New Year's Eve.",
-  "group": "2party"
- },
- {
-  "text": "Name a New Year's resolution nobody keeps.",
-  "group": "2party"
- },
- {
-  "text": "Name something you would hate to find in your shoe.",
-  "group": "2party"
- },
- {
-  "text": "Name something a taxi driver always talks about.",
-  "group": "2party"
- },
- {
-  "text": "Name something you put on a manakish.",
-  "group": "2party"
- },
- {
-  "text": "Name something very Canadian.",
-  "group": "2party"
- },
- {
-  "text": "Name something you do when you are bored in class.",
-  "group": "2party"
- },
- {
-  "text": "Name something people borrow and never return.",
-  "group": "2party"
- },
- {
-  "text": "Name a sign that someone is a bad driver.",
-  "group": "2party"
- },
- {
-  "text": "Name something grandmothers are the best at.",
-  "group": "2party"
- },
- {
-  "text": "Name something that is hard to do with long nails.",
-  "group": "2party"
- },
- {
-  "text": "Name something people do at the airport.",
-  "group": "2party"
- },
- {
-  "text": "Name something you always overpack.",
-  "group": "2party"
- },
- {
-  "text": "Name something that makes a house feel like home.",
-  "group": "2party"
- },
- {
-  "text": "Name something you do in the first hour of the morning.",
-  "group": "2party"
- },
- {
-  "text": "Name something people are scared of.",
-  "group": "2party"
- },
- {
-  "text": "Name something a kid breaks and blames on someone else.",
-  "group": "2party"
- },
- {
-  "text": "Name a weapon every Arab mother uses.",
-  "group": "2party"
- },
- {
-  "text": "Name something you buy but never use.",
-  "group": "2party"
- },
- {
-  "text": "Name something people do when they hear their favourite song.",
+  "text": "Name something that wakes people up at night.",
   "group": "2party"
  },
  {
@@ -692,43 +608,151 @@
   "group": "2party"
  },
  {
-  "text": "Name something you lose all the time.",
+  "text": "Name something you find in a car glove box.",
   "group": "2party"
  },
  {
-  "text": "Name something you say when you do not remember a name.",
+  "text": "Name something people keep for years but never use.",
   "group": "2party"
  },
  {
-  "text": "Name a reason a khalto would call you ten times in a row.",
+  "text": "Name a reason people are late for work.",
   "group": "2party"
  },
  {
-  "text": "Name something you find on a beach.",
+  "text": "Name an excuse kids give for not doing homework.",
   "group": "2party"
  },
  {
-  "text": "Name something people pretend to like.",
+  "text": "Name something people hate about their job.",
   "group": "2party"
  },
  {
-  "text": "Name something that takes too long.",
+  "text": "Name something people borrow and never give back.",
   "group": "2party"
  },
  {
-  "text": "Name something you would do if you won a million dollars.",
+  "text": "Name something people would do first if they won a million dollars.",
   "group": "2party"
  },
  {
-  "text": "Name something people do too loudly.",
+  "text": "Name something people lie about.",
   "group": "2party"
  },
  {
-  "text": "Name something people argue about in the car.",
+  "text": "Name a place where you have to be quiet.",
   "group": "2party"
  },
  {
-  "text": "Name something found at a barbecue.",
+  "text": "Name a place where you have to wait in line.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something you hate about going to the doctor.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something that makes a bad first date.",
+  "group": "2party"
+ },
+ {
+  "text": "Name a reason to leave a party early.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something guests do at a wedding.",
+  "group": "2party"
+ },
+ {
+  "text": "Name a popular wedding gift.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something you see at a kid's birthday party.",
+  "group": "2party"
+ },
+ {
+  "text": "Name a gift people buy for Mother's Day.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something grandmothers love to do.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something you often find in a purse.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something people are afraid of.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something people do when they think nobody is watching.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something people do while they are stuck in traffic.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something couples argue about.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something kids always beg their parents for.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something your parents told you again and again as a kid.",
+  "group": "2party"
+ },
+ {
+  "text": "Name a common New Year's resolution.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something people do on a snow day.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something people wear when it is very cold.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something people bring to a picnic.",
+  "group": "2party"
+ },
+ {
+  "text": "Name a food people cook on the barbecue.",
+  "group": "2party"
+ },
+ {
+  "text": "Name a food that is messy to eat.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something that annoys you in a movie theatre.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something Canada is famous for.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something you always find at an Arab wedding.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something Arab families serve when guests visit.",
+  "group": "2party"
+ },
+ {
+  "text": "Name something people put on a manakish.",
+  "group": "2party"
+ },
+ {
+  "text": "Name a Middle Eastern food everyone loves.",
   "group": "2party"
  },
  {
