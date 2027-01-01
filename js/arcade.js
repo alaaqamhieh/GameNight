@@ -1,6 +1,7 @@
 // Quick reflex games played on each phone. All art is drawn here with shapes, all sounds are made with simple tones.
 // Each game runs in a 360 by 540 play area that is scaled to the phone.
 
+import { placeScore } from './shared.js';
 export const ARCADE = {
   stack: { name: 'Stack Up', how: 'Tap to drop the sliding block on the tower. Anything hanging over the edge is cut off. Build as high as you can.', unit: 'floors' },
   dash: { name: 'Dash and Duck', how: 'Swipe up to jump over crates. Swipe down to duck under bats. It keeps getting faster.', unit: 'm' },
@@ -288,10 +289,13 @@ function veil(c, big, small) {
   for (const w of words) { if (c.measureText(line + w).width > W - 60) { c.fillText(line, W / 2, y); line = ''; y += 22; } line += w + ' '; }
   c.fillText(line, W / 2, y);
 }
-// points by rank: the best gets 500, the rest scale down; anyone who played gets something
-export function arcadeRanks(scores, lower) {
+// points by rank, see placeScore: the best gets 500. Tough pays the top half only, and a run that scored nothing earns nothing
+export function arcadeRanks(scores, lower, soft) {
   const ids = Object.keys(scores).filter(k => scores[k] > 0 || (!lower && scores[k] === 0));
   const sorted = ids.sort((a, b) => lower ? scores[a] - scores[b] : scores[b] - scores[a]);
-  const out = {}; sorted.forEach((id, i) => out[id] = Math.max(60, Math.round(500 * (1 - i / Math.max(2, sorted.length)))));
+  const out = {}; sorted.forEach((id, i) => {
+    const place = soft ? i : sorted.findIndex(x => scores[x] === scores[id]); // the same score shares a place
+    out[id] = !soft && !scores[id] ? 0 : placeScore(place, sorted.length, soft);
+  });
   return out;
 }

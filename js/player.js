@@ -186,7 +186,7 @@ function vLobby() {
     ${isIOS() && !standalone() && !canFull() ? `<p class="iostip">${ic('smartphone')}<span>For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>. Open Game Night from your home screen and join with the code if it asks.</span></p>` : ''}
     ${S.game === 'night' ? browseHTML() : ''}
     <button class="linkbtn" id="rename">Change name</button></section>`, 'lobbyv');
-  wireBrowse(app, { color: myColor() });
+  wireBrowse(app, { color: myColor(), soft: !!S.soft });
   $$('[data-team]').forEach(b => b.onclick = () => { me.team = b.dataset.team; saveMe(); send('team', { team: b.dataset.team }); $$('[data-team]').forEach(x => x.classList.toggle('on', x === b)); });
   { const st = { av: me.av }, tint = () => S.mode === 'teams' && !S.drafting ? S.teams.find(t => t.id === myState().team)?.color : null;
     lookSync = mountLook($('#lookbox'), st, { id: me.pid, tint, taken: () => S.players.filter(p => p.id !== me.pid && !p.gone).map(p => p.av), onChange: () => { lookAt = Date.now(); Object.assign(me, st); saveMe(); const h = $('.pbar .bdy'); if (h) h.innerHTML = buddy({ ...me, id: me.pid, tint: tint() }); clearTimeout(lookT); lookT = setTimeout(() => net.send({ t: 'look', pid: me.pid, av: me.av }), 500); } }); }
@@ -203,8 +203,8 @@ function vPick() {
     <h1 class="ptitle">${mine ? 'Your team picks the next game' : `${esc(P.name)} is picking`}</h1>
     <p class="muted">${mine ? 'Tap a game to see how it plays, then pick it. Anyone on your team can pick.' : 'While you wait, look through the games and practise.'}</p>
     <div class="browse open">${mine ? rowsHTML('data-tp', P.options) : rowsHTML('data-look')}</div></section>`, 'pickv');
-  if (mine) $$('[data-tp]').forEach(b => b.onclick = () => openGame(b.dataset.tp, { color: myColor(), pick: k => send('tpick', { type: k }) }));
-  else wireBrowse(app, { color: myColor() });
+  if (mine) $$('[data-tp]').forEach(b => b.onclick = () => openGame(b.dataset.tp, { color: myColor(), soft: !!S.soft, pick: k => send('tpick', { type: k }) }));
+  else wireBrowse(app, { color: myColor(), soft: !!S.soft });
 }
 function lobbyCount() { const el = $('#lcount'); if (el) el.textContent = `${S.players.length} player${S.players.length === 1 ? '' : 's'} here`; }
 let pDemoStop = null;
@@ -214,8 +214,8 @@ function vIntro() {
   app.innerHTML = frame(`<section class="pbody center intro-p">${badge(r.type, 48)}<p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="ptitle">${esc(r.name)}</h1>
     ${like ? `<p class="i2-like sm">${esc(like)}</p>` : `<p>${esc(r.blurb)}</p>`}
     ${practice ? `<div class="practice"><p class="kicker">Practice run, it doesn't count</p><canvas id="parc" class="arc" aria-label="Practice ${esc(r.name)}"></canvas></div>` : like ? `<div class="i2-demo sm" id="pdemo"></div>` : ''}
-    ${HOWTO[r.type] ? howHTML(r.type, true) : r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}
-    ${S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(r.type, S.lockBy))}</span></p>` : ''}</section>`, 'tint-' + r.type);
+    ${HOWTO[r.type] ? howHTML(r.type, true, S.soft) : r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}
+    ${S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(r.type, S.lockBy, S.soft))}</span></p>` : ''}</section>`, 'tint-' + r.type);
   if (practice) { const pal = S.pal || ['#d9b25f'], idx = S.players.findIndex(p => p.id === me.pid); arcGame = mountArcade(r.type, $('#parc'), { seed: 99, color: pal[Math.max(0, idx) % pal.length] }); }
   else if (like) pDemoStop = mountDemo(r.type, $('#pdemo'), { small: true });
 }
@@ -885,7 +885,7 @@ function vReveal() {
   const team = S.mode === 'teams' && S.teams.find(x => x.id === myState().team), tg = team && S.reveal?.tg?.[team.id];
   app.innerHTML = frame(`<section class="pbody center result ${r?.ok ? 'good' : r ? 'bad' : ''}">
     <div class="rbig">${tg?.pts > 0 && !r?.ok ? 'Your team scored!' : r ? (r.author ? 'Nice bluff!' : r.ok ? (t === 'ballpark' || t === 'pin' ? 'Close!' : 'Correct!') : (r.pts > 0 ? 'Some points!' : 'Not this time')) : 'No answer'}</div>
-    <div class="rpts">+${fmt((tg ? tg.pts : r?.pts) || 0)}</div>
+    ${!S.soft && !((tg ? tg.pts : r?.pts) || 0) ? '<div class="rpts zero">ZERO</div>' : `<div class="rpts">+${fmt((tg ? tg.pts : r?.pts) || 0)}</div>`}
     ${tg ? `<p class="rteam" style="--tc:${team.color}">for <b>${esc(team.name)}</b></p>${tg.by ? `<p class="muted">${esc(tg.by)}</p>` : ''}` : ''}
     ${S.reveal?.text ? `<p class="ranswer">${esc(S.reveal.text)}</p>` : ''}
     ${r?.txt ? `<p class="muted">${esc(r.txt)}</p>` : ''}

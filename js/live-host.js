@@ -4,6 +4,7 @@
 import { drawPaddle, pongTable, pongFloor, pongBall } from './pong-art.js';
 import { castArt, CAST_BOX } from './cast.js';
 import { castOf } from './juice.js';
+import { placeScore } from './shared.js';
 
 export const LIVE = {
   guard: { name: 'Goal Guard', ctl: 'stick', action: 'Dash' },
@@ -26,7 +27,7 @@ export const PAL = ['#d9b25f', '#7fc8a9', '#ff6b6b', '#9fd3ff', '#b388ff', '#f08
 const W = 1600, H = 900, CX = 800, CY = 450, TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const placePts = (order, n) => { const out = {}; order.forEach((id, i) => out[id] = Math.max(60, Math.round(500 * (1 - i / Math.max(2, n))))); return out; };
+const placePts = (order, soft) => Object.fromEntries(order.map((id, i) => [id, placeScore(i, order.length, soft)]));
 
 export function createLive(ctx) {
   let G = null, raf = 0, last = 0, inputs = {};
@@ -738,24 +739,24 @@ export function createLive(ctx) {
 
   function results() {
     const g = G; if (!g) return {};
-    const out = {};
+    const out = {}, soft = !!S().soft; // Tough: losing pays nothing. Friendly (soft) pays everyone who plays
     if (g.type === 'guard') {
       // most lives left wins; a tie goes to whoever blocked more
       const sv = id => g.saves[id] || 0, alive = g.ids.filter(id => g.lives[id] > 0).sort((a, b) => g.lives[b] - g.lives[a] || sv(b) - sv(a)), order = [...alive, ...[...g.outOrder].reverse()];
-      const pts = placePts(order, order.length), solo = g.ids.length === 1;
+      const pts = placePts(order, soft), solo = g.ids.length === 1;
       order.forEach((id, i) => { const lv = g.lives[id], tail = `blocked ${sv(id)} · let in ${g.lost[id] || 0}`;
         out[id] = solo ? { pts: 100 + sv(id) * 25 + lv * 50, ok: false, txt: tail }
-          : { pts: pts[id] + sv(id) * 10, ok: i === 0 && lv > 0, txt: `${lv > 0 ? `${lv} ${lv === 1 ? 'life' : 'lives'} left` : `out in place ${i + 1}`} · ${tail}` }; });
+          : { pts: soft || pts[id] ? pts[id] + sv(id) * 10 : 0, ok: i === 0 && lv > 0, txt: `${lv > 0 ? `${lv} ${lv === 1 ? 'life' : 'lives'} left` : `out in place ${i + 1}`} · ${tail}` }; });
     }
-    if (g.type === 'bumper') g.ids.forEach(id => { const w = g.wins[id] || 0, k = g.kos[id] || 0; out[id] = { pts: 50 + w * 200 + k * 60, ok: w > 0, txt: `${w} round win${w === 1 ? '' : 's'} · ${k} knockout${k === 1 ? '' : 's'}` }; });
-    if (g.type === 'soccer') { const win = g.score.A === g.score.B ? null : g.score.A > g.score.B ? 'A' : 'B'; g.ids.forEach(id => { const gl = g.goals[id] || 0, T = g.team[id]; out[id] = { pts: (win === null ? 250 : win === T ? 400 : 150) + gl * 80, ok: win === T, txt: `${T === 'A' ? 'Red' : 'Blue'} team${win === null ? ' · draw' : win === T ? ' · won' : ''}${gl ? ` · ${gl} goal${gl > 1 ? 's' : ''}` : ''}` }; }); }
-    if (g.type === 'race') { const order = [...g.order, ...g.ids.filter(id => !g.cars[id].done).sort((a, b) => g.cars[b].s - g.cars[a].s)], pts = placePts(order, order.length); order.forEach((id, i) => out[id] = { pts: pts[id] + (g.cars[id].done ? 100 : 0), ok: i === 0, txt: g.cars[id].done ? `finished ${i + 1}${i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'}` : `lap ${Math.min(g.laps, g.cars[id].lap + 1)} of ${g.laps}` }); }
-    if (g.type === 'rope') { const win = (g.wins.L || 0) === (g.wins.R || 0) ? null : (g.wins.L || 0) > (g.wins.R || 0) ? 'L' : 'R'; g.ids.forEach(id => { const sd = g.side[id], p = g.pulls[id] || 0; out[id] = { pts: (win === null ? 250 : win === sd ? 400 : 150) + Math.min(150, p), ok: win === sd, txt: `${win === sd ? 'won' : win ? 'lost' : 'tied'} ${g.wins[sd] || 0} to ${g.wins[sd === 'L' ? 'R' : 'L'] || 0} · ${p} pulls` }; }); }
+    if (g.type === 'bumper') g.ids.forEach(id => { const w = g.wins[id] || 0, k = g.kos[id] || 0; out[id] = { pts: (soft ? 50 : 0) + w * 200 + k * 60, ok: w > 0, txt: `${w} round win${w === 1 ? '' : 's'} · ${k} knockout${k === 1 ? '' : 's'}` }; });
+    if (g.type === 'soccer') { const win = g.score.A === g.score.B ? null : g.score.A > g.score.B ? 'A' : 'B'; g.ids.forEach(id => { const gl = g.goals[id] || 0, T = g.team[id]; out[id] = { pts: (win === null ? 250 : win === T ? 400 : soft ? 150 : 0) + gl * 80, ok: win === T, txt: `${T === 'A' ? 'Red' : 'Blue'} team${win === null ? ' · draw' : win === T ? ' · won' : ''}${gl ? ` · ${gl} goal${gl > 1 ? 's' : ''}` : ''}` }; }); }
+    if (g.type === 'race') { const order = [...g.order, ...g.ids.filter(id => !g.cars[id].done).sort((a, b) => g.cars[b].s - g.cars[a].s)], pts = placePts(order, soft); order.forEach((id, i) => out[id] = { pts: pts[id] + (soft && g.cars[id].done ? 100 : 0), ok: i === 0, txt: g.cars[id].done ? `finished ${i + 1}${i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'}` : `lap ${Math.min(g.laps, g.cars[id].lap + 1)} of ${g.laps}` }); }
+    if (g.type === 'rope') { const win = (g.wins.L || 0) === (g.wins.R || 0) ? null : (g.wins.L || 0) > (g.wins.R || 0) ? 'L' : 'R'; g.ids.forEach(id => { const sd = g.side[id], p = g.pulls[id] || 0; out[id] = { pts: !soft && win && win !== sd ? 0 : (win === null ? 250 : win === sd ? 400 : 150) + Math.min(150, p), ok: win === sd, txt: `${win === sd ? 'won' : win ? 'lost' : 'tied'} ${g.wins[sd] || 0} to ${g.wins[sd === 'L' ? 'R' : 'L'] || 0} · ${p} pulls` }; }); }
     if (g.type === 'pong') { // sides place by how long they lasted, so partners always score the same
-      const left = [...g.rank, ...(g.champ ? [] : [...g.cur, ...g.q].filter(u => !g.rank.includes(u)))], pts = placePts(left.map((_, i) => i), left.length);
-      left.forEach((u, i) => u.forEach(id => { if (id !== 'cpu') { const w = g.won[id] || 0; out[id] = { pts: pts[i] + w * 60, ok: u === g.champ, txt: `${u === g.champ ? 'champion' : `out in place ${i + 1}`} · ${w} win${w === 1 ? '' : 's'}` }; } }));
-      g.ids.forEach(id => out[id] ||= { pts: 60, ok: false, txt: '' }); }
-    if (g.type === 'trails') { const order = [...g.ids].sort((a, b) => (g.pts[b] || 0) - (g.pts[a] || 0)), pts = placePts(order, order.length); order.forEach((id, i) => out[id] = { pts: pts[id], ok: i === 0, txt: `${g.wins[id] || 0} round win${(g.wins[id] || 0) === 1 ? '' : 's'} · ${g.pts[id] || 0} point${(g.pts[id] || 0) === 1 ? "" : "s"}` }); }
+      const left = [...g.rank, ...(g.champ ? [] : [...g.cur, ...g.q].filter(u => !g.rank.includes(u)))], pts = placePts(left.map((_, i) => i), soft);
+      left.forEach((u, i) => u.forEach(id => { if (id !== 'cpu') { const w = g.won[id] || 0; out[id] = { pts: soft || w ? pts[i] + w * 60 : 0, ok: u === g.champ, txt: `${u === g.champ ? 'champion' : `out in place ${i + 1}`} · ${w} win${w === 1 ? '' : 's'}` }; } }));
+      g.ids.forEach(id => out[id] ||= { pts: soft ? 60 : 0, ok: false, txt: '' }); }
+    if (g.type === 'trails') { const order = [...g.ids].sort((a, b) => (g.pts[b] || 0) - (g.pts[a] || 0)), pts = placePts(order, soft); order.forEach((id, i) => out[id] = { pts: pts[id], ok: i === 0, txt: `${g.wins[id] || 0} round win${(g.wins[id] || 0) === 1 ? '' : 's'} · ${g.pts[id] || 0} point${(g.pts[id] || 0) === 1 ? "" : "s"}` }); }
     return out;
   }
   function pub() {
