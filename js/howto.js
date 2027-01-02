@@ -41,9 +41,9 @@ export const HOWTO = {
 const RUNS = [['trophy', 'Play again and again until time runs out. Your best run counts, and 1st place gets 500 points'], ['x', 'The bottom half of the room gets 0']];
 const TOUGH = {
   ballpark: [['trophy', 'The three closest get 1,000, 600 and 300 points'], ['x', 'Everyone else gets 0']],
-  pin: [['target', 'Closer is better, up to 1,000 points'], ['x', 'More than 2,000 km away: 0']],
-  street: [['target', 'Closer is better. The closest three get a bonus'], ['x', 'More than 1,000 km away: 0']],
-  culture: [['target', 'Right country: up to 1,000 points. Early scores more'], ['x', 'Way off: 0']],
+  pin: [['target', 'Right continent, right country and distance add up. The closer pin always gets more'], ['star', 'Within 25 km: 500 point jackpot'], ['x', 'Wrong continent and far away: 0']],
+  street: [['target', 'Continent, country, city and distance add up. The closer pin always gets more'], ['star', 'Within 1 km: 500 point jackpot'], ['x', 'Wrong continent and far away: 0']],
+  culture: [['target', 'Right country: up to 1,000 points. Early scores more'], ['x', 'Wrong continent and far away: 0']],
   groups: [['check', '150 points for each group, plus a bonus for all four'], ['x', 'Fewer than 2 groups: 0']],
   wheel: [['plus', 'Longer words score more. Use all 7 letters for a big bonus'], ['x', 'Fewer than 5 words: 0']],
   trail: [['check', '80 points a word, plus bonuses. Hints cost 50'], ['x', 'Less than half the words: 0']],
