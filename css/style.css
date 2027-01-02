@@ -2348,6 +2348,12 @@ body::before{opacity:.28;animation:none}
 .res .mparts{grid-column:2/-1;grid-row:3;justify-content:flex-start;margin:0}.tres>.mparts{justify-content:flex-start;margin:2px 0 6px}
 .res .mparts>span:not(.jack),.tres .mparts>span:not(.jack){background:#0000000f}.res .mparts b,.tres .mparts b{color:inherit;font-weight:800}
 
+/* the most points there are to get */
+.hscore .hmost{border-top:1px solid #d9b25f40;padding-top:8px;flex-basis:100%;width:100%;font-weight:700}
+.hscore .hmost b{display:inline;margin:0}
+.qmost{margin-left:auto;font-weight:600;opacity:.85}.qmost b{color:var(--gold)}
+.rmost{margin:-6px 0 6px;opacity:.75;font-weight:600}
+
 /* Guess the Song (easy mode): a bar above the list with a button that puts the keyboard away */
 .sgbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;opacity:.85}
 .sgbar[hidden]{display:none}

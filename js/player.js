@@ -11,6 +11,7 @@ import { playLine } from './narrator.js';
 import { applyOp, miniLayout } from './puzzles.js';
 import { ARCADE, isArcade, mountArcade } from './arcade.js';
 import { HOWTO, howHTML } from './howto.js';
+import { mostTxt } from './most.js';
 import { mountDemo, LIKE } from './demo.js';
 import { LIVE, isLive , MIRROR, createLive} from './live-host.js';
 import { ic, avi } from './icons.js';
@@ -144,7 +145,7 @@ function crowdNow() {
 function render() {
   const answered = S.answered.includes(me.pid);
   const key = S.phase === 'final' && S.aw ? 'aw' + S.aw.join() : S.phase === 'sd' ? sdKey(S, me) : S.phase === 'party' ? partyKey(S, me, pp) : S.phase === 'conquest' ? conquestKey(S, me) : S.phase === 'mafia' ? mafiaKey(S, me, mp) : [S.phase, S.round?.n, S.q?.i, hud() ? 'hud' : answered, S.buzz?.winner, S.buzz?.open, (S.buzz?.out || []).includes(me.pid), S.phase === 'lobby' ? (S.game || '') + S.mode + (S.drafting || '') + S.teams.map(t => t.id + t.name).join() + (myState().team || '') + myState().fact : '', S.phase === 'pick' ? S.pick?.team + S.pick?.n + (myState().team || '') : '', S.mode === 'teams' && ['reveal', 'board'].includes(S.phase) ? JSON.stringify(S.teamPts) : ''].join('|'); // a host correction updates the whole team's phones
-  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (hud()) hudShow(); if (tbOn()) tbSync(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
+  if (key === viewKey) { if (S.phase === 'lobby') lobbyCount(); if (S.phase === 'intro' && S.round?.most) { const m = $('.hmost>span'); if (m) m.innerHTML = mostTxt(S.round.type, S.round.most); } if (hud()) hudShow(); if (tbOn()) tbSync(); if (S.phase === 'q') updateStage(); if (S.phase === 'q' && isLive(S.q?.type)) liveStatus(); return; }
   viewKey = key; try { pWalk?.destroy(); } catch {} pWalk = null; arcGame?.stop(); arcGame = null; pDemoStop?.(); pDemoStop = null; closeBrowse();
   cancelAnimationFrame(barRAF);
   if (S.phase === 'conquest') return vConquest({ S, me, send: (t, extra = {}) => net.send({ t, pid: me.pid, ...extra }), frame, app });
@@ -226,7 +227,7 @@ function vIntro() {
   app.innerHTML = frame(`<section class="pbody center intro-p">${badge(r.type, 48)}<p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="ptitle">${esc(r.name)}</h1>
     ${like ? `<p class="i2-like sm">${esc(like)}</p>` : `<p>${esc(r.blurb)}</p>`}
     ${practice ? `<div class="practice"><p class="kicker">Practice run, it doesn't count</p><canvas id="parc" class="arc" aria-label="Practice ${esc(r.name)}"></canvas></div>` : like ? `<div class="i2-demo sm" id="pdemo"></div>` : ''}
-    ${HOWTO[r.type] ? howHTML(r.type, true, S.soft) : r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}
+    ${HOWTO[r.type] ? howHTML(r.type, true, S.soft, r.most) : r.how ? `<p class="muted small phow">${esc(r.how)}</p>` : ''}
     ${S.mode === 'teams' ? `<p class="tnote">${ic('users-round')}<span>${esc(teamRule(r.type, S.lockBy, S.soft))}</span></p>` : ''}</section>`, 'tint-' + r.type);
   if (practice) { const pal = S.pal || ['#d9b25f'], idx = S.players.findIndex(p => p.id === me.pid); arcGame = mountArcade(r.type, $('#parc'), { seed: 99, color: pal[Math.max(0, idx) % pal.length] }); }
   else if (like) pDemoStop = mountDemo(r.type, $('#pdemo'), { small: true });
@@ -963,6 +964,7 @@ function vReveal() {
   app.innerHTML = frame(`<section class="pbody center result ${r?.ok ? 'good' : r ? 'bad' : ''}">
     <div class="rbig">${S.reveal?.sum && tg ? (S.reveal.sum[team.id]?.startsWith('solved') || tg.pts >= 600 ? 'Nice teamwork!' : tg.pts > 0 ? 'Some points!' : 'Not this time') : tg?.pts > 0 && !r?.ok ? 'Your team scored!' : r ? (r.author ? 'Nice bluff!' : r.ok ? (t === 'ballpark' || t === 'pin' ? 'Close!' : isLive(t) ? 'You won!' : 'Correct!') : (r.pts > 0 ? 'Some points!' : 'Not this time')) : S.q?.turns ? (S.q.turns.findIndex(x => x.includes(me.pid)) > S.q.i ? (S.q.turns[S.q.i + 1].includes(me.pid) ? "You're up next!" : 'Your turn is coming') : 'You had your turn') : 'No answer'}</div>
     ${!r && S.q?.turns && !tg?.pts ? '' : !S.soft && !((tg ? tg.pts : r?.pts) || 0) ? '<div class="rpts zero">ZERO</div>' : `<div class="rpts">+${fmt((tg ? tg.pts : r?.pts) || 0)}</div>`}
+    ${S.reveal?.most && !r?.author && (r || tg) && ((tg ? tg.pts : r?.pts) || 0) <= S.reveal.most ? `<p class="rmost">out of ${fmt(S.reveal.most)}</p>` : ''}
     ${tg ? `<p class="rteam" style="--tc:${team.color}">for <b>${esc(team.name)}</b></p>${tg.by ? `<p class="muted">${esc(tg.by)}</p>` : ''}` : ''}
     ${S.reveal?.text ? `<p class="ranswer">${esc(S.reveal.text)}</p>` : ''}
     ${r?.txt ? `<p class="muted">${esc(r.txt)}</p>` : ''}

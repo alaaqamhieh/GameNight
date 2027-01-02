@@ -37,6 +37,7 @@ const inAny = (ls, lat, lon, reach = 40) => ls.some(l => { const d = toLand(l, l
 
 // Some answers are a whole country ("Sushi: Japan"). Then anywhere inside it is a perfect answer
 const whole = name => { const n = name.replace(/ \(.*/, ''); return ALSO[n]?.map(x => BY[x]) || BY[n] && [BY[n]]; };
+export const isWhole = name => !!whole(name);
 export const MAP_PTS = { continent: 50, country: 150, city: 200, distance: 600, jackpot: 500 };
 const DIST = d => d >= 2000 ? 0 : Math.round(MAP_PTS.distance * Math.exp(-d / 700));
 const SPOT = { street: ['City', 25, 1], pin: ['Right area', 50, 25] }; // km that count as the city, and as the jackpot

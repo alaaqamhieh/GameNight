@@ -18,7 +18,8 @@ import { EXAMPLES, mountExample } from './examples.js';
 import { MINIS } from './content-mini.js';
 import { QUIZ, STATEMENTS } from './content-whos.js';
 import { ARCADE, isArcade, arcadeRanks } from './arcade.js';
-import { mapPoints, closerWins } from './geo.js';
+import { mapPoints, closerWins, isWhole } from './geo.js';
+import { qMost, roundMost, hasTop } from './most.js';
 import { TRAILS } from './content-trail.js';
 import { HOWTO, howHTML } from './howto.js';
 import { mountDemo, LIKE } from './demo.js';
@@ -561,6 +562,7 @@ function turnIds(Q) {
   for (const id of shuffle(here)) if (ids.length < 2 && !ids.includes(id)) ids.push(id); // nobody plays alone
   return Q.ids = ids;
 }
+const mostOpts = () => ({ soft: !!S.soft, n: activePlayers().length }), wholeQ = Q => S.round.type === 'pin' && isWhole(Q.name);
 async function nextRound() {
   S.ri++;
   while (S.ri < S.plan.length) {
@@ -568,7 +570,7 @@ async function nextRound() {
     S.round = { n: S.ri + 1, of: S.plan.length, type: r.type, name: ROUNDS[r.type].name, blurb: ROUNDS[r.type].blurb, how: HOW[r.type] || '' };
     S.phase = 'intro'; S.q = null; S.reveal = null; render(); push();
     S.qs = await buildRound(r);
-    if (S.qs.length) break;
+    if (S.qs.length) { S.round.most = roundMost(r.type, S.qs, mostOpts(), wholeQ); break; }
     toast(r.type === 'whos' ? "Skipped Who's That: nobody has answered the About you questions on their phone yet." : 'Skipped a round with no questions.');
     S.ri++;
   }
@@ -705,7 +707,8 @@ function doReveal(force) {
   if (!soft) for (const [id, r] of Object.entries(res)) if (!r.pts && !r.ko) count(S, id, 'zero'); // knocked out: that answer was about getting back in
   S.streak ||= {}; if (!isArcade(type) && !isLive(type)) for (const p of all) S.streak[p.id] = res[p.id]?.ok ? (S.streak[p.id] || 0) + 1 : 0;
   if (!isArcade(type) && !isLive(type) && type !== 'whos') countAnswers(S, res);
-  S.reveal = { text, res, tg, ...extra };
+  const most = hasTop(type) ? qMost(type, Q, { ...mostOpts(), whole: wholeQ(Q) }) : null;
+  S.reveal = { text, res, tg, ...(most ? { most } : {}), ...extra };
   tvCall = S.q.tb || isArcade(type) || isLive(type) ? null : callout({ res, ans: S.ans, players: S.players, streak: S.streak, teams: S.mode === 'teams' ? S.teams : null });
   // a choice question gets a drum roll while the wrong answers fall away
   const roll = ['trivia', 'hilo'].includes(type);
@@ -1220,11 +1223,11 @@ function renderIntro() {
   app.innerHTML = shell(hasDemo ? `<main class="intro intro2"><div class="i2-demo" id="demo"></div><div class="i2-text">
     <div class="i2-head">${badge(r.type, 56)}<div><p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1></div></div>
     <p class="i2-like">${esc(like)}</p>
-    ${HOWTO[r.type] ? howHTML(r.type, true, S.soft) : ''}${teamNote(r.type)}
+    ${HOWTO[r.type] ? howHTML(r.type, true, S.soft, r.most) : ''}${teamNote(r.type)}
     <div class="row gap"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div>
   </div></main>` : `<main class="intro"><div class="intro-badge">${badge(r.type, 160)}</div>
     <p class="kicker">Round ${r.n} of ${r.of}</p><h1 class="mega">${esc(r.name)}</h1><p class="lede">${esc(r.blurb)}</p>
-    ${HOWTO[r.type] ? howHTML(r.type, false, S.soft) : r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}${teamNote(r.type)}
+    ${HOWTO[r.type] ? howHTML(r.type, false, S.soft, r.most) : r.how ? `<p class="howto"><b>How to play:</b> ${esc(r.how)}</p>` : ''}${teamNote(r.type)}
     <div class="row gap center"><button class="btn big" data-next id="go" ${S.qs.length ? '' : 'disabled'}>${S.qs.length ? "Let's go" : 'Getting questions…'}</button>${canSpeak() && r.how ? `<button class="btn ghost" id="explain">${ic('volume-2')}${S.narr ? 'Explain again' : 'Explain out loud'}</button>` : ''}</div></main>`, 'tint-' + r.type);
   if (hasDemo) {
     const key = S.code + ':' + S.ri + ':' + r.type, slot = $('#demo');
@@ -1401,7 +1404,7 @@ function renderReveal() {
   const rows = ps.map(p => ({ p, r: R.res[p.id] })).filter(x => x.r).sort((a, b) => b.r.pts - a.r.pts).slice(0, 24);
   const manual = ['emoji', 'gibberish'].includes(t), onMap = ['pin', 'street', 'culture'].includes(t) || S.mode === 'teams' && CHOICE.includes(t); // a map, or a choice question with every team's picks, needs the room, so the worst guess goes at the bottom
   const lad = t === 'pong' && !!LV._g?.lad, list = lad ? ladderPoints(R) : S.mode === 'teams' && R.tg ? teamResults(R, manual) : rows.length ? `<div class="results ${crowdedRoom(R) ? 'two' : ''} ${rows.length > 14 ? 'many' : ''}">${rows.map(({ p, r }, i) => `<div class="res ${r.ok ? 'ok' : 'no'}" style="--d:${i * 45}ms"><span class="av bdy">${buddy(p, r.ok ? 'happy' : 'sad')}${stamp(r)}</span><span class="nm">${esc(p.name)}</span><span class="tx">${esc(r.txt || '')}${r.best ? ' · closest!' : ''}</span>${ptsTag(r.pts)}${i < 4 && r.parts?.length ? partsHTML(r.parts) : ''}${manual ? `<button class="icon flip" data-flip="${esc(p.id)}" aria-label="Change ${esc(p.name)}'s mark">${ic(r.ok ? 'x' : 'check')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted center">No answers this time.</p>';
-  app.innerHTML = shell(`<main class="qstage reveal ${['trivia', 'hilo'].includes(t) ? 'staged' : ''}" style="--rv:${(['trivia', 'hilo'].includes(t) ? REV_MS : 0) - revAgo()}ms"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span></div><div class="revgrid ${lad ? 'withladder' : crowdedRoom(R) && !CHOICE.includes(t) && !q.alts ? 'wide' : ''}"><div class="qbody">${body}${onMap ? '' : deadHTML(R)}</div>${list}</div>
+  app.innerHTML = shell(`<main class="qstage reveal ${['trivia', 'hilo'].includes(t) ? 'staged' : ''}" style="--rv:${(['trivia', 'hilo'].includes(t) ? REV_MS : 0) - revAgo()}ms"><div class="qhead"><span class="qnum">${isArcade(t) || isLive(t) ? 'Results' : 'Answer'}</span>${R.most ? `<span class="qmost">Most you could get: <b>${fmt(R.most)}</b></span>` : ''}</div><div class="revgrid ${lad ? 'withladder' : crowdedRoom(R) && !CHOICE.includes(t) && !q.alts ? 'wide' : ''}"><div class="qbody">${body}${onMap ? '' : deadHTML(R)}</div>${list}</div>
     <footer class="qfoot"><div>${onMap && deadHTML(R) || calloutHTML(tvCall, S.players, (['trivia', 'hilo'].includes(t) ? REV_MS + 350 : 500) - revAgo())}</div><div class="ctrls"><button class="btn big" data-next id="next">${S.qi + 1 >= S.qs.length ? 'See the scores' : 'Next'}</button></div></footer></main>`, 'tint-' + t);
   $('#next').onclick = nextQ;
   if (t === 'hilo') hiloCount();
