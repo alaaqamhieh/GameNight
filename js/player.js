@@ -3,7 +3,7 @@ import { connectPhone, LOCAL, CAP, setPro, slowShare } from './net.js';
 import { directPhone } from './direct.js';
 import { tapMeter, meterHTML } from './taps.js';
 import { pongPad } from './pong-phone.js';
-import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule, swapText, NAME_MAX, koWay } from './shared.js';
+import { $, $$, esc, shuffle, uid, fmt, unhide, AVATARS, ROUNDS, badge, lockEval, matches, SONG_CLIPS, teamRule, swapText, NAME_MAX, koWay, partsHTML } from './shared.js';
 import { VALID5 } from './words.js';
 import { MAP } from './world.js';
 import { fx } from './fx.js';
@@ -966,6 +966,7 @@ function vReveal() {
     ${tg ? `<p class="rteam" style="--tc:${team.color}">for <b>${esc(team.name)}</b></p>${tg.by ? `<p class="muted">${esc(tg.by)}</p>` : ''}` : ''}
     ${S.reveal?.text ? `<p class="ranswer">${esc(S.reveal.text)}</p>` : ''}
     ${r?.txt ? `<p class="muted">${esc(r.txt)}</p>` : ''}
+    ${r?.parts?.length ? partsHTML(r.parts) : ''}
     <p class="rrank">${S.mode === 'teams' ? 'Your team is' : "You're"} <b>#${rank}</b> of ${of}</p></section>`, 'tint-' + t);
   if (r?.ok) { fx.burst(); if (navigator.vibrate) navigator.vibrate([40, 40, 40]); }
 }

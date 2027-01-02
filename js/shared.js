@@ -128,17 +128,17 @@ export function ballparkPts(g, a) {
   return Math.round(1000 * r * r);
 }
 // Tough scoring (the default): doing badly earns 0. Friendly (S.soft) keeps the older, kinder points.
-export const pinPts = (d, soft) => soft ? Math.round(1000 * Math.exp(-d / 2500)) : d > 2000 ? 0 : Math.round(1000 * Math.exp(-d / 1000));
-// Culture Trail: anywhere in the right country is full points. Outside it, closeness to its middle, never more than 600 and 0 past 1,500 km.
-export const culturePts = (inside, d) => inside ? 1000 : d > 1500 ? 0 : Math.min(600, pinPts(d));
+// The map rounds in Tough add up points for continent, country, city and distance: see js/geo.js. These two are their Friendly points.
+export const pinPts = d => Math.round(1000 * Math.exp(-d / 2500));
 // Action games: 500 for 1st, stepping down. Tough pays the top half of the room only. place counts from 0, n = how many played.
 export const placeScore = (place, n, soft) => {
   if (soft) return Math.max(60, Math.round(500 * (1 - place / Math.max(2, n))));
   const paid = Math.ceil(n / 2); return place < paid ? Math.round(500 * (1 - place / paid)) : 0;
 };
-// Street Scout: points grow fast as you get close, so the right street beats the right city, which beats the right country.
-// About 950 on the spot, 760 at 1 km, 640 at 5 km, 410 at 100 km, 230 at 1,000 km, 0 beyond that (Friendly: 0 on the far side of the world).
-export const streetPts = (d, soft) => !soft && d > 1000 ? 0 : Math.round(1000 * Math.max(0, 1 - Math.log10(1 + d / .05) / Math.log10(1 + 20000 / .05)));
+// Street Scout: points grow fast as you get close, down to 0 on the far side of the world
+export const streetPts = d => Math.round(1000 * Math.max(0, 1 - Math.log10(1 + d / .05) / Math.log10(1 + 20000 / .05)));
+// Where a map round's points came from: Continent +50, Country +150, ...
+export const partsHTML = parts => `<span class="mparts">${parts.map(([n, v]) => `<span class="${n === 'Jackpot' ? 'jack' : ''}">${esc(n)} <b>+${v}</b></span>`).join('')}</span>`;
 export const STREET_BONUS = [300, 200, 100];
 export const distTxt = d => d < 1 ? `${Math.max(10, Math.round(d * 100) * 10)} m` : d < 10 ? `${d.toFixed(1)} km` : `${fmt(Math.round(d))} km`;
 
